@@ -206,6 +206,40 @@ The rules live in `modules/app/src/archTest/java/ua/bookloom/archtest/Architectu
 
 Two further guard tests in the same source set (`NoReasoningVariableTest`, `NoSamplingVariableTest`) keep retired environment variables out of production code. Rules not enforced by ArchUnit (single-flight inference, credentials as references, scene graph on the FX thread, logging at every level) are advisory and checked in review; see `AGENTS.md`.
 
+## What is built
+
+The state after the `redesign-translation-pipeline` change (archived 2026-11-12,
+`openspec/changes/archive/2026-11-12-redesign-translation-pipeline/`). `AGENTS.md` names the change in progress.
+
+- **Document engine** (`:document`): four-format round trip, inline masking to `⟦gN⟧`, unmask behind a placeholder
+  hard gate (multiset and order of paired placeholders), inspection, sentence splitting, auxiliary text units; verified
+  on the owner's local corpus (235 books at the last sweep).
+- **LLM layer** (`:llm`): chat-model port, pseudo model, gated and retried Ollama-native and OpenAI-compatible
+  clients, detected engines, per-model profiles, bundled quant and language knowledge, per-engine timings (a missing
+  figure is an en dash, never 0), verification, model discovery. Every call is bounded (output cap, per-kind timeout,
+  one retry with a new seed, streamed Ollama replies with an idle gap, a stall watchdog); single-flight through one
+  `InferenceGate`.
+- **Pipeline** (`:pipeline`): a run has three stages. **Prepare** (style sheet, names scan), **Translate** (chunks
+  close on the token budget and at chapter boundaries; JSON batches sized by the model profile; checks with levels
+  BLOCK, REPAIR, NOTE; the acceptance rule: a failing draft gets **one repair** and the new text stays only through
+  `NeverWorse`, else the segment is flagged; translation memory; one context builder plans every call from the book
+  map), **Proofread** (final audit, term sweep, narrator inference, deferrals settled by code, a mark list; Fast stops
+  there, Balanced reads each marked window once, Max adds a second round). Completed only after Proofread. The quality
+  dial (Fast / Balanced / Max) sets only the fixing call and how far Proofread reads; the review mode (Unattended /
+  Assisted / Manual) decides only when the run pauses (ADR-0046). Export is a separate action with no model call.
+- **UI** (`:ui`, `:app`): five numbered steps (Import, Book Brief, Names & style, Translating, Export), Settings
+  (Providers, Models, Generation, Automation, Appearance, Storage & logs), a Projects screen, English and Ukrainian
+  bundles chosen by the OS, light and dark theme (token-only, WCAG AA), every operable control explains itself on
+  hover. The command line (`:app:translate`, `scripts/e2e-fixture.sh`) is the headless proof tool.
+- **Storage**: a stored project in SQLite `bookloom.db` in the data folder, a chunk's decisions and run record in one
+  transaction; an old database whose schema or record shapes changed is set aside as `bookloom.db.old-<time>` until the
+  first release (ADR-0043).
+- **Accepted known limits (2026-11-11)**, guarded by the review desk, written in [known limits](../known-limits.md)
+  and backlog D20–D25: quality not proven better than the old pipeline (Q1); narrator gender slips; source-language
+  words in ru to uk output; possessives and case forms stored as separate glossary rows.
+- **Figures** of the closing run:
+  [results-redesign-closing-run.md](../evaluation/results-redesign-closing-run.md#redesign-closing-run).
+
 ## See also
 
 - [Document engine](document-engine.md), [UI](ui.md), [Decisions index](decisions.md)
