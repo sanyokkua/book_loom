@@ -50,7 +50,7 @@ class WholeBookPipelineLiveTest {
     @EnabledIfEnvironmentVariable(named = OLLAMA_URL, matches = ".+")
     void run_realOllama_completesWithEveryReplyRead() {
         assertCompletedWithEveryReplyRead(model(
-                ProviderKind.OLLAMA, URI.create(env(OLLAMA_URL)), "BOOKLOOM_LIVE_OLLAMA_MODEL", "gemma4:e4b-mlx"));
+                ProviderKind.OLLAMA, URI.create(env(OLLAMA_URL)), "BOOKLOOM_LIVE_OLLAMA_MODEL", "gemma4:e4b-nvfp4"));
     }
 
     // LM Studio's OpenAI-compatible dialect drafts, judges and repairs the book to the end with every reply read.

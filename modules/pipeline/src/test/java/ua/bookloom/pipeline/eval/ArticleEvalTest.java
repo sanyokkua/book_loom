@@ -38,7 +38,7 @@ class ArticleEvalTest {
 
     @Test
     void article_realModel_reportsFlaggedRateAndProtectedSpans() throws IOException {
-        final String model = System.getenv().getOrDefault("BOOKLOOM_EVAL_MODEL", "gemma4:e4b-mlx");
+        final String model = System.getenv().getOrDefault("BOOKLOOM_EVAL_MODEL", "gemma4:e4b-nvfp4");
         final QualityDial dial = QualityDial.valueOf(
                 System.getenv().getOrDefault("BOOKLOOM_EVAL_DIAL", "BALANCED").toUpperCase(Locale.ROOT));
         final String target =

@@ -37,7 +37,7 @@ class TranslateCommandLiveTest {
     private static final String OLLAMA_MODEL_ENV = "BOOKLOOM_LIVE_OLLAMA_MODEL";
     private static final String OLLAMA_OPENAI_MODEL_ENV = "BOOKLOOM_LIVE_OLLAMA_OPENAI_MODEL";
     private static final String LM_STUDIO_MODEL_ENV = "BOOKLOOM_LIVE_LMSTUDIO_MODEL";
-    private static final String DEFAULT_OLLAMA_MODEL = "gemma4:e4b-mlx";
+    private static final String DEFAULT_OLLAMA_MODEL = "gemma4:e4b-nvfp4";
     private static final String DEFAULT_LM_STUDIO_MODEL = "google/gemma-4-e4b";
 
     @TempDir

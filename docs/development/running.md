@@ -202,8 +202,8 @@ the console and the validator output under `build/e2e/<fmt>/`. The model must al
 Studio's server; Ollama loads it on the first call, 30–60 s); the script starts and stops nothing.
 
 ```bash
-scripts/e2e-fixture.sh all                                        # gemma4:e4b-mlx on Ollama, Balanced
-scripts/e2e-fixture.sh epub --provider lmstudio                   # google/gemma-4-e4b via LM Studio's /v1
+scripts/e2e-fixture.sh all                                        # gemma4:e4b-nvfp4 on Ollama, Balanced
+scripts/e2e-fixture.sh epub --provider lmstudio                   # google/gemma-4-e4b via LM Studio's /v1 (load a model first)
 scripts/e2e-fixture.sh epub --model gemma4:12b-mlx                # a larger model for comparison
 ```
 

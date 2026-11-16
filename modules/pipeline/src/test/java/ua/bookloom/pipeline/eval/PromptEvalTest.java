@@ -32,7 +32,7 @@ import ua.bookloom.pipeline.run.JobModelCalls;
  * The prompt eval: the fixed case set through the production prompt builders against a real local Ollama model,
  * measured before any repair a run would make. Local-only — {@code ./gradlew :pipeline:promptEval} with
  * {@code BOOKLOOM_EVAL_URL} (for example {@code http://localhost:11434}; with {@code BOOKLOOM_EVAL_PROVIDER=lmstudio} the OpenAI-compatible {@code http://localhost:1234/v1}), and optionally
- * {@code BOOKLOOM_EVAL_MODEL} (default {@code gemma4:e4b-mlx}) and {@code BOOKLOOM_EVAL_QUICK=1} (the nine cases of {@link QuickEval#PROMPT_CASES}) and {@code BOOKLOOM_EVAL_ONLY} (a case-name prefix, such
+ * {@code BOOKLOOM_EVAL_MODEL} (default {@code gemma4:e4b-nvfp4}) and {@code BOOKLOOM_EVAL_QUICK=1} (the nine cases of {@link QuickEval#PROMPT_CASES}) and {@code BOOKLOOM_EVAL_ONLY} (a case-name prefix, such
  * as {@code suggest}, to run only those cases); skipped when the URL is unset. The table is written to
  * {@code build/reports/promptEval/<model>.txt}.
  *
@@ -55,7 +55,7 @@ import ua.bookloom.pipeline.run.JobModelCalls;
                 "batch|words|realrun|sequence|prescan|terms|setup|consistency|retry|replay|stability|gold|names|coref|mini|book")
 class PromptEvalTest {
 
-    static final String DEFAULT_MODEL = "gemma4:e4b-mlx";
+    static final String DEFAULT_MODEL = "gemma4:e4b-nvfp4";
     static final String PROVIDER_ID = "eval";
     private static final List<String> LANGUAGES =
             List.of("en", "ru", "uk", "fr", "hr", "pl", "cs", "sl", "sk", "es", "pt", "de");

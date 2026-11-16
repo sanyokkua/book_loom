@@ -30,7 +30,7 @@ import ua.bookloom.pipeline.run.JobModelCalls;
  * --repeat N              send the case N times (default 1)
  * --dry                   build and print the request, make no call
  * --provider ollama|lmstudio|pseudo   (default ollama; pseudo answers locally, for tests)
- * --url U  --model M      endpoint (the provider's usual local one) and model (default gemma4:e4b-mlx)
+ * --url U  --model M      endpoint (the provider's usual local one) and model (default gemma4:e4b-nvfp4)
  * --window N              context window (default 16384, constant so Ollama never reloads the model)
  * </pre>
  *

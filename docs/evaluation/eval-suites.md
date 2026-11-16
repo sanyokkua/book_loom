@@ -4,7 +4,7 @@
 
 **The prompt eval** (`@Tag("promptEval")`, `PromptEvalTest`) sends 26 fixed English → Ukrainian cases, and one batch of
 the fixture book's names given suggested targets (four rows, one per name), through the production prompt builders to a
-real Ollama model (`BOOKLOOM_EVAL_MODEL`, default `gemma4:e4b-mlx`; `BOOKLOOM_EVAL_ONLY=<case-name prefix>`, such as
+real Ollama model (`BOOKLOOM_EVAL_MODEL`, default `gemma4:e4b-nvfp4`, the tag older reports below call `gemma4:e4b-mlx`; `BOOKLOOM_EVAL_ONLY=<case-name prefix>`, such as
 `suggest`, runs only those cases; skipped when `BOOKLOOM_EVAL_OLLAMA_URL` is unset) and measures each reply before any
 repair: it parses, its tokens are intact with every pair around words (gate), it is in Cyrillic, it holds the case's
 marker (a glossary rendering, a correct drop cap, a translated instruction, a name's uninflected dictionary form), and
@@ -32,7 +32,7 @@ Whole suites cost hours, so a prompt change is iterated in minutes and confirmed
    format, think), the raw reply, the parsed result with the verdict the suite scores, and per call the usage
    (`prompt`, `completion`, `promptEvalMs`, `generationMs`, `cachedPrompt`, `wallMs`). `--list [prompt|defects|realrun]`
    names the ids, `--repeat N` sends it N times, `--dry` prints the request and calls nothing, `--provider pseudo` is the
-   offline model of the tests, `--model`/`--url`/`--window` default to `gemma4:e4b-mlx`, the provider's local address and
+   offline model of the tests, `--model`/`--url`/`--window` default to `gemma4:e4b-nvfp4`, the provider's local address and
    16,384. Editing a `.prompt` file or an eval JSON needs no build: the probe reads the source resource directories first.
 2. **Quick**: `scripts/eval-matrix.sh --quick` (`BOOKLOOM_EVAL_QUICK=1`) runs ten prompt cases (`QuickEval.PROMPT_CASES`,
    no defects corpus), the realrun cases marked `"quick": true`, one invented book for `names`, and `mini` in place of
@@ -56,11 +56,11 @@ block reused.
 under `modules/pipeline/src/test/resources/eval/realrun/` (no book text; failure shapes only), run as their own suite:
 
 ```bash
-BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx BOOKLOOM_EVAL_STABILITY=3 \
+BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 BOOKLOOM_EVAL_STABILITY=3 \
   BOOKLOOM_EVAL_SUITE=realrun ./gradlew :pipeline:promptEval          # e4b (BOOKLOOM_EVAL_ONLY=<case-id prefix> narrows it)
 BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:26b-mlx BOOKLOOM_EVAL_STABILITY=3 \
   BOOKLOOM_EVAL_SUITE=realrun ./gradlew :pipeline:promptEval          # the 26b class
-scripts/eval-matrix.sh --suite realrun --models "ollama:gemma4:e4b-mlx ollama:gemma4:26b-mlx" --stability 3   # both, one table
+scripts/eval-matrix.sh --suite realrun --models "ollama:gemma4:e4b-nvfp4 ollama:gemma4:26b-mlx" --stability 3   # both, one table
 ```
 
 | File | Kind (report group) | What it holds |
@@ -117,12 +117,12 @@ model, unattended, then reads what the run decided and measures it with producti
 
 ```bash
 # e4b, the real run's brief (no narrator), then the same book with a first-person male narrator in the brief
-BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx BOOKLOOM_EVAL_SUITE=sequence \
+BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 BOOKLOOM_EVAL_SUITE=sequence \
   BOOKLOOM_EVAL_NARRATOR=unset ./gradlew :pipeline:promptEval
-BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx BOOKLOOM_EVAL_SUITE=sequence \
+BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 BOOKLOOM_EVAL_SUITE=sequence \
   BOOKLOOM_EVAL_NARRATOR=set ./gradlew :pipeline:promptEval
 # 26b: the same two commands with BOOKLOOM_EVAL_MODEL=gemma4:26b-mlx (BOOKLOOM_EVAL_DIAL=FAST|BALANCED|MAX, default BALANCED; BOOKLOOM_EVAL_WINDOW as for the other suites)
-scripts/eval-matrix.sh --suite sequence --narrator both --models "ollama:gemma4:e4b-mlx ollama:gemma4:26b-mlx"   # all four runs, one table
+scripts/eval-matrix.sh --suite sequence --narrator both --models "ollama:gemma4:e4b-nvfp4 ollama:gemma4:26b-mlx"   # all four runs, one table
 ```
 
 *Runtime.* About 15-25 minutes per narrator mode on e4b and 40-70 minutes on a 26B class model (about 330 segments, Balanced), so
@@ -378,9 +378,9 @@ that are the most common one (target 0.8 or more); *accuracy* is the share that 
 
 ```bash
 scripts/eval-matrix.sh --suite stability                    # every model in scripts/eval-models.txt, seeds 1,2,3
-BOOKLOOM_EVAL_BOOK=all BOOKLOOM_EVAL_SEEDS=1,2,3,4,5 scripts/eval-matrix.sh --suite stability --models "ollama:gemma4:e4b-mlx"
+BOOKLOOM_EVAL_BOOK=all BOOKLOOM_EVAL_SEEDS=1,2,3,4,5 scripts/eval-matrix.sh --suite stability --models "ollama:gemma4:e4b-nvfp4"
 BOOKLOOM_CORPUS_DIR=/abs/books scripts/eval-matrix.sh --suite gold   # the owner's gold set, one seed
-BOOKLOOM_EVAL_SUITE=stability BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx \
+BOOKLOOM_EVAL_SUITE=stability BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 \
   ./gradlew :pipeline:promptEval --tests '*JudgementEvalTest*'    # one model by hand
 ```
 
@@ -451,7 +451,7 @@ recurring terms kept and dropped, and the calls and minutes. A mention is a whol
 
 ```bash
 scripts/eval-matrix.sh --suite names                                    # the nine committed books, every model
-BOOKLOOM_EVAL_BOOK=misattributed-she scripts/eval-matrix.sh --suite names --models "ollama:gemma4:e4b-mlx"
+BOOKLOOM_EVAL_BOOK=misattributed-she scripts/eval-matrix.sh --suite names --models "ollama:gemma4:e4b-nvfp4"
 BOOKLOOM_CORPUS_DIR=/abs/books scripts/eval-matrix.sh --suite names     # the committed books and the owner's gold set
 ```
 
@@ -481,8 +481,8 @@ names pass (`NamesPass`), the batched translation job and the Proofread stage, o
 scores the result with production checks (`GenderChecks`) and plain patterns.
 
 ```bash
-scripts/eval-matrix.sh --suite mini --models "ollama:gemma4:e4b-mlx"                       # Transliterate, the default
-scripts/eval-matrix.sh --suite mini --models "ollama:gemma4:e4b-mlx" --names keep_original # the brand expectations flip
+scripts/eval-matrix.sh --suite mini --models "ollama:gemma4:e4b-nvfp4"                       # Transliterate, the default
+scripts/eval-matrix.sh --suite mini --models "ollama:gemma4:e4b-nvfp4" --names keep_original # the brand expectations flip
 BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_SUITE=mini ./gradlew :pipeline:promptEval   # one model, by hand
 ```
 
@@ -500,7 +500,7 @@ then the export written twice (the two files keep the names `no_consistency_pass
 `PromptEvalTest` also runs whenever `BOOKLOOM_EVAL_URL` is set:
 
 ```bash
-BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_PROVIDER=ollama BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx BOOKLOOM_EVAL_DIAL=BALANCED \
+BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_PROVIDER=ollama BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 BOOKLOOM_EVAL_DIAL=BALANCED \
 BOOKLOOM_EVAL_BOOK_FILE=/path/book.epub BOOKLOOM_EVAL_OUT_DIR=$PWD/.temporary_context/eval-artifacts/runs/book1 BOOKLOOM_EVAL_SOURCE=en BOOKLOOM_EVAL_TARGET=uk \
   ./gradlew :pipeline:promptEval --tests '*BookRunEvalTest'
 ```

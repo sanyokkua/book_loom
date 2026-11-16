@@ -6,7 +6,7 @@
 #
 # Usage: scripts/e2e-fixture.sh <epub|fb2|md|txt|all> [options]
 #   --provider ollama|lmstudio    the provider preset (default ollama)
-#   --model <id>                  the model (default gemma4:e4b-mlx for Ollama, google/gemma-4-e4b for LM Studio)
+#   --model <id>                  the model (default gemma4:e4b-nvfp4 for Ollama, google/gemma-4-e4b for LM Studio)
 #   --quality fast|balanced|max   the quality dial (default balanced)
 #   --names translate|transliterate|keep   the name policy (default transliterate)
 #   --no-review-names             skip the names scan, review and accept-all before translating
@@ -52,7 +52,7 @@ done
 if [[ -z "${MODEL}" ]]; then
     case "${PROVIDER}" in
         lmstudio) MODEL="google/gemma-4-e4b" ;;
-        *) MODEL="gemma4:e4b-mlx" ;;
+        *) MODEL="gemma4:e4b-nvfp4" ;;
     esac
 fi
 mkdir -p "${OUT}" && OUT="$(cd "${OUT}" && pwd)"

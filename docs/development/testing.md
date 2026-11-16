@@ -40,7 +40,7 @@ BOOKLOOM_LIVE_LMSTUDIO_URL=http://localhost:1234/v1 \
   BOOKLOOM_LIVE_LMSTUDIO_MODEL=<model-id> ./gradlew :llm:liveLocal :app:liveLocal
 ./gradlew :pipeline:soak                                              # a night's run under faults, ~2.5 min
 BOOKLOOM_EVAL_OLLAMA_URL=http://localhost:11434 \
-  BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx ./gradlew :pipeline:promptEval    # prompts on a real model (never up-to-date)
+  BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 ./gradlew :pipeline:promptEval    # prompts on a real model (never up-to-date)
 ./gradlew visual                                                      # local-only set when its tests exist
 ```
 
