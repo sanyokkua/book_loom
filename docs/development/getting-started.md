@@ -15,6 +15,7 @@ download repository, so Gradle cannot fetch one.
 
 ```bash
 ./gradlew -q javaToolchains    # what Gradle can see — the check that counts; java -version does not
+export JAVA_HOME=$(/usr/libexec/java_home -v 25)   # macOS with several JDKs: pick 25 for the wrapper (any vendor)
 ```
 
 **Gradle** comes from the committed wrapper (9.6.1, pinned checksum). Always `./gradlew`; never a system `gradle`.
@@ -24,12 +25,17 @@ On Windows use `gradlew.bat` from `cmd`/PowerShell, or `./gradlew` from Git Bash
 scripts are bash, and `scripts/sync-agent-files.py` is Python. Install Git Bash (bundled with Git for Windows) or
 WSL. Line endings are handled by `.gitattributes`; do not change `core.autocrlf` to work around a formatting failure.
 
+**Git hooks, required once per clone** (agents never bypass them, `AGENTS.md`):
+
+```bash
+brew install lefthook gitleaks    # Windows: scoop install lefthook gitleaks
+lefthook install                  # writes .git/hooks; nothing runs until this is done
+```
+
 Optional:
 
 | Tool | Needed for | Install |
 |---|---|---|
-| `lefthook` | git hooks (inactive until installed per clone) | `brew install lefthook` / `scoop install lefthook` |
-| `gitleaks` | the pre-commit secret scan; the hook fails without it | `brew install gitleaks` / `scoop install gitleaks` |
 | `fakeroot` | the Linux `.deb`; without it `package-linux.sh` warns and skips it | `apt install fakeroot` |
 | Liberica 25 "Full" (`jdk+fx`) | packaging on **Windows** only — a plain JDK there lacks the JavaFX jmods `jpackage` needs; never on macOS or Linux, whose module-path image refuses a JavaFX-linked `java.base` | <https://bell-sw.com/pages/downloads/> |
 

@@ -69,7 +69,9 @@ INFO [JavaFX Application Thread] … BookLoomApplication - window shown, initial
 **Environment** — first match wins: `BOOKLOOM_ENV` (`dev`/`prod`) → `-Dbookloom.env=prod` → jpackage's
 `jpackage.app-path` property → **dev**. Packaged images are stamped `prod` by `scripts/jpackage-common.sh`. Never
 set `prod` in a development run configuration: it points a debug session at the user's real data. `BOOKLOOM_DATA_DIR`,
-when absolute, overrides the whole per-OS layout (logs go to its `logs/` child).
+when absolute, overrides the whole per-OS layout (logs go to its `logs/` child). `./gradlew :app:run` and
+`:app:translate` (and so `scripts/e2e-fixture.sh`) set it to the repository's git-ignored `.temporary_context/dev-data`
+unless you set it yourself, so a development machine keeps no BookLoom files outside the checkout.
 
 **Startup order** (`Launcher`): resolve environment → resolve paths → create directories → lock
 `dataDir/bookloom.lock` → resolve the log level → configure Logback → publish `StartupContext` → `Application.launch`.

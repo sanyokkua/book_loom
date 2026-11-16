@@ -9,7 +9,9 @@ with OpenSpec.
 |---|---|
 | [`AGENTS.md`](../../AGENTS.md) | the operating manual, binding for every agent: what the app is, current state, commands, Definition of Done, module table, non-negotiables with their enforcement, planning, git protocol, known traps |
 | [`CLAUDE.md`](../../CLAUDE.md) | one `@AGENTS.md` import plus a note. It holds no rules; new rules go in `AGENTS.md` so two copies cannot drift |
-| `.claude/rules/*.md` | detailed rules scoped by path (14 files, below) |
+| `.claude/rules/*.md` | detailed rules scoped by path (14 files, below). Claude Code loads them itself; Codex does not, so `AGENTS.md` tells every other agent to read the matching file before editing its paths |
+| `.claude/settings.json` | shared Claude Code settings: denies hand edits of generated files (`.codex/agents/`, the `openspec-*` skills, `/opsx:*` commands) and lockfiles, and reading `.env` files |
+| `openspec/config.yaml` | the durable rules every change must satisfy, fed to every OpenSpec artifact |
 | `.agents/skills/` | skills, one copy |
 | `.claude/agents/*.md` | sub-agent definitions (source) |
 | `.codex/agents/*.toml` | generated Codex versions of those agents |
@@ -29,14 +31,15 @@ pre-push hook and by the CI quality job.
 Options come from `.agentsync.json` (all optional; defaults: `copilot` true, `gemini` false, `codex` true,
 `max_lines` 200 warn, `hard_lines` 250 fail). This repository sets `"copilot": false`. The script also checks that
 `.codex/skills` is absent and warns or fails when `AGENTS.md` grows past the line limits. Edit the `.claude/agents`
-file, then run `--apply`; never edit a `.toml` mirror.
+file, then run `--apply`; never edit a `.toml` mirror. The mirrors carry no `model`: the sources name Claude aliases,
+which Codex does not know, so Codex uses the model its user configured.
 
 ## `.claude/`
 
 | Part | Contents |
 |---|---|
 | `rules/` | `architecture-layering`, `document-roundtrip`, `error-envelope`, `gradle-build-and-quality`, `java-coding-style`, `javafx-ui`, `llm-provider-integration`, `logging`, `offline-and-privacy`, `persistence-sqlite`, `spec-authoring`, `testing`, `theming-tokens`, `threading-concurrency`. Each states MUST and SHOULD items and a "Reject if" list |
-| `agents/` | `coder` (implements an approved change), `tester` (writes the covering tests), `debugger` (diagnoses a red build or test and applies the minimal fix), `investigator` (read-only mapper before a proposal), `docs-writer` (README, package-info, docs notes). All use the `sonnet` model |
+| `agents/` | `coder` (implements an approved change), `tester` (writes the covering tests), `debugger` (diagnoses a red build or test and applies the minimal fix), `investigator` (read-only mapper before a proposal), `docs-writer` (README, package-info, docs notes). Models by task: `investigator` haiku, `debugger` opus, the rest sonnet |
 | `commands/opsx/` | `/opsx:propose`, `explore`, `apply`, `update`, `sync`, `archive` |
 | `skills` | a symlink to `../.agents/skills` |
 
@@ -75,8 +78,8 @@ non-negotiable invariants, authoring rules that steer generated artifacts), `spe
 | `openspec/changes/<name>/` | the unit of work: `proposal.md`, `design.md` when warranted, `specs/` (delta requirements), `tasks.md` |
 | `openspec/changes/archive/<date>-<name>/` | finished changes (13 archived) |
 
-Current state: no open change; the last one, `redesign-translation-pipeline`, was archived on 2026-11-12
-(its `owner-checklist.md` is kept in the archive folder).
+Current state: `finish-app-for-release` is open (proposed, not applied); the last archived change,
+`redesign-translation-pipeline`, was archived on 2026-11-12 (its `owner-checklist.md` is kept in the archive folder).
 
 The loop is propose, validate, apply, archive:
 
@@ -105,6 +108,6 @@ task ledger is kept after a change ships. Never edit an archived change.
 
 `master` is protected: never develop on it or merge into it; final review and merge belong to the owner. Work on
 `feature/<slug>`, branch each task as `feature/<slug>--<task>`, commit each task there, squash-merge it into its parent
-feature branch and delete the task branch. Never `--no-verify`, never force-push. Stop and ask only to resolve an
+feature branch and delete the task branch. Never `--no-verify`, never force-push. Work output stays inside the repository (`build/`, `.temporary_context/`). Stop and ask only to resolve an
 ambiguous spec (propose a default), when the gate is red twice for the same cause, or before anything irreversible
 (merge to `master`, tag, publish, delete outside the repo).

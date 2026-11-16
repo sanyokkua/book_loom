@@ -46,7 +46,7 @@ Details in [release-and-packaging.md](release-and-packaging.md). All of them nee
 | `scripts/package-macos.sh` | app-image, a tarball of the `.app`, then a `.dmg`. `./scripts/package-macos.sh` | `build/package/` |
 | `scripts/package-linux.sh` | app-image, a tarball, and a `.deb` when `fakeroot` is installed (otherwise a warning and no `.deb`). `./scripts/package-linux.sh` | `build/package/` |
 | `scripts/package-windows.bat` | portable app-image only. `scripts\package-windows.bat` | `build\package\BookLoom\BookLoom.exe` |
-| `scripts/launch-smoke.sh [image]` | starts the packaged image headless in a temporary data folder and waits for four log lines; checks the environment is `PROD`. Timeout `SMOKE_TIMEOUT_SECONDS` (default 90) | exit status; log excerpt on failure |
+| `scripts/launch-smoke.sh [image]` | starts the packaged image headless in a temporary data folder under `build/tmp/` and waits for four log lines; checks the environment is `PROD`. Timeout `SMOKE_TIMEOUT_SECONDS` (default 90) | exit status; log excerpt on failure |
 | `scripts/launch-smoke-readonly-db.sh [image]` | starts the image once, makes `bookloom.db` read-only, starts it again and expects the startup-failure message line, not a window | exit status |
 
 ## Evaluation
@@ -60,7 +60,7 @@ Prompt and pipeline evaluation against a real local model. None of this runs in 
 | `scripts/eval-models.txt` | The default model list for the matrix, one per line: `<provider>:<model> [context-length or -] [label]` | read by `eval-matrix.sh` |
 | `scripts/probe.sh` | The fast loop: one eval case, one direct call through the production prompt builders. `scripts/probe.sh --case <id> [--repeat N] [--dry] [--provider ollama\|lmstudio\|pseudo] [--url U] [--model M] [--window N]`, or `--list [prompt\|defects\|realrun]` | builds `:pipeline` test classes once; a model for real calls |
 | `scripts/eval-score.py` | Compares eval runs kept in `.temporary_context/eval-history/`: `list`, `diff A B`, `diff --paired`, `calibrate`, `show`, `blind`, `baseline`, `selftest` | eval history folder |
-| `scripts/gradle-lock.sh <command...>` | Queues Gradle-using commands so only one runs at a time across worktrees and eval batches. Not re-entrant: never wrap `eval-matrix.sh` or `probe.sh` in it, they take it themselves. The lock folder defaults to `${TMPDIR:-/tmp}/bookloom-gradle-lock`; `BOOKLOOM_GRADLE_LOCK_DIR` overrides it. | bash |
+| `scripts/gradle-lock.sh <command...>` | Queues Gradle-using commands so only one runs at a time across worktrees and eval batches. Not re-entrant: never wrap `eval-matrix.sh` or `probe.sh` in it, they take it themselves. The lock folder defaults to `.temporary_context/gradle-lock` in the main checkout (shared by every worktree); `BOOKLOOM_GRADLE_LOCK_DIR` overrides it. | bash |
 | `scripts/model-knowledge-check.py <research-data-dir>` | Compares the bundled quant and declared-language CSVs in `modules/llm/src/main/resources/ua/bookloom/llm/knowledge/` with the research data they came from. Exit 0 agree, 1 differences, 2 usage error | the research CSVs |
 | `scripts/segment-histogram.py <book>...` | Read-only histogram of words per block for EPUB, FB2, Markdown or TXT books | none |
 
