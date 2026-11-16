@@ -7,9 +7,10 @@ context: |
   with a general-purpose LLM the user runs locally (Ollama / LM Studio) or any OpenAI-compatible endpoint.
   Each book is parsed into a structured XML/AST *skeleton* plus an ordered list of *segments*; only visible
   text is translated, so structure, images, fonts and IDs survive a structure-and-text-preserving
-  (canonical-equal) round trip. A tiered pipeline (draft -> deterministic QA -> LLM-as-judge -> self-heal
-  repair) runs automatically end to end; only chunks it cannot clear are flagged for optional side-by-side
-  review.
+  (canonical-equal) round trip. A run has three stages - Prepare (style sheet, names), Translate (drafts with
+  code checks; a failing draft gets one repair, kept only when `NeverWorse` holds, else the segment is flagged)
+  and Proofread (audit and marked-window reading) - and only flagged segments wait for optional side-by-side
+  review. Current state of every module: `docs/architecture/overview.md#what-is-built`.
 
   ## Authoritative documents
 
@@ -23,7 +24,10 @@ context: |
     that is simply wrong is edited.
   - `docs/spec_baseline/implementation_plan/CHANGE_BACKLOG.md` is the ordered change backlog (names and order only).
   - `docs/spec_baseline/implementation_plan/01_MODULE_INVENTORY.md` is the canonical module/package map.
-  - `AGENTS.md` carries the Definition of Done: the gate green AND the change exercised in the running app.
+  - `AGENTS.md` carries the working rules and the Definition of Done: the gate green AND the change exercised in
+    the running app. This file holds the rules every change must satisfy; `.claude/rules/` holds the detail per area.
+  - Which source wins: the owner's instruction, then this file and `.claude/rules/`, then the active change, then
+    `AGENTS.md`. Running code and passing tests show what is true now; a disagreeing spec is reported and fixed.
 
   ## Stack
 
@@ -88,9 +92,10 @@ context: |
     http://127.0.0.1:11434 (Ollama /api/tags) and http://127.0.0.1:1234/v1 (LM Studio /models); no other
     address, no prompt or book text, nothing answering is not an error, never repeated by itself, desktop
     window only, only :llm holds HTTP code; every later check is user-triggered. All assets are bundled.
-  - **Acceptance model.** The review-mode dial (Unattended/Assisted/Manual) is the sole owner of the trust
-    threshold tau; the quality dial (Fast/Balanced/Max) owns mechanics only. Accept = hard gates pass AND
-    confidence >= tau AND (judge off OR judge score >= tau_judge) (DD-45).
+  - **Acceptance rule.** A draft that fails a BLOCK or REPAIR check gets exactly one repair; the repaired text
+    stays only if `NeverWorse` holds, otherwise the segment is flagged. The quality dial (Fast/Balanced/Max) sets
+    only the fixing call and how far Proofread reads; the review mode (Unattended/Assisted/Manual) decides only
+    when the run pauses (ADR-0046). A run is Completed only after Proofread.
   - **UI thread discipline.** Scene graph only on the JavaFX Application Thread; long work in `Task`/
     `Service` on an injected daemon executor; `Platform.runLater` (via the singleton state mirror) to
     bridge; virtual threads for I/O fan-out.
@@ -103,6 +108,11 @@ context: |
     `bookloom.lock` is acquired pre-injector by `:app`/`:util`, never by `:persistence`.
   - **Paths first.** A `:util` resolver picks the per-OS data/log dirs and runs BEFORE logging and SQLite
     (DD-39, ADR-0015).
+  - **Simplest complete change.** Reuse existing code before writing new code; no option, layer, wrapper or
+    "for later" code without a current caller; a known shortcut carries `// shortcut: <limit>, <when to upgrade>`.
+    Validation, error handling, security and accessibility survive when code moves or shrinks.
+  - **Test first, never weakened.** Every behaviour change has a test seen failing first; no valid test or check
+    is deleted, skipped or loosened to pass.
   - **Green gate, no exceptions.** Every change leaves `./gradlew clean build check spotlessCheck` green
     project-wide. A red mechanical check is never excused as "pre-existing".
 
@@ -124,7 +134,7 @@ context: |
   A bare id such as `FR-DOC-04` or `DD-14` standing alone as the content of a requirement, a scenario, or a
   task is a defect. Restate what it says in plain words, then cite it.
 
-  ## Capabilities (16), mapped from the FR areas
+  ## Capabilities (17), mapped from the FR areas
 
   Use these exact kebab-case names:
 
@@ -171,7 +181,8 @@ rules:
     - Describe each capability in words, not just its kebab-case name. "`document-round-trip` NEW - parsing
       a book into an immutable skeleton plus an ordered segment list, and writing translated text back into
       the same nodes so the file re-opens identically" beats "`document-round-trip` NEW".
-    - Use only the 16 capability names listed in the project context, and check `openspec/specs/` before
+    - Name the existing code the change reuses or extends, with paths, and what it will not do (out of scope).
+    - Use only the 17 capability names listed in the project context, and check `openspec/specs/` before
       calling one NEW - if the folder already exists it is a MODIFIED capability and needs a delta spec.
     - Cite the spec by file and anchor, with the FR-id when one exists (for example `FR-DOC-04`
       (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`)) so the citation resolves. Never cite a story id -
@@ -208,6 +219,7 @@ rules:
       belong here - put it in `design.md`.
     - When the correct behavior differs from `docs/spec_baseline/specification/**`, fix that clause in the same change;
       a decision that is costly to reverse gets an ADR. Do not re-specify the spec silently here.
+    - "Mark anything not known `TODO: confirm`; never invent a value, endpoint or default to make a spec look finished."
     - New capabilities open with a `## Purpose` section of one or two real sentences (50+ characters)
       describing what the capability is for.
   design:
@@ -220,6 +232,9 @@ rules:
       implementation detail belongs. Anchor them to `01_MODULE_INVENTORY.md`.
     - If the change takes an architecturally significant decision that no existing ADR covers, write the ADR
       under `docs/spec_baseline/adr/` first and cite it - do not bury the decision in design.md.
+    - Show current behaviour with file paths before the new design, and name the single owner of each new behaviour
+      or piece of state.
+    - Explain why a simpler option is not enough whenever the design adds an abstraction or a dependency.
     - Open Questions are for genuinely deferrable unknowns. Anything that would change the specs, the
       approach, or the task breakdown must be resolved before tasks.md is written.
   tasks:
@@ -227,8 +242,10 @@ rules:
       module. Shape: `- [ ] 2.1 <what changes>. <why it matters / what breaks otherwise>. -> :module`.
       A bare id such as `- [ ] 2.1 FR-DOC-04` is a defect: the reader must know what to do without opening
       another file. A checkbox is a claim, never evidence - the test and the running app are."
-    - Group tasks under `## <n>. <group name>` headings and order them by dependency. Keep each task small
-      enough to finish in one session.
+    - Group tasks under `## <n>. <group name>` headings and order them by dependency - a task needs only existing
+      code or an earlier task. Keep each task small enough to finish in one session.
+    - Each task (or its group) names the files to read, the failing test written first, and the verify command
+      with its expected result.
     - "The FINAL task group is always the green gate, and it always contains: `./gradlew clean build check
       spotlessCheck` green across the WHOLE project with no pre-existing-failure exemption; the change's
       user-visible behaviour exercised in the running app; and `01_MODULE_INVENTORY.md` updated if a module
@@ -263,13 +280,9 @@ operations:
         bootstrap-no-static-logger, no-inline-style-in-ui.
       - "`:ui` changes must match `docs/spec_baseline/specification/mockups/ui-mockup.html` for each named screen, state,
         and theme, asserted structurally and by looked-up palette token."
-      - The offline invariant must hold - no new background, scheduled, or unsolicited network call, and no
-        telemetry. The only egress is user-triggered provider communication with the configured provider,
-        plus one exception (ADR-0044), on the very first launch only (a fresh database counts), after the
-        window is shown, one silent model listing of exactly http://127.0.0.1:11434 (Ollama /api/tags) and
-        http://127.0.0.1:1234/v1 (LM Studio /models); no other address, no prompt or book text, nothing
-        answering is not an error, never repeated by itself, desktop window only, only :llm holds HTTP code;
-        every later check is user-triggered.
+      - The offline invariant in the context above holds; no new background, scheduled or unsolicited network
+        call and no telemetry (`.claude/rules/offline-and-privacy.md`).
+      - Stop and ask when a task contradicts the code, or the same failure survives one fix attempt.
       - No secret may be persisted, logged, or placed in an `AppError`. Credentials stay env-var names (keychain
         references allowed later, not built) resolved at call time.
       - Update `docs/spec_baseline/implementation_plan/01_MODULE_INVENTORY.md` if the change adds a module or package.
