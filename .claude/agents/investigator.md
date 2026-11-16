@@ -2,7 +2,7 @@
 name: investigator
 description: Read-only repo and state mapper. Use before proposing an OpenSpec change to learn what already exists, what is partial, and what is absent, with evidence paths. Reports prior changes and shipped-requirement coverage. Writes nothing.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: haiku
 ---
 
 # Role

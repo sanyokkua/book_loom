@@ -2,7 +2,6 @@
 
 name = "docs-writer"
 description = "Maintains README, module Javadoc and package-info, and notes under docs/. Keeps developer-facing documentation accurate and self-contained. Never changes code logic; corrects a spec clause only when the code shows it is wrong."
-model = "sonnet"
 developer_instructions = """
 # Role
 

@@ -39,8 +39,8 @@ resolution, and verification. It is FX-free and reaches the network only through
   implementation registered in `ProviderClientFactory` — NOT required in this scope.
 - Do NOT drive Ollama through the OpenAI-compatible `/v1/*` shim — use its native API so
   `num_ctx`, `keep_alive`, `format`, and `think` are honored.
-- Do NOT introduce an embedding slot or vector store — only translator + judge/helper
-  slots exist; consistency is dictionary + string-similarity TM + rolling summary.
+- Do NOT introduce an embedding slot or vector store, or a second (judge/helper) model — one model per
+  project; consistency is dictionary + string-similarity TM + rolling summary.
 - Do NOT put retry in `:pipeline` or `:ui` — retry is owned by `:llm`.
 - Do NOT store, log, or echo a secret or full book text. Credential resolution is planned
   but not yet built (`ProviderConfig` has no credential field today); the design is a
@@ -69,8 +69,9 @@ resolution, and verification. It is FX-free and reaches the network only through
    `numCtx`, `responseFormat` are NULLABLE and OMITTED from JSON when null
    (Jackson `@JsonInclude(NON_NULL)`) — a `null` temperature is absent, never sent as
    `null`, so strict endpoints do not reject it. Request structured output where supported
-   (`responseFormat`/OpenAI `response_format`, Ollama `format`) and set reasoning low/off
-   (Ollama `think`, OpenAI reasoning-effort) for translation/judge calls.
+   (`responseFormat`/OpenAI `response_format`, Ollama `format`) and send the reasoning intent
+   (Ollama `think`, OpenAI reasoning-effort) as the model's profile maps it per call kind (ADR-0047;
+   see `.claude/rules/llm-provider-integration.md`).
 3. **Ollama options go native.** `num_ctx`, `keep_alive`, `format`, and `think` ride in the
    Ollama-native client's `options`; do not try to express them on an OpenAI `/v1/*`
    request (the shim does not fully honor them). The OpenAI-compatible client uses
@@ -80,17 +81,18 @@ resolution, and verification. It is FX-free and reaches the network only through
    prose; locate the JSON object. Parse with a tolerant `ObjectMapper`
    (`FAIL_ON_UNKNOWN_PROPERTIES=false`, missing defaulted, trimmed). On malformed JSON do
    ONE repair retry ("return only valid JSON matching …"); if still unparseable, treat the
-   sanitized text as the plain translation and flag the chunk only if it then fails QA.
+   sanitized text as the plain translation; the pipeline's acceptance rule then decides (one repair, kept only
+   through `NeverWorse`, else the segment is flagged).
 5. **Discover models, with manual entry as a first-class override.** `ModelCatalog.listModels(providerId)`
    (backed by each dialect's `ProviderClient.listModels()`) queries the endpoint directly —
    Ollama `/api/tags`, OpenAI `/v1/models` — there is no separate discovery-strategy flag today.
    When discovery fails, is unauthorized, or returns empty, use a free-text model-ID field
    (pre-filled with any remembered model) — an offline or permission-limited endpoint never
    blocks configuration; a hard discovery failure maps to `discoveryFailed`. Persist
-   translator + judge/helper slots (no embedding slot), the remembered model, and the
+   the project's one model, the remembered model, and the
    per-provider **effective context (tokens)** value — resolved Ollama `num_ctx`/`/api/show`
-   → discovery → manual field → conservative default; the chunk packer budgets
-   `min(effectiveContext − reservedHeadroom, chunkBudgetSetting)` (DD-44).
+   → discovery → manual field → conservative default; the chunk packer budgets chunks
+   from that window (`ChunkPacker`, `TokenEstimator`; DD-44).
 6. **Bind provider/model per project and preflight before ANY inference.** Settings are
    defaults for new projects only; a project persists and reuses its own bound provider +
    models. Before real runs and diagnostics, verify connection + bound-model availability
@@ -160,21 +162,19 @@ empty-after-sanitize repair retry, then an empty text-fallback result that QA fl
       seam stays internal to `:llm`).
 - [ ] Ollama is driven natively (`options.num_ctx`, `keep_alive`, `format`, `think`), never
       through the `/v1/*` shim.
-- [ ] Structured output requested where supported; reasoning set low/off for translate/judge.
+- [ ] Structured output requested where supported; reasoning decided per call kind from the model profile (ADR-0047).
 - [ ] Responses sanitized (strip `<think>`, CoT, code fences, prose) and parsed tolerantly.
-- [ ] One repair retry on malformed JSON, then deterministic plain-text fallback; flag only
-      if QA then fails.
-- [ ] Only translator + judge/helper slots exist — no embedding slot or vector store.
+- [ ] One repair retry on malformed JSON, then deterministic plain-text fallback; the
+      acceptance rule (one repair, `NeverWorse`) decides, else the segment is flagged.
+- [ ] One model per project — no judge/helper slot, no embedding slot or vector store.
 - [ ] Discovery degrades to first-class manual model-ID entry on
       no-discovery/failure/empty/unauthorized.
 - [ ] Provider/model bound per project; connection + model availability preflighted before
       any inference; no silent switch (fallback only on user confirmation).
 - [ ] One injected `HttpClient`, fresh per-request timeout, record DTOs in internal `dto`
       package (`@JsonInclude(NON_NULL)`), tolerant `ObjectMapper`; secrets/book text never logged.
-- [ ] Nullable `ChatRequest` params are omitted from JSON when null; there is no
-      `ChatRequest.stream` field or caller-visible streaming (`chat` is synchronous; the
-      Ollama client streams internally with an idle gap; caller-visible streaming
-      FR-INFER-04 is deferred from v1).
+- [ ] Nullable `ChatRequest` params are omitted from JSON when null; `chat` stays synchronous with no
+      caller-visible streaming (rule: `.claude/rules/llm-provider-integration.md`).
 - [ ] Credential resolution (planned) will store a reference only, never the secret; today no
       secret is stored/logged/echoed because no credential mechanism exists yet.
 - [ ] Every `chat` call goes through the `InferenceGate`'s blocking `run`; a review retry's

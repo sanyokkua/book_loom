@@ -278,8 +278,8 @@ def render_toml(name: str, meta: dict, body: str) -> str:
     out = [GENERATED_BANNER.format(name=name), f"name = {toml_basic(meta.get('name', name))}"]
     if "description" in meta:
         out.append(f"description = {toml_basic(meta['description'])}")
-    if "model" in meta:
-        out.append(f"model = {toml_basic(meta['model'])}")
+    # No `model`: the source names a Claude alias (sonnet/opus/haiku), which Codex does not know; Codex then uses the
+    # model the person configured.
     out.append(f"developer_instructions = {toml_multiline(body.strip())}")
     return "\n".join(out) + "\n"
 

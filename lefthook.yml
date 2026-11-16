@@ -7,14 +7,9 @@
 #
 #     lefthook install
 #
-# Escape hatches, deliberately documented rather than rediscovered under pressure:
-#
-#     git commit --no-verify      skip pre-commit and commit-msg
-#     git push   --no-verify      skip pre-push
-#     LEFTHOOK=0 git <cmd>        skip every lefthook hook for one command
-#
-# Bypassing is a decision, not a habit: whatever pre-push would have caught, the CI quality job catches on the
-# pull request instead — later, more publicly, and after you have already burned a CI slot.
+# Hooks are never bypassed (AGENTS.md, "Git"): no `--no-verify`, no `LEFTHOOK=0`. A hook that is wrong is fixed in
+# this file and the fix is reported. A skipped hook only moves the failure to the CI quality job on the pull request —
+# later, more publicly, and after a CI slot is spent.
 
 # ---------------------------------------------------------------------------------------------------------
 # pre-commit — budget < 10 s, auto-fixing, and runs NO tests.
@@ -78,7 +73,6 @@ commit-msg:
 #
 # The tempting optimisation — a hook-only "unit tests, skip TestFX" variant — is the one thing that would
 # break that implication, so it is deliberately not offered. This stage is slow; that cost buys the guarantee.
-# Push anyway with `git push --no-verify` and let CI be the gate instead.
 #
 # Why a `scripts:` entry rather than the `jobs:` form used above — this is load-bearing, not style:
 #

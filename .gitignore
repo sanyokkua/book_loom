@@ -61,3 +61,6 @@ __pycache__/
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
 .claude/worktrees/
+
+# Personal Claude Code notes, never shared
+CLAUDE.local.md

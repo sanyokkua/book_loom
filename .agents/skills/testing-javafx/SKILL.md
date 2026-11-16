@@ -4,7 +4,7 @@ description: >-
   Use when writing tests for BookLoom — choosing the test tier (unit, persistence,
   provider-WireMock both dialects, golden round-trip, pipeline e2e, UI widget/screen/state,
   UI-matches-mockup conformance, i18n, smoke, and the local-only liveLocal / promptEval /
-  visual tagged sets), using JUnit 5
+  visual / corpus / soak tagged sets), using JUnit 5
   + AssertJ, WireMock for the LLM HTTP seam, TestFX on JavaFX 26's built-in headless platform for UI, the
   test-naming convention, coverage targets, and running `./gradlew test`. Covers what to test where and keeping the offline
   invariant.
@@ -26,9 +26,9 @@ what it proves; the test was observed red before the implementation (ADR-0032).
 
 ## When NOT to use
 
-- Do NOT hit a real network or a real model in the automated suite — the LLM seam is WireMock
-  only; the offline invariant must hold (no unsolicited network calls). The one exception is the
-  `liveLocal` set, which is env-gated, manual, and excluded from CI/`check`.
+- Do NOT hit a real network or a real model in the automated suite — the LLM seam is WireMock only
+  (`.claude/rules/testing.md`) and the offline invariant holds (`.claude/rules/offline-and-privacy.md`). The
+  one exception is the local-only tagged sets, which are env-gated, manual, and excluded from CI/`check`.
 - Do NOT use Testcontainers — SQLite is embedded; use a temp DB file or `:memory:`.
 - Do NOT put JavaFX/TestFX in a core-module test — only `:ui` (and `:app`) touch FX.
 - Do NOT assert on private internals when the requirement is a public contract (P3) —
@@ -40,7 +40,7 @@ what it proves; the test was observed red before the implementation (ADR-0032).
 
 | Tier | Scope | Tools |
 |---|---|---|
-| Unit | one class, ports faked | JUnit 5, AssertJ, hand-written fakes (Mockito 5 is on the classpath and unused by policy) |
+| Unit | one class, ports faked | JUnit 5, AssertJ, hand-written fakes (no mocking library; see `.claude/rules/testing.md`) |
 | Persistence integration | repository ports + in-memory adapters (ADR-0034) and SQLite adapters (ADR-0043); real DB with the schema applied | JUnit 5, temp SQLite / `:memory:` |
 | Provider integration | provider + HTTP, both dialects | JUnit 5, WireMock (LLM) |
 | Pipeline e2e | small whole book through the engine | JUnit 5, stub/WireMock provider |
@@ -52,7 +52,7 @@ what it proves; the test was observed red before the implementation (ADR-0032).
 | i18n | EN default + UK bundle completeness, locale selection, planned DB switch | JUnit 5 over resource bundles |
 | Smoke | app boots (injector + two-phase init, temp SQLite with the schema applied); jpackage image launches | JUnit 5 (boot), packaging matrix |
 | Live-local (`liveLocal`) | real prompt/request/response vs real servers | JUnit 5, real Ollama + LM Studio (env-gated, NOT CI) |
-| Prompt eval (`promptEval`) | production prompt builder vs real model, embedding-scored rubric | JUnit 5, real local model (env-gated, NOT CI) |
+| Prompt eval (`promptEval`) | production prompt builder vs real local model | JUnit 5, real local model (env-gated, NOT CI) |
 | Visual (`visual`) | pinned-env snapshot + tolerant diff of key screens × themes | TestFX snapshot (nightly/on-demand, NOT the merge gate) |
 
 Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_and_Release/06_TESTING_STRATEGY.md`.
@@ -73,7 +73,7 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
 4. **Mock the LLM with WireMock — BOTH dialects.** Stub the OpenAI-compatible endpoints
    (`/v1/chat/completions`, `/v1/models`) AND the Ollama-native endpoints (`/api/chat`,
    `/api/tags`, `/api/show`) to exercise: request shape per dialect (nullable-param omission,
-   `num_ctx` on the Ollama `options` block, reasoning low/off); response handling
+   `num_ctx` on the Ollama `options` block, the reasoning field per the model profile); response handling
    (`<think>`-stripping and code-fence/preamble sanitization, tolerant parse with unknown
    fields ignored + missing defaulted, the single repair retry, the plain-text fallback);
    the three-stage verification; discovery fallback to manual model-ID entry; retry on typed
@@ -136,11 +136,10 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
     change, add a `liveLocal`-tagged test against a real local Ollama + LM Studio; env-gate it
     (`assumeTrue` / `@EnabledIfEnvironmentVariable` on e.g. `BOOKLOOM_LIVE_OLLAMA_URL`,
     `BOOKLOOM_LIVE_LMSTUDIO_URL`) so it skips when unconfigured. Wire it via JUnit tags: the
-    default `Test` task `excludeTags("liveLocal", "promptEval", "visual")`; separate
-    `./gradlew liveLocal` / `promptEval` / `visual` tasks `includeTags(...)` their own tag
-    and are NOT in `check`. Prompt evals (`promptEval`) score the production prompt builder
-    against a real local model with an embedding scorer — embeddings exist only in that
-    test harness, never in the app runtime.
+    default `Test` task excludes the five local-only tags (`liveLocal`, `promptEval`, `visual`, `corpus`,
+    `soak`; `modules/build-logic/src/main/kotlin/bookloom.test-conventions.gradle.kts`); a separate task per tag
+    (`./gradlew liveLocal` etc.) `includeTags(...)` its own tag and is NOT in `check`. Prompt evals
+    (`promptEval`) run the production prompt builder against a real local model; no embedding model is involved.
 12. **Guard boundaries with ArchUnit:** `fx-free-core`, `dependency-direction`,
     `ports-not-concretes`, `no-http-in-core-except-llm`, `no-sql-in-core-except-persistence`,
     `api-is-framework-free`, `records-first`, `bootstrap-no-static-logger`,
@@ -175,7 +174,7 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
 ## Running
 
 - `./gradlew test` — full automated suite including headless TestFX (CI runs the same);
-  excludes `liveLocal`, `promptEval`, and `visual`.
+  excludes the five local-only tags (`liveLocal`, `promptEval`, `visual`, `corpus`, `soak`).
 - pre-push runs the full mechanical gate (`./gradlew clean build check spotlessCheck`),
   identical to CI's quality job — not a faster subset (`lefthook.yml`).
 - `./gradlew liveLocal` — the local-only live-provider set against a real Ollama + LM Studio;
@@ -196,9 +195,8 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
       that test was red before the implementation.
 - [ ] Every edge case the change touches has a test.
 - [ ] The correct tier is used for each scenario pattern (P1..P6).
-- [ ] LLM interactions use WireMock only, stubbing BOTH the OpenAI-compatible and Ollama-native
-      endpoints; response handling (`<think>`-strip, tolerant parse, repair, text fallback) is
-      covered; no real network in the automated suite; offline invariant intact.
+- [ ] LLM interactions follow `.claude/rules/testing.md` (WireMock, both dialects); no real network in the
+      automated suite.
 - [ ] Persistence uses the repository contract tests over the in-memory adapters (ADR-0034)
       and the SQLite adapters (ADR-0043, temp file / `:memory:` with the schema applied; Flyway
       only from the first release); no Testcontainers.
@@ -211,7 +209,7 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
       the `ui.language` DB switch is planned, not yet built.
 - [ ] Smoke: app boots (injector + two-phase init, temp SQLite with the schema applied) and jpackage image
       launches headlessly.
-- [ ] `liveLocal`/`promptEval`/`visual` tests (if added) are env-gated, skip when
+- [ ] Local-only tagged tests (if added) are env-gated, skip when
       unconfigured, and excluded from `check`/CI; a11y checks are advisory, not gating.
 - [ ] ArchUnit boundary tests are green.
 - [ ] JaCoCo branch ~80% on core met; `:ui` and `liveLocal` excluded.

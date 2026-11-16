@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Edit(/.codex/agents/**)",
+      "Write(/.codex/agents/**)",
+      "Edit(/.agents/skills/openspec-*/**)",
+      "Write(/.agents/skills/openspec-*/**)",
+      "Edit(/.claude/commands/opsx/**)",
+      "Write(/.claude/commands/opsx/**)",
+      "Edit(**/*.lockfile)",
+      "Write(**/*.lockfile)",
+      "Read(**/.env)",
+      "Read(**/.env.*)"
+    ]
+  }
+}

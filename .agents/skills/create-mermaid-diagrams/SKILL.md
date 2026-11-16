@@ -43,8 +43,8 @@ diagrams already exist — reference them, never invent parallel copies.
 3. **Write node labels safely** (see quoting rules) — this is where diagrams break most.
 4. **Keep it self-contained** — no references to any out-of-repo project or history; labels
    name only in-repo concepts (modules, ports, states, `⟦gN⟧`, `Result`/`AppError`).
-5. **Validate** the file renders (mermaid CLI if available: `mmdc -i <file>.mermaid -o
-   /tmp/out.svg`; otherwise review against the quoting rules) and that arrows/edges parse.
+5. **Validate** the file renders (mermaid CLI if available: `mkdir -p build/diagrams`, then `mmdc -i <file>.mermaid -o
+   build/diagrams/out.svg`; otherwise review against the quoting rules) and that arrows/edges parse.
 
 ## Flowchart label quoting rules
 

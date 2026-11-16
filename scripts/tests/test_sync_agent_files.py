@@ -20,6 +20,16 @@ class RenderTomlTest(unittest.TestCase):
 
         self.assertNotRegex(rendered, r"(?m)^tools\s*=")
 
+    def test_omits_claude_model_alias_from_codex_agent(self):
+        # `sonnet`/`opus`/`haiku` mean nothing to Codex; without a model line it uses the person's configured default.
+        rendered = SYNC_AGENT_FILES.render_toml(
+            "debugger",
+            {"name": "debugger", "model": "opus"},
+            "Diagnosis instructions.",
+        )
+
+        self.assertNotRegex(rendered, r"(?m)^model\s*=")
+
 
 if __name__ == "__main__":
     unittest.main()

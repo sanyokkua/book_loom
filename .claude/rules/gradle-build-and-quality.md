@@ -12,11 +12,11 @@ paths:
 
 # Gradle Build & Quality
 
-Scope: build scripts and quality config — `**/build.gradle.kts`, `settings.gradle.kts`, `build-logic/**`, `gradle/libs.versions.toml`, `gradle/**.lockfile`, `lefthook.yml`, `.editorconfig`, `.gitattributes`. Spec: `docs/spec_baseline/specification/04_Build_and_Release/01_BUILD_AND_TOOLING.md`, `.../02_QUALITY_GATES.md`.
+Scope: build scripts and quality config — `**/build.gradle.kts`, `settings.gradle.kts`, `modules/build-logic/**`, `gradle/libs.versions.toml`, `gradle/**.lockfile`, `lefthook.yml`, `.editorconfig`, `.gitattributes`. Spec: `docs/spec_baseline/specification/04_Build_and_Release/01_BUILD_AND_TOOLING.md`, `.../02_QUALITY_GATES.md`.
 
 ## MUST
 
-- **MUST** write all build logic in **Gradle Kotlin DSL** and factor shared config into `build-logic/` convention plugins; subproject scripts only apply conventions and declare deps. — Rationale: one place defines the toolchain, lint, and packaging.
+- **MUST** write all build logic in **Gradle Kotlin DSL** and factor shared config into `modules/build-logic/` convention plugins; subproject scripts only apply conventions and declare deps. — Rationale: one place defines the toolchain, lint, and packaging.
 - **MUST** invoke Gradle only through the committed wrapper (`./gradlew`); never a system `gradle`. The wrapper JAR/props are committed. — Rationale: reproducible builds pinned to one Gradle version.
 - **MUST** declare every dependency version in the version catalog `gradle/libs.versions.toml` and reference it via `libs.*` accessors — no inline version strings in scripts. — Rationale: single source of truth for versions.
 - **MUST** enable Gradle **dependency locking** and commit the lockfiles; a resolution change must regenerate and commit the lock. — Rationale: the dependency graph is pinned and auditable.
