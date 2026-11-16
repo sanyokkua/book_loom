@@ -72,7 +72,7 @@ scripts/eval-matrix.sh --suite mini               # prompt evals (local models, 
 python3 scripts/sync-agent-files.py --check       # agent-file mirrors in sync (CI and pre-push run it)
 ```
 
-Set `JAVA_HOME=$(/usr/libexec/java_home -v 25)` first. Every script, with its flags and prerequisites:
+On macOS with several JDKs, set `JAVA_HOME=$(/usr/libexec/java_home -v 25)` first. Every script, with its flags and prerequisites:
 `docs/project/scripts.md`. CI and hooks: `docs/project/ci-and-hooks.md`. A wrong command here is fixed in the same change.
 
 ## Definition of Done
@@ -83,7 +83,8 @@ a pass. The cadence: while coding run `scripts/test-focused.sh`; run the changed
 commit (`--full-module`); run the whole gate at the end of a feature or step group (pre-push and CI still run it on
 every push). A red check anywhere is fixed before the work is called done, never carried forward. At the end of each
 change group, after the gate, also run `./gradlew sonar -PsonarLocal` (opt-in, needs the local SonarQube server;
-`docs/development/quality-and-ci.md#coverage`): the project stays at 0 open issues and the quality gate OK. A run
+`docs/development/quality-and-ci.md#coverage`): the project stays at 0 open issues and the quality gate OK, so new findings are fixed in the same group, not left for a
+later sweep. A run
 materially longer than the last baseline is hung: kill it and diagnose; never run two gates at once.
 
 Every behaviour change has a test seen red first (docs, config and pure renames are exempt). Every reply that finishes
@@ -95,7 +96,7 @@ recap when it has one.
 `:api` contracts, records, `Result`/`AppError`/`ErrorCode`, ports (framework-free) · `:util` paths, hashing, language
 catalogue · `:document` parse / mask / unmask / reassemble per format · `:llm` Ollama-native and OpenAI-compatible
 clients · `:persistence` in-memory adapters (command line, tests; ADR-0034) and SQLite + JDBI adapters (window;
-ADR-0043) behind the `:api` storage ports · `:pipeline` the translation engine · `:ui` JavaFX views, theming · `:app`
+ADR-0043) behind the `:api` storage ports · `:pipeline` the translation engine (prompts, context builder, checks, one repair, Proofread stage) · `:ui` JavaFX views, theming · `:app`
 launcher, composition root, the `archTest` suite.
 
 Edges point downward only; `:pipeline` sees the three services, services see only `:api`/`:util`. Physical layout is
@@ -121,7 +122,8 @@ Edges point downward only; `:pipeline` sees the three services, services see onl
 - A change is small: a brief of at most one page (an OpenSpec proposal under `openspec/` when the owner wants one —
   `/opsx:*` is available, not required), at most ~10 tasks in dependency order, each naming the files to read, the
   failing test, the verify command and its expected result. The acceptance test is seen **red** before the
-  implementation, then green, then the app run by hand. A checkbox is a claim; the test is the evidence.
+  implementation, then green, then the app run by hand. A checkbox is a claim; the test is the evidence. No task
+  ledger is maintained after a change ships.
 - `docs/spec_baseline/specification/` is the baseline reference and is **editable**: when the code legitimately
   differs, fix the clause in the same change. `docs/spec_baseline/adr/` records decisions that are costly to reverse,
   each naming what would falsify it.
@@ -148,8 +150,8 @@ the answer, when:
 
 `master` is protected: never develop on or merge into it — final review and merge belong to the owner. Work on
 `feature/<slug>`; each task on `feature/<slug>--<task>` (the `--` avoids Git's file/directory ref conflict), committed
-there, then squash-merged into `feature/<slug>` and deleted — a task is complete only after that merge (skip it when no
-task branch was made). Stage files by name; leave changes you did not make alone. Conventional Commits (hook-checked).
+there after marking it complete in `tasks.md`, then squash-merged into `feature/<slug>` and deleted — a task is complete
+only after that merge (skip it when no task branch was made). Stage files by name; leave changes you did not make alone. Conventional Commits (hook-checked).
 Never `--no-verify`, never force-push; a wrong hook is fixed and reported. Once per clone: `lefthook install` with
 `gitleaks` on the path (`docs/development/getting-started.md`).
 

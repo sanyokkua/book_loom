@@ -5,7 +5,10 @@
 # Not re-entrant: a command that takes the lock must not be wrapped in it (scripts/eval-matrix.sh and scripts/probe.sh
 # take it themselves). The lock lives in the main checkout's git-ignored .temporary_context/ (shared by every worktree)
 # unless BOOKLOOM_GRADLE_LOCK_DIR names another.
-BASE=${BOOKLOOM_GRADLE_LOCK_DIR:-$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/.temporary_context/gradle-lock}
+if [ -z "${BOOKLOOM_GRADLE_LOCK_DIR:-}" ]; then
+  COMMON=$(git rev-parse --git-common-dir) || { echo "gradle-lock.sh: run it inside the repository" >&2; exit 1; }
+fi
+BASE=${BOOKLOOM_GRADLE_LOCK_DIR:-$(cd "$COMMON/.." && pwd)/.temporary_context/gradle-lock}
 LOCK="$BASE/bookloom-gradle.lock"
 QUEUE="$BASE/bookloom-gradle.queue"
 mkdir -p "$QUEUE"

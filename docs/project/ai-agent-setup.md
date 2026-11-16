@@ -108,6 +108,4 @@ task ledger is kept after a change ships. Never edit an archived change.
 
 `master` is protected: never develop on it or merge into it; final review and merge belong to the owner. Work on
 `feature/<slug>`, branch each task as `feature/<slug>--<task>`, commit each task there, squash-merge it into its parent
-feature branch and delete the task branch. Never `--no-verify`, never force-push. Work output stays inside the repository (`build/`, `.temporary_context/`). Stop and ask only to resolve an
-ambiguous spec (propose a default), when the gate is red twice for the same cause, or before anything irreversible
-(merge to `master`, tag, publish, delete outside the repo).
+feature branch and delete the task branch. Never `--no-verify`, never force-push. Work output stays inside the repository (`build/`, `.temporary_context/`). When to stop and ask: `AGENTS.md`, "Stop and ask".

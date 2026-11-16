@@ -40,7 +40,7 @@ what it proves; the test was observed red before the implementation (ADR-0032).
 
 | Tier | Scope | Tools |
 |---|---|---|
-| Unit | one class, ports faked | JUnit 5, AssertJ, hand-written fakes (no mocking library; see `.claude/rules/testing.md`) |
+| Unit | one class, ports faked | JUnit 5, AssertJ, hand-written fakes (Mockito is bundled and unused by policy; see `.claude/rules/testing.md`) |
 | Persistence integration | repository ports + in-memory adapters (ADR-0034) and SQLite adapters (ADR-0043); real DB with the schema applied | JUnit 5, temp SQLite / `:memory:` |
 | Provider integration | provider + HTTP, both dialects | JUnit 5, WireMock (LLM) |
 | Pipeline e2e | small whole book through the engine | JUnit 5, stub/WireMock provider |

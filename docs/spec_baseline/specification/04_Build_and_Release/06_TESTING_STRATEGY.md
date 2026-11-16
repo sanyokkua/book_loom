@@ -254,7 +254,7 @@ texts that must be translated rather than obeyed, and directed fixes (echo, miss
 repair: the reply parses as its schema, the token sequence is intact with every pair still around words (gate), the
 target script, and a per-case marker (a glossary rendering, a correct drop cap, a translated instruction). It writes a
 table to `modules/pipeline/build/reports/promptEval/<model>.txt` and fails below parse 95% or gate 90%. Run it with
-`BOOKLOOM_EVAL_OLLAMA_URL=http://localhost:11434 [BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx] ./gradlew :pipeline:promptEval`;
+`BOOKLOOM_EVAL_OLLAMA_URL=http://localhost:11434 [BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4] ./gradlew :pipeline:promptEval`;
 with the URL unset it is skipped.
 
 **Harness v2 (redesign group 1).** Datasets live in `eval/datasets/<id>/` with a `manifest.json` (SHA-256 per file and a

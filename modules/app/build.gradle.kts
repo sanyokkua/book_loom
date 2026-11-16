@@ -59,7 +59,8 @@ val devDataDir = rootDir.resolve(".temporary_context/dev-data").absolutePath
 val callerDataDir = providers.environmentVariable("BOOKLOOM_DATA_DIR")
 
 fun JavaExec.useRepoDataDirUnlessSet() {
-    if (callerDataDir.orNull.isNullOrBlank()) {
+    // Only an absolute value counts as set: the resolver ignores a relative one and would fall back to the user folder.
+    if (callerDataDir.orNull?.let { File(it).isAbsolute } != true) {
         environment("BOOKLOOM_DATA_DIR", devDataDir)
     }
 }
@@ -74,8 +75,8 @@ val runApp =
         systemProperty("guice_bytecode_gen_option", "DISABLED")
         useRepoDataDirUnlessSet()
 
-        // No BOOKLOOM_ENV and no -Dbookloom.env=prod: an un-stamped run resolves the `-Dev` folder, which is the
-        // safety property. A developer running this must not be able to touch their own production database.
+        // No BOOKLOOM_ENV and no -Dbookloom.env=prod: an un-stamped run stays in the dev environment, and its data
+        // folder is the repository's (above), never the user's production database.
         javaLauncher = javaToolchains.launcherFor(java.toolchain)
     }
 

@@ -26,8 +26,7 @@ context: |
   - `docs/spec_baseline/implementation_plan/01_MODULE_INVENTORY.md` is the canonical module/package map.
   - `AGENTS.md` carries the working rules and the Definition of Done: the gate green AND the change exercised in
     the running app. This file holds the rules every change must satisfy; `.claude/rules/` holds the detail per area.
-  - Which source wins: the owner's instruction, then this file and `.claude/rules/`, then the active change, then
-    `AGENTS.md`. Running code and passing tests show what is true now; a disagreeing spec is reported and fixed.
+  - Which source wins: `AGENTS.md` ("Engineering principles").
 
   ## Stack
 

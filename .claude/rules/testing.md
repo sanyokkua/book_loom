@@ -1,6 +1,7 @@
 ---
 paths:
   - "**/src/test/**"
+  - "**/src/archTest/**"
   - "modules/build-logic/**"
 ---
 

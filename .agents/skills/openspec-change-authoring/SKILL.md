@@ -4,7 +4,7 @@ description: >-
   Use when authoring or reviewing an OpenSpec change under `openspec/changes/` for
   BookLoom — writing EARS requirements with a `Source:` block, concrete scenarios,
   and sentence-level `tasks.md` checkboxes. Covers the R1-R4 authoring standard (ADR-0016 as
-  amended by ADR-0032), when to set `skip_specs: true`, the 16 capability names, when a
+  amended by ADR-0032), when to set `skip_specs: true`, the 17 capability names, when a
   `design.md` is warranted, and the propose -> validate -> apply -> archive loop. Replaces
   the retired story-and-traceability workflow.
 allowed-tools: Read, Write, Bash, Glob, Grep
@@ -129,7 +129,7 @@ count is a claim, the red-then-green test and the running app are the evidence.
 
 ## Capabilities and `skip_specs`
 
-Use only the 16 kebab-case capability names in `openspec/config.yaml` /
+Use only the 17 kebab-case capability names in `openspec/config.yaml` /
 `CHANGE_BACKLOG.md#capability-map`; a new one requires an ADR first. Check
 `openspec/specs/` before calling a capability NEW — if the folder exists it is MODIFIED and
 needs a delta spec whose MODIFIED requirement blocks carry the **entire** original content,
@@ -164,7 +164,7 @@ artifact where class names, library names, and module paths belong.
 - [ ] Every requirement has a `Source:` block with resolvable anchors **and** a plain-words gloss.
 - [ ] Every scenario uses concrete values and exactly four hashes; every requirement has ≥1.
 - [ ] No class/library/method name appears in a `spec.md` — those belong in `design.md`.
-- [ ] Capability names come from the 16-name map; NEW vs MOD checked against `openspec/specs/`.
+- [ ] Capability names come from the 17-name map; NEW vs MOD checked against `openspec/specs/`.
 - [ ] A new capability's delta opens with a real `## Purpose` (50+ characters).
 - [ ] Every `tasks.md` checkbox is a sentence with module and spec pointer; final group is the green gate.
 - [ ] `skip_specs: true` is set **iff** there is genuinely no user-observable behaviour.
@@ -183,4 +183,4 @@ artifact where class names, library names, and module paths belong.
   main spec directly.
 - **A `Source:` block that is only ids is incomplete** — it is exactly the anti-pattern the
   standard exists to prevent.
-- **Invented capability names fragment the ledger.** Use the 16-name map.
+- **Invented capability names fragment the ledger.** Use the 17-name map.

@@ -32,7 +32,7 @@ recorded in ADR-0032. See also `testing.md`.
   before the implementation. — Rationale: a change that does not fit on a page is two changes.
 - **MUST** anchor every spec citation to a **real** in-repo `<file>#<anchor>` and every module reference to a real
   module. — Rationale: a citation that does not resolve is worse than none.
-- **MUST** use only the **16 capability names** in `openspec/config.yaml`; a new capability requires an ADR first.
+- **MUST** use only the **17 capability names** in `openspec/config.yaml`; a new capability requires an ADR first.
   — Rationale: the ledger stays navigable.
 - **MUST** set `skip_specs: true` in a change's `.openspec.yaml` when there is genuinely **no user-observable
   behaviour** (build tooling, lint config, CI, packaging), and **MUST NOT** invent a fake requirement to satisfy

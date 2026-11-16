@@ -106,10 +106,11 @@
 #   done
 # Then write each run into a committed baseline file (RUN is a glob over the history folder names; the model's ':' and '/'
 # are '_' there; refuses a run that is not version 2, has owner data or has no baselineOf):
-#   python3 scripts/eval-score.py baseline '*-mini-gemma4_e4b-mlx-ru-uk-balanced-TRANSLITERATE' \
-#     --out modules/pipeline/src/test/resources/eval/baseline/mini-ru-uk-gemma4_e4b-mlx-balanced.json
-#   (the same for mini-en-uk, each dial; sequence: '*-sequence-gemma4_e4b-mlx-en-uk-balanced-unset' and
-#    .../sequence-en-uk-gemma4_e4b-mlx-balanced.json; the 26b: model gemma4_26b-mlx.)
+#   python3 scripts/eval-score.py baseline '*-mini-gemma4_e4b-nvfp4-ru-uk-balanced-TRANSLITERATE' \
+#     --out modules/pipeline/src/test/resources/eval/baseline/mini-ru-uk-gemma4_e4b-nvfp4-balanced.json
+#   (the same for mini-en-uk, each dial; sequence: '*-sequence-gemma4_e4b-nvfp4-en-uk-balanced-unset' and
+#    .../sequence-en-uk-gemma4_e4b-nvfp4-balanced.json; the 26b: model gemma4_26b-mlx. The committed *_e4b-mlx-*
+#    baselines are the same model under its old tag.)
 # Gradle's output is kept in build/eval-matrix/<model>-<narrator>.log; its key lines are shown when a model fails.
 set -uo pipefail
 cd "$(dirname "$0")/.."
