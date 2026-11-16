@@ -127,6 +127,9 @@ tasks.withType<Test>().configureEach {
     // `@TempDir` and every other temp file of a test land in this task's own `build/tmp/<task>` folder, not the
     // system temp folder: `./gradlew clean` removes them and nothing collects outside the checkout.
     systemProperty("java.io.tmpdir", temporaryDir.absolutePath)
+    // That folder is inside the repository, so `git` run in a test's temp folder would find the repository above it.
+    // Git's own ceiling stops its search at the folder, so a temp folder is "not a repository", as on the system temp.
+    environment("GIT_CEILING_DIRECTORIES", temporaryDir.absolutePath)
 
     // A tag-partitioned suite legitimately matches zero tests: `:api` has no `visual` test and never will, and on
     // a machine with no local model EVERY `liveLocal` case is skipped. Gradle's default would turn that into a
