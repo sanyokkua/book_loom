@@ -124,6 +124,10 @@ tasks.withType<Test>().configureEach {
     // (`ua.bookloom.persistence.sqlite.SqliteDatabase`), so a UI test that blocks the FX thread on storage fails.
     systemProperty("bookloom.storage.failOnFxThread", "true")
 
+    // `@TempDir` and every other temp file of a test land in this task's own `build/tmp/<task>` folder, not the
+    // system temp folder: `./gradlew clean` removes them and nothing collects outside the checkout.
+    systemProperty("java.io.tmpdir", temporaryDir.absolutePath)
+
     // A tag-partitioned suite legitimately matches zero tests: `:api` has no `visual` test and never will, and on
     // a machine with no local model EVERY `liveLocal` case is skipped. Gradle's default would turn that into a
     // build failure, which would make `./gradlew liveLocal` red on a fresh checkout — the precise outcome

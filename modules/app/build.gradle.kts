@@ -51,6 +51,19 @@ dependencies {
 // task's limitation: a classpath launch cannot detect a missing `requires` or an unopened package, so a green
 // `:app:run` is NOT evidence the JPMS graph resolves. The packaged image is what proves that (task 7.6), which is
 // why the launch smoke exists at all.
+// Dev runs keep their data inside the repository (`.temporary_context/dev-data`, git-ignored) rather than in the
+// per-OS user folder, so a developer machine collects no files outside the checkout. An explicit BOOKLOOM_DATA_DIR in
+// the caller's environment still wins. The installed app is unaffected: it never runs these tasks.
+val devDataDir = rootDir.resolve(".temporary_context/dev-data").absolutePath
+
+val callerDataDir = providers.environmentVariable("BOOKLOOM_DATA_DIR")
+
+fun JavaExec.useRepoDataDirUnlessSet() {
+    if (callerDataDir.orNull.isNullOrBlank()) {
+        environment("BOOKLOOM_DATA_DIR", devDataDir)
+    }
+}
+
 val runApp =
     tasks.register<JavaExec>("run") {
         description = "Launches BookLoom from the build output."
@@ -59,6 +72,7 @@ val runApp =
         mainClass = "ua.bookloom.app.bootstrap.Launcher"
         classpath = sourceSets.main.get().runtimeClasspath
         systemProperty("guice_bytecode_gen_option", "DISABLED")
+        useRepoDataDirUnlessSet()
 
         // No BOOKLOOM_ENV and no -Dbookloom.env=prod: an un-stamped run resolves the `-Dev` folder, which is the
         // safety property. A developer running this must not be able to touch their own production database.
@@ -76,6 +90,7 @@ val translateApp =
         workingDir = rootDir
 
         systemProperty("guice_bytecode_gen_option", "DISABLED")
+        useRepoDataDirUnlessSet()
     }
 
 // --- The build-generated version resource (DD-50) ---------------------------------------------------------------

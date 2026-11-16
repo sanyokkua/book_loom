@@ -13,7 +13,7 @@
 # builds a temporary one-file corpus directory (the book and its <name>.gold.json beside it) for BOOKLOOM_CORPUS_DIR, so
 # the names and gold suites run one owner book. The loop above it: scripts/probe.sh (one case), --quick, --suite mini, then
 # one full run per suite, and the 26b once at the end of a change (docs/DEVELOPMENT.md, "The fast loop").
-#   scripts/eval-matrix.sh [--only PREFIX] [--table-only] [--models "ollama:gemma4:e4b-mlx lmstudio:google/gemma-4-e4b"] [--all-models] [--quick] [--book-file PATH] [--out-dir DIR]
+#   scripts/eval-matrix.sh [--only PREFIX] [--table-only] [--models "ollama:gemma4:e4b-nvfp4 lmstudio:google/gemma-4-e4b"] [--all-models] [--quick] [--book-file PATH] [--out-dir DIR]
 #                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book] [--batch-sizes 4,8]
 #                          [--repeats K] [--pair en-uk|ru-uk] [--baseline-of SHA] [--summaries on|off]
 # Thinking is decided per model from its profile (redesign task 6.7), so the matrix has no reasoning switch. Batches go out
@@ -92,7 +92,7 @@
 # Run single-flight and unattended, in this order, from a checkout whose src/main is that behaviour plus the group-1 seams.
 # The dial is BOOKLOOM_EVAL_DIAL (FAST, BALANCED or MAX; there is no --dial flag) and passes through. MODEL_TIMEOUT (seconds)
 # is raised because the default of 1500 s for mini (5400 s for sequence, per narrator mode) is too short for K = 3 repeats.
-# The first model of scripts/eval-models.txt is gemma4:e4b-mlx; the 26b is named with --models. The history label of a run is
+# The first model of scripts/eval-models.txt is gemma4:e4b-nvfp4 (the same model the committed baselines call gemma4:e4b-mlx); the 26b is named with --models. The history label of a run is
 # <pair>-<dial>-<policy> (sequence: en-uk-<dial>-<narrator>), so no two of these runs overwrite each other.
 #   export MODEL_TIMEOUT=14400
 #   for DIAL in FAST BALANCED MAX; do
@@ -179,7 +179,8 @@ fi
 if [ -n "$BOOK_FILE" ]; then
   [ -f "$BOOK_FILE" ] || { echo "--book-file: no such file $BOOK_FILE" >&2; exit 2; }
   BOOK_FILE=$(cd "$(dirname "$BOOK_FILE")" && pwd)/$(basename "$BOOK_FILE")
-  CORPUS_TMP=$(mktemp -d)
+  mkdir -p build/tmp
+  CORPUS_TMP=$(mktemp -d "$PWD/build/tmp/eval-corpus.XXXXXX")
   trap 'rm -rf "$CORPUS_TMP"' EXIT
   ln -s "$BOOK_FILE" "$CORPUS_TMP/$(basename "$BOOK_FILE")"
   gold="${BOOK_FILE%.*}.gold.json"
