@@ -136,4 +136,58 @@ times the Claude reader's), so shares compare only within one reader; the reader
 
 ### ru-uk baseline at 0d4a5af {#baseline-ru-uk}
 
-Figures follow when the runs and the readings finish.
+The ru-uk baseline every later ru-uk measurement compares with. Runs of 2026-12-01 at `0d4a5af`, same method, settings
+and sample as above; history runs `20261201-222045-*` (e4b) and `20261201-230001-*` (26b).
+
+| Run | Minutes | Calls | Call seconds | Segments | Flagged | Written in the source language |
+|---|---|---|---|---|---|---|
+| e4b, ru-uk (0d4a5af) | 30.1 | 311 | 1,789 | 386 | 4 | 3 |
+| 26b, ru-uk (0d4a5af) | 30.9 | 199 | 1,840 | 386 | 2 | 2 |
+
+**Calls and seconds per call kind** (calls / seconds):
+
+| Call kind | e4b ru-uk (0d4a5af) | 26b ru-uk (0d4a5af) |
+|---|---|---|
+| BRIEF_SUGGESTION | 4 / 33 | 4 / 53 |
+| BRIEF_SYNTHESIS | 1 / 7 | 1 / 10 |
+| BOOK_KNOWLEDGE | 1 / 2 | 1 / 3 |
+| NAME_KNOWLEDGE | 1 / 3 | 1 / 5 |
+| TERM_READING | 76 / 281 | 54 / 310 |
+| TERM_CHOICE | 21 / 32 | 15 / 49 |
+| SUGGEST_TARGETS | 3 / 18 | 1 / 19 |
+| DRAFT | 129 / 1,028 | 66 / 1,053 |
+| REPAIR | 10 / 36 | 4 / 29 |
+| PROOFREAD | 65 / 349 | 52 / 309 |
+
+**Proofread marks left after the run, per reason** (marked segments):
+
+| Reason | e4b ru-uk (0d4a5af) | 26b ru-uk (0d4a5af) |
+|---|---|---|
+| recurring term off its rendering | 49 | 13 |
+| normalised | 56 | 76 |
+| flagged | 2 | 1 |
+| echo | 4 | 4 |
+| audit negation | 2 | 1 |
+
+**Panel** (same sample, seed and scoring as [the panel above](#baseline-panel)):
+
+| Sheet (A vs B) | n (read, ties) | Reader | Better / same / worse | Mean B − A [95 %] | Kendall τ |
+|---|---|---|---|---|---|
+| ru-uk e4b (0d4a5af): plain vs app | 100 (99, 1) | claude-opus | 36 / 43 / 21 | +0.27 [+0.08, +0.47] | 0.604 |
+| | | openai-gpt-6.2-sol | 21 / 62 / 17 | +0.08 [−0.07, +0.25] | |
+| | | mean | 39 / 34 / 27 | +0.17 [+0.02, +0.34] | |
+| ru-uk 26b (0d4a5af): plain vs app | 100 (97, 3) | claude-opus | 27 / 54 / 19 | +0.10 [−0.09, +0.29] | 0.568 |
+| | | openai-gpt-6.2-sol | 22 / 59 / 19 | +0.05 [−0.15, +0.24] | |
+| | | mean | 32 / 44 / 24 | +0.07 [−0.11, +0.25] | |
+
+**Share scored 2 or less** (of the read pairs; A / B):
+
+| Sheet | claude-opus | openai-gpt-6.2-sol | mean of readers |
+|---|---|---|---|
+| ru-uk e4b (0d4a5af): plain vs app | 21.2 % / 16.2 % | 52.5 % / 46.5 % | 21.2 % / 16.2 % |
+| ru-uk 26b (0d4a5af): plain vs app | 3.1 % / 2.1 % | 17.5 % / 19.6 % | 3.1 % / 2.1 % |
+
+**What it says.** At `0d4a5af` the app's chain over the plain ask is still inside the 0.3 noise band on the Russian slice
+for both models (e4b +0.17, 26b +0.07, mean of readers); only the Claude reader's e4b interval clears zero. The written
+in the source language counts match the history runs (3 and 2; the same ids `index_split_000.xhtml:7` and `:11`, plus
+`:197` for e4b).
