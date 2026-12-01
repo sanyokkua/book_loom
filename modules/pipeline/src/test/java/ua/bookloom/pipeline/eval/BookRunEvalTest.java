@@ -14,8 +14,7 @@ import ua.bookloom.api.pipeline.QualityDial;
 
 /**
  * One whole owner book through everything the window decides for a typical user (15j.J16): the predicted Book Brief
- * accepted, the names pass, the translation job at the dial, and the export written twice, with and without the
- * consistency pass. Local-only, and it must be selected by class, since {@code PromptEvalTest} also runs whenever
+ * accepted, the names pass, the translation job at the dial, and the export. Local-only, and it must be selected by class, since {@code PromptEvalTest} also runs whenever
  * {@code BOOKLOOM_EVAL_URL} is set:
  * {@code BOOKLOOM_EVAL_URL=… BOOKLOOM_EVAL_BOOK_FILE=<book> BOOKLOOM_EVAL_OUT_DIR=<dir under .temporary_context/ or outside the repository>
  * ./gradlew :pipeline:promptEval --tests '*BookRunEvalTest'}. {@code BOOKLOOM_EVAL_DIAL} (default {@code BALANCED}),
@@ -30,7 +29,7 @@ import ua.bookloom.api.pipeline.QualityDial;
 class BookRunEvalTest {
 
     @Test
-    void bookRun_realModel_writesBothExportsTheCsvAndTheCounts() throws IOException {
+    void bookRun_realModel_writesTheExportTheCsvAndTheCounts() throws IOException {
         final Path book =
                 Path.of(required("BOOKLOOM_EVAL_BOOK_FILE")).toAbsolutePath().normalize();
         final Path outDir =
@@ -56,8 +55,8 @@ class BookRunEvalTest {
 
         log.info("Book run summary {}", summary);
         assertThat(outDir.resolve(BookRunSummary.FILE)).isRegularFile();
-        assertThat(summary.noConsistencyPass()).as("export without the pass").isNotNull();
-        assertThat(summary.withConsistencyPass()).as("export with the pass").isNotNull();
+        assertThat(summary.written()).as("the export").isNotNull();
+        assertThat(summary.byKind()).as("calls by kind").isNotEmpty();
     }
 
     private static String required(final String name) {

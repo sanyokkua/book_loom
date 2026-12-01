@@ -156,7 +156,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** none (script help and documents); `shellcheck scripts/eval-matrix.sh` must stay clean
   - **Done when:** `scripts/eval-matrix.sh --suite panel` with no `BOOKLOOM_PANEL_DIR` exits with a message naming the variable; every suite the test classes accept is named in the script header and in `eval-suites.md`
 
-- [ ] 1.5 Remove the eval code of stages that no longer exist and make the whole-book report carry time and counts per call kind, so the baseline and the later run are read from one file. The "consistency pass" exports compare two identical books since export makes no model call. → :pipeline (test)
+- [x] 1.5 Remove the eval code of stages that no longer exist and make the whole-book report carry time and counts per call kind, so the baseline and the later run are read from one file. The "consistency pass" exports compare two identical books since export makes no model call. → :pipeline (test)
   - **Satisfies:** design D2
   - **Depends on:** 1.2
   - **Read:** `PT/eval/BookRunner.java` (`NO_PASS`, `WITH_PASS`, `export`, `summary`), `PT/eval/BookRunSummary.java`, `PT/eval/BookRunCounts.java`, `PT/eval/BookRunnerOfflineTest.java`, `PT/eval/BookRunEvalTest.java`, `PT/eval/StageEvalTest.java` (line 26), `PT/eval/StageSuites.java`, `PT/eval/StageProbe.java`, `P/CallKindTotals.java`, `P/proofread/MarkList.java` (`of`)

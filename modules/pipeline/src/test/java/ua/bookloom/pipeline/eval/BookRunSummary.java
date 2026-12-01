@@ -1,8 +1,10 @@
 package ua.bookloom.pipeline.eval;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -15,12 +17,16 @@ import org.jspecify.annotations.Nullable;
  * @param brief the brief the run translated under
  * @param end how the translation job ended
  * @param calls the model calls per stage
- * @param minutes the wall-clock minutes from import to the second export
+ * @param minutes the wall-clock minutes from import to the export
  * @param segments the segments of the book
  * @param flaggedSegments the segments the run left flagged
  * @param characters the glossary's characters by how their gender is known
- * @param noConsistencyPass the book as exported with the consistency pass off, or null when that export failed
- * @param withConsistencyPass the book as exported after the consistency pass, or null when that export failed
+ * @param written the book as exported, or null when the export failed
+ * @param byKind the calls, seconds and tokens of every model call of the run, by call kind
+ * @param sourceLanguageSegments the exported segments whose written text is the source's own (a proxy; see
+ *     {@link BookRunCounts})
+ * @param sourceLanguageIds the ids of those segments; an id is not book text
+ * @param proofreadReasons the segments still marked after the run, by the reason's text up to its first colon
  * @param errors the stages that ended in an error, as {@code stage: code}
  */
 record BookRunSummary(
@@ -34,18 +40,38 @@ record BookRunSummary(
         int segments,
         int flaggedSegments,
         Characters characters,
-        @Nullable Written noConsistencyPass,
-        @Nullable Written withConsistencyPass,
+        @Nullable Written written,
+        Map<String, KindTotals> byKind,
+        int sourceLanguageSegments,
+        List<String> sourceLanguageIds,
+        Map<String, Integer> proofreadReasons,
         List<String> errors) {
 
     /** The file name of the report in the output directory. */
     static final String FILE = "book-run.json";
 
-    /** Copies the errors. */
+    /** Copies the lists and maps; the maps keep their order, so the file reads the same on every run. */
     BookRunSummary {
         Objects.requireNonNull(book, "book");
+        byKind = Collections.unmodifiableMap(new TreeMap<>(byKind));
+        sourceLanguageIds = List.copyOf(sourceLanguageIds);
+        proofreadReasons = Collections.unmodifiableMap(new TreeMap<>(proofreadReasons));
         errors = List.copyOf(errors);
     }
+
+    /**
+     * What the model calls of one kind came to.
+     *
+     * @param calls the calls made
+     * @param seconds the wall-clock seconds of all of them
+     * @param promptTokens the prompt tokens the provider reported, or null when it reported none
+     * @param outputTokens the completion tokens the provider reported, or null when it reported none
+     */
+    record KindTotals(
+            int calls,
+            double seconds,
+            @Nullable Long promptTokens,
+            @Nullable Long outputTokens) {}
 
     /**
      * The brief the run translated under.

@@ -273,16 +273,15 @@ with `BOOKLOOM_EVAL_SUITE` and run like the others (`BOOKLOOM_EVAL_URL` required
 | `prescan` | `PreScan` (PRESCAN, then the verdict and suggestion calls) | a woman's one-word name kept as a female character, a place kept, a weekday and a language name left out |
 | `terms` | `TermChoice` (TERM_CHOICE) and `TermReview` (REVIEW_TERMS) | everyday words (keep, black, screen) dropped, a jargon term kept; held names kept, a weekday removed |
 | `setup` | `SetupAssistantImpl` (FILE_NAME; BOOK_KNOWLEDGE, BRIEF_SUGGESTION per window, BRIEF_SYNTHESIS) | a file name in the target script with its author part in it; the narrator the text is told in, the narrator's gender, the register and a genre of the case's class (`genreClass`, any one of whose words the genre holds) |
-| `consistency` | `ConsistencyPass` (`RetryPass`, `RetryDraft`, `NeighbourRevision`, `RevisionCall`) | a planted mixed-script word, a left-untranslated sentence, a trailing `"}` and a dropped vocative repaired |
 | `retry` | `RetryDraft.retry` (the review desk's Retry) | the same four planted defects repaired by one retry each |
 | `replay` | the draft parsers and judges (`ReplyJudge`, the batch parser), over calls read from a real trace log | see "Replay from a trace log" below |
 
-`consistency` and `retry` first run the real batched job over a small book with a model that answers the case file's planted
+`retry` first run the real batched job over a small book with a model that answers the case file's planted
 (defective) drafts, so the stored records, statuses and context snapshots are what a run leaves; only then is the real model
 asked. Scoring is deterministic: each case's pass/fail, and per row the calls, failed calls, repeated identical requests and
 answers the class read and refused (`ConsistencyChecks.refused`, undecided term batches). Reports are
 `build/reports/promptEval/<model>-<suite>.json` and `.txt` (`{"suite":"prescan",...}`), and
-`scripts/eval-matrix.sh --suite prescan|terms|setup|consistency|retry` prints one row per model. The offline proof is
+`scripts/eval-matrix.sh --suite prescan|terms|setup|retry` prints one row per model. The offline proof is
 `StageEvalRunnerTest` (a fake model answering like a good one, and a silent one), which also compares the recorded request with
 the production prompt for the stage.
 
@@ -508,7 +507,7 @@ so only the expectations an echo can meet are met), and `MiniBookTest` holds the
 
 **The whole-book run (15j.J16).** `BookRunner` takes any book file and decides what a typical user decides in the window: the predicted
 Book Brief accepted (name policy and the rest at the defaults), the names pass, the Start narrator re-check, the translation at the dial,
-then the export written twice (the two files keep the names `no_consistency_pass` and `with_consistency_pass` from before group 14; export makes no model call, so they are the same book), each with the glossary CSV and the report. Select the class, since
+then the export written once as `<name>.<target>.<ext>`, with the glossary CSV and the report. Select the class, since
 `PromptEvalTest` also runs whenever `BOOKLOOM_EVAL_URL` is set:
 
 ```bash
@@ -518,9 +517,11 @@ BOOKLOOM_EVAL_BOOK_FILE=/path/book.epub BOOKLOOM_EVAL_OUT_DIR=$PWD/.temporary_co
 ```
 
 `BOOKLOOM_EVAL_OUT_DIR` is required and must lie outside the checkout or under its git-ignored `.temporary_context/` (the test refuses any other place in the checkout: the exports hold book text). It receives
-`<name>.no_consistency_pass.<ext>`, `<name>.with_consistency_pass.<ext>`, their `.glossary.csv` and `.report.md`, and `book-run.json`: calls per stage,
-minutes, flagged segments, characters by gender (verified, suggested, none), and per export the Latin words left, words with a letter the
-target does not use, segments waiting on a gender, and the segments each detector fires on. `BookRunnerOfflineTest` proves it in `check` on the pseudo model.
+`<name>.<target>.<ext>`, its `.glossary.csv` and `.report.md`, and `book-run.json`: calls per stage, calls, seconds and tokens per call
+kind (`byKind`), minutes, flagged segments, characters by gender (verified, suggested, none), and for the export (`written`) the Latin words
+left, words with a letter the target does not use, segments waiting on a gender, and the segments each detector fires on; the count and ids of
+the segments written in the source language (`sourceLanguageSegments`, `sourceLanguageIds`; an equality proxy that also counts a source kept
+by choice), and the proofread marks left after the run, per reason prefix (`proofreadReasons`). `BookRunnerOfflineTest` proves it in `check` on the pseudo model.
 
 The names gold extends the gold file above with these keys (the older code ignores them): `characters[].cluster` (the id shared by
 every written form of one person, such as "Dax" and "Dax Orlo"; absent for a name of its own), `junk[]` (terms a scan must not leave

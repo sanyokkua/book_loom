@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The stage suites against a real local model: the model-call stages the other suites never reach, each run through its
- * production class (see {@link StageSuites}). Local-only: {@code BOOKLOOM_EVAL_SUITE=prescan|terms|setup|consistency|retry|replay
+ * production class (see {@link StageSuites}). Local-only: {@code BOOKLOOM_EVAL_SUITE=prescan|terms|setup|retry|replay
  * ./gradlew :pipeline:promptEval} with {@code BOOKLOOM_EVAL_URL} and optionally {@code BOOKLOOM_EVAL_PROVIDER} and
  * {@code BOOKLOOM_EVAL_MODEL}, or {@code scripts/eval-matrix.sh --suite <name>}. It measures and asserts no floor; the
  * report lands in {@code build/reports/promptEval/<model>-<suite>.json} and {@code .txt}.
@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 @Slf4j
 @Tag("promptEval")
 @EnabledIfEnvironmentVariable(named = "BOOKLOOM_EVAL_URL", matches = ".+")
-@EnabledIfEnvironmentVariable(named = "BOOKLOOM_EVAL_SUITE", matches = "prescan|terms|setup|consistency|retry|replay")
+@EnabledIfEnvironmentVariable(named = "BOOKLOOM_EVAL_SUITE", matches = "prescan|terms|setup|retry|replay")
 class StageEvalTest {
 
     @TempDir

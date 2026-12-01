@@ -8,6 +8,7 @@ import com.google.inject.Guice;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -21,7 +22,7 @@ import ua.bookloom.llm.pseudo.PseudoChatModel;
 
 /**
  * The whole-book runner on the built-in pseudo model, which upper-cases its source: every stage a typical user passes
- * through runs on the invented EPUB, both exports are written beside the glossary CSV and the report, and the counts
+ * through runs on the invented EPUB, the export is written beside the glossary CSV and the report, and the counts
  * file holds values a pseudo run can meet.
  */
 class BookRunnerOfflineTest {
@@ -44,24 +45,19 @@ class BookRunnerOfflineTest {
     }
 
     @Test
-    void run_pseudoModel_writesBothExportsThatOpenAsBooks() {
+    void run_pseudoModel_writesTheExportThatOpensAsABook() {
         final DocumentPort documents =
                 Guice.createInjector(new DocumentModule()).getInstance(DocumentPort.class);
 
-        final Document without = ExportedBooks.open(documents, outDir.resolve("mini-book.no_consistency_pass.epub"));
-        final Document with = ExportedBooks.open(documents, outDir.resolve("mini-book.with_consistency_pass.epub"));
+        final Document exported = ExportedBooks.open(documents, outDir.resolve("mini-book.uk.epub"));
 
-        assertThat(ExportedBooks.sourceCount(without)).isEqualTo(39);
-        assertThat(ExportedBooks.sourceCount(with)).isEqualTo(39);
+        assertThat(ExportedBooks.sourceCount(exported)).isEqualTo(39);
     }
 
     @Test
-    void run_pseudoModel_writesTheGlossaryCsvAndTheReportOfBothExports() {
-        assertThat(outDir.resolve("mini-book.no_consistency_pass.glossary.csv")).isRegularFile();
-        assertThat(outDir.resolve("mini-book.with_consistency_pass.glossary.csv"))
-                .isRegularFile();
-        assertThat(outDir.resolve("mini-book.no_consistency_pass.report.md")).isRegularFile();
-        assertThat(outDir.resolve("mini-book.with_consistency_pass.report.md")).isRegularFile();
+    void run_pseudoModel_writesTheGlossaryCsvAndTheReportOfTheExport() {
+        assertThat(outDir.resolve("mini-book.uk.glossary.csv")).isRegularFile();
+        assertThat(outDir.resolve("mini-book.uk.report.md")).isRegularFile();
     }
 
     // Counts of dataset version 2: the scan gives Ilsabet, Dorrin and Tobin Reed a likely gender from the book, so the
@@ -81,15 +77,12 @@ class BookRunnerOfflineTest {
         "/characters/verified,0",
         "/characters/suggested,3",
         "/characters/none,0",
-        "/noConsistencyPass/aligned,39",
-        "/noConsistencyPass/unaligned,0",
-        "/noConsistencyPass/latinWords,827",
-        "/noConsistencyPass/alphabetWords,0",
-        "/noConsistencyPass/awaitingGenderSegments,0",
-        "/noConsistencyPass/detectors/echo,39",
-        "/withConsistencyPass/aligned,39",
-        "/withConsistencyPass/latinWords,827",
-        "/withConsistencyPass/detectors/script,31"
+        "/written/aligned,39",
+        "/written/unaligned,0",
+        "/written/latinWords,827",
+        "/written/alphabetWords,0",
+        "/written/awaitingGenderSegments,0",
+        "/written/detectors/echo,39"
     })
     void run_pseudoModel_holdsTheCountsOfTheRun(final String pointer, final String expected) {
         assertThat(json.at(pointer).asText()).as(pointer).isEqualTo(expected);
@@ -101,5 +94,19 @@ class BookRunnerOfflineTest {
         assertThat(summary.errors()).isEmpty();
         assertThat(summary.calls().translation()).isPositive();
         assertThat(summary.minutes()).isNotNegative();
+    }
+
+    // The numbers are the scripted pseudo model's own, so they are exact.
+    @Test
+    void run_miniBook_reportsCallsAndSecondsPerKind() {
+        assertThat(json.at("/byKind/DRAFT/calls").asInt()).isEqualTo(51);
+        assertThat(json.at("/byKind/DRAFT/seconds").isNumber()).isTrue();
+        assertThat(json.at("/byKind/DRAFT/seconds").asDouble()).isNotNegative();
+        assertThat(json.fieldNames())
+                .toIterable()
+                .noneMatch(name -> name.toLowerCase(Locale.ROOT).contains("consistency"));
+        assertThat(json.at("/sourceLanguageSegments").asInt()).isEqualTo(29);
+        assertThat(json.at("/sourceLanguageIds"))
+                .hasSize(json.at("/sourceLanguageSegments").asInt());
     }
 }

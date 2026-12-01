@@ -33,22 +33,19 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.pipeline.SequenceJobs;
 import ua.bookloom.pipeline.SequenceJobs.Prepared;
+import ua.bookloom.pipeline.eval.BookRunCounts.Counted;
 import ua.bookloom.pipeline.eval.BookRunSummary.BriefChoice;
 import ua.bookloom.pipeline.eval.BookRunSummary.Calls;
-import ua.bookloom.pipeline.eval.BookRunSummary.Written;
 
 /**
  * Runs one existing book the way a typical user does in the window, through the production classes over one imported
  * project and one model: the predicted Book Brief is accepted (the name policy and everything it does not suggest stay
  * at the defaults), then the autonomous names pass, the Start re-check of the narrator, the translation job at the
- * dial, and the export written twice, once with the consistency pass off and once with it on. Both exports carry the
- * glossary CSV and the quality report.
+ * dial, and the export written once. It carries the glossary CSV and the quality report.
  */
 @Slf4j
 final class BookRunner {
 
-    private static final String NO_PASS = "no_consistency_pass";
-    private static final String WITH_PASS = "with_consistency_pass";
     private static final double MS_PER_MINUTE = 60_000.0;
     private static final Set<SideFile> SIDE_FILES = Set.of(SideFile.GLOSSARY_CSV, SideFile.QUALITY_REPORT);
 
@@ -107,11 +104,10 @@ final class BookRunner {
         final JobState end = WholeBookStages.translate(prepared, probe, options.window(), errors);
         final int afterJob = probe.mark();
         log.info("Book run stage: exports");
-        final Optional<Written> without = export(prepared, NO_PASS, errors);
-        final Optional<Written> with = export(prepared, WITH_PASS, errors);
+        final Optional<Counted> exported = export(prepared, errors);
         final Calls calls = new Calls(afterBrief, afterNames - afterBrief, afterJob - afterNames);
         final BookRunSummary summary =
-                summary(prepared, modelName, suggested, end, calls, started, without, with, errors);
+                summary(prepared, modelName, suggested, end, calls, started, exported, probe, errors);
         write(summary);
         log.info("Book run end state={} calls={} minutes={} errors={}", end, calls, summary.minutes(), errors);
         return summary;
@@ -160,31 +156,27 @@ final class BookRunner {
         }
     }
 
-    private Optional<Written> export(final Prepared prepared, final String label, final List<String> errors) {
-        final Path destination = exportPath(label);
-        log.debug("Export {} to {}", label, destination);
+    private Optional<Counted> export(final Prepared prepared, final List<String> errors) {
+        final Path destination = exportedBook();
+        log.debug("Export to {}", destination);
         final ExportRequest request = new ExportRequest(prepared.projectId(), destination, true, SIDE_FILES);
         final Result<ExportJob> job = SequenceJobs.exportService(prepared).newExport(request);
-        WholeBookStages.note("export " + label, job, errors);
+        WholeBookStages.note("export", job, errors);
         if (job.isErr()) {
             return Optional.empty();
         }
         final Result<ExportReport> done =
                 Objects.requireNonNull(job.data(), "job").run();
-        WholeBookStages.note("export " + label, done, errors);
+        WholeBookStages.note("export", done, errors);
         return done.isErr() ? Optional.empty() : Optional.of(counts(prepared, Objects.requireNonNull(done.data())));
     }
 
-    /** The export written without the consistency pass, which is the book a panel reads its targets from. */
+    /** The exported book, named after the source and the target language, which is the book a panel reads its targets from. */
     Path exportedBook() {
-        return exportPath(NO_PASS);
+        return options.outDir().resolve(stem() + "." + options.targetLanguage() + "." + extension());
     }
 
-    private Path exportPath(final String label) {
-        return options.outDir().resolve(stem() + "." + label + "." + extension());
-    }
-
-    private Written counts(final Prepared prepared, final ExportReport report) {
+    private Counted counts(final Prepared prepared, final ExportReport report) {
         final DocumentPort documents =
                 Guice.createInjector(new DocumentModule()).getInstance(DocumentPort.class);
         return BookRunCounts.written(
@@ -204,8 +196,8 @@ final class BookRunner {
             final JobState end,
             final Calls calls,
             final Instant started,
-            final Optional<Written> without,
-            final Optional<Written> with,
+            final Optional<Counted> exported,
+            final StageProbe probe,
             final List<String> errors) {
         final List<SegmentRecord> records = Objects.requireNonNull(
                 prepared.stores().segments().all(prepared.projectId()).data());
@@ -225,8 +217,11 @@ final class BookRunner {
                         .filter(r -> r.status() == SegmentStatus.FLAGGED)
                         .count(),
                 BookRunCounts.characters(glossary),
-                without.orElse(null),
-                with.orElse(null),
+                exported.map(Counted::written).orElse(null),
+                BookRunMeasures.byKind(probe.callsSince(0)),
+                exported.map(found -> found.sourceLanguageIds().size()).orElse(0),
+                exported.map(Counted::sourceLanguageIds).orElse(List.of()),
+                BookRunMeasures.proofreadReasons(prepared),
                 errors);
     }
 

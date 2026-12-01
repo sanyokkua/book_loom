@@ -40,8 +40,9 @@ class CaseRecordTest {
         // The provider reported the generation time and the counts, but not the prompt reading time or a cache figure.
         final TokenUsage usage = new TokenUsage(120, 30, Duration.ofMillis(900));
 
-        final JsonNode json = MAPPER.readTree(record(List.of(new StageProbe.Call(REQUEST, false, "ok", usage)))
-                .json());
+        final JsonNode json =
+                MAPPER.readTree(record(List.of(new StageProbe.Call(REQUEST, false, "ok", usage, Duration.ZERO)))
+                        .json());
 
         assertThat(json.at("/time/generation").asLong()).isEqualTo(900);
         assertThat(json.at("/time/promptRead").isNull()).isTrue();
@@ -60,7 +61,8 @@ class CaseRecordTest {
         EvalOutput.writeCase(
                 run,
                 record,
-                List.of(CaseRecord.Exchange.of(new StageProbe.Call(REQUEST, false, "Перекладено.", null))));
+                List.of(CaseRecord.Exchange.of(
+                        new StageProbe.Call(REQUEST, false, "Перекладено.", null, Duration.ZERO))));
 
         assertThat(Files.readAllLines(run.resolve("cases.jsonl"), StandardCharsets.UTF_8))
                 .singleElement()
