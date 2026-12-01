@@ -6,9 +6,17 @@
   eval-score.py diff --paired A B [--history DIR]
   eval-score.py calibrate --items cal-1/items.json --labels cal-1/labels.json --judge RUN [--history DIR]
   eval-score.py show RUN CASE [--history DIR]
-  eval-score.py blind A B --out pairs.md --key key.json --seed N [--all-repeats] [--only IDS|@FILE] [--history DIR]
+  eval-score.py blind A B --out pairs.md --key key.json --seed N [--all-repeats] [--only IDS|@FILE | --complete @IDS] [--history DIR]
+  eval-score.py panel --key key.json --scores FILE [FILE ...]
   eval-score.py baseline RUN --out eval/baseline/<suite>-<pair>-<model>-<dial>.json [--history DIR]
   eval-score.py selftest
+
+`blind --complete @IDS` is the complete-sample mode (design D1): every listed id must be in both runs with an output, else
+the command stops naming the ids and writes nothing; an identical pair is kept off the sheet and recorded in the key as
+a tie, and the key lists the `required` ids. `panel` reads that key and one scores file per reader ({"reader": name,
+"scores": {id: {"X": n, "Y": n}}}, 1..5, one score for every pair on the sheet) and prints, per reader and for the
+readers' mean, better / same / worse (a B-A difference beyond 0.25 counts), the mean difference with its bootstrap
+interval and the share of scores <= 2, all over every required id with ties as 0; then Kendall tau-b between readers.
 
 `baseline` copies one run into a committed baseline file: the provenance (with `pipelineCommit` and `baselineOf`), the
 run-level aggregates and noise band, every repeat's case record (the run's cases.jsonl, else the report's cases), the
@@ -383,6 +391,7 @@ def paired_report(ra, rb):
         "pass" if moved and not lost else "fail", "yes" if moved else "no", "yes" if lost else "no"))
     out.append("real effect: %s (p < 0.05: %s; interval excludes 0 beyond the noise band: %s)" % (
         effect_text(significant or interval_wins, lost, moved, mean), "yes" if significant else "no", "yes" if interval_wins else "no"))
+    out.extend([cost_line("A", ra), cost_line("B", rb)])
     return out
 
 
@@ -531,6 +540,8 @@ def cmd_show(args):
 
 
 def final_output(run, report, record):
+    if "output" in record:
+        return record["output"]
     target = report.get("outputs", {}).get(record["caseId"])
     if target is not None:
         return target
@@ -538,31 +549,61 @@ def final_output(run, report, record):
     return calls[-1].get("reply") if calls else None
 
 
+def complete_outputs(a, b, report_a, report_b, first, second, required):
+    """{id: (out_a, out_b)} for every required id, or SystemExit naming each id a run lacks or has no output for."""
+    found, missing = {}, []
+    for case_id in required:
+        pair = []
+        for label, run, report, records in (("A", a, report_a, first), ("B", b, report_b, second)):
+            out = final_output(run, report, records[case_id]) if case_id in records else None
+            if out is None:
+                missing.append("%s (run %s)" % (case_id, label))
+            pair.append(out)
+        found[case_id] = tuple(pair)
+    if missing:
+        raise SystemExit("blind --complete: no output for: " + ", ".join(missing))
+    return found
+
+
 def cmd_blind(args):
     history = history_dir(args.history)
     a, b = resolve(args.a, history), resolve(args.b, history)
     report_a, report_b = load(a), load(b)
     only = wanted_cases(args.only)
+    required = wanted_cases(args.complete)
+    if args.complete and (args.only or args.all_repeats):
+        raise SystemExit("--complete cannot be combined with --only or --all-repeats")
+    if args.complete and not required:
+        raise SystemExit("blind --complete: no case ids given")
     if args.all_repeats:
         first, second = repeat_outputs(a, report_a), repeat_outputs(b, report_b)
     else:
         first = {r["caseId"]: r for r in run_cases(a, report_a) if r.get("repeat", 0) == 0}
         second = {r["caseId"]: r for r in run_cases(b, report_b) if r.get("repeat", 0) == 0}
-    if not first and not second:
+    complete = None
+    if required:
+        required = sorted(required)
+        complete = complete_outputs(a, b, report_a, report_b, first, second, required)
+    elif not first and not second:
         print(NO_CASES)
         return
     sources = dataset_sources(report_a)
     rng = random.Random(args.seed)
     key, lines = {}, ["# Blind pairs", ""]
-    for case_id in sorted(set(first) & set(second)):
+    for case_id in required or sorted(set(first) & set(second)):
         if only is not None and case_id not in only:
             continue
-        if args.all_repeats:
+        if complete:
+            out_a, out_b = complete[case_id]
+            source = source_of(first[case_id], sources)
+        elif args.all_repeats:
             (source, out_a), (_, out_b) = first[case_id], second[case_id]
         else:
             source = source_of(first[case_id], sources)
             out_a, out_b = final_output(a, report_a, first[case_id]), final_output(b, report_b, second[case_id])
         if out_a is None or out_b is None or out_a == out_b:
+            if complete:
+                key[case_id] = {"tie": True}
             continue
         flip = rng.random() < 0.5
         shown = (("B", out_b), ("A", out_a)) if flip else (("A", out_a), ("B", out_b))
@@ -574,9 +615,86 @@ def cmd_blind(args):
             lines += ["Option %s:" % label, ""] + (repeat_lines(out) if args.all_repeats else [out]) + [""]
     with open(args.out, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
+    data = {"seed": args.seed, "a": a, "b": b}
+    if complete:
+        data["required"] = required
+    data["pairs"] = key
     with open(args.key, "w", encoding="utf-8") as f:
-        json.dump({"seed": args.seed, "a": a, "b": b, "pairs": key}, f, indent=2, ensure_ascii=False)
-    print("%d changed cases written to %s, key in %s" % (len(key), args.out, args.key))
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    if complete:
+        ties = sum(1 for pair in key.values() if pair.get("tie"))
+        print("%d required, %d on the sheet, %d ties; key in %s" % (len(required), len(key) - ties, ties, args.key))
+    else:
+        print("%d changed cases written to %s, key in %s" % (len(key), args.out, args.key))
+
+
+PANEL_SAME_BAND = 0.25
+PANEL_LOW_SCORE = 2
+PANEL_SCALE = range(1, 6)
+
+
+def panel_scores(path, key_pairs, sheet):
+    """(reader name, {id: (score of A, score of B)}) from one scores file, or SystemExit naming the reader and ids."""
+    data = read_json(path)
+    reader = str(data.get("reader") or path)
+    scores = data.get("scores", {})
+    unknown = sorted(set(scores) - set(key_pairs))
+    ties = sorted(c for c in scores if key_pairs.get(c, {}).get("tie"))
+    missing = sorted(set(sheet) - set(scores))
+    for reason, ids in (("not in the key", unknown), ("a tie, not on the sheet", ties), ("no score", missing)):
+        if ids:
+            raise SystemExit("panel: reader %s: %s: %s" % (reader, reason, ", ".join(ids)))
+    mapped = {}
+    for case_id in sheet:
+        pair, given = key_pairs[case_id], scores[case_id]
+        for side in ("X", "Y"):
+            value = given.get(side)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or value not in PANEL_SCALE:
+                raise SystemExit("panel: reader %s: %s %s is not a number 1..5: %s" % (reader, case_id, side, value))
+        x, y = given["X"], given["Y"]
+        mapped[case_id] = (x, y) if pair["X"] == "A" else (y, x)
+    return reader, mapped
+
+
+def panel_line(name, n_required, diffs, scored):
+    """One group's line: counts over all required ids (ties are 0.0), mean with its interval, low-score share."""
+    band = PANEL_SAME_BAND + 1e-9
+    better, worse = sum(d > band for d in diffs), sum(d < -band for d in diffs)
+    padded = diffs + [0.0] * (n_required - len(diffs))
+    mean = sum(padded) / n_required
+    lo, hi = bootstrap_interval(padded)
+    if scored:
+        share = "A<=%d %.1f%% B<=%d %.1f%% (of %d read)" % (
+            PANEL_LOW_SCORE, 100.0 * sum(a <= PANEL_LOW_SCORE for a, _ in scored) / len(scored),
+            PANEL_LOW_SCORE, 100.0 * sum(b <= PANEL_LOW_SCORE for _, b in scored) / len(scored), len(scored))
+    else:
+        share = "A<=%d n/a B<=%d n/a (of 0 read)" % (PANEL_LOW_SCORE, PANEL_LOW_SCORE)
+    return "%s (N=%d): better %d same %d worse %d; mean diff B-A %+.2f [%+.2f, %+.2f]; %s" % (
+        name, n_required, better, n_required - better - worse, worse, mean, lo, hi, share)
+
+
+def cmd_panel(args):
+    key = read_json(args.key)
+    pairs = key["pairs"]
+    required = key.get("required") or sorted(pairs)
+    sheet = [c for c in required if not pairs[c].get("tie")]
+    readers = [panel_scores(path, pairs, sheet) for path in args.scores]
+    names = [name for name, _ in readers]
+    if len(set(names)) != len(names):
+        raise SystemExit("panel: reader names must be unique: " + ", ".join(names))
+    print("key %s: %d required, %d read, %d ties" % (args.key, len(required), len(sheet), len(required) - len(sheet)))
+    for name, mapped in readers:
+        scored = [mapped[c] for c in sheet]
+        print(panel_line("reader %s" % name, len(required), [b - a for a, b in scored], scored))
+    mean_pairs = [(sum(m[c][0] for _, m in readers) / len(readers), sum(m[c][1] for _, m in readers) / len(readers))
+                  for c in sheet]
+    print(panel_line("readers mean", len(required), [b - a for a, b in mean_pairs], mean_pairs))
+    for i in range(len(readers)):
+        for j in range(i + 1, len(readers)):
+            xs = [readers[i][1][c][1] - readers[i][1][c][0] for c in sheet]
+            ys = [readers[j][1][c][1] - readers[j][1][c][0] for c in sheet]
+            tau = kendall_tau_b(xs, ys)
+            print("tau %s vs %s: %s (n=%d read pairs)" % (names[i], names[j], "n/a" if tau is None else "%.3f" % tau, len(sheet)))
 
 
 def wanted_cases(only):
@@ -702,14 +820,19 @@ def main(argv=None):
     blind.add_argument("--all-repeats", action="store_true",
                        help="show every repeat's output (records that keep `output`, an arm's run), not repeat 0 only")
     blind.add_argument("--only", help="case ids to show: comma-separated, or @file with one id per line")
+    blind.add_argument("--complete", help="every listed case id (comma-separated, or @file) must have an output in both runs; "
+                       "identical pairs go in the key as ties instead of being dropped")
     blind.add_argument("--history")
+    panel = sub.add_parser("panel")
+    panel.add_argument("--key", required=True)
+    panel.add_argument("--scores", nargs="+", required=True)
     base = sub.add_parser("baseline")
     base.add_argument("run")
     base.add_argument("--out", required=True)
     base.add_argument("--history")
     sub.add_parser("selftest")
     args = parser.parse_args(argv)
-    {"list": cmd_list, "diff": cmd_diff, "calibrate": cmd_calibrate, "show": cmd_show, "blind": cmd_blind, "baseline": cmd_baseline,
+    {"list": cmd_list, "diff": cmd_diff, "calibrate": cmd_calibrate, "show": cmd_show, "blind": cmd_blind, "panel": cmd_panel, "baseline": cmd_baseline,
      "selftest": lambda _: selftest()}[args.cmd](args)
 
 

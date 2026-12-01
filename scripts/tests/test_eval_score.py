@@ -371,6 +371,114 @@ class BlindTest(unittest.TestCase):
         self.assertEqual({"winner": "A"}, SCORE.agreed_label({"winner": "A"}, {"winner": "A"}))
         self.assertIsNone(SCORE.agreed_label({"winner": "A"}, {"winner": "tie"}))
 
+    def complete_runs(self, tmp, b_overrides=None):
+        def arm(name, outputs):
+            cases = [dict(case(c, True), source="src " + c, **({"output": o} if o is not None else {}))
+                     for c, o in outputs.items()]
+            return write_run(tmp, name, 2, cases)
+        a = arm("a", {"c1": "x1", "c2": "same", "c3": "x3"})
+        b_outputs = {"c1": "y1", "c2": "same", "c3": "y3"}
+        b_outputs.update(b_overrides or {})
+        b_outputs = {k: v for k, v in b_outputs.items() if v != "<absent>"}
+        return a, arm("b", b_outputs), str(Path(tmp) / "p.md"), str(Path(tmp) / "k.json")
+
+    def test_blind_complete_identical_pair_is_a_tie_in_the_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b, out, key = self.complete_runs(tmp)
+            printed = run_main(["blind", a, b, "--out", out, "--key", key, "--seed", "3", "--complete", "c1,c2,c3"])
+            data = json.loads(Path(key).read_text())
+            self.assertEqual({"tie": True}, data["pairs"]["c2"])
+            self.assertEqual(["c1", "c2", "c3"], data["required"])
+            sheet = Path(out).read_text()
+            self.assertNotIn("## c2", sheet)
+            self.assertIn("## c1", sheet)
+            self.assertIn("1 ties", printed)
+
+    def test_blind_complete_missing_case_fails_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b, out, key = self.complete_runs(tmp, {"c3": "<absent>"})
+            with self.assertRaises(SystemExit) as raised:
+                run_main(["blind", a, b, "--out", out, "--key", key, "--seed", "3", "--complete", "c1,c2,c3"])
+            self.assertIn("c3", str(raised.exception.code))
+            self.assertFalse(Path(out).exists())
+            self.assertFalse(Path(key).exists())
+
+    def test_blind_complete_missing_output_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b, out, key = self.complete_runs(tmp, {"c2": None})
+            with self.assertRaises(SystemExit) as raised:
+                run_main(["blind", a, b, "--out", out, "--key", key, "--seed", "3", "--complete", "c1,c2,c3"])
+            self.assertIn("c2", str(raised.exception.code))
+            self.assertFalse(Path(out).exists())
+            self.assertFalse(Path(key).exists())
+
+    def test_blind_without_complete_still_drops_identical_pairs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b, out, key = self.complete_runs(tmp)
+            run_main(["blind", a, b, "--out", out, "--key", key, "--seed", "3"])
+            data = json.loads(Path(key).read_text())
+            self.assertEqual(["c1", "c3"], list(data["pairs"]))
+            self.assertNotIn("required", data)
+
+
+def panel_key(tmp, pairs, required=None):
+    path = Path(tmp) / "key.json"
+    data = {"seed": 1, "a": "a", "b": "b", "pairs": pairs}
+    if required is not None:
+        data["required"] = required
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return str(path)
+
+
+def panel_scores(tmp, reader, scores):
+    path = Path(tmp) / ("scores-%s.json" % reader)
+    path.write_text(json.dumps({"reader": reader, "scores": {k: {"X": x, "Y": y} for k, (x, y) in scores.items()}}),
+                    encoding="utf-8")
+    return str(path)
+
+
+class PanelTest(unittest.TestCase):
+    def test_panel_two_readers_counts_better_same_worse(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ids = ["c1", "c2", "c3", "c4", "c5"]
+            pairs = {c: {"X": "A", "Y": "B"} if i % 2 == 0 else {"X": "B", "Y": "A"} for i, c in enumerate(ids)}
+            key = panel_key(tmp, pairs, ids)
+            r1 = panel_scores(tmp, "r1", dict(zip(ids, [(2, 4), (4, 3), (3, 4), (3, 3), (4, 2)])))
+            r2 = panel_scores(tmp, "r2", dict(zip(ids, [(3, 5), (5, 4), (2, 3), (4, 4), (5, 3)])))
+            text = run_main(["panel", "--key", key, "--scores", r1, r2])
+            self.assertEqual(3, text.count("better 3 same 1 worse 1"))
+            self.assertIn("mean diff B-A +0.40 [", text)
+            self.assertIn("tau r1 vs r2: 1.000", text)
+
+    def test_panel_ten_improved_ninety_identical_mean_is_over_one_hundred(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ids = ["c%03d" % i for i in range(100)]
+            pairs = {c: ({"X": "A", "Y": "B"} if i < 10 else {"tie": True}) for i, c in enumerate(ids)}
+            key = panel_key(tmp, pairs, ids)
+            scores = panel_scores(tmp, "r1", {c: (3, 4) for c in ids[:10]})
+            text = run_main(["panel", "--key", key, "--scores", scores])
+            self.assertIn("(N=100)", text)
+            self.assertIn("better 10 same 90 worse 0", text)
+            self.assertIn("mean diff B-A +0.10", text)
+            self.assertIn("of 10 read", text)
+
+    def test_panel_unknown_case_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            key = panel_key(tmp, {"c1": {"X": "A", "Y": "B"}})
+            scores = panel_scores(tmp, "r1", {"c1": (3, 4), "zz": (3, 4)})
+            with self.assertRaises(SystemExit) as raised:
+                run_main(["panel", "--key", key, "--scores", scores])
+            self.assertIn("zz", str(raised.exception.code))
+
+    def test_panel_missing_reader_score_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pairs = {c: {"X": "A", "Y": "B"} for c in ("c1", "c2", "c3")}
+            key = panel_key(tmp, pairs, ["c1", "c2", "c3"])
+            scores = panel_scores(tmp, "r1", {"c1": (3, 4), "c2": (3, 4)})
+            with self.assertRaises(SystemExit) as raised:
+                run_main(["panel", "--key", key, "--scores", scores])
+            self.assertIn("c3", str(raised.exception.code))
+
 
 if __name__ == "__main__":
     unittest.main()
