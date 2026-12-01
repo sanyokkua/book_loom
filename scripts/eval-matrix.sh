@@ -161,7 +161,7 @@ PANEL=""
 check_out_dir() {
   local repo abs
   repo=$(pwd -P)
-  case "$OUT_DIR" in /*) abs=$OUT_DIR ;; *) abs=$repo/$OUT_DIR ;; esac
+  abs=$(python3 -I -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' "$OUT_DIR") || exit 2
   case "$abs/" in
     "$repo/.temporary_context/"*) ;;
     "$repo/"*) echo "--out-dir $OUT_DIR is inside the repository; use a folder under $repo/.temporary_context/ (the exports hold book text)" >&2; exit 2 ;;

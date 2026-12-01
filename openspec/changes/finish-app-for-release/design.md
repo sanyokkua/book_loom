@@ -96,7 +96,7 @@ A score compares only inside one sheet (noise band 0.3), so both arms must be on
 - `scripts/eval-matrix.sh` — one model resident at a time, the gradle lock.
 
 **New (and nothing else).**
-- Owner data, never in the repository: `.temporary_context/eval-artifacts/panel/<id>/book.<ext>` (the slice) and `sample.json` (`{"seed", "segmentIds": [100 ids]}`), for `<id>` = `panel-en-uk` and `panel-ru-uk`. The English slice is the five-chapter slice of the traced run (385 body paragraphs).
+- Owner data, never in the repository: `.temporary_context/eval-artifacts/panel/<id>/book.<ext>` (the slice) and `sample.json` (`{"seed", "segmentIds": [100 ids]}`), for `<id>` = `panel-en-uk` and `panel-ru-uk`. The English slice is an English novel slice of 385 body paragraphs (four chapters), cut by `.temporary_context/eval-artifacts/panel/slice_epub.py` (the implementer picked it, with the owner's leave, 2026-12-01).
 - In the repository: `modules/pipeline/src/test/resources/eval/datasets/panel-en-uk/manifest.json` and `…/panel-ru-uk/manifest.json` with `ownerData: true` and the two file hashes. `DatasetManifest.of(folder, dataRoot)` resolves the listed files under `BOOKLOOM_PANEL_DIR` instead of the `eval` resource folder; a hash that differs stops the run.
 - `PT/eval/PlainAsk.java` — the control arm: one user message "Translate the following text from <source> into <target>. Reply with the translation only." plus the paragraph as plain text, at the draft's temperature, through the same `ChatModel`.
 - `PT/eval/PanelRunner.java`, `PT/eval/PanelEvalTest.java` (suite `panel`, tag `promptEval`), `PT/eval/PanelRunnerOfflineTest.java` (scripted model, runs in `check`).

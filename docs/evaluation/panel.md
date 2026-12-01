@@ -90,8 +90,9 @@ mv modules/pipeline/build/test-logs/*.log .temporary_context/eval-artifacts/runs
 python3 -c 'import json; print("\n".join(json.load(open("'$BOOKLOOM_PANEL_DIR'/panel-en-uk/sample.json"))["segmentIds"]))' \
   > $BOOKLOOM_PANEL_DIR/ids.txt
 
-# 3. The sheet and its key. `latest:` matches the suite and the model only, so pick the panel by a history glob.
-python3 scripts/eval-score.py blind '*-panel-plain-*panel-en-uk*' '*-panel-app-*panel-en-uk*' \
+# 3. The sheet and its key. `latest:` matches the suite and the model only, so pick the panel and the model by a
+# history glob. The history folder names the model with ':' and '/' written as '_' (gemma4:e4b-nvfp4 -> gemma4_e4b-nvfp4).
+python3 scripts/eval-score.py blind '*-panel-plain-gemma4_e4b-nvfp4-panel-en-uk*' '*-panel-app-gemma4_e4b-nvfp4-panel-en-uk*' \
   --out $BOOKLOOM_PANEL_DIR/sheet.md --key $BOOKLOOM_PANEL_DIR/key.json --seed 1 --complete @$BOOKLOOM_PANEL_DIR/ids.txt
 
 # 4. Give each reader the sheet and this page (never the key); each writes scores/<sheet>-<reader>.json
@@ -103,6 +104,6 @@ python3 scripts/eval-score.py panel --key $BOOKLOOM_PANEL_DIR/key.json \
 
 `scripts/eval-matrix.sh --suite panel` checks `BOOKLOOM_PANEL_DIR`, `--panel` and `--out-dir` before it touches a
 model. The out dir holds book text, so it must be under `.temporary_context/` (or outside the repository). The
-default timeout is 24 hours; `BOOKLOOM_EVAL_MODEL` and `BOOKLOOM_EVAL_DIAL` pass through. `panel` prints, per reader
+default timeout is 24 hours; use one `--out-dir` per model and panel, so two runs never share exports; `BOOKLOOM_EVAL_MODEL` and `BOOKLOOM_EVAL_DIAL` pass through. `panel` prints, per reader
 and for the readers' mean, better / same / worse, the mean difference with its 95 % bootstrap interval, and the share of
 scores of 2 or less, then the rank agreement between readers.

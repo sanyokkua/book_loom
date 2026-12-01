@@ -479,6 +479,16 @@ class PanelTest(unittest.TestCase):
                 run_main(["panel", "--key", key, "--scores", scores])
             self.assertIn("c3", str(raised.exception.code))
 
+    def test_panel_score_entry_not_a_dict_with_x_and_y_fails_naming_reader_and_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            key = panel_key(tmp, {"c1": {"X": "A", "Y": "B"}})
+            path = Path(tmp) / "scores-r1.json"
+            path.write_text(json.dumps({"reader": "r1", "scores": {"c1": 4}}), encoding="utf-8")
+            with self.assertRaises(SystemExit) as raised:
+                run_main(["panel", "--key", key, "--scores", str(path)])
+            self.assertIn("r1", str(raised.exception.code))
+            self.assertIn("c1", str(raised.exception.code))
+
 
 if __name__ == "__main__":
     unittest.main()

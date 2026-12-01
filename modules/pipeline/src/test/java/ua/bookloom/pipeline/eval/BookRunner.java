@@ -107,7 +107,7 @@ final class BookRunner {
         final Optional<Counted> exported = export(prepared, errors);
         final Calls calls = new Calls(afterBrief, afterNames - afterBrief, afterJob - afterNames);
         final BookRunSummary summary =
-                summary(prepared, modelName, suggested, end, calls, started, exported, probe, errors);
+                summary(prepared, modelName, suggested, end, calls, started, exported.orElse(null), probe, errors);
         write(summary);
         log.info("Book run end state={} calls={} minutes={} errors={}", end, calls, summary.minutes(), errors);
         return summary;
@@ -196,14 +196,11 @@ final class BookRunner {
             final JobState end,
             final Calls calls,
             final Instant started,
-            final Optional<Counted> exported,
+            final @Nullable Counted exported,
             final StageProbe probe,
             final List<String> errors) {
-        final List<SegmentRecord> records = Objects.requireNonNull(
-                prepared.stores().segments().all(prepared.projectId()).data());
-        final List<GlossaryEntry> glossary = Objects.requireNonNull(
-                prepared.stores().glossary().all(prepared.projectId()).data());
-        final double minutes = Duration.between(started, Instant.now()).toMillis() / MS_PER_MINUTE;
+        final List<SegmentRecord> records = records(prepared);
+        final List<String> sourceLanguageIds = exported == null ? List.of() : exported.sourceLanguageIds();
         return new BookRunSummary(
                 options.book().getFileName().toString(),
                 modelName,
@@ -211,18 +208,32 @@ final class BookRunner {
                 choice(SequenceJobs.storedBrief(prepared), suggested),
                 end.name(),
                 calls,
-                Math.round(minutes * 100) / 100.0,
+                Math.round(minutesSince(started) * 100) / 100.0,
                 records.size(),
                 (int) records.stream()
                         .filter(r -> r.status() == SegmentStatus.FLAGGED)
                         .count(),
-                BookRunCounts.characters(glossary),
-                exported.map(Counted::written).orElse(null),
+                BookRunCounts.characters(glossary(prepared)),
+                exported == null ? null : exported.written(),
                 BookRunMeasures.byKind(probe.callsSince(0)),
-                exported.map(found -> found.sourceLanguageIds().size()).orElse(0),
-                exported.map(Counted::sourceLanguageIds).orElse(List.of()),
+                sourceLanguageIds.size(),
+                sourceLanguageIds,
                 BookRunMeasures.proofreadReasons(prepared),
                 errors);
+    }
+
+    private static List<SegmentRecord> records(final Prepared prepared) {
+        return Objects.requireNonNull(
+                prepared.stores().segments().all(prepared.projectId()).data());
+    }
+
+    private static double minutesSince(final Instant started) {
+        return Duration.between(started, Instant.now()).toMillis() / MS_PER_MINUTE;
+    }
+
+    private static List<GlossaryEntry> glossary(final Prepared prepared) {
+        return Objects.requireNonNull(
+                prepared.stores().glossary().all(prepared.projectId()).data());
     }
 
     private BriefChoice choice(final BookBrief brief, final boolean suggested) {

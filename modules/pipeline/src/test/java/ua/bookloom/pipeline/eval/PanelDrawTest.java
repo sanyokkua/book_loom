@@ -24,7 +24,6 @@ class PanelDrawTest {
     // Hand-checked against the mini book (ids count from 0): speech are m04 and m26 of its four speech paragraphs
     // (m04, m23, m25, m26); plain are m08 and m14. Headings, the note and the short m29/m30 never qualify.
     private static final List<String> SPEECH = List.of("OEBPS/ch0.xhtml:3", "OEBPS/ch1.xhtml:13");
-    ;
 
     @TempDir
     private Path work;

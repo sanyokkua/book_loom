@@ -55,7 +55,7 @@ class PanelEvalTest {
         final DocumentPort documents =
                 Guice.createInjector(new DocumentModule()).getInstance(DocumentPort.class);
         final Document book =
-                ExportedBooks.open(documents, panelDir.resolve(panel).resolve("book.epub"));
+                ExportedBooks.open(documents, listedBook(DatasetManifest.loadBundled(panel), panelDir, panel));
 
         final PanelSample sample = PanelDraw.draw(book, language, PanelDraw.SEED, DRAW_PER_KIND);
         final Path file = panelDir.resolve(panel).resolve("sample.json");
@@ -100,20 +100,25 @@ class PanelEvalTest {
                         panel,
                         Path.of("build", "reports", "promptEval"),
                         EvalOutput.historyRoot(System.getenv(), EvalProvenance.repoRoot())
-                                .orElse(null)))
+                                .orElse(null),
+                        panel))
                 .run(PromptEvalTest.chatModel(model), model);
 
         log.info("Panel eval done panel={} model={}", panel, model);
     }
 
-    private static BookRunner.Options bookOptions(
-            final DatasetManifest stored, final Path panelDir, final String panel, final Path outDir) {
-        final int dash = stored.pair().indexOf('-');
-        final Path book = panelDir.resolve(stored.files().stream()
+    private static Path listedBook(final DatasetManifest manifest, final Path panelDir, final String panel) {
+        return panelDir.resolve(manifest.files().stream()
                 .map(DatasetManifest.FileHash::path)
                 .filter(path -> path.startsWith(panel + "/book."))
                 .findFirst()
                 .orElseThrow());
+    }
+
+    private static BookRunner.Options bookOptions(
+            final DatasetManifest stored, final Path panelDir, final String panel, final Path outDir) {
+        final int dash = stored.pair().indexOf('-');
+        final Path book = listedBook(stored, panelDir, panel);
         final QualityDial dial =
                 QualityDial.valueOf(env("BOOKLOOM_EVAL_DIAL", "BALANCED").toUpperCase(Locale.ROOT));
         return new BookRunner.Options(

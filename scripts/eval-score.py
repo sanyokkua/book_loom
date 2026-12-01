@@ -647,6 +647,8 @@ def panel_scores(path, key_pairs, sheet):
     mapped = {}
     for case_id in sheet:
         pair, given = key_pairs[case_id], scores[case_id]
+        if not isinstance(given, dict):
+            raise SystemExit("panel: reader %s: %s is not an object with X and Y: %s" % (reader, case_id, given))
         for side in ("X", "Y"):
             value = given.get(side)
             if isinstance(value, bool) or not isinstance(value, (int, float)) or value not in PANEL_SCALE:

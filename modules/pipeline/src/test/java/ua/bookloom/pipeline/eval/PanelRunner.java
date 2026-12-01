@@ -44,13 +44,16 @@ final class PanelRunner {
      * @param panelId the panel's name, such as {@code panel-en-uk}, used as the run label
      * @param reportsDir where the report files of both runs land
      * @param history the eval-history root, or null for no history
+     * @param datasetId the bundled dataset folder the run reads, recorded in the provenance, or null when the run reads
+     *     none (a stand-in book)
      */
     record Options(
             BookRunner.Options book,
             PanelSample sample,
             String panelId,
             Path reportsDir,
-            @Nullable Path history) {
+            @Nullable Path history,
+            @Nullable String datasetId) {
 
         /** Rejects a missing part. */
         Options {
@@ -137,7 +140,7 @@ final class PanelRunner {
         for (final SegmentRecord record : ExportedBooks.recordsOf(source, exported)) {
             final String target = record.machineTarget();
             if (ids.contains(record.segmentId()) && target != null && !target.isBlank()) {
-                outputs.put(record.segmentId(), target);
+                outputs.put(record.segmentId(), target.strip());
             }
         }
         log.debug("panel arm {} cases={}", "app", outputs.size());
@@ -154,13 +157,16 @@ final class PanelRunner {
     }
 
     private void write(final Arm arm, final Map<String, String> masked, final String modelName) {
+        log.debug("panel write arm={} cases={}", arm.name(), arm.outputs().size());
         final List<Entry> entries = new ArrayList<>();
         arm.outputs().forEach((id, output) -> entries.add(entry(arm, id, DisplayText.of(masked.get(id)), output)));
-        final EvalProvenance provenance = EvalProvenance.capture(
+        final EvalProvenance captured = EvalProvenance.capture(
                 "panel-" + arm.name(),
                 modelName,
                 options.panelId(),
                 options.book().dial());
+        final String datasetId = options.datasetId();
+        final EvalProvenance provenance = datasetId == null ? captured : captured.withDataset(datasetId);
         try {
             EvalOutput.write(
                     provenance,

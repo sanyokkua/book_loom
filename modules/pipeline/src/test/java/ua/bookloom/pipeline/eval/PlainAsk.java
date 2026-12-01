@@ -43,6 +43,7 @@ final class PlainAsk {
     static ChatRequest request(final String sourceTag, final String targetTag, final String masked) {
         Objects.requireNonNull(sourceTag, "sourceTag");
         Objects.requireNonNull(targetTag, "targetTag");
+        log.debug("plain request source={} target={} maskedLength={}", sourceTag, targetTag, masked.length());
         final String text = "Translate the following text from " + name(sourceTag) + " into " + name(targetTag)
                 + ". Reply with the translation only.\n\n" + DisplayText.of(masked);
         return new ChatRequest(

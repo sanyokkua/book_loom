@@ -55,7 +55,7 @@ class PanelRunnerOfflineTest {
     private static void runInto(final Path historyDir, final ChatModel model) throws IOException {
         final Path out = Files.createDirectories(workDir.resolve("out-" + historyDir.getFileName()));
         final BookRunner.Options bookOptions = new BookRunner.Options(book, out, "en", "uk", QualityDial.FAST, null);
-        new PanelRunner(new PanelRunner.Options(bookOptions, SAMPLE, "panel-en-uk", out, historyDir))
+        new PanelRunner(new PanelRunner.Options(bookOptions, SAMPLE, "panel-en-uk", out, historyDir, "mini-en"))
                 .run(model, "pseudo");
     }
 
@@ -80,6 +80,18 @@ class PanelRunnerOfflineTest {
             assertThat(c.get("source").asText()).isNotBlank();
             assertThat(c.get("output").asText()).isNotBlank();
         });
+    }
+
+    // Proves each arm's report names the bundled dataset it read, with the manifest's root hash.
+    @ParameterizedTest
+    @ValueSource(strings = {"panel-app", "panel-plain"})
+    void run_bundledDatasetGiven_reportProvenanceCarriesDatasetIdAndRootHash(final String arm) throws IOException {
+        final JsonNode report =
+                MAPPER.readTree(runDir(history, arm).resolve("report.json").toFile());
+
+        assertThat(report.at("/provenance/dataset/id").asText()).isEqualTo("mini-en");
+        assertThat(report.at("/provenance/dataset/rootHash").asText())
+                .isEqualTo(DatasetManifest.loadBundled("mini-en").rootHash());
     }
 
     // Proves the control arm's call is a bare ask: one user message and no system message.
