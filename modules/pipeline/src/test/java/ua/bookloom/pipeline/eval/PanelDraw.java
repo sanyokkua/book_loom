@@ -78,9 +78,7 @@ final class PanelDraw {
     }
 
     static boolean isSpeech(final String text, final String languageTag) {
-        // QuotedSpans reads a dash followed by a plain space only; the owner's Russian text uses no-break spaces there.
-        final String plainSpaces = text.replace('\u00A0', ' ').replace('\u202F', ' ');
-        return !QuotedSpans.speeches(plainSpaces, languageTag).isEmpty();
+        return !QuotedSpans.speeches(text, languageTag).isEmpty();
     }
 
     /**

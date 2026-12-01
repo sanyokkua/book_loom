@@ -26,6 +26,9 @@ task 6.4 — it asks for the brief, accepts it, runs the names pass and rechecks
 - *Readers* (design D1, "Readers"): `claude-opus` (an agent session of a Claude Opus model) and `openai-gpt-6.2-sol`
   (a Codex session of `gpt-6.2-sol`), each given only `docs/evaluation/panel.md` and the sheet. Scores files:
   `.temporary_context/eval-artifacts/panel/scores/<sheet>-claude.json` and `<sheet>-openai.json`.
+- *Known difference from later runs.* At `d4b2234` the speech finder (`QuotedSpans`) missed dash dialogue whose dash is
+  followed by a no-break space, the usual form in the Russian slice; the checks that read narration only saw such
+  lines as narration. It was fixed after the baseline, so a later ru→uk run differs from it in those checks too.
 - *Where things live.* Run outputs, `book-run.json` (with the ids of the segments written in the source language) and
   the TRACE logs: `.temporary_context/eval-artifacts/runs/finish-baseline-<e4b|26b>/<panel>/` and
   `<panel>.trace.log`. Sheets and keys: `.temporary_context/eval-artifacts/panel/sheets/`.

@@ -3,6 +3,8 @@ package ua.bookloom.pipeline.checks;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** What is left of a paragraph once its speakers' words are blanked out. */
 class QuotedSpansTest {
@@ -37,6 +39,26 @@ class QuotedSpansTest {
         final String text = "— Іди, — сказав він, — і не барись.";
 
         assertThat(QuotedSpans.narration(text, "uk")).isEqualTo("         сказав він,               ");
+    }
+
+    // Russian and Ukrainian books often put a no-break space (U+00A0) or a narrow one (U+202F) after the dash.
+    @ParameterizedTest
+    @ValueSource(strings = {" ", " "})
+    void narration_dashDialogueWithNoBreakSpaces_keepsOnlyTheAuthorsRemark(final String space) {
+        final String text = "–" + space + "Іди," + space + "– сказав він," + space + "–" + space + "і не барись.";
+
+        // The remark keeps its own trailing space, so the no-break space before the second dash stays.
+        assertThat(QuotedSpans.narration(text, "uk")).isEqualTo("         сказав він," + space + "              ");
+    }
+
+    // The same dialogue line is found as two speeches around the remark, whatever space follows the dash.
+    @Test
+    void speeches_dashThenNoBreakSpace_findsBothSpeeches() {
+        final String text = "– Іди, – сказав він, – і не барись.";
+
+        assertThat(QuotedSpans.speeches(text, "ru"))
+                .extracting(TextSpan::text)
+                .containsExactly("– Іди, ", " і не барись.");
     }
 
     @Test

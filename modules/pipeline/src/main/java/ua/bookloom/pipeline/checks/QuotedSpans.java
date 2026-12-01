@@ -21,8 +21,9 @@ import org.jspecify.annotations.Nullable;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class QuotedSpans {
 
-    private static final Pattern LEADING_DASH = Pattern.compile("^\\s*[—–―]\\s");
-    private static final Pattern REMARK_DASH = Pattern.compile("(?<=\\s)[—–―](?=\\s)");
+    // Unicode \s, so a no-break space after the dash (common in Russian and Ukrainian books) counts as a space.
+    private static final Pattern LEADING_DASH = Pattern.compile("^\\s*[—–―]\\s", Pattern.UNICODE_CHARACTER_CLASS);
+    private static final Pattern REMARK_DASH = Pattern.compile("(?<=\\s)[—–―](?=\\s)", Pattern.UNICODE_CHARACTER_CLASS);
 
     /**
      * The text with every quoted passage and every line of dash dialogue replaced by spaces.
