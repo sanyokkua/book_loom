@@ -129,6 +129,16 @@ final class EvalOutput {
         return Optional.of(asked.isEmpty() ? repoRoot.resolve(HISTORY_DEFAULT) : Path.of(asked));
     }
 
+    /**
+     * Whether a directory that will hold exported book text may be used: outside the checkout, or under its git-ignored
+     * {@code .temporary_context/}, never anywhere else inside it where a commit could pick the text up.
+     */
+    static boolean isSafeForBookText(final Path dir, final Path repoRoot) {
+        final Path root = repoRoot.toAbsolutePath().normalize();
+        final Path target = dir.toAbsolutePath().normalize();
+        return !target.startsWith(root) || target.startsWith(root.resolve(".temporary_context"));
+    }
+
     private static void put(final Path dir, final String name, final String text, final String json)
             throws IOException {
         Files.createDirectories(dir);

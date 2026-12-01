@@ -7,6 +7,23 @@
 # this script in scripts/gradle-lock.sh, or it waits for itself.
 # --suite book --book-file <path> --out-dir <dir> (BookRunEvalTest) translates one whole book and writes its outputs to <dir>
 # (BOOKLOOM_EVAL_SUITE=book, BOOKLOOM_EVAL_BOOK_FILE, BOOKLOOM_EVAL_OUT_DIR); it prints no table. Default timeout 24 h.
+# <dir> holds book text, so it must lie outside the repository or under the git-ignored .temporary_context/ (the script and
+# the Java tests refuse any other place in the checkout); keep every output inside the repository, as AGENTS.md says.
+# --suite panel --panel panel-en-uk|panel-ru-uk --out-dir <dir> (PanelEvalTest) runs both arms of the fixed real-book blind
+# panel, the app's production chain and a bare ask by the same model, and writes them to the eval history as the runs
+# panel-app and panel-plain (label = the panel id). It needs BOOKLOOM_PANEL_DIR (the owner folder holding
+# <panel>/book.<ext> and sample.json; checked first, before any model work) and passes BOOKLOOM_EVAL_PANEL and
+# BOOKLOOM_EVAL_OUT_DIR on; it prints no table, default timeout 24 h. Read the runs with scripts/eval-score.py blind
+# --complete and panel (docs/evaluation/panel.md). BOOKLOOM_LOG_LEVEL=TRACE raises the test log, which lands in
+# modules/pipeline/build/test-logs/test-<worker>.log.
+# --suite cal (JudgeCalibrationEvalTest) runs the local judge over the cal-1 items of the splits BOOKLOOM_EVAL_CAL_SPLITS
+# names (default dev); BOOKLOOM_EVAL_MODEL is the judge (default gemma4:26b-mlx), BOOKLOOM_EVAL_JUDGE_THINK=on turns its
+# thinking on, BOOKLOOM_EVAL_RUBRIC_FILE names a rubric being tuned. Score it with `eval-score.py calibrate --judge latest:cal`.
+# --suite bare-names (BareNamesEvalTest) asks the invented bare names of eval/datasets/bare-names through the production
+# name-knowledge stage and scores the rule; BOOKLOOM_EVAL_MODEL and BOOKLOOM_EVAL_REPEATS apply, no floor is asserted.
+# --suite proofread-judge (ProofreadJudgeEvalTest) has the judge compare two mini runs' Proofread rewrites pairwise:
+# BOOKLOOM_EVAL_JUDGE_A and BOOKLOOM_EVAL_JUDGE_B are the two runs' report.json files and BOOKLOOM_EVAL_JUDGE_OUT the JSON
+# file written (absolute paths); BOOKLOOM_EVAL_MODEL is the judge. These four print no table; their runs are in the history.
 # QUICK (15j.J16): --quick (BOOKLOOM_EVAL_QUICK=1) runs the fast subsets: the default suite sends only the ten cases of
 # QuickEval.PROMPT_CASES and skips the defects corpus, realrun only the cases marked "quick": true, names one invented book
 # (BOOKLOOM_EVAL_BOOK, mayday unless you set it), and sequence is replaced by mini (the script says so). --book-file <path>
@@ -14,8 +31,8 @@
 # the names and gold suites run one owner book. The loop above it: scripts/probe.sh (one case), --quick, --suite mini, then
 # one full run per suite, and the 26b once at the end of a change (docs/DEVELOPMENT.md, "The fast loop").
 #   scripts/eval-matrix.sh [--only PREFIX] [--table-only] [--models "ollama:gemma4:e4b-nvfp4 lmstudio:google/gemma-4-e4b"] [--all-models] [--quick] [--book-file PATH] [--out-dir DIR]
-#                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book] [--batch-sizes 4,8]
-#                          [--repeats K] [--pair en-uk|ru-uk] [--baseline-of SHA] [--summaries on|off]
+#                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book|panel|cal|bare-names|proofread-judge] [--batch-sizes 4,8]
+#                          [--repeats K] [--pair en-uk|ru-uk] [--baseline-of SHA] [--summaries on|off] [--panel panel-en-uk|panel-ru-uk]
 # Thinking is decided per model from its profile (redesign task 6.7), so the matrix has no reasoning switch. Batches go out
 # in one JSON format (redesign task 2.3: no format, notes or related-pairs switch is left).
 # Set BOOKLOOM_EVAL_LABEL to name the arm's side in the run's history folder.
@@ -113,7 +130,7 @@
 #    baselines are the same model under its old tag.)
 # Gradle's output is kept in build/eval-matrix/<model>-<narrator>.log; its key lines are shown when a model fails.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 2
 
 OLLAMA_URL=${OLLAMA_URL:-http://localhost:11434}
 LMSTUDIO_URL=${LMSTUDIO_URL:-http://localhost:1234/v1}
@@ -123,7 +140,7 @@ LANGS=""
 SUITE=""
 BATCH_SIZES=""
 NAMES_POLICY=transliterate
-NARRATOR=unset
+NARRATOR="unset"
 NARRATOR_GENDER=male
 REPEATS=""
 PAIR=""
@@ -137,6 +154,22 @@ MODELS=$(grep -vE '^\s*(#|$)' scripts/eval-models.txt | head -n 1 | entries)
 QUICK=0
 BOOK_FILE=""
 OUT_DIR=""
+PANEL=""
+
+# The exports of a book run hold book text: the out dir is made, made absolute and exported, and it must lie outside the
+# repository or under its git-ignored .temporary_context/ (the Java tests refuse any other place in the checkout).
+check_out_dir() {
+  local repo abs
+  repo=$(pwd -P)
+  case "$OUT_DIR" in /*) abs=$OUT_DIR ;; *) abs=$repo/$OUT_DIR ;; esac
+  case "$abs/" in
+    "$repo/.temporary_context/"*) ;;
+    "$repo/"*) echo "--out-dir $OUT_DIR is inside the repository; use a folder under $repo/.temporary_context/ (the exports hold book text)" >&2; exit 2 ;;
+  esac
+  mkdir -p "$abs" || exit 2
+  BOOKLOOM_EVAL_OUT_DIR=$(cd "$abs" && pwd -P) || exit 2
+  export BOOKLOOM_EVAL_OUT_DIR
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -146,6 +179,9 @@ while [ $# -gt 0 ]; do
     --quick) QUICK=1; shift ;;
     --book-file) BOOK_FILE=$2; shift 2 ;;
     --out-dir) OUT_DIR=$2; shift 2 ;;
+    --panel)
+      case "$2" in panel-en-uk|panel-ru-uk) PANEL=$2 ;; *) echo "--panel takes panel-en-uk or panel-ru-uk, not $2" >&2; exit 2 ;; esac
+      shift 2 ;;
     --table-only) TABLE_ONLY=1; shift ;;
     --langs) LANGS=$2; shift 2 ;;
     --suite) SUITE=$2; shift 2 ;;
@@ -166,6 +202,18 @@ while [ $# -gt 0 ]; do
     *) echo "unknown argument $1" >&2; exit 2 ;;
   esac
 done
+
+# The panel suite fails fast, before any model, lms, ollama or gradle work.
+if [ "$SUITE" = panel ] && [ "$TABLE_ONLY" = 0 ]; then
+  [ -n "${BOOKLOOM_PANEL_DIR:-}" ] || { echo "--suite panel needs BOOKLOOM_PANEL_DIR (the owner folder holding <panel>/book.<ext> and sample.json)" >&2; exit 2; }
+  [ -n "$PANEL" ] || { echo "--suite panel needs --panel panel-en-uk or panel-ru-uk" >&2; exit 2; }
+  [ -d "$BOOKLOOM_PANEL_DIR" ] || { echo "BOOKLOOM_PANEL_DIR is not a directory: $BOOKLOOM_PANEL_DIR" >&2; exit 2; }
+  [ -n "$OUT_DIR" ] || { echo "--suite panel needs --out-dir (under .temporary_context/)" >&2; exit 2; }
+  BOOKLOOM_PANEL_DIR=$(cd "$BOOKLOOM_PANEL_DIR" && pwd -P) || exit 2
+  export BOOKLOOM_PANEL_DIR
+  export BOOKLOOM_EVAL_PANEL=$PANEL
+  check_out_dir
+fi
 
 [ -n "${BOOKLOOM_EVAL_CHAPTER_SUMMARIES:-}" ] && echo "-- chapter summaries: BOOKLOOM_EVAL_CHAPTER_SUMMARIES=$BOOKLOOM_EVAL_CHAPTER_SUMMARIES"
 
@@ -195,14 +243,19 @@ fi
 
 if [ "$SUITE" = book ]; then
   { [ -n "$BOOK_FILE" ] && [ -n "$OUT_DIR" ]; } || { echo "--suite book needs --book-file and --out-dir" >&2; exit 2; }
-  mkdir -p "$OUT_DIR"
-  export BOOKLOOM_EVAL_OUT_DIR=$(cd "$OUT_DIR" && pwd)
+  check_out_dir
   MATRIX_TESTS='*BookRunEvalTest'
 fi
+case "$SUITE" in
+  panel) MATRIX_TESTS='*PanelEvalTest' ;;
+  cal) MATRIX_TESTS='*JudgeCalibrationEvalTest' ;;
+  bare-names) MATRIX_TESTS='*BareNamesEvalTest' ;;
+  proofread-judge) MATRIX_TESTS='*ProofreadJudgeEvalTest' ;;
+esac
 export MATRIX_TESTS="${MATRIX_TESTS:-}"
 
 REPORTS=modules/pipeline/build/reports/promptEval
-if [ "$SUITE" = book ]; then DEFAULT_TIMEOUT=86400; elif [ "$SUITE" = sequence ] || [ "$SUITE" = names ] || [ "$SUITE" = article ]; then DEFAULT_TIMEOUT=5400; else DEFAULT_TIMEOUT=1500; fi
+if [ "$SUITE" = book ] || [ "$SUITE" = panel ]; then DEFAULT_TIMEOUT=86400; elif [ "$SUITE" = sequence ] || [ "$SUITE" = names ] || [ "$SUITE" = article ]; then DEFAULT_TIMEOUT=5400; else DEFAULT_TIMEOUT=1500; fi
 
 # One (suite x model) Gradle run with its watchdog; it runs under scripts/gradle-lock.sh (see gradle_locked), so the
 # timeout counts only the time Gradle really holds the lock, not the wait in the queue.
@@ -364,6 +417,9 @@ if sys.argv[2] == "names":
             print("%-30s %-32s %6.0f%% %6d %5.0f%% %8.0f%% %6d %5d %5d %4d/%-4d %5d %6d %7.1f" % (r["model"][-30:], b["book"][-32:], 100 * s["genderAccuracy"], s["wrongButVerified"], 100 * s["typeAccuracy"], 100 * s["clusterRate"], max(s["spellings"].values(), default=0), s["junkKept"], s["realNamesLost"], s["recurringKept"], s["recurringKept"] + s["recurringDropped"], s.get("recurringPromoted", 0), s["calls"], s["minutes"]))
     print("(gender: share of characters with five or more mentions that ended with the gold gender; wrongV: a wrong gender not marked suggested; cluster1G: person clusters holding one gender; spell: most spellings of one person's name, 1 is ideal; junk: gold junk left in the glossary; lost: real names missing; termsOK: gold recurring terms kept of those to keep; promo: of the ones not kept, how many became glossary entries)")
     sys.exit(0)
+if sys.argv[2] in ("cal", "bare-names", "proofread-judge", "panel"):
+    print("%s runs written to the eval history; read them with scripts/eval-score.py" % sys.argv[2])
+    sys.exit(0)
 if sys.argv[2] == "book":
     print("book run finished; its outputs are in the --out-dir")
     sys.exit(0)
@@ -436,7 +492,7 @@ if sys.argv[2] in STAGES:
         for r in fields:
             print("%-36s " % r["model"] + " ".join("%*s" % (len(n), "n/a" if r["perField"].get(n) is None else "%.0f%%" % (100 * r["perField"][n])) for n in names))
     sys.exit(0)
-rows = [r for r in reports if r.get("suite") not in ("batch", "realrun", "sequence", "recall", "stability", "gold", "names", "coref", "mini", "article", "book") + STAGES]
+rows = [r for r in reports if r.get("suite") not in ("batch", "realrun", "sequence", "recall", "stability", "gold", "names", "coref", "mini", "article", "book", "cal", "bare-names", "proofread-judge", "panel-app", "panel-plain") + STAGES]
 cols = ["parse", "gate", "script", "marker", "injection"]
 print("%-36s %-8s " % ("model", "rules") + " ".join("%7s" % c[:7] for c in cols) + "  ok")
 for r in rows:

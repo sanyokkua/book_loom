@@ -148,7 +148,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `test_blind_complete_identical_pair_is_a_tie_in_the_key`, `test_blind_complete_missing_case_fails_and_writes_nothing`, `test_blind_complete_missing_output_fails`, `test_blind_without_complete_still_drops_identical_pairs`, `test_panel_two_readers_counts_better_same_worse` (5 invented cases with hand-computed counts 3 / 1 / 1 and mean difference +0.4), `test_panel_ten_improved_ninety_identical_mean_is_over_one_hundred` (ten pairs one point better, ninety ties: mean +0.1, better 10, same 90), `test_panel_unknown_case_fails`, `test_panel_missing_reader_score_fails`; all red before the option and the sub-command exist
   - **Done when:** `python3 -m unittest scripts/tests/test_eval_score.py` and `python3 scripts/eval-score.py selftest` pass
 
-- [ ] 1.4 Document the panel and wire it into the matrix script, and list the three suites nobody documented. A procedure that lives only in a review folder is lost with it. → repository (scripts, docs)
+- [x] 1.4 Document the panel and wire it into the matrix script, and list the three suites nobody documented. A procedure that lives only in a review folder is lost with it. → repository (scripts, docs)
   - **Satisfies:** design D1; design D2 "One baseline run, measured by the tool that measures the result"
   - **Depends on:** 1.2, 1.3
   - **Read:** `scripts/eval-matrix.sh` (header and the `--suite` switch), `docs/evaluation/eval-suites.md`, `docs/evaluation/README.md`, `PT/eval/JudgeCalibrationEvalTest.java` (suite `cal`), `PT/eval/BareNamesEvalTest.java` (`bare-names`), `PT/eval/ProofreadJudgeEvalTest.java` (`proofread-judge`); design D1 ("Readers", "Sample rule", "Preparation path")

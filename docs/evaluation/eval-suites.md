@@ -286,6 +286,18 @@ answers the class read and refused (`ConsistencyChecks.refused`, undecided term 
 `StageEvalRunnerTest` (a fake model answering like a good one, and a silent one), which also compares the recorded request with
 the production prompt for the stage.
 
+**Article, judge, names and panel suites.** The `article` suite prints its own table row. Four more suites are selected the same way (`BOOKLOOM_EVAL_SUITE`) and select their own test class with
+`--tests`, because `PromptEvalTest` also runs whenever `BOOKLOOM_EVAL_URL` is set. None asserts a floor; each writes its run to the
+eval history, so `scripts/eval-matrix.sh --suite <name>` prints one line and the figures are read with `scripts/eval-score.py`.
+
+| Suite | Test class | Env | What it measures |
+|---|---|---|---|
+| `article` | `ArticleEvalTest` | `BOOKLOOM_EVAL_URL`; `BOOKLOOM_EVAL_PAIR_TARGET` (`uk`, `ru` or `fr`; default `uk`); `BOOKLOOM_EVAL_REPEATS` | the English `article-gravity` Markdown through the job and exported: the flagged rate and the share of protected spans (URLs, DOIs, code names) kept verbatim; no floor |
+| `cal` | `JudgeCalibrationEvalTest` | `BOOKLOOM_EVAL_URL`; `BOOKLOOM_EVAL_MODEL` is the judge (default `gemma4:26b-mlx`); `BOOKLOOM_EVAL_CAL_SPLITS` (default `dev`); `BOOKLOOM_EVAL_JUDGE_THINK=on`; `BOOKLOOM_EVAL_RUBRIC_FILE` | the local judge over the `cal-1` items; score it with `eval-score.py calibrate --judge latest:cal` |
+| `bare-names` | `BareNamesEvalTest` | `BOOKLOOM_EVAL_URL`, `BOOKLOOM_EVAL_MODEL`, `BOOKLOOM_EVAL_REPEATS` | the invented bare names of `eval/datasets/bare-names` asked through the production name-knowledge stage, English-looking ones in an en to uk frame and Russian-looking ones in ru to uk, scored by `BareNamesScore` |
+| `proofread-judge` | `ProofreadJudgeEvalTest` | `BOOKLOOM_EVAL_URL`, `BOOKLOOM_EVAL_JUDGE_A` and `_B` (two mini runs' `report.json`), `BOOKLOOM_EVAL_JUDGE_OUT` (absolute JSON path), `BOOKLOOM_EVAL_MODEL` | the judge compares each changed paragraph of two Proofread runs pairwise, order swapped; a screen only, every discordant case is read by hand |
+| `panel` | `PanelEvalTest` | `BOOKLOOM_PANEL_DIR`, `BOOKLOOM_EVAL_PANEL`, `BOOKLOOM_EVAL_OUT_DIR`, `BOOKLOOM_EVAL_URL`, `BOOKLOOM_EVAL_MODEL`, `BOOKLOOM_EVAL_DIAL` | the fixed real-book blind panel: the app arm and the plain arm on 100 sampled paragraphs, written as the runs `panel-app` and `panel-plain`; see [panel.md](panel.md) |
+
 *Setup cases for the new prediction (15i.E3).* `eval/stages/setup.json` also holds eight invented title and author pairs
 (`invented-01…08`), four public-domain classics (`classic-*`, published before 1929, with the year in the FB2 `<date>`) and a
 book with no metadata (`setup-no-metadata`). A case carries `expectKnowledge` (`unknown` for an invented or title-less book,
@@ -505,7 +517,7 @@ BOOKLOOM_EVAL_BOOK_FILE=/path/book.epub BOOKLOOM_EVAL_OUT_DIR=$PWD/.temporary_co
   ./gradlew :pipeline:promptEval --tests '*BookRunEvalTest'
 ```
 
-`BOOKLOOM_EVAL_OUT_DIR` is required and must lie outside the checkout (the test refuses otherwise: the exports hold book text). It receives
+`BOOKLOOM_EVAL_OUT_DIR` is required and must lie outside the checkout or under its git-ignored `.temporary_context/` (the test refuses any other place in the checkout: the exports hold book text). It receives
 `<name>.no_consistency_pass.<ext>`, `<name>.with_consistency_pass.<ext>`, their `.glossary.csv` and `.report.md`, and `book-run.json`: calls per stage,
 minutes, flagged segments, characters by gender (verified, suggested, none), and per export the Latin words left, words with a letter the
 target does not use, segments waiting on a gender, and the segments each detector fires on. `BookRunnerOfflineTest` proves it in `check` on the pseudo model.
