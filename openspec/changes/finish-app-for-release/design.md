@@ -144,7 +144,8 @@ The changed-only behaviour of `blind` without `--complete` stays for the suites 
 **Preparation path.** Until group 6 the `app` arm prepares a book as `BookRunner` does today: it asks for the brief,
 accepts it, runs the names pass and rechecks the narrator before it starts the job. The baseline
 (task 1.7) and the lean run (task 4.9) are both taken that way, so they compare like with like, and the results page
-labels them "harness preparation". Task 6.4 deletes those manual steps: `BookRunner` starts the job on a new project
+labels them "harness preparation". Each panel has its own baseline commit, named on the results page (en-uk `d4b2234`;
+ru-uk re-taken at `0d4a5af`, owner, 2026-12-01), and a later measurement compares each panel with its own. Task 6.4 deletes those manual steps: `BookRunner` starts the job on a new project
 with defaults and the run's own Prepare stage does the work, which is the path the window and the command line
 take. Task 6.12 measures that path once on the panel against the lean run and labels the difference in
 preparation; every later measurement (group 7) uses it.
@@ -162,11 +163,11 @@ that only helps other books is not seen.
 
 ### D2 — One baseline run, measured by the tool that measures the result
 
-**Decision.** Before any pipeline task of groups 2–7, the English panel slice is run once per model (gemma4:e4b-mlx
+**Decision.** Before any pipeline task of groups 2–7, the English panel slice is run once per model (gemma4:e4b-nvfp4
 and gemma4:26b-mlx, Balanced, TRACE log) with `scripts/eval-matrix.sh --suite panel`, and `book-run.json` gains a
 `byKind` table (calls, seconds, prompt and output tokens per call kind), the count of segments written in the source
 language, and the count of proofread items by mark reason. The same file is produced again by task 4.9. The baseline `book-run.json` is the one the panel's `app` arm writes (task 1.7): it is the same `BookRunner`
-run on the same slice with the same settings, so no separate `--suite book` run is made (owner, 2026-12-01). The TRACE
+run on the same slice with the same settings, so no separate `--suite book` run is made (owner, 2026-12-01). The en-uk baseline was taken at `d4b2234`; the ru-uk baseline is re-taken at `0d4a5af`, where `QuotedSpans` reads dash dialogue followed by a no-break space (owner, 2026-12-01), and a later run is compared with the baseline of its own panel. The TRACE
 logs of the two runs are kept: they hold the requests of the segments that ended with no translation, which the
 replay of D4 needs.
 
@@ -218,9 +219,14 @@ seen in the runs.
 **Decision.** The step is measured before it is built, as the merge of D22 is.
 
 *The replay (task 2.2).* A harness-only arm (`PT/eval/LastDraftReplay`, tagged `promptEval`, no production class)
-takes the recorded cases: every segment that ended FLAGGED with no machine target in the two baseline runs of task
-1.7 and in the review's traced runs kept under `.temporary_context/REVIEW_2026_11_12/` (their TRACE logs hold each
-segment's single-draft request). For each case it sends the request the last draft would send — the logged translate
+takes the recorded cases: every segment that ended FLAGGED with no machine target in the four baseline runs kept under
+`.temporary_context/eval-artifacts/runs/finish-baseline-*/` (3 cases in all: the segments in each TRACE log's export line
+`EffectiveTargets … noTarget=[…]`) and in new whole-novel runs (their TRACE logs hold each segment's single-draft
+request). The cases are gathered once task 2.1 is merged: the e4b (`gemma4:e4b-nvfp4`) app arm is run on 1–2 whole
+novels from `.temporary_context/Books_Examples` with `scripts/eval-matrix.sh --suite book --book-file <novel>` (TRACE
+log, Balanced, one model resident at a time, out dir under `.temporary_context/eval-artifacts/runs/`) at the branch tip,
+aiming for 10–30 cases in all; every case is replayed on the model it came from, and the `last-draft` section records
+the number of cases per source run and model. For each case it sends the request the last draft would send — the logged translate
 request for that one item (the JSON batch of one, same system part, same window and name rows) with the last-draft
 seed — to the model the case came from, and decides the reply with the production checks and acceptance rule, with no
 repair. A case is **recovered** when its reply is accepted, or is a translation by the rule below. The arm also counts,
@@ -744,7 +750,8 @@ idle and cool, and recorded in `docs/evaluation/results-finish-release.md#lean-r
   kept changes.
 - **Step 2 — the whole lean run (task 4.9).** Taken after D11, D12 and D13 are built. Against step 1 it shows what the
   edit reply alone changed (proofread output tokens per item, windows lost at the cap, changes kept and refused);
-  against the baseline it shows the whole saving, and it repeats the panel of D1.
+  against the baseline (each panel's own baseline commit named on the results page: en-uk `d4b2234`, ru-uk `0d4a5af`)
+  it shows the whole saving, and it repeats the panel of D1.
 
 **Expected (estimates from one traced run).** No chapter-summary calls (−137 s of 2,018 s); Proofread windows with no
 reader-visible mark gone (−242 s, step 1) and proofread output at least 5 times smaller per item (step 2); no re-draft

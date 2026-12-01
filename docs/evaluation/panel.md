@@ -103,7 +103,7 @@ python3 scripts/eval-score.py panel --key $BOOKLOOM_PANEL_DIR/key.json \
 ```
 
 `scripts/eval-matrix.sh --suite panel` checks `BOOKLOOM_PANEL_DIR`, `--panel` and `--out-dir` before it touches a
-model. The out dir holds book text, so it must be under `.temporary_context/` (or outside the repository). The
+model. The out dir holds book text, so it must be under `.temporary_context/`. The
 default timeout is 24 hours; use one `--out-dir` per model and panel, so two runs never share exports; `BOOKLOOM_EVAL_MODEL` and `BOOKLOOM_EVAL_DIAL` pass through. `panel` prints, per reader
 and for the readers' mean, better / same / worse, the mean difference with its 95 % bootstrap interval, and the share of
 scores of 2 or less, then the rank agreement between readers.

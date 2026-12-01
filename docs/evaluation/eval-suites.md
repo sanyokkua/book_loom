@@ -343,15 +343,15 @@ BOOKLOOM_EVAL_SUITE=recall BOOKLOOM_RECALL_DIR=$PWD/.temporary_context/eval-arti
 BOOKLOOM_RECALL_DIR=$PWD/.temporary_context/eval-artifacts/recall scripts/eval-matrix.sh --suite recall     # the same, then the table
 ```
 
-`BOOKLOOM_RECALL_DIR` must lie in the git-ignored `.temporary_context/` or outside the repository (the test refuses any
-other path inside the checkout, since `segments.jsonl` holds book text), and must be absolute — Gradle runs the test in
+`BOOKLOOM_RECALL_DIR` must lie in the git-ignored `.temporary_context/` (the test refuses any
+other path, since `segments.jsonl` holds book text), and must be absolute — Gradle runs the test in
 the module directory; unset, the test is
 skipped. The directory is one book (it holds `book.json`) or holds one sub-directory per book. A book directory holds:
 
 | File | Who writes it | What it holds |
 |---|---|---|
 | `book.json` | the owner | `{"source": "Burning Chrome.epub", "exported": "Burning Chrome (uk).epub", "glossary": "glossary.csv", "sourceLanguage": "en", "targetLanguage": "uk", "narrator": {"person": "FIRST", "gender": "MALE"}}` — `source` and `exported` are required (paths relative to the directory); the glossary is the export's CSV side file; the languages default to `en` and `uk`, the narrator to unstated |
-| `segments.jsonl` | the suite, on every run | one line per aligned segment: `{"id", "hash", "source", "target", "fired"}` — the display texts and the detectors that fired; **book text**, which is why the directory stays outside the repository. This is what a reading (a person, or an Opus reading the person spot-checks) labels |
+| `segments.jsonl` | the suite, on every run | one line per aligned segment: `{"id", "hash", "source", "target", "fired"}` — the display texts and the detectors that fired; **book text**, which is why the directory stays under the git-ignored `.temporary_context/`. This is what a reading (a person, or an Opus reading the person spot-checks) labels |
 | `gold.jsonl` | the reading | one line per segment that was read, no book text: `{"hash": "<64 hex>", "classes": ["dropped-sentence"], "expect": ["sentence-count", "audit:sentence-count"]}` |
 
 *Gold line format.* `hash` is SHA-256, lower-case hex, of the NFC form of the source's display text, the unit separator U+001F and
