@@ -2,17 +2,27 @@ package ua.bookloom.pipeline.eval;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.google.inject.Guice;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import ua.bookloom.api.document.Document;
+import ua.bookloom.api.document.DocumentPort;
+import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.pipeline.QualityDial;
+import ua.bookloom.document.DocumentModule;
+import ua.bookloom.pipeline.DisplayText;
 
 /**
  * The fixed real-book blind panel's two arms on the owner's pinned book (design D1): the app's own chain and a bare
@@ -22,13 +32,51 @@ import ua.bookloom.api.pipeline.QualityDial;
  * {@code BOOKLOOM_EVAL_MODEL}, {@code BOOKLOOM_EVAL_DIAL} (default {@code BALANCED}) and the provider settings pass
  * through. The output directory holds book text, so a directory inside the checkout is refused unless it lies under the git-ignored {@code .temporary_context/}, and so is a pinned file
  * whose hash differs from its manifest.
+ *
+ * <p>The one-off draw of a panel's {@code sample.json} (design D1, "Sample rule") runs instead of the arms with
+ * {@code BOOKLOOM_PANEL_DRAW=1 BOOKLOOM_EVAL_SUITE=panel BOOKLOOM_PANEL_DIR=<owner folder> BOOKLOOM_EVAL_PANEL=panel-en-uk
+ * ./gradlew :pipeline:promptEval --tests '*PanelEvalTest'}; it needs no model and refuses to replace a file.
  */
 @Slf4j
 @Tag("promptEval")
 @EnabledIfEnvironmentVariable(named = "BOOKLOOM_EVAL_SUITE", matches = "panel")
 class PanelEvalTest {
 
+    private static final int DRAW_PER_KIND = 50;
+
     @Test
+    @EnabledIfEnvironmentVariable(named = "BOOKLOOM_PANEL_DRAW", matches = "1")
+    void panel_drawEnabled_writesTheSampleFile() throws IOException {
+        final Path panelDir =
+                Path.of(required("BOOKLOOM_PANEL_DIR")).toAbsolutePath().normalize();
+        final String panel = required("BOOKLOOM_EVAL_PANEL");
+        assertThat(panel).as("BOOKLOOM_EVAL_PANEL").matches("panel-en-uk|panel-ru-uk");
+        final String language = panel.substring("panel-".length(), panel.indexOf('-', "panel-".length()));
+        final DocumentPort documents =
+                Guice.createInjector(new DocumentModule()).getInstance(DocumentPort.class);
+        final Document book =
+                ExportedBooks.open(documents, panelDir.resolve(panel).resolve("book.epub"));
+
+        final PanelSample sample = PanelDraw.draw(book, language, PanelDraw.SEED, DRAW_PER_KIND);
+        final Path file = panelDir.resolve(panel).resolve("sample.json");
+        PanelDraw.write(sample, file);
+
+        final PanelSample stored = PanelSample.read(file);
+        final Map<String, String> ids = book.units().stream()
+                .flatMap(unit -> unit.segments().stream())
+                .collect(Collectors.toMap(Segment::id, Segment::masked));
+        assertThat(new HashSet<>(stored.segmentIds())).hasSize(2 * DRAW_PER_KIND);
+        assertThat(ids.keySet()).containsAll(stored.segmentIds());
+        assertThat(stored.segmentIds().stream().filter(id -> PanelDraw.isSpeech(DisplayText.of(ids.get(id)), language)))
+                .hasSize(DRAW_PER_KIND);
+        log.info(
+                "Panel sample written panel={} ids={}",
+                panel,
+                stored.segmentIds().size());
+    }
+
+    @Test
+    @DisabledIfEnvironmentVariable(named = "BOOKLOOM_PANEL_DRAW", matches = "1")
     void panel_realModel_writesTheAppAndPlainRuns() throws IOException, URISyntaxException {
         final Path panelDir =
                 Path.of(required("BOOKLOOM_PANEL_DIR")).toAbsolutePath().normalize();

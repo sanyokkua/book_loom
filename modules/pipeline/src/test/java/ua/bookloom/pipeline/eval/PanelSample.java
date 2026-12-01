@@ -12,7 +12,7 @@ import lombok.extern.slf4j.Slf4j;
  * The owner's panel sample, drawn once and frozen so every panel run reads the same paragraphs.
  *
  * @param seed the seed the sample was drawn with
- * @param segmentIds the sampled segment ids, in drawing order; never null
+ * @param segmentIds the sampled segment ids, in reading order; never null
  */
 @Slf4j
 record PanelSample(long seed, List<String> segmentIds) {
