@@ -114,6 +114,7 @@ dataset, with owner data, or without `baselineOf`.
 | [results-redesign-arms.md](results-redesign-arms.md) | the redesign's measured arms (paired experiments that gated each design choice) and the `79ffede6` baselines |
 | [results-redesign-status.md](results-redesign-status.md) | redesign group status: final audit, language data, live checks per engine |
 | [results-redesign-closing-run.md](results-redesign-closing-run.md) | the closing run against `79ffede6`: fixed pass rules, results, verdicts and the owner-accepted known limits |
+| [results-finish-release.md](results-finish-release.md) | `finish-app-for-release`: the baseline (book runs per call kind and the panel, with its validity gate) and every later measurement against it |
 
 ## See also
 

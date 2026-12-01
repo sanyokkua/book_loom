@@ -163,9 +163,10 @@ that only helps other books is not seen.
 ### D2 — One baseline run, measured by the tool that measures the result
 
 **Decision.** Before any pipeline task of groups 2–7, the English panel slice is run once per model (gemma4:e4b-mlx
-and gemma4:26b-mlx, Balanced, TRACE log) with `scripts/eval-matrix.sh --suite book`, and `book-run.json` gains a
+and gemma4:26b-mlx, Balanced, TRACE log) with `scripts/eval-matrix.sh --suite panel`, and `book-run.json` gains a
 `byKind` table (calls, seconds, prompt and output tokens per call kind), the count of segments written in the source
-language, and the count of proofread items by mark reason. The same file is produced again by task 4.9. The TRACE
+language, and the count of proofread items by mark reason. The same file is produced again by task 4.9. The baseline `book-run.json` is the one the panel's `app` arm writes (task 1.7): it is the same `BookRunner`
+run on the same slice with the same settings, so no separate `--suite book` run is made (owner, 2026-12-01). The TRACE
 logs of the two runs are kept: they hold the requests of the segments that ended with no translation, which the
 replay of D4 needs.
 

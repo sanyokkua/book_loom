@@ -1,0 +1,120 @@
+# Results: finish-app-for-release
+
+*The figures of `finish-app-for-release`, numbers only. Every later claim of the change ("no loss", "a third faster")
+is measured against the baseline below with the same tools.*
+
+## Baseline {#baseline}
+
+**Harness preparation** (design D1, "Preparation path"): the `app` arm prepares each book as `BookRunner` does before
+task 6.4 — it asks for the brief, accepts it, runs the names pass and rechecks the narrator, then starts the job.
+
+**Method.**
+
+- *Taken at* commit `d4b2234` (`feature/finish-app-for-release` after task 1.6), 2026-12-01, on the owner's Mac with
+  nothing else running but the reading sessions (which call remote models).
+- *Models.* `gemma4:e4b-nvfp4` (the model the design and older pages call `gemma4:e4b-mlx`) and `gemma4:26b-mlx`, on
+  Ollama, one model resident at a time; Balanced; window 16,384; `BOOKLOOM_LOG_LEVEL=TRACE`.
+- *Runs.* `scripts/eval-matrix.sh --suite panel --panel <id>` per model and panel: four runs, each writing the
+  `panel-app` and `panel-plain` history runs (100 cases each) and the app arm's `book-run.json`. The baseline figures
+  are that `book-run.json`: the panel's app arm is a `BookRunner` run on the same slice with the same settings, so no
+  separate `--suite book` run was made (owner's decision of 2026-12-01; design D2).
+- *Panels.* `panel-en-uk`: an English novel slice of 385 body paragraphs (four chapters; the review's traced slice was
+  not on this machine, so this slice is new and its figures are not comparable with the review's). `panel-ru-uk`: a
+  Russian novel slice of 360 body paragraphs (first chapter). Both pinned by their manifests
+  (`modules/pipeline/src/test/resources/eval/datasets/panel-*/manifest.json`); 100 sampled ids each, 50 with direct
+  speech and 50 without.
+- *Readers* (design D1, "Readers"): `claude-opus` (an agent session of a Claude Opus model) and `openai-gpt-6.2-sol`
+  (a Codex session of `gpt-6.2-sol`), each given only `docs/evaluation/panel.md` and the sheet. Scores files:
+  `.temporary_context/eval-artifacts/panel/scores/<sheet>-claude.json` and `<sheet>-openai.json`.
+- *Where things live.* Run outputs, `book-run.json` (with the ids of the segments written in the source language) and
+  the TRACE logs: `.temporary_context/eval-artifacts/runs/finish-baseline-<e4b|26b>/<panel>/` and
+  `<panel>.trace.log`. Sheets and keys: `.temporary_context/eval-artifacts/panel/sheets/`.
+
+### Book runs {#baseline-book-runs}
+
+| Run | Minutes | Calls | Call seconds | Segments | Flagged | Written in the source language |
+|---|---|---|---|---|---|---|
+| e4b, en-uk | 19.5 | 284 | 1,161 | 414 | 6 | 2 |
+| e4b, ru-uk | 28.0 | 310 | 1,664 | 386 | 5 | 3 |
+| 26b, en-uk | 25.4 | 239 | 1,513 | 414 | 2 | 4 |
+| 26b, ru-uk | 31.4 | 201 | 1,871 | 386 | 2 | 2 |
+
+"Written in the source language" is the equality proxy of `book-run.json` (the exported text equals the source and
+holds a letter); task 2.6 replaces it with the export's own decision.
+
+**Calls and seconds per call kind** (`byKind`; calls / seconds):
+
+| Call kind | e4b en-uk | e4b ru-uk | 26b en-uk | 26b ru-uk |
+|---|---|---|---|---|
+| BRIEF_SUGGESTION | 4 / 34 | 4 / 37 | 4 / 50 | 4 / 56 |
+| BRIEF_SYNTHESIS | 1 / 8 | 1 / 8 | 1 / 10 | 1 / 10 |
+| BOOK_KNOWLEDGE | 1 / 3 | 1 / 2 | 1 / 4 | 1 / 3 |
+| NAME_KNOWLEDGE | 1 / 2 | 1 / 5 | 1 / 3 | 1 / 5 |
+| TERM_READING | 54 / 151 | 81 / 338 | 51 / 218 | 55 / 336 |
+| TERM_CHOICE | 2 / 3 | 17 / 31 | 2 / 3 | 15 / 47 |
+| SUGGEST_TARGETS | 3 / 19 | 3 / 22 | 2 / 23 | 1 / 19 |
+| CHAPTER_SUMMARY | 7 / 41 | — | 6 / 70 | — |
+| DRAFT | 127 / 580 | 128 / 855 | 114 / 872 | 67 / 1,084 |
+| REPAIR | 15 / 43 | 9 / 22 | 14 / 63 | 2 / 4 |
+| PROOFREAD | 69 / 277 | 65 / 345 | 43 / 195 | 54 / 305 |
+
+Prompt and output tokens per kind are in each `book-run.json`.
+
+**Proofread marks left after the run, per reason** (`proofreadReasons`; marked segments):
+
+| Reason | e4b en-uk | e4b ru-uk | 26b en-uk | 26b ru-uk |
+|---|---|---|---|---|
+| name form missing | 74 | — | 33 | — |
+| recurring term off its rendering | 32 | 59 | 8 | 13 |
+| normalised | 21 | 60 | 24 | 76 |
+| flagged | 5 | 3 | 1 | 1 |
+| placeholder | 5 | — | 2 | — |
+| echo | — | 4 | 1 | 4 |
+| audit negation | — | 2 | — | 1 |
+| audit number | — | — | 1 | — |
+| proofread mark | — | — | 1 | — |
+| spacing | 1 | — | — | — |
+
+### Panel {#baseline-panel}
+
+Each sheet was made with `eval-score.py blind --complete` over the 100 ids of the panel's `sample.json` (seed
+`20261114`) and scored with `eval-score.py panel`. A is the first run, B the second; the difference is B − A; every
+figure is over all 100 ids, ties (identical texts, not shown to the readers) counted as "same". Better / same / worse
+use a 0.25 margin; the noise band is 0.3.
+
+| Sheet (A vs B) | n (read, ties) | Reader | Better / same / worse | Mean B − A [95 %] | Kendall τ |
+|---|---|---|---|---|---|
+| en-uk e4b: plain vs app | 100 (97, 3) | claude-opus | 51 / 37 / 12 | +0.59 [+0.39, +0.78] | 0.509 |
+| | | openai-gpt-6.2-sol | 39 / 53 / 8 | +0.38 [+0.23, +0.53] | |
+| | | mean | 60 / 24 / 16 | +0.48 [+0.33, +0.64] | |
+| en-uk 26b: plain vs app | 100 (96, 4) | claude-opus | 30 / 39 / 31 | +0.04 [−0.18, +0.26] | 0.634 |
+| | | openai-gpt-6.2-sol | 26 / 50 / 24 | +0.05 [−0.16, +0.26] | |
+| | | mean | 34 / 30 / 36 | +0.04 [−0.15, +0.24] | |
+| ru-uk e4b: plain vs app | 100 (100, 0) | claude-opus | 31 / 45 / 24 | +0.10 [−0.10, +0.29] | 0.589 |
+| | | openai-gpt-6.2-sol | 22 / 59 / 19 | +0.02 [−0.14, +0.18] | |
+| | | mean | 34 / 36 / 30 | +0.06 [−0.10, +0.22] | |
+| ru-uk 26b: plain vs app | 100 (97, 3) | claude-opus | 28 / 52 / 20 | +0.08 [−0.09, +0.26] | 0.581 |
+| | | openai-gpt-6.2-sol | 27 / 58 / 15 | +0.14 [−0.04, +0.32] | |
+| | | mean | 32 / 46 / 22 | +0.11 [−0.04, +0.27] | |
+| en-uk app: e4b vs 26b | 100 (100, 0) | claude-opus | 62 / 24 / 14 | +0.70 [+0.50, +0.90] | 0.493 |
+| | | openai-gpt-6.2-sol | 54 / 31 / 15 | +0.54 [+0.32, +0.75] | |
+| | | mean | 65 / 20 / 15 | +0.62 [+0.43, +0.80] | |
+
+**Share scored 2 or less** (of the read pairs; A / B):
+
+| Sheet | claude-opus | openai-gpt-6.2-sol | mean of readers |
+|---|---|---|---|
+| en-uk e4b: plain vs app | 30.9 % / 9.3 % | 63.9 % / 39.2 % | 30.9 % / 9.3 % |
+| en-uk 26b: plain vs app | 11.5 % / 13.5 % | 37.5 % / 28.1 % | 11.5 % / 12.5 % |
+| ru-uk e4b: plain vs app | 12.0 % / 10.0 % | 52.0 % / 46.0 % | 12.0 % / 10.0 % |
+| ru-uk 26b: plain vs app | 1.0 % / 1.0 % | 15.5 % / 16.5 % | 1.0 % / 0.0 % |
+| en-uk app: e4b vs 26b | 21.0 % / 6.0 % | 57.0 % / 28.0 % | 21.0 % / 5.0 % |
+
+**Validity gate (design D1): met.** The `app` arm of gemma4:26b against that of gemma4:e4b on `panel-en-uk` differs by
++0.62 (mean of readers, interval [+0.43, +0.80]), above the 0.3 noise band, and both readers rank 26b higher (+0.70
+and +0.54). The panel separates a known-better arm from a known-worse one.
+
+**What the baseline says.** Over the plain ask by the same model, the app's chain is better only for e4b on the
+English slice (+0.48); on the Russian slice with e4b and on both slices with 26b the difference is inside the noise
+band (+0.04 to +0.11). The OpenAI reader scores lower throughout (its share scored 2 or less is about three times
+the Claude reader's), so shares compare only within one reader; the readers agree on the order (τ 0.49–0.63).
