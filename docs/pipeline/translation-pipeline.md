@@ -83,6 +83,10 @@ pending segment of the stored project.
   never above the start size.
 - Two or more missing ids get one format re-ask; an id never returned gets a batch of one. These do not count as the
   repair.
+- A single draft whose reply was cut off by length and holds text is sent once more with seed 8191 and twice the
+  output cap, never above half the window (`DraftReplies`, `SegmentTranslator.send`); a second cut flags it
+  `validation`. A blank cut reply is flagged `emptyCompletion` with no retry, and batch, repair and proofread replies
+  get no such retry.
 
 ### Before the model sees a segment
 

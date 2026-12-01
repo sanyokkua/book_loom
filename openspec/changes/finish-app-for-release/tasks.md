@@ -184,7 +184,7 @@ move code, so find the symbol named beside the number.
 
 ## 2. finished-means-translated — a finished run has a translation for every paragraph, or says how many it has not (after group 1)
 
-- [ ] 2.1 Ask once more for a single draft whose reply was cut off, with another seed and twice the cap, and start the group's acceptance class with that case. A cut reply is most often a reply that ran away, and flagging it at once left the paragraph in the source language. → :pipeline
+- [x] 2.1 Ask once more for a single draft whose reply was cut off, with another seed and twice the cap, and start the group's acceptance class with that case. A cut reply is most often a reply that ran away, and flagging it at once left the paragraph in the source language. → :pipeline
   - **Satisfies:** `specs/translation-pipeline/spec.md` "Ask once more for a single draft that was cut off", "Flag a segment whose reply cannot be used, and continue", "Cap the output of every call at the reserve the context builder computes"; design D3 "A cut single draft: read it if it is whole, else ask once more"
   - **Depends on:** 1.7
   - **Excludes:** reading a runaway reply without a call (4.1); batches, repairs and proofread calls

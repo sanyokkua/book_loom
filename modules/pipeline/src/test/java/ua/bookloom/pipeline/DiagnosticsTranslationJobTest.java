@@ -45,6 +45,7 @@ import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
+import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.pipeline.Finished;
 import ua.bookloom.api.pipeline.FlaggedSegment;
@@ -85,8 +86,7 @@ class DiagnosticsTranslationJobTest {
         final AppError unreachable = AppError.of(ErrorCode.unreachable, "Offline", "The model is unreachable.");
         final MdcRecordingModel model = new MdcRecordingModel(replies()
                 .answer(Result.err(unreachable))
-                .answer(Result.ok(new ChatResponse(
-                        TranslationJobTestSupport.targetReply("ONE."), ua.bookloom.api.llm.FinishReason.STOP))));
+                .answer(Result.ok(new ChatResponse(TranslationJobTestSupport.targetReply("ONE."), FinishReason.STOP))));
         final TranslationJobImpl translation = markdownJob(model, "One.");
         final LinkedBlockingQueue<Paused> pauses = new LinkedBlockingQueue<>();
         final AtomicReference<MdcObservation> pausedMdc = new AtomicReference<>();
@@ -194,10 +194,9 @@ class DiagnosticsTranslationJobTest {
                 documents -> new ThrowingUnmaskPort(documents, 2, cause),
                 markdown("One.\n\nTwo.\n\nThree."),
                 replies("ONE.")
-                        .answer(TranslationJobTestSupport.cutOffReply())
-                        .answer(Result.ok(new ChatResponse(
-                                TranslationJobTestSupport.targetReply("THREE."),
-                                ua.bookloom.api.llm.FinishReason.STOP))));
+                        .answerTimes(2, TranslationJobTestSupport.cutOffReply())
+                        .answer(Result.ok(
+                                new ChatResponse(TranslationJobTestSupport.targetReply("THREE."), FinishReason.STOP))));
         final List<JobEvent> events = new ArrayList<>();
         translation.subscribe(events::add);
 
@@ -304,7 +303,6 @@ class DiagnosticsTranslationJobTest {
                 .containsExactly("Book.md:1", ErrorCode.validation);
         assertThat(result.error()).extracting(AppError::cause).isSameAs(cause);
         final String call = "SegmentStarted StepChanged ContextAssembled ModelCallStarted ModelCallFinished";
-        // The flagged-at-once second segment has no draft to show; the third ends in the fault before one.
         assertThat(String.join(
                         " ",
                         events.stream()
@@ -313,6 +311,7 @@ class DiagnosticsTranslationJobTest {
                                 .toList()))
                 .isEqualTo("StageStarted StageStarted StepsPlanned StepsPlanned " + call
                         + " SegmentDrafted StepChanged SegmentDecided " + call
+                        + " StepsPlanned StepChanged ModelCallStarted ModelCallFinished StepChanged" // the cut re-ask
                         + " StepChanged SegmentDecided " + call + " Finished");
         assertThat(((Finished) events.getLast()).report()).isEqualTo(result);
         assertOnlyErrorCarries(cause);

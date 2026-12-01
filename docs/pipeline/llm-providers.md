@@ -125,6 +125,8 @@ are text only; BookLoom never runs the command.
   at most 2 of them timeouts; jittered exponential backoff (0.5 s base, 8 s max) or a valid `Retry-After`; a timed-out
   call is retried once with a new seed and three quarters of the cap; a repeat-limit reply is retried once with a new
   seed, then the segment is flagged. Backoff waits happen outside the gate.
+  A reply cut off by length is not a failed call: the pipeline asks a single draft once more with a larger cap
+  (`docs/pipeline/translation-pipeline.md`).
 - **Timeouts** (`http/RequestTimeouts`): helper calls (names, brief, file name, summary) 2 min, or 60 ms per expected
   token for a model that thinks first; every other call `max(provider timeout, min(600 s, 0.5 s × expected tokens))`;
   the default provider timeout is 180 s. The pipeline's stall watchdog sits above this

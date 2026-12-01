@@ -227,16 +227,20 @@ class TranslationJobProviderErrorTest {
         assertThat(model.requests()).hasSize(1);
     }
 
-    // A length cut is final: repairing a truncated reply would only ask the model to cut off again.
+    // A single draft cut by length is asked once more; a second cut is final, and repairing a truncated reply would
+    // only
+    // ask the model to cut off again.
     @Test
-    void run_replyCutByLength_flagsValidationWithoutARepairRequest() {
-        final ScriptedChatModel model = new ScriptedChatModel().answer(TranslationJobTestSupport.cutOffReply());
+    void run_replyCutByLengthTwice_flagsValidationAfterTwoCallsAndNoRepair() {
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(TranslationJobTestSupport.cutOffReply());
         final TestProject project = project(TestBooks.txt(tempDir.resolve("Book.txt"), "One."), brief("en", "uk"));
 
         final JobReport result = finished(job(project, model));
 
         assertThat(result.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:0", ErrorCode.validation));
-        assertThat(model.requests()).hasSize(1);
+        assertThat(model.requests()).hasSize(2);
     }
 
     private Paused pausedThenCancelled(final ScriptedChatModel model) {

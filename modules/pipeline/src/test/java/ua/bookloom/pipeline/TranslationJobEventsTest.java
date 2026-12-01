@@ -152,6 +152,7 @@ class TranslationJobEventsTest {
     void report_flaggedSegments_retainsOrderedIdsAndReasons() {
         final ScriptedChatModel model = replies("ONE.")
                 .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(TranslationJobTestSupport.cutOffReply())
                 .answer(Result.ok(new ChatResponse("", FinishReason.STOP)));
 
         final JobReport result =

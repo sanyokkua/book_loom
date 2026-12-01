@@ -153,7 +153,7 @@ public final class SegmentTranslator {
             final String diagnostic,
             final DraftReplies.Sent sent) {
         final ChatRequest built = requestFor(attempt, step, rejected, diagnostic);
-        final ChatRequest request = sent.echoAsked() ? built.withSeed(ChatRequests.RETRY_SEED) : built;
+        final ChatRequest request = retryRequest(built, step, sent);
         final Result<ChatResponse> reply = DraftCalls.call(
                 step, attempt.segment(), request, requests.descriptor(attempt, step, rejected, diagnostic), calls);
         if (reply.isErr()) {
@@ -162,7 +162,23 @@ public final class SegmentTranslator {
         return replies.decideResponse(
                 attempt,
                 Objects.requireNonNull(reply.data()),
-                new DraftReplies.Sent(sent.reasked() || step != DraftStep.DRAFT, sent.echoAsked()));
+                new DraftReplies.Sent(sent.reasked() || step != DraftStep.DRAFT, sent.echoAsked(), sent.cutRetried()));
+    }
+
+    // The one more ask of a draft cut off by length carries the retry seed and twice the cap (the call seam then limits
+    // any cap to half the window); a cut batch piece (PieceDrafter) gets no such retry, as it is not a single draft.
+    private static ChatRequest retryRequest(
+            final ChatRequest built, final DraftStep step, final DraftReplies.Sent sent) {
+        if (sent.cutRetried() && step == DraftStep.DRAFT) {
+            final ChatRequest retry = built.forRetry(ChatRequests.RETRY_SEED, doubled(built.maxOutputTokens()));
+            log.debug("Cut draft sent again seed={} cap={}", retry.seed(), retry.maxOutputTokens());
+            return retry;
+        }
+        return sent.echoAsked() ? built.withSeed(ChatRequests.RETRY_SEED) : built;
+    }
+
+    private static @Nullable Integer doubled(@Nullable final Integer cap) {
+        return cap == null ? null : cap * 2;
     }
 
     /**

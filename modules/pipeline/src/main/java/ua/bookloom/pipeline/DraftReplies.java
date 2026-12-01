@@ -27,7 +27,8 @@ import ua.bookloom.pipeline.run.PauseDecider;
 /**
  * How the draft step reads a reply, by design D3's precedence: a call's error, a blank or cut reply, a reply in the
  * wrong shape (one format re-ask), a reply that copies a shown example (one re-ask, then flagged), and then the
- * placeholder gate with the code repairs of what a reply lost.
+ * placeholder gate with the code repairs of what a reply lost. A reply cut off by length that holds text is the one
+ * case of a cut reply that is asked again (once, with a larger cap) before it is flagged.
  */
 @Slf4j
 final class DraftReplies {
@@ -42,9 +43,15 @@ final class DraftReplies {
     private static final List<PlaceholderRepair> CODE_REPAIRS =
             List.of(PlaceholderRepair.RESTORE_MISSING, PlaceholderRepair.REWRAP_ALL);
 
-    /** Which asks a draft has used: the one format re-ask, and the one re-ask of an item that copied an example. */
-    record Sent(boolean reasked, boolean echoAsked) {
-        static final Sent FIRST = new Sent(false, false);
+    /** The step key prefix of the one more ask of a draft cut off by length. */
+    private static final String CUT_KEY = "cut:";
+
+    /**
+     * Which asks a draft has used: the one format re-ask, the one re-ask of an item that copied an example, and the
+     * one more ask of a draft cut off by length.
+     */
+    record Sent(boolean reasked, boolean echoAsked, boolean cutRetried) {
+        static final Sent FIRST = new Sent(false, false, false);
     }
 
     /** Sends one step of a draft again, as the draft step sends its first. */
@@ -85,6 +92,9 @@ final class DraftReplies {
     // Design D3 rules 2-4, in their order: blank content, then an abnormal finish, then a reply that is not the JSON
     // object — so a cut-off reply is flagged at once rather than sent to a format re-ask.
     Result<DraftOutcome> decideResponse(final DraftAttempt attempt, final ChatResponse response, final Sent sent) {
+        if (isCutRetryDue(response, sent)) {
+            return cutRetried(attempt, response, sent);
+        }
         if (response.content().isBlank() || response.finishReason() != FinishReason.STOP) {
             return DraftOutcomes.unfinished(attempt, response);
         }
@@ -108,6 +118,34 @@ final class DraftReplies {
         }
         shownOnTheCall(attempt, parsed);
         return prompts.copiesExample(trimmed, attempt) ? echoed(attempt, response, sent) : restore(attempt, trimmed);
+    }
+
+    private static boolean isCutRetryDue(final ChatResponse response, final Sent sent) {
+        return !response.content().isBlank()
+                && response.finishReason() == FinishReason.LENGTH
+                && !sent.reasked()
+                && !sent.echoAsked()
+                && !sent.cutRetried();
+    }
+
+    // A draft cut off by length that holds text is sent once more with the retry seed and twice the output cap (the
+    // sender builds it); a second cut reply is flagged as before.
+    private Result<DraftOutcome> cutRetried(final DraftAttempt attempt, final ChatResponse response, final Sent sent) {
+        final String segmentId = attempt.segment().id();
+        log.debug(
+                "Model reply segmentId={} finish={} reasked={} echoAsked={} cutRetried={} branch=cut-retry",
+                segmentId,
+                response.finishReason(),
+                sent.reasked(),
+                sent.echoAsked(),
+                sent.cutRetried());
+        final String key = CUT_KEY + segmentId;
+        log.warn("Model reply cut off by length segmentId={} reason=length; asking once more", segmentId);
+        calls.steps().added(StepKind.RE_ASK, "re-ask", key, segmentId);
+        final Result<DraftOutcome> again = sender.send(attempt, DraftStep.DRAFT, "", "", new Sent(false, false, true));
+        final boolean drafted = again.data() instanceof DraftOutcome.Drafted;
+        calls.steps().ended(StepKind.RE_ASK, key, drafted ? StepResult.DONE : StepResult.FAILED);
+        return again;
     }
 
     // The reply's one item goes on the call that was answered, as a batch call's items do, so a person reading the call
@@ -153,7 +191,8 @@ final class DraftReplies {
 
     // The one re-ask of an answer that copied an example, with the retry seed so the model does not repeat it.
     Result<DraftOutcome> echoReask(final DraftAttempt attempt, final boolean reasked) {
-        final Result<DraftOutcome> again = sender.send(attempt, DraftStep.DRAFT, "", "", new Sent(reasked, true));
+        final Result<DraftOutcome> again =
+                sender.send(attempt, DraftStep.DRAFT, "", "", new Sent(reasked, true, false));
         if (again.data() instanceof DraftOutcome.Drafted) {
             calls.steps().ended(StepKind.RE_ASK, ECHO_KEY + attempt.segment().id(), StepResult.DONE);
         }

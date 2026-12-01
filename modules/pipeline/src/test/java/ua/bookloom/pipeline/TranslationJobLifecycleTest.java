@@ -63,8 +63,9 @@ class TranslationJobLifecycleTest {
     @Test
     void run_acceptedAndFlaggedMarkdown_storesEachDecisionInItsRecord() {
         final Path source = markdown("He opened the *old* door.\n\nKeep *this* paragraph.");
-        final ScriptedChatModel model =
-                replies("Він відчинив ⟦g0⟧старі⟦g1⟧ двері.").answer(TranslationJobTestSupport.cutOffReply());
+        final ScriptedChatModel model = replies("Він відчинив ⟦g0⟧старі⟦g1⟧ двері.")
+                .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(TranslationJobTestSupport.cutOffReply());
         final TestProject project = project(source, brief("en", "uk"));
 
         final JobReport completed = report(job(project, model).run());

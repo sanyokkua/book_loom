@@ -276,9 +276,12 @@ final class TranslationJobTestSupport {
         return replies(draft).answerTo(ChunkRunFixtures.REPAIR, ChunkRunFixtures.target(repair));
     }
 
-    /** A reply cut off by the length limit, which the run flags as {@code validation} without a repair call. */
+    /**
+     * A reply cut off by the length limit, which the run flags as {@code validation} without a repair call; script it
+     * twice, because a cut single draft is asked once more.
+     */
     static Result<ChatResponse> cutOffReply() {
-        return Result.ok(new ChatResponse(targetReply("HE OPENED"), FinishReason.LENGTH));
+        return Result.ok(new ChatResponse("{\"items\":[{\"id\":\"1\",\"target\":\"HE OPEN", FinishReason.LENGTH));
     }
 
     /** A translate-family reply of one item; see {@link TestReplies#targetReply(String)}. */

@@ -218,11 +218,6 @@ class SegmentTranslatorTest {
                         UnaryOperator.identity(),
                         flagged(ErrorCode.emptyCompletion)),
                 arguments(
-                        "LENGTH",
-                        response("HE OPENED", FinishReason.LENGTH),
-                        UnaryOperator.identity(),
-                        flagged(ErrorCode.validation)),
-                arguments(
                         "OTHER",
                         response("HE OPENED", FinishReason.OTHER),
                         UnaryOperator.identity(),

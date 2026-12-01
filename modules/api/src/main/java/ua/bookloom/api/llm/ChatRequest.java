@@ -245,7 +245,8 @@ public record ChatRequest(
     }
 
     /**
-     * Copies this request for a retry after a timeout, so the retry is not the identical request that stalled.
+     * Copies this request for a retry (after a timeout, or of a draft cut off by length), so the retry is not the
+     * identical request that stalled or was cut.
      *
      * @param retrySeed the seed the retry samples with
      * @param retryCap the retry's output cap, or null when the request had none; positive when set
