@@ -70,7 +70,7 @@ Module dependency graph and the allowed edges: [`AGENTS.md`](../../AGENTS.md#mod
 | Architecture decision records | [`docs/spec_baseline/adr/`](../spec_baseline/adr/) (ADR-0001 to ADR-0047) |
 | Change backlog, module inventory, roadmap | [`docs/spec_baseline/implementation_plan/`](../spec_baseline/implementation_plan/) |
 | Coding and design rules for agents, scoped by path | `.claude/rules/*.md` (14 files) |
-| Skills | `.agents/skills/` (14 folders); `.claude/skills` is a symlink to it |
+| Skills | `.agents/skills/` (31 folders); `.claude/skills` is a symlink to it |
 | Sub-agent definitions | `.claude/agents/*.md`; Codex mirrors in `.codex/agents/*.toml` |
 | OpenSpec slash commands | `.claude/commands/opsx/` |
 | Scripts | `scripts/`, `tooling/hooks/` ([scripts.md](scripts.md)) |

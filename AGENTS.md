@@ -134,6 +134,20 @@ Edges point downward only; `:pipeline` sees the three services, services see onl
 - A large change gets an independent review against its requirements before it is called done; fix Blocking and
   Important findings, leave Minor ones.
 
+## UI work — design skills on every edit
+
+While the app is being polished for release, every change that touches a screen, dialog, widget, stylesheet, icon,
+animation or UI wording uses the design skills in `.agents/skills/` and applies what they find in the same change:
+
+- **Before editing:** `javafx-ui-designer`, then each skill the edit touches — `better-layout`, `better-typography`,
+  `better-colors`, `better-ui`, `better-accessibility`, `better-writing`, `better-motion` with `motion-design`;
+  `build-design` when building from the mockup or an image.
+- **Before calling it done:** `better-interface` on every changed screen. Fix each `HIGH` and `MEDIUM` finding on the
+  screens the change touches; list `LOW` ones and findings on other screens in the reply. The owner may also run
+  `/interface-review` on the branch.
+- The skills target the web: carry their intent into JavaFX (theme tokens, `accessibleText`, `javafx.animation`).
+  `javafx-ui.md`, `theming-tokens.md` and the mockup win on conflict; advice JavaFX cannot follow is named in the reply.
+
 ## Stop and ask
 
 Ask one question at a time, with the options and a recommended default, and keep working on what does not depend on

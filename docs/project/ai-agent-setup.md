@@ -62,6 +62,18 @@ Canonical skill folders, each with a `SKILL.md`. Codex reads this folder directl
 | `create-mermaid-diagrams` | mermaid label rules (no `<`, `>` or `->` in labels) |
 | `openspec-change-authoring` | author or review a change: EARS requirements, scenarios, tasks |
 | `openspec-propose`, `openspec-apply-change`, `openspec-archive-change`, `openspec-explore`, `openspec-sync-specs`, `openspec-update-change` | the OpenSpec workflow steps |
+| `better-interface`, `better-ui`, `better-motion`, `better-typography`, `better-colors`, `better-accessibility`, `better-layout`, `better-writing`, `build-design` | interface design guidance and reviews (third party, see below) |
+| `interface-review`, `explain-interface`, `break`, `state-machine`, `variant`, `afk`, `upskill` | user-invoked only (`disable-model-invocation`); third party, see below |
+| `motion-design` | motion design principles: timing, easing, choreography (third party, see below) |
+
+The interface skills above are a verbatim copy of [jakubkrehel/skills](https://github.com/jakubkrehel/skills) (MIT,
+commit `672ae44`, copied 2026-12-01). They are written for web front ends; read their advice through the JavaFX and
+token-only theming rules of `javafx-ui-designer`, which win on any conflict. To refresh them, copy the upstream
+`skills/*` folders over these again; never hand-edit them.
+
+`motion-design` is a verbatim copy of [lottiefiles/motion-design-skill](https://github.com/lottiefiles/motion-design-skill)
+(MIT, commit `d77a9fc`, copied 2026-12-01), under the same rules: the JavaFX rules win on conflict, refresh by copying
+upstream `skills/motion-design` again, never hand-edit it.
 
 The `openspec-*` skills and the `/opsx:*` commands are OpenSpec CLI output. Refresh them with
 `OPENSPEC_TELEMETRY=0 openspec update`; never hand-edit them
