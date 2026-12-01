@@ -130,7 +130,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `DatasetManifestTest.of_ownerDataRoot_hashesFilesUnderTheGivenRoot` (a `@TempDir` root with one file; the hash is a hard-coded SHA-256) and `of_ownerDataFileChanged_rootHashDiffersFromTheStoredOne`
   - **Done when:** both tests were seen red and pass; `./gradlew :pipeline:fastTest` is green
 
-- [ ] 1.2 Build the panel's two arms — the app's request through the production chain and a plain-ask control by the same model, written as two eval-history runs — with the offline test that proves them in `check`. The control arm is what shows whether the app's rules, context and checks help at all, and without the offline proof the panel could silently compare the wrong paragraphs. → :pipeline (test)
+- [x] 1.2 Build the panel's two arms — the app's request through the production chain and a plain-ask control by the same model, written as two eval-history runs — with the offline test that proves them in `check`. The control arm is what shows whether the app's rules, context and checks help at all, and without the offline proof the panel could silently compare the wrong paragraphs. → :pipeline (test)
   - **Satisfies:** design D1 "A fixed real-book blind panel, built from the existing harness"
   - **Depends on:** 1.1
   - **Excludes:** any real model and any owner book in the offline test (it uses the invented `eval/datasets/mini-en` book and a scripted model)

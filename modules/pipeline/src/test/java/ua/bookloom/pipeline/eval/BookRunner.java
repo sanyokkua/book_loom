@@ -161,7 +161,7 @@ final class BookRunner {
     }
 
     private Optional<Written> export(final Prepared prepared, final String label, final List<String> errors) {
-        final Path destination = options.outDir().resolve(stem() + "." + label + "." + extension());
+        final Path destination = exportPath(label);
         log.debug("Export {} to {}", label, destination);
         final ExportRequest request = new ExportRequest(prepared.projectId(), destination, true, SIDE_FILES);
         final Result<ExportJob> job = SequenceJobs.exportService(prepared).newExport(request);
@@ -173,6 +173,15 @@ final class BookRunner {
                 Objects.requireNonNull(job.data(), "job").run();
         WholeBookStages.note("export " + label, done, errors);
         return done.isErr() ? Optional.empty() : Optional.of(counts(prepared, Objects.requireNonNull(done.data())));
+    }
+
+    /** The export written without the consistency pass, which is the book a panel reads its targets from. */
+    Path exportedBook() {
+        return exportPath(NO_PASS);
+    }
+
+    private Path exportPath(final String label) {
+        return options.outDir().resolve(stem() + "." + label + "." + extension());
     }
 
     private Written counts(final Prepared prepared, final ExportReport report) {
