@@ -121,7 +121,7 @@ move code, so find the symbol named beside the number.
 
 ## 1. quality-panel — an evaluation that sees translation quality, and a baseline before anything changes (first group)
 
-- [ ] 1.1 Let a dataset manifest pin files that live outside the repository, so book text stays under the git-ignored `.temporary_context/` while the repository can still prove which paragraphs were read. A panel whose sample can drift is not a fixed panel. → :pipeline (test)
+- [x] 1.1 Let a dataset manifest pin files that live outside the repository, so book text stays under the git-ignored `.temporary_context/` while the repository can still prove which paragraphs were read. A panel whose sample can drift is not a fixed panel. → :pipeline (test)
   - **Satisfies:** design D1
   - **Depends on:** none
   - **Excludes:** the two panel manifests and the owner files (task 1.6 creates them together, with their real hashes, so no manifest with an empty hash is ever committed)
