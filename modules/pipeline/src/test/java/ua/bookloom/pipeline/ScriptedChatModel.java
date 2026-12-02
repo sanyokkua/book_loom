@@ -82,6 +82,20 @@ public final class ScriptedChatModel implements ChatModel {
         return this;
     }
 
+    /**
+     * Scripts the next general answer to run {@code before} first, so a test can change what the job will read while
+     * the call is out, as the person can while a run is paused on it.
+     */
+    public ScriptedChatModel answerAfter(final Runnable before, final Result<ChatResponse> result) {
+        Objects.requireNonNull(before, "before");
+        Objects.requireNonNull(result, "result");
+        outcomes.addLast(() -> {
+            before.run();
+            return result;
+        });
+        return this;
+    }
+
     /** Scripts the same answer for the next {@code times} requests. */
     public ScriptedChatModel answerTimes(final int times, final Result<ChatResponse> result) {
         java.util.stream.IntStream.range(0, times).forEach(ignored -> answer(result));

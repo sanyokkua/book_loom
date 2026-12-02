@@ -30,8 +30,9 @@ import ua.bookloom.api.project.TmEntry;
  *
  * <p>The checkpoint replaces whole records, so sending a stored id again would put the machine's record over an
  * edit the person saved while the run was paused. A record whose id was already committed is therefore never
- * committed a second time — except a last draft, which replaces the flagged record this run stored and is made only
- * for a record the run has just read as unedited and unreviewed.
+ * committed a second time — except a last draft, which replaces the flagged record this run stored. A last draft is
+ * built on the record read from the store right before it is held, and every pause flushes before it waits, so no
+ * edit the person saves can fall between that read and its commit.
  *
  * <p>Used from the job thread only, which is why the state is plain collections.
  */

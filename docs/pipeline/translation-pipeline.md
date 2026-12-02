@@ -187,10 +187,16 @@ acceptance rule with no repair call, and stored with the path `LAST_DRAFT` whate
 the segment ACCEPTED. One the checks refuse stays FLAGGED and keeps its text as the machine target when it restores and
 none of `language-identity`, `refusal`, `locked-term`, `kept-run`, `protocol-leak`, `echo`, `script` and `repetition`
 failed (`heal/MachineTarget.ofLastDraft`); a lost sentence, length, number or name finding leaves a text a reader can
-read, which is written and listed on the review desk. A reply that gives no text keeps the refused reply an earlier
-decision stored. The last drafts are committed in one transaction (`PendingCommit` lets a `LAST_DRAFT` record replace the
-flagged one this run stored), and a stop or pause between two of them keeps what was decided: the next run drafts only
-the segments that still wait. The replay that measured the step is in
+read, which is written and listed on the review desk. A draft that leaves no machine target keeps whichever refused
+reply export would write (`export/RefusedReplies`, the one rule export reads): the earlier one when the new one would not
+be written, so a last draft never adds a paragraph to the untranslated count. The record is built on the segment's
+record as the store holds it once the draft is decided (`run/LastDraftRecords`): the run may pause while the call is
+out, and a segment the person edited, reviewed or skipped meanwhile keeps what the person made of it and gets no last
+draft. The run's totals count a last draft only by moving its segment from flagged to accepted (`RunRecorder.lastDrafted`),
+and the Translating screen does not count it as a new Proofread mark. The last drafts are committed in one transaction
+(`PendingCommit` lets a `LAST_DRAFT` record replace the flagged one this run stored; every pause flushes before it
+waits), and a stop or pause between two of them keeps what was decided: the next run drafts only the segments that
+still wait. The replay that measured the step is in
 [results-finish-release.md](../evaluation/results-finish-release.md#last-draft).
 
 ### What a chunk commit stores

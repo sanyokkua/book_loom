@@ -2,7 +2,9 @@ package ua.bookloom.pipeline.run;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
@@ -30,6 +32,7 @@ public final class RunRecorder {
     private Instant startedAt;
     private int accepted;
     private int flagged;
+    private final Set<String> flaggedHere = new HashSet<>();
     private @Nullable JobState state;
     private @Nullable Instant endedAt;
 
@@ -75,14 +78,48 @@ public final class RunRecorder {
     /**
      * Counts a segment this run decided, so the record's totals are the run's own and not the project's.
      *
+     * @param segmentId the non-null id of the segment
      * @param status the non-null status the run gave the segment
      */
-    public void decided(final SegmentStatus status) {
+    public void decided(final String segmentId, final SegmentStatus status) {
+        Objects.requireNonNull(segmentId, "segmentId");
         Objects.requireNonNull(status, "status");
         switch (status) {
             case ACCEPTED, REVISED -> accepted++;
-            case FLAGGED -> flagged++;
+            case FLAGGED -> {
+                flagged++;
+                flaggedHere.add(segmentId);
+            }
             case PENDING -> log.debug("A pending segment is not a decision runId={}", runId);
+        }
+    }
+
+    /**
+     * Counts a segment's last draft, which decides again a segment that already ended flagged: one that stays flagged
+     * counts nothing new, and one accepted moves from this run's flagged to its accepted, or is counted accepted when
+     * an earlier run flagged it.
+     *
+     * @param segmentId the non-null id of the segment
+     * @param status the non-null status its last draft gave it
+     */
+    public void lastDrafted(final String segmentId, final SegmentStatus status) {
+        Objects.requireNonNull(segmentId, "segmentId");
+        Objects.requireNonNull(status, "status");
+        switch (status) {
+            case ACCEPTED, REVISED -> {
+                accepted++;
+                final boolean flaggedByThisRun = flaggedHere.remove(segmentId);
+                if (flaggedByThisRun) {
+                    flagged--;
+                }
+                log.debug(
+                        "Last draft accepted runId={} segmentId={} flaggedByThisRun={}",
+                        runId,
+                        segmentId,
+                        flaggedByThisRun);
+            }
+            case FLAGGED, PENDING ->
+                log.debug("Last draft counts nothing new runId={} segmentId={} status={}", runId, segmentId, status);
         }
     }
 

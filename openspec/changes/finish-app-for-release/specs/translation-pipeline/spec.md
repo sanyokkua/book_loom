@@ -77,7 +77,7 @@ WHEN the last pending segment of a run is decided, the system SHALL, before the 
 
 ### Requirement: Make the last draft of a segment once and store it before the Proofread stage
 
-The system SHALL record on a segment that its last draft was made, whatever the draft's outcome, SHALL never make a second one for it in any later run, and SHALL commit the decisions of a run's last drafts together before the Proofread stage starts.
+The system SHALL record on a segment that its last draft was made, whatever the draft's outcome, SHALL never make a second one for it in any later run, and SHALL commit the decisions of a run's last drafts together before the Proofread stage starts. It SHALL store no last draft for a segment the person edited, reviewed or skipped while the draft was being made, and SHALL count a last draft in the run's totals only by moving its segment from flagged to accepted.
 
 **Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`. In plain words: a paragraph the model cannot translate must not cost one more call on every Continue, and the audit and the Proofread stage must read the text the last drafts left. A run stopped half-way through them keeps what it decided, and the next run makes only the ones still missing.
 
@@ -85,6 +85,16 @@ The system SHALL record on a segment that its last draft was made, whatever the 
 
 - **WHEN** the last draft of `ch03.md:7` is refused too, the run completes, and the person chooses Continue translation
 - **THEN** the new run makes no draft call for `ch03.md:7`
+
+#### Scenario: An edit saved while the last draft is being made is kept
+
+- **WHEN** the run pauses on a provider error during the last draft of `ch03.md:7`, the person saves the edit `Він мовчав.` for it, and the run resumes and decides the draft
+- **THEN** `ch03.md:7` keeps `Він мовчав.` and no last draft is stored for it
+
+#### Scenario: A last draft is not counted twice
+
+- **WHEN** a run flags 2 segments, and the last draft of one is accepted while the other stays FLAGGED
+- **THEN** the run's record counts that segment accepted and 1 segment flagged
 
 #### Scenario: A stop during the last drafts keeps the rest for the next run
 

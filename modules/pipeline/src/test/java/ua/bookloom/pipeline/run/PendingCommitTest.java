@@ -192,7 +192,7 @@ class PendingCommitTest {
     void flush_withARunRecorder_carriesTheRunAsItStandsAndStoresIt() {
         final RunRecorder recorder = new RunRecorder(runs, "r1", PROJECT, Clock.fixed(START, ZoneOffset.UTC), null);
         recorder.started();
-        recorder.decided(SegmentStatus.ACCEPTED);
+        recorder.decided("s0", SegmentStatus.ACCEPTED);
         final PendingCommit withRun = new PendingCommit(recording(checkpoint), PROJECT, recorder);
         withRun.decided(record("s0", SegmentStatus.ACCEPTED), null);
 

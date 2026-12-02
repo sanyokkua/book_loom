@@ -57,6 +57,7 @@ final class LastDrafts {
     private final Document document;
     private final ChunkDrafting drafting;
     private final ChunkDeciding deciding;
+    private final LastDraftRecords records;
 
     LastDrafts(
             final RunSteps steps,
@@ -73,6 +74,7 @@ final class LastDrafts {
         this.document = Objects.requireNonNull(document, "document");
         this.drafting = Objects.requireNonNull(drafting, "drafting");
         this.deciding = Objects.requireNonNull(deciding, "deciding");
+        this.records = new LastDraftRecords(stores.segments(), planner.settings(), steps.gate());
     }
 
     /**
@@ -175,7 +177,7 @@ final class LastDrafts {
                 final ChunkDecider decider = steps.loop()
                         .startLastDraft(
                                 List.of(outcome), chunk.loop(), chunk.inputs().gate(), steps.calls());
-                yield deciding.decideLast(chunk, item, decider);
+                yield deciding.decideLast(chunk, item, decider, records);
             }
         };
     }

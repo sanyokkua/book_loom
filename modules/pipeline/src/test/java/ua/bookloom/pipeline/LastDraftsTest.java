@@ -21,17 +21,22 @@ import static ua.bookloom.pipeline.TranslationJobTestSupport.stored;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import ua.bookloom.api.document.Document;
+import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.SegmentDecided;
 import ua.bookloom.api.project.QaFinding;
+import ua.bookloom.api.project.RunRecord;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
+import ua.bookloom.pipeline.export.RefusedReplies;
 import ua.bookloom.pipeline.prompt.ChatRequests;
 
 /** The last draft of a segment that ended FLAGGED with no translation, seen through a whole run at the Fast dial. */
@@ -42,6 +47,8 @@ class LastDraftsTest {
     private static final String ONE_SENTENCE_LOST = "Вона зачинила вікно і сіла.";
     private static final String OLD_REFUSED_REPLY = "Стара відмова.";
     private static final String BOOK = "Book.md";
+    private static final String FIRST = "Book.md:0";
+    private static final String PERSONS_EDIT = "Моя правка.";
 
     @TempDir
     private Path tempDir;
@@ -171,6 +178,74 @@ class LastDraftsTest {
         assertThat(record.path()).isEqualTo(SegmentPath.LAST_DRAFT);
         assertThat(record.machineTarget()).isNull();
         assertThat(record.rejectedTarget()).isEqualTo(OLD_REFUSED_REPLY);
+    }
+
+    // IF the last draft were stored over the record read before its call, THEN an edit the person saved while the run
+    // waited on that call would be lost.
+    @Test
+    void run_personEditsWhileTheLastDraftIsOut_keepsThePersonsText() {
+        final TestProject project = project(TestBooks.markdown(tempDir.resolve(BOOK), S0), brief("en", "uk"));
+        final ScriptedChatModel model = replies(REFUSAL).answerAfter(() -> edit(project), ChunkRunFixtures.target(T0));
+
+        report(job(project, model).run());
+
+        assertThat(model.requests()).hasSize(2);
+        assertThat(stored(project, FIRST))
+                .extracting(SegmentRecord::userTarget, SegmentRecord::machineTarget, SegmentRecord::path)
+                .containsExactly(PERSONS_EDIT, null, SegmentPath.DRAFT);
+    }
+
+    // IF a last draft that is no translation replaced a refused reply export writes, THEN the paragraph would be
+    // exported in the source language.
+    @Test
+    void run_lastDraftEchoesTheSource_keepsTheEarlierRefusedReplyExportWrites() {
+        final ScriptedChatModel model = replies(S0, S0);
+        final TestProject project = project(TestBooks.markdown(tempDir.resolve(BOOK), S0), brief("en", "uk"));
+        flagWithNoTranslation(project, FIRST);
+        project.stores().segments().update(project.id(), FIRST, record -> record.withRejectedTarget(T0));
+
+        report(job(project, model).run());
+
+        final SegmentRecord record = stored(project, FIRST);
+        assertThat(record)
+                .extracting(SegmentRecord::path, SegmentRecord::machineTarget, SegmentRecord::rejectedTarget)
+                .containsExactly(SegmentPath.LAST_DRAFT, null, T0);
+        assertThat(writtenByExport(project, record)).isPresent();
+    }
+
+    // IF the last draft were counted as a decision of its own, THEN the run's accepted and flagged would add up to
+    // more segments than the book has.
+    @Test
+    void run_twoCandidatesOneAccepted_countsEachSegmentOnce() {
+        final ScriptedChatModel model = replies(REFUSAL, T1, REFUSAL, T0, REFUSAL);
+        final TestProject project = threeParagraphs();
+
+        report(job(project, model).run());
+
+        final Optional<RunRecord> run = Objects.requireNonNull(
+                project.stores().runs().latest(project.id()).data(), "run");
+        assertThat(run)
+                .get()
+                .extracting(RunRecord::accepted, RunRecord::flagged)
+                .containsExactly(2, 1);
+    }
+
+    private static void edit(final TestProject project) {
+        project.stores()
+                .segments()
+                .update(project.id(), FIRST, record -> record.withUserTarget(PERSONS_EDIT, PERSONS_EDIT));
+    }
+
+    private static Optional<String> writtenByExport(final TestProject project, final SegmentRecord record) {
+        final Document opened =
+                Objects.requireNonNull(project.stores().openProjects().get(project.id()), "opened");
+        final Segment segment = opened.units().getFirst().segments().getFirst();
+        return RefusedReplies.written(
+                segment,
+                record.rejectedTarget(),
+                (shown, masked) -> project.documents().unmask(opened.format(), shown, masked),
+                "en",
+                "uk");
     }
 
     private static void flagWithNoTranslation(final TestProject project, final String segmentId) {

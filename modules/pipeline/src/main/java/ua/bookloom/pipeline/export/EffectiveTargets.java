@@ -22,10 +22,6 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.Unit;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentRecord;
-import ua.bookloom.pipeline.DisplayText;
-import ua.bookloom.pipeline.checks.CheckFinding;
-import ua.bookloom.pipeline.checks.FindingKind;
-import ua.bookloom.pipeline.checks.TextChecks;
 import ua.bookloom.pipeline.glossary.TargetText;
 import ua.bookloom.pipeline.typography.Normalisation;
 import ua.bookloom.pipeline.typography.TypographyNormalizer;
@@ -278,36 +274,19 @@ record EffectiveTargets(
     private static @Nullable Segment candidate(
             final Segment segment, final SegmentRecord record, final Decision decision) {
         final String rejected = record.rejectedTarget();
-        if (rejected == null || rejected.isBlank()) {
-            return null;
-        }
-        final Result<String> restored = decision.unmask().apply(segment, rejected);
-        if (restored.isErr()) {
-            log.debug("segment={} refused reply not fit: its placeholders do not match", segment.id());
-            return null;
-        }
-        final String shown = DisplayText.of(rejected);
-        final String origin = DisplayText.of(segment.masked());
-        final List<FindingKind> blocking = blockingKinds(origin, shown, decision.languages());
-        if (shown.equals(origin) || !blocking.isEmpty()) {
-            log.debug(
-                    "segment={} refused reply not fit: echo={} blocking={}",
-                    segment.id(),
-                    shown.equals(origin),
-                    blocking);
+        final Optional<String> written = RefusedReplies.written(
+                segment,
+                rejected,
+                decision.unmask(),
+                decision.languages().source(),
+                decision.languages().target());
+        if (rejected == null || written.isEmpty()) {
             return null;
         }
         log.debug("segment={} export fallback=refused-reply-used", segment.id());
         decision.masked().put(segment.id(), rejected);
         decision.candidates().add(segment.id());
-        return segment.withDecision(record.status(), Objects.requireNonNull(restored.data()));
-    }
-
-    private static List<FindingKind> blockingKinds(final String origin, final String shown, final Languages languages) {
-        return TextChecks.run(origin, shown, languages.source(), languages.target(), List.of(), List.of()).stream()
-                .filter(CheckFinding::blocking)
-                .map(CheckFinding::kind)
-                .toList();
+        return segment.withDecision(record.status(), written.get());
     }
 
     private static @Nullable String writtenTarget(final SegmentRecord record) {
