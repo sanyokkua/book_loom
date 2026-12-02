@@ -1596,17 +1596,13 @@ WORK_ESC.brief = () => closeWork();
 /* ============================================================ NAMES — progress → Results (N4, N5) · long work, hideable */
 let NAMES = {kind: 'auto', what: 'glossary', finished: false, tab: 'changes'};
 function openNames(kind, what) { NAMES = {kind, what: what || 'glossary', finished: false, tab: 'changes'}; delete PD.names; openWork('names'); }
-const NAMES_STEPS = [   // NamesPassImpl stages, in order (ten)
+const NAMES_STEPS = [   // NamesPassImpl stages, in order (six)
     {name: '1 · Find candidates in the book', st: 'done', res: 'no request', d: 'Counts names and phrases in the text and drops common words.', code: 'scan'},
-    {name: '2 · Decide the names', st: 'done', res: '6 requests', d: 'Reads each candidate in a few short places of the book, joins the forms of one name and finds the gender from how the book refers to them.', code: 'names: term-reading, review-terms'},
+    {name: '2 · Check which candidates are names', st: 'done', res: '6 requests', d: 'Reads each candidate in a few short places of the book, joins the forms of one name and finds the gender from how the book refers to them.', code: 'names: term-reading, review-terms'},
     {name: '3 · Ask what the model knows about the names', st: 'run', res: '2 requests so far', d: 'For each name nobody has settled, the model gives its most probable gender and kind. They are kept as likely and never enforced.', code: 'name-knowledge'},
-    {name: '4 · Find repeated words', st: 'wait', res: 'Not started', d: 'Finds common words and titles the book repeats.', code: 'terms-scan'},
-    {name: '5 · Clean up repeated words', st: 'wait', res: 'Not started', d: 'Removes words not worth keeping the same.', code: 'terms-review'},
-    {name: '6 · Read repeated words in context', st: 'wait', res: 'Not started', d: 'Reads how the book uses each word.', code: 'terms-read'},
-    {name: '7 · Suggest translations for names', st: 'wait', res: 'Not started', d: 'Suggests a spelling for each name, following the brief.', code: 'names-translate'},
-    {name: '8 · Suggest translations for repeated words', st: 'wait', res: 'Not started', d: 'Suggests a translation for each word.', code: 'terms-translate'},
-    {name: '9 · Check the suggestions', st: 'wait', res: 'Not started', d: 'Checks every suggested spelling against the target language’s rules; one that fails stays out of Accept all, with its reason.', code: 'check'},
-    {name: '10 · Write the results', st: 'wait', res: 'Not started', d: 'Everything is written at once at the end — Undo all puts the tables back.', code: 'write'},
+    {name: '4 · Suggest translations for names', st: 'wait', res: 'Not started', d: 'Suggests a spelling for each name, following the brief.', code: 'names-translate'},
+    {name: '5 · Check the suggestions', st: 'wait', res: 'Not started', d: 'Checks every suggested spelling against the target language’s rules; one that fails stays out of Accept all, with its reason.', code: 'check'},
+    {name: '6 · Write the results', st: 'wait', res: 'Not started', d: 'Everything is written at once at the end — Undo all puts the tables back.', code: 'write'},
 ].map(x => ({...x, state: mk(x.st)}));
 NAMES_STEPS.forEach(x => { x.state = mk(x.st === 'done' ? 'ok' : x.st, x.st === 'run' ? 'working…' : undefined); });
 function namesSteps() {

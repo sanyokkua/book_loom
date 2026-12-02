@@ -12,7 +12,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.NamesPassReport;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NamePolicy;
 
 /**
@@ -25,7 +24,6 @@ abstract class NamesPassTestBase {
 
     final NamesPassFixture fixture = new NamesPassFixture();
     final List<List<GlossaryEntry>> glossarySeen = new ArrayList<>();
-    final List<List<LexiconEntry>> lexiconSeen = new ArrayList<>();
     final List<JobEvent> events = new ArrayList<>();
 
     @AfterEach
@@ -33,7 +31,7 @@ abstract class NamesPassTestBase {
         Thread.interrupted();
     }
 
-    /** The model of the invented book: what each name is, which words are terms, what each term is rendered as. */
+    /** The model of the invented book: what each name is, what each name is rendered as. */
     NamesPassModel model() {
         return new NamesPassModel()
                 .reads("Brann", "person", false, false)
@@ -42,8 +40,6 @@ abstract class NamesPassTestBase {
                 .reads("Zorbo", "thing", false, true)
                 .reads("Silverbrook", "place", true, false)
                 .callsNotAName("Overture")
-                .usesWord("beacon", "term")
-                .usesWord("wardstone", "name")
                 .suggests("Brann", "Бранн")
                 .suggests("Wren", "Врен")
                 .suggests("Harrowgate", "Гарроугейт")
@@ -51,21 +47,18 @@ abstract class NamesPassTestBase {
                 .suggests("Silverbrook", "Срібний Струмок")
                 .suggests("Marrow Lane", "Інша вулиця")
                 .suggests("Gatewarden", "Хтось інший")
-                .suggests("wardstone", "вартовий камінь")
-                .suggests("beacon", "маяк")
                 .beforeEachCall(this::lookAtTheTables);
     }
 
     // What the tables hold when a call goes out, and the clock moved by the call that follows.
     void lookAtTheTables() {
         glossarySeen.add(fixture.glossaryNow());
-        lexiconSeen.add(fixture.lexiconNow());
         fixture.clock.advance(PER_CALL);
     }
 
     void seeded(final String target, final NamePolicy policy) {
         fixture.open(NamesPassFixture.brief(target, policy));
-        fixture.seedOpenNames().seedPersonsEntries().seedTerms();
+        fixture.seedOpenNames().seedPersonsEntries();
     }
 
     Result<NamesPassReport> run(final NamesPassModel model) {

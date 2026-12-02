@@ -564,20 +564,16 @@ and shows no table, no scan, and no `Start translation`.
 
 ### Prepare names automatically — progress and results {#names-progress-dialog}
 
-**Planned (G4, long; N4, N5).** The steps are the ten `NamesPassImpl` stages, in order:
+**Planned (G4, long; N4, N5).** The steps are the six `NamesPassImpl` stages, in order:
 
 | # | Step | Code |
 |---|---|---|
 | 1 | Find candidates in the book | `scan` |
-| 2 | Decide the names | `names`: `term-reading`, `review-terms` |
+| 2 | Check which candidates are names | `names`: `term-reading`, `review-terms` |
 | 3 | Ask what the model knows about the names | `name-knowledge` |
-| 4 | Find repeated words | `terms-scan` |
-| 5 | Clean up repeated words | `terms-review` |
-| 6 | Read repeated words in context | `terms-read` |
-| 7 | Suggest translations for names | `names-translate` |
-| 8 | Suggest translations for repeated words | `terms-translate` |
-| 9 | Check the suggestions (no request: every suggestion against the target language's rules) | `check` |
-| 10 | Write the results | — |
+| 4 | Suggest translations for names | `names-translate` |
+| 5 | Check the suggestions (no request: every suggestion against the target language's rules) | `check` |
+| 6 | Write the results | `write` |
 
 Each row has its request count ("25 requests so far", "6 requests", "no request", "Not started"; never "of N"). Figures: "53 % · 26 of about 49 steps · Left about 1
 min". Detail: a plain sentence; What the model reads (candidates with counts and quotes) \| What it says; Detailed adds

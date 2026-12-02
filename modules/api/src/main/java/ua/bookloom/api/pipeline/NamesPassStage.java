@@ -12,22 +12,14 @@ public enum NamesPassStage {
     NAMES("names"),
     /** Asks the model the most probable gender and kind of each name nobody has settled, by the bare name. */
     NAMES_KNOWLEDGE("names-knowledge"),
-    /** Finds the repeated words in the text; sends no request. */
-    TERMS_SCAN("terms-scan"),
-    /** Cleans the repeated words the lexicon already holds. */
-    TERMS_REVIEW("terms-review"),
-    /** Reads the repeated words in context. */
-    TERMS_READ("terms-read"),
     /** Suggests a translation for each name. */
     NAMES_TRANSLATE("names-translate"),
-    /** Suggests a translation for each repeated word. */
-    TERMS_TRANSLATE("terms-translate"),
     /**
      * Tests every staged suggestion against the target language's rules; sends no request and accepts nothing, since
      * accepting is the person's Accept all.
      */
     CHECK("check"),
-    /** Writes what the pass changed to both tables, in one go; sends no request. */
+    /** Writes what the pass changed to the glossary, in one go; sends no request. */
     WRITE("write");
 
     private final String code;

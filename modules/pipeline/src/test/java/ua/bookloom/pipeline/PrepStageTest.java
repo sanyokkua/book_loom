@@ -111,7 +111,6 @@ class PrepStageTest {
 
         final PrepStage.Prepared prepared = PrepStage.prepare(
                         project.stores().glossary(),
-                        project.stores().lexicon(),
                         project.id(),
                         brief("en", "uk"),
                         Objects.requireNonNull(project.stores().openProjects().get(project.id())),
@@ -133,7 +132,6 @@ class PrepStageTest {
 
         final PrepStage.Prepared prepared = PrepStage.prepare(
                         project.stores().glossary(),
-                        project.stores().lexicon(),
                         project.id(),
                         brief("es", "uk"),
                         Objects.requireNonNull(project.stores().openProjects().get(project.id())),
@@ -175,7 +173,6 @@ class PrepStageTest {
     private PrepStage.Prepared prepare(final TestProject project, final BookBrief brief) {
         return Objects.requireNonNull(PrepStage.prepare(
                         project.stores().glossary(),
-                        project.stores().lexicon(),
                         project.id(),
                         brief,
                         Objects.requireNonNull(project.stores().openProjects().get(project.id())),
@@ -238,6 +235,21 @@ class PrepStageTest {
         assertThat(glossary(project))
                 .extracting(GlossaryEntry::term, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
                 .containsExactlyInAnyOrder(tuple("Harry", Gender.UNKNOWN, null), tuple("Ysolde", Gender.UNKNOWN, null));
+    }
+
+    // IF Prepare still wrote the recurring-term list, THEN a dual-use word such as "warden" would reach every request.
+    @Test
+    void prepare_emptyLexiconAndDualUseWord_proposesNoTerm() {
+        final String text = String.join(
+                "\n\n",
+                String.join("\n\n", Collections.nCopies(3, "Then Corwin saw the Warden.")),
+                String.join("\n\n", Collections.nCopies(9, "And the warden lit a lantern.")));
+        final TestProject project = project(TestBooks.markdown(tempDir.resolve("W.md"), text), brief("en", "uk"));
+        project.stores().glossary().add(held(project, "Lantern"));
+
+        prepare(project, brief("en", "uk"));
+
+        assertThat(project.stores().lexicon().all(project.id()).data()).isEmpty();
     }
 
     private static GlossaryEntry held(final TestProject project, final String term) {

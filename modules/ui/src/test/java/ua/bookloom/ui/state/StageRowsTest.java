@@ -23,12 +23,12 @@ class StageRowsTest {
 
     // IF a request were counted under the wrong stage, THEN the dialog would blame the wrong step for the time.
     @Test
-    void of_passAtFifthStage_countsEachStagesRequestsAndListsTenRows() {
-        final StageRows rows = StageRows.of(PassEvents.logUpTo(new int[] {0, 6, 0, 3, 25}, 4, 49));
+    void of_passAtFourthStage_countsEachStagesRequestsAndListsSixRows() {
+        final StageRows rows = StageRows.of(PassEvents.logUpTo(new int[] {0, 6, 2, 3}, 3, 49));
 
-        assertThat(counts(rows)).containsExactly(0, 6, 0, 3, 25, 0, 0, 0, 0, 0);
+        assertThat(counts(rows)).containsExactly(0, 6, 2, 3, 0, 0);
         assertThat(labels(rows)).containsExactlyElementsOf(PassEvents.CODES);
-        assertThat(rows.rows().get(5).isPending()).isTrue();
+        assertThat(rows.rows().get(4).isPending()).isTrue();
     }
 
     // IF the last request were not kept, THEN a stage's detail would show nothing of the call it made.

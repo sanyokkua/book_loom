@@ -11,14 +11,11 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NarratorHint;
 import ua.bookloom.pipeline.SourceLanguage;
 import ua.bookloom.pipeline.glossary.FrequencyScan;
-import ua.bookloom.pipeline.glossary.KeyTermScan;
 import ua.bookloom.pipeline.glossary.UnsureMarks;
 import ua.bookloom.pipeline.index.BookIndex;
 import ua.bookloom.pipeline.narrator.NarratorDetector;
@@ -26,9 +23,8 @@ import ua.bookloom.pipeline.prompt.StyleSheet;
 
 /**
  * What a run settles before its first model call: the style sheet, derived once from the brief as it is now, and the
- * names of a book whose glossary is empty, and its recurring terms when the lexicon is empty. Both come from
- * deterministic scans, which need no network; the model scan runs only when the person asks for it on Names &amp;
- * style, never on its own.
+ * names of a book whose glossary is empty. The scan is deterministic and needs no network; the model scan runs only
+ * when the person asks for it on Names &amp; style, never on its own.
  */
 // Checkstyle parses source text before Lombok's annotation processor creates the private constructor,
 // so suppress only its source-level utility-constructor false positive.
@@ -73,7 +69,6 @@ public final class PrepStage {
      * Prepares one run.
      *
      * @param glossary the non-null glossary the names are read from and proposed into
-     * @param lexicon the non-null lexicon the recurring terms are proposed into when it is empty
      * @param projectId the non-null id of the project the run translates
      * @param brief the non-null brief as the run starts with it
      * @param document the non-null opened book
@@ -82,13 +77,11 @@ public final class PrepStage {
      */
     public static Result<Prepared> prepare(
             final GlossaryRepository glossary,
-            final LexiconRepository lexicon,
             final String projectId,
             final BookBrief brief,
             final Document document,
             final BookIndex index) {
         Objects.requireNonNull(glossary, "glossary");
-        Objects.requireNonNull(lexicon, "lexicon");
         Objects.requireNonNull(projectId, "projectId");
         Objects.requireNonNull(brief, "brief");
         Objects.requireNonNull(document, "document");
@@ -99,9 +92,7 @@ public final class PrepStage {
             final Result<Prepared> prepared = glossary.all(projectId)
                     .flatMap(held -> scanIfEmpty(
                             glossary, projectId, index, sourceLanguageOf(brief, document), held, styleSheet))
-                    .flatMap(done -> scanKeyTermsIfEmpty(
-                                    glossary, lexicon, projectId, index, sourceLanguageOf(brief, document))
-                            .map(terms -> done.withNarratorHint(narratorOf(brief, document))));
+                    .map(done -> done.withNarratorHint(narratorOf(brief, document)));
             if (prepared.isOk()) {
                 logPrepared(projectId, Objects.requireNonNull(prepared.data(), "prepared"));
             }
@@ -138,33 +129,6 @@ public final class PrepStage {
                 .map(proposals -> UnsureMarks.marked(proposals, index.visibleTexts(index.story()), sourceLanguage))
                 .flatMap(proposals -> addAll(glossary, proposals))
                 .map(added -> new Prepared(styleSheet, true, added, added));
-    }
-
-    private static Result<Integer> scanKeyTermsIfEmpty(
-            final GlossaryRepository glossary,
-            final LexiconRepository lexicon,
-            final String projectId,
-            final BookIndex index,
-            @Nullable final String sourceLanguage) {
-        return lexicon.all(projectId).flatMap(held -> {
-            if (!held.isEmpty()) {
-                log.debug("Key-term scan skipped project={}: the lexicon holds {} terms", projectId, held.size());
-                return Result.ok(0);
-            }
-            return KeyTermScan.newTerms(projectId, index, index.story(), sourceLanguage, glossary, lexicon)
-                    .flatMap(proposals -> putAll(lexicon, proposals));
-        });
-    }
-
-    private static Result<Integer> putAll(final LexiconRepository lexicon, final List<LexiconEntry> proposals) {
-        for (final LexiconEntry proposal : proposals) {
-            final Result<LexiconEntry> stored = lexicon.put(proposal);
-            if (stored.isErr()) {
-                return Result.err(Objects.requireNonNull(stored.error(), "error"));
-            }
-        }
-        log.info("Key terms proposed count={}", proposals.size());
-        return Result.ok(proposals.size());
     }
 
     private static @Nullable String sourceLanguageOf(final BookBrief brief, final Document document) {

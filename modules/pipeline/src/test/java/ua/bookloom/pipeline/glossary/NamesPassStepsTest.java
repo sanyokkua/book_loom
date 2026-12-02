@@ -16,22 +16,13 @@ import ua.bookloom.api.pipeline.StepsPlanned;
 import ua.bookloom.api.project.NamePolicy;
 
 /**
- * The steps the names pass announces to its progress dialog: eight stage rows in the buttons' order, and one request
+ * The steps the names pass announces to its progress dialog: six stage rows in the buttons' order, and one request
  * step per model call under the estimate planned after the scan.
  */
 class NamesPassStepsTest extends NamesPassTestBase {
 
-    private static final List<String> STAGES = List.of(
-            "scan",
-            "names",
-            "names-knowledge",
-            "terms-scan",
-            "terms-review",
-            "terms-read",
-            "names-translate",
-            "terms-translate",
-            "check",
-            "write");
+    private static final List<String> STAGES =
+            List.of("scan", "names", "names-knowledge", "names-translate", "check", "write");
 
     private List<StepChanged> changes(final StepKind kind, final StepState state) {
         return events.stream()
@@ -45,28 +36,21 @@ class NamesPassStepsTest extends NamesPassTestBase {
         return changes(kind, state).stream().map(StepChanged::label).toList();
     }
 
-    // IF the planned count drifted from the stage list, THEN the dialog would show a wrong number of steps.
+    // IF a term stage were left among the steps, THEN the dialog would list rows for work the pass no longer does.
     @Test
-    void stageCount_isTheNumberOfPassStages() {
-        assertThat(NamesPassSteps.STAGE_COUNT).isEqualTo(10);
-        assertThat(ua.bookloom.api.pipeline.NamesPassStage.values()).hasSize(NamesPassSteps.STAGE_COUNT);
-    }
-
-    // IF a stage were left out of the announcements, THEN the dialog would list fewer than the ten steps the pass
-    // takes.
-    @Test
-    void run_fullPass_announcesTenStagesInOrder() {
+    void steps_ofAPass_areTheSixNameSteps() {
         seeded("uk", NamePolicy.TRANSLITERATE);
 
         final NamesPassReport report = succeeded(run(model()));
 
         assertThat(report).isNotNull();
-        assertThat(events).contains(new StepsPlanned(StepKind.STAGE, 10, false));
+        assertThat(NamesPassSteps.STAGE_COUNT).isEqualTo(6);
+        assertThat(events).contains(new StepsPlanned(StepKind.STAGE, 6, false));
         assertThat(labels(StepKind.STAGE, StepState.STARTED)).containsExactlyElementsOf(STAGES);
         assertThat(labels(StepKind.STAGE, StepState.ENDED)).containsExactlyElementsOf(STAGES);
         assertThat(changes(StepKind.STAGE, StepState.STARTED))
                 .extracting(StepChanged::index)
-                .containsExactly(0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+                .containsExactly(0, 1, 2, 3, 4, 5);
     }
 
     // The scan of a held glossary, the scan of the words and the write send no call, so they end with no call.
@@ -77,13 +61,11 @@ class NamesPassStepsTest extends NamesPassTestBase {
         succeeded(run(model()));
 
         assertThat(changes(StepKind.STAGE, StepState.ENDED))
-                .filteredOn(change ->
-                        List.of("scan", "terms-scan", "check", "write").contains(change.label()))
+                .filteredOn(change -> List.of("scan", "check", "write").contains(change.label()))
                 .extracting(StepChanged::result)
                 .containsOnly(StepResult.NO_CALL);
         assertThat(changes(StepKind.STAGE, StepState.ENDED))
-                .filteredOn(change ->
-                        List.of("names", "terms-read", "names-translate").contains(change.label()))
+                .filteredOn(change -> List.of("names", "names-translate").contains(change.label()))
                 .extracting(StepChanged::result)
                 .containsOnly(StepResult.DONE);
     }
@@ -118,7 +100,7 @@ class NamesPassStepsTest extends NamesPassTestBase {
 
         succeeded(run(model()));
 
-        final StepsPlanned planned = new StepsPlanned(StepKind.REQUEST, 18, true);
+        final StepsPlanned planned = new StepsPlanned(StepKind.REQUEST, 9, true);
         assertThat(events).containsOnlyOnce(planned);
         final int plannedAt = events.indexOf(planned);
         assertThat(events.get(plannedAt - 1))

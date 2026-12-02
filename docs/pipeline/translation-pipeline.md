@@ -19,7 +19,7 @@ All classes named here are under `modules/pipeline/src/main/java/ua/bookloom/pip
 |---|---|---|---|
 | Import | The book is parsed by `:document` into a skeleton and ordered segments, inline markup masked to `⟦gN⟧` tokens; the content is matched against stored projects so a known book is not imported twice | none | `project/ProjectServiceImpl`, `project/ProjectOpener` |
 | Book Brief | Languages, narrator, name policy, quality dial, "Also translate" switches, story shape. ✦ Suggest is person-triggered | only on Suggest (`BRIEF_SUGGESTION`, `BOOK_KNOWLEDGE`, `BRIEF_SYNTHESIS`, `FILE_NAME`) | `setup/SetupAssistantImpl`, `setup/BriefSuggester` |
-| Names & style | Glossary and recurring terms; the autonomous names pass is person-triggered and never part of a run | only when the person asks (`PRESCAN`, `TERM_READING`, `NAME_KNOWLEDGE`, `SUGGEST_TARGETS`, `TERM_CHOICE`, …) | `glossary/NamesPassImpl`, `glossary/GlossaryServiceImpl`, `lexicon/LexiconServiceImpl` |
+| Names & style | Glossary and recurring terms; the autonomous names pass is person-triggered and never part of a run | only when the person asks (`PRESCAN`, `TERM_READING`, `NAME_KNOWLEDGE`, `SUGGEST_TARGETS`, …) | `glossary/NamesPassImpl`, `glossary/GlossaryServiceImpl`, `lexicon/LexiconServiceImpl` |
 | Run: Prepare | Style sheet from the brief; a deterministic names scan when the glossary is empty | none | `run/PrepStage` |
 | Run: Translate | Chunk loop: draft, code repairs, checks, at most one repair, decision, commit | `DRAFT`, `REPAIR`, `CHAPTER_SUMMARY` | `run/ChunkRunner`, `heal/*`, `run/ChapterSummaries` |
 | Run: Proofread | Final audit, term sweep, narrator inference, deferrals, mark list; then windows at Balanced/Max | `PROOFREAD` (Balanced and Max only) | `proofread/ProofreadStage` |
@@ -62,8 +62,7 @@ language.
 - **Style sheet.** `prompt/StyleSheet.of(brief)` derives the style guidance from the brief, with its SHA-256 so a run can
   tell whether it changed. Every draft and repair carries it.
 - **Names scan.** When the glossary is empty, the deterministic `glossary/FrequencyScan` proposes names (capitalised
-  words and runs that recur away from sentence starts), grouped by word forms; when the lexicon is empty its recurring
-  terms are proposed too. The model scan never runs inside a run.
+  words and runs that recur away from sentence starts), grouped by word forms. No recurring-term list is written. The model scan never runs inside a run.
 - **Narrator hint.** `narrator/NarratorDetector` reads first-person pronoun shares per chapter from the source; the
   hint never changes the brief.
 
@@ -213,7 +212,7 @@ Also recorded during the run:
   segments used the old one; `GENDER_UNKNOWN` for a character with no gender yet; `GENDER_CHANGED` when an enforced
   gender arrives later; `PROOFREAD` for a kept rewrite that must wait as a proposal. Every glossary writer goes through
   `DeferralRegister.changed`, so no path records one kind and misses the other.
-- **Recurring terms** are learned from decided pairs with no model call (`lexicon/CooccurrenceLearner`, `run/TermLearning`).
+- **Name spellings** are learned from decided pairs with no model call (`lexicon/CooccurrenceLearner`, `run/TermLearning`): a name with no target gets the spelling the book used as a suggestion.
 - **Chapter summaries**: each finished chapter (except the last) gets one stored summary while the brief's switch is on.
 
 ## Proofread

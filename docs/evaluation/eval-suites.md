@@ -575,15 +575,14 @@ keeps for the reading a common word the book writes with a capital mid-sentence 
 only when the dial's plan reads it; the run's own scans still drop it.
 
 *The names pass* (15i.N8): `NamesPass` (`NamesPassImpl`, `ua.bookloom.pipeline.glossary`) runs the steps the Names & style
-buttons run, in order, on private copies of both tables (`StagedGlossary`, `StagedLexicon`: the glossary's and the
-lexicon's own rules over a copy, with the stored repositories asked only about removals made earlier): the deterministic
+buttons run, in order, on a private copy of the glossary (`StagedGlossary`: the glossary's own rules over a copy, with the stored
+repository asked only about removals made earlier): the deterministic
 scan when the glossary is empty (`GlossaryServiceImpl.scan`), the names step (`TermReview.decide`: the verdicts of a
-review without its suggestion step), the recurring terms (`LexiconServiceImpl` scan, review of the held terms, model
-scan, so a term a review drops is not read again), the renderings (`NamesTranslation` for the glossary, with the readings
-of the names step; `LexiconService.suggest` for the terms) and the lock (`LockRule`: a brand, an identifier or a name kept
+review without its suggestion step), the renderings (`NamesTranslation`, with the readings
+of the names step; no recurring word is read) and the lock (`LockRule`: a brand, an identifier or a name kept
 as written is locked with its own spelling; a name read as a name, not a speaking one, with a checked rendering, is locked
-where the target language does not decline names, `namesInflect=false` in its language file). The stored tables are
-written once, at the end, through `remove`, `update` and `add` (`put` for the lexicon), so a Stop, a cancelled reply or a
+where the target language does not decline names, `namesInflect=false` in its language file). The stored glossary is
+written once, at the end, through `remove`, `update` and `add`, so a Stop, a cancelled reply or a
 failed call writes nothing; Stop is the calling thread's interrupt, which `StoppableModel` turns into a `cancelled` answer
 before the next call goes out. `estimate` runs the scan on a copy and then `NamesPlan.of` over the open names: calls and
 minutes (`NamesPlan.estimatedMinutes`: the dial's time budget over the 80-term plan, 3.75–7.5 s per call at Fast,
@@ -655,7 +654,7 @@ keeps a suggested gender suggested — only the person's lock confirms it; a cle
 and none opposes it (2026-12, design D6: the tally no longer decides a gender at all); a cluster's calls that show one window twice count its quote once; the cluster's verified gender upgrades a
 member suggested the same gender; only a rendering the person chose binds a cluster's other spellings; the DECIDE vote mode, the
 tiebreak call and its prompt were removed as unreachable; the names pass's estimate (`NamesPassEstimate`) counts every call it
-sends (names reading, batched review, Max summaries, recurring terms, renderings and their re-asks), its store
+sends (names reading, batched review, Max summaries, renderings and their re-asks), its store
 (`NamesPassStore`) records the term deferrals a locked rendering change leaves on decided segments and puts both tables back when
 a write fails half-way, and a promotion of a term the glossary already holds only takes it out of the lexicon. Of these, only
 the agreement and pooling rules can move the gate numbers (verified to suggested only, so wrong-verified can only fall).

@@ -74,7 +74,7 @@ public record NamesPlan(QualityDial dial, List<Candidate> read, WindowPlan windo
 
     /**
      * The share of a pass's calls the names reading may take, in percent; the rest is left to the batched review of the
-     * names not read, the recurring terms and the renderings, which the plan cannot count.
+     * names not read and the renderings, which the plan cannot count.
      */
     private static final int READING_SHARE_PERCENT = 60;
 

@@ -20,7 +20,6 @@ import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 
@@ -100,7 +99,7 @@ class NamesPassStoreTest {
 
     private void seeded(final String target) {
         fixture.open(NamesPassFixture.brief(target, NamePolicy.TRANSLITERATE));
-        fixture.seedOpenNames().seedPersonsEntries().seedTerms();
+        fixture.seedOpenNames().seedPersonsEntries();
     }
 
     // IF the pass wrote its renderings past the glossary service, THEN a name it locks with a new rendering over
@@ -124,12 +123,11 @@ class NamesPassStoreTest {
                 .containsExactly(tuple(DeferralReason.TERM, "ch1:0", "Brann", "Bran"));
     }
 
-    // IF a failed write stopped half-way, THEN the names would hold some of the pass's changes and the terms none.
+    // IF a failed write stopped half-way, THEN the glossary would hold some of the pass's changes.
     @Test
-    void run_storeFailingHalfWay_leavesBothTablesAsTheyWere() {
+    void run_storeFailingHalfWay_leavesTheGlossaryAsItWas() {
         seeded("uk");
         final List<GlossaryEntry> glossaryBefore = fixture.glossaryNow();
-        final List<LexiconEntry> lexiconBefore = fixture.lexiconNow();
         failing.arm();
 
         final var result = fixture.pass().run(PROJECT, base.model(), null, event -> {});
@@ -137,6 +135,5 @@ class NamesPassStoreTest {
         assertThat(result.isErr()).isTrue();
         assertThat(Objects.requireNonNull(result.error()).code()).isEqualTo(ErrorCode.internal);
         assertThat(fixture.glossaryNow()).containsExactlyInAnyOrderElementsOf(glossaryBefore);
-        assertThat(fixture.lexiconNow()).containsExactlyInAnyOrderElementsOf(lexiconBefore);
     }
 }

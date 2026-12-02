@@ -192,12 +192,7 @@ final class TranslationJobImpl implements TranslationJob {
         log.debug("Translation job stage change stage={} project={}", JobStage.PREP, request.projectId());
         emit(new StageStarted(JobStage.PREP, work.preparationProgress()));
         final Result<PrepStage.Prepared> prepared = PrepStage.prepare(
-                stores.glossary(),
-                stores.lexicon(),
-                request.projectId(),
-                run.project().brief(),
-                run.document(),
-                run.index());
+                stores.glossary(), request.projectId(), run.project().brief(), run.document(), run.index());
         if (prepared.isErr()) {
             return finish(JobState.FAILED, run, errorOf(prepared));
         }

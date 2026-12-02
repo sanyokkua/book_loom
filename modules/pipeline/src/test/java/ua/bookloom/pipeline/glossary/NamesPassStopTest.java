@@ -20,31 +20,28 @@ import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.pipeline.NamesPassReport;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NamePolicy;
 
 /**
  * What the names pass does when it cannot finish (15i.N8): a failed call, a cancelled reply, a Stop, a refused project,
- * and what it says before its first call. Whatever stops it, neither stored table changes.
+ * and what it says before its first call. Whatever stops it, the stored glossary does not change.
  */
 class NamesPassStopTest extends NamesPassTestBase {
     private static final AppError UNREACHABLE =
             AppError.of(ErrorCode.unreachable, "Provider unreachable", "The provider did not answer.");
     private static final AppError CANCELLED = AppError.of(ErrorCode.cancelled, "Stopped", "The call was stopped.");
 
-    // A call that fails, in any step, ends the pass with that call's error and changes neither table.
+    // A call that fails, in any step, ends the pass with that call's error and changes nothing.
     @ParameterizedTest
-    @ValueSource(strings = {"review-terms", "term-reading", "lexicon-reading", "suggest-targets"})
+    @ValueSource(strings = {"review-terms", "term-reading", "suggest-targets"})
     void run_callFailsInAStep_answersItsErrorAndChangesNothing(final String format) {
         seeded("uk", NamePolicy.TRANSLITERATE);
         final List<GlossaryEntry> glossaryBefore = fixture.glossaryNow();
-        final List<LexiconEntry> lexiconBefore = fixture.lexiconNow();
 
         final Result<NamesPassReport> result = run(model().failingFirst(format, UNREACHABLE));
 
         assertThat(Objects.requireNonNull(result.error()).code()).isEqualTo(ErrorCode.unreachable);
         assertThat(fixture.glossaryNow()).isEqualTo(glossaryBefore);
-        assertThat(fixture.lexiconNow()).isEqualTo(lexiconBefore);
     }
 
     // The person presses Stop: the call in flight answers "cancelled", and nothing the earlier steps found is kept.
@@ -52,13 +49,11 @@ class NamesPassStopTest extends NamesPassTestBase {
     void run_modelAnswersCancelledAfterTheNamesWereDecided_changesNothing() {
         seeded("uk", NamePolicy.TRANSLITERATE);
         final List<GlossaryEntry> glossaryBefore = fixture.glossaryNow();
-        final List<LexiconEntry> lexiconBefore = fixture.lexiconNow();
 
-        final Result<NamesPassReport> result = run(model().failingFirst("lexicon-reading", CANCELLED));
+        final Result<NamesPassReport> result = run(model().failingFirst("suggest-targets", CANCELLED));
 
         assertThat(Objects.requireNonNull(result.error()).code()).isEqualTo(ErrorCode.cancelled);
         assertThat(fixture.glossaryNow()).isEqualTo(glossaryBefore);
-        assertThat(fixture.lexiconNow()).isEqualTo(lexiconBefore);
     }
 
     // Stop interrupts the calling thread during the fourth call: that call completes, no fifth goes out, and nothing
@@ -67,7 +62,6 @@ class NamesPassStopTest extends NamesPassTestBase {
     void run_callingThreadInterruptedMidPass_answersCancelledAndChangesNothing() {
         seeded("uk", NamePolicy.TRANSLITERATE);
         final List<GlossaryEntry> glossaryBefore = fixture.glossaryNow();
-        final List<LexiconEntry> lexiconBefore = fixture.lexiconNow();
         final AtomicInteger started = new AtomicInteger();
         final NamesPassModel model = model();
 
@@ -80,7 +74,6 @@ class NamesPassStopTest extends NamesPassTestBase {
         assertThat(Objects.requireNonNull(result.error()).code()).isEqualTo(ErrorCode.cancelled);
         assertThat(model.requests()).isEqualTo(4);
         assertThat(fixture.glossaryNow()).isEqualTo(glossaryBefore);
-        assertThat(fixture.lexiconNow()).isEqualTo(lexiconBefore);
     }
 
     // The same refusals the buttons give, before any call.
@@ -106,29 +99,28 @@ class NamesPassStopTest extends NamesPassTestBase {
     }
 
     // Before the first call the pass says what it will send (15i review: every call, not the names reading alone):
-    // five names read in one call each and one review batch for the sixth open name, seven calls for the recurring
-    // words, and two rendering batches each for names and terms with their re-asks — 17 calls, one to two minutes
-    // at Balanced's 3.5-5.7 s a call (15i.M1).
+    // five names read in one call each and one review batch for the sixth open name, one name-knowledge call and two
+    // rendering batches with their re-asks — nine calls, about one minute at Balanced's 3.5-5.7 s a call (15i.M1).
     @Test
-    void estimate_seededBookAtBalanced_isEighteenCallsAndTwoMinutes() {
+    void estimate_seededBookAtBalanced_isNineCallsAndOneMinute() {
         seeded("uk", NamePolicy.TRANSLITERATE);
 
         final Result<NamesEstimate> estimate = fixture.pass().estimate(PROJECT, Map.of());
 
         assertThat(estimate.data())
                 .isEqualTo(new NamesEstimate(
-                        18,
+                        9,
                         Map.of(
                                 CallKind.TERM_READING,
-                                12,
+                                5,
                                 CallKind.REVIEW_TERMS,
                                 1,
                                 CallKind.NAME_KNOWLEDGE,
                                 1,
                                 CallKind.SUGGEST_TARGETS,
-                                4),
-                        2,
-                        2,
+                                2),
+                        1,
+                        1,
                         false));
     }
 

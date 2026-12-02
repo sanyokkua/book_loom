@@ -106,7 +106,7 @@ public final class StopWords {
      * @return the lower-cased titles of that language's list; of every bundled list together when the language is
      *     unknown; empty for a known language with no list
      */
-    static Set<String> titles(@Nullable final String languageTag) {
+    public static Set<String> titles(@Nullable final String languageTag) {
         final Optional<String> language = languageOf(languageTag);
         if (language.isEmpty()) {
             return listFor(TITLES_DIRECTORY, null);

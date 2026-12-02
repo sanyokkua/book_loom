@@ -11,14 +11,13 @@ import ua.bookloom.api.pipeline.ModelCallStarted;
 import ua.bookloom.api.pipeline.NamesPassReport;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TermType;
 
 /**
  * The autonomous names pass on an invented book (15i.N8): the steps the Names &amp; style buttons run, in order, over a
- * staged copy of both tables, one write at the end, the person's own entries and removals left alone. The model is a
+ * staged copy of the glossary, one write at the end, the person's own entries and removals left alone. The model is a
  * hand-written one that answers each call by its response format; the stored tables are real (the in-memory
  * adapters).
  */
@@ -27,19 +26,16 @@ class NamesPassImplTest extends NamesPassTestBase {
     // IF a step wrote as it went, THEN a call's failure or a Stop later in the pass would leave half a result; every
     // call goes out against the tables exactly as the person left them.
     @Test
-    void run_seededBook_fillsBothTablesAndStoresNothingBeforeTheEnd() {
+    void run_seededBook_fillsTheGlossaryAndStoresNothingBeforeTheEnd() {
         seeded("uk", NamePolicy.TRANSLITERATE);
         final List<GlossaryEntry> glossaryBefore = fixture.glossaryNow();
-        final List<LexiconEntry> lexiconBefore = fixture.lexiconNow();
 
         succeeded(run(model()));
 
         assertThat(glossarySeen)
                 .isNotEmpty()
                 .allSatisfy(seen -> assertThat(seen).isEqualTo(glossaryBefore));
-        assertThat(lexiconSeen).isNotEmpty().allSatisfy(seen -> assertThat(seen).isEqualTo(lexiconBefore));
         assertThat(fixture.glossaryNow()).isNotEqualTo(glossaryBefore);
-        assertThat(fixture.lexiconNow()).isNotEqualTo(lexiconBefore);
     }
 
     // Names are typed and given a suggested target; a word that is no name is gone. The pseudo model quotes no pronoun
@@ -76,8 +72,7 @@ class NamesPassImplTest extends NamesPassTestBase {
     void run_entriesTheModelGaveNoTarget_areAllListedInTheReport() {
         seeded("uk", NamePolicy.TRANSLITERATE);
 
-        final NamesPassReport report = succeeded(
-                run(model().suggests("Zorbo", "").suggests("wardstone", "").suggests("beacon", "")));
+        final NamesPassReport report = succeeded(run(model().suggests("Zorbo", "")));
 
         assertThat(report.untargeted()).contains("Zorbo").containsAll(untargetedHeld());
     }
@@ -113,9 +108,7 @@ class NamesPassImplTest extends NamesPassTestBase {
                 .suggests("Wren", "Wren")
                 .suggests("Harrowgate", "Harrowgate")
                 .suggests("Zorbo", "Zorbo")
-                .suggests("Silverbrook", "Silberbach")
-                .suggests("wardstone", "Wardstein")
-                .suggests("beacon", "Leuchtfeuer")));
+                .suggests("Silverbrook", "Silberbach")));
 
         assertThat(fixture.glossaryNow())
                 .filteredOn(GlossaryEntry::locked)
@@ -148,24 +141,9 @@ class NamesPassImplTest extends NamesPassTestBase {
                         tuple("Gatewarden", "Брамник"));
     }
 
-    // The recurring terms: a word used in one sense is kept and given a rendering, an ordinary word is dropped, and a
-    // word the reading calls a name but the book writes in lower case ("wardstone") stays a recurring term (15i.N7).
+    // The report is the change against the glossary as it was, so a screen can show and undo each row.
     @Test
-    void run_seededBook_keepsAndDropsTheRecurringTermsAndPromotesNoLowerCaseWord() {
-        seeded("uk", NamePolicy.TRANSLITERATE);
-
-        succeeded(run(model()));
-
-        assertThat(fixture.lexiconNow())
-                .extracting(LexiconEntry::term, entry -> entry.established().orElse(null))
-                .containsExactlyInAnyOrder(
-                        tuple("anvil", "ковадло"), tuple("beacon", "маяк"), tuple("wardstone", "вартовий камінь"));
-        assertThat(fixture.glossaryNow()).extracting(GlossaryEntry::term).doesNotContain("wardstone");
-    }
-
-    // The report is the change against the tables as they were, so a screen can show and undo each row.
-    @Test
-    void run_seededBook_reportsEachTableAgainstItsStateBeforeThePass() {
+    void run_seededBook_reportsTheGlossaryAgainstItsStateBeforeThePass() {
         seeded("uk", NamePolicy.TRANSLITERATE);
 
         final NamesPassReport report = succeeded(run(model()));
@@ -177,13 +155,6 @@ class NamesPassImplTest extends NamesPassTestBase {
         assertThat(report.names().changed())
                 .extracting(change -> change.before().term())
                 .containsExactlyInAnyOrder("Brann", "Wren", "Harrowgate", "Zorbo", "Silverbrook");
-        assertThat(report.terms().added())
-                .extracting(LexiconEntry::term)
-                .containsExactlyInAnyOrder("beacon", "wardstone");
-        assertThat(report.terms().removed())
-                .extracting(removal -> removal.entry().term())
-                .containsExactly("ferry");
-        assertThat(report.terms().changed()).isEmpty();
     }
 
     // The clock is the pass's own: two seconds per call (the model moves it) is two seconds per call in the report.
@@ -210,51 +181,41 @@ class NamesPassImplTest extends NamesPassTestBase {
                 .isEqualTo(model.requests());
     }
 
-    // The steps are the buttons' in the buttons' order: the names are read and decided, then the recurring terms are
-    // read, and only then are both tables rendered.
+    // The steps are the buttons' in the buttons' order: the names are read and decided, and only then are they
+    // rendered; no call is made for a recurring word.
     @Test
-    void run_seededBook_readsTheNamesThenTheTermsThenTranslatesBoth() {
+    void run_seededBook_readsTheNamesThenTranslatesThem() {
         seeded("uk", NamePolicy.TRANSLITERATE);
         final NamesPassModel model = model();
 
         succeeded(run(model));
 
         final List<String> formats = model.formats();
-        assertThat(formats).contains("term-reading", "review-terms", "lexicon-reading", "suggest-targets");
-        assertThat(formats.lastIndexOf("term-reading")).isLessThan(formats.indexOf("lexicon-reading"));
-        assertThat(formats.lastIndexOf("review-terms")).isLessThan(formats.indexOf("lexicon-reading"));
-        assertThat(formats.lastIndexOf("lexicon-reading")).isLessThan(formats.indexOf("suggest-targets"));
+        assertThat(formats).contains("term-reading", "review-terms", "suggest-targets");
+        assertThat(formats.lastIndexOf("term-reading")).isLessThan(formats.indexOf("suggest-targets"));
+        assertThat(formats.lastIndexOf("review-terms")).isLessThan(formats.indexOf("suggest-targets"));
         assertThat(model.kinds())
                 .contains(CallKind.TERM_READING, CallKind.REVIEW_TERMS, CallKind.SUGGEST_TARGETS)
                 .doesNotContain(CallKind.DRAFT);
     }
 
     // The person's own work: a locked office and a street with its target are not asked, not suggested over and not
-    // reported; a woman the person set stays a woman though every pronoun the book gives her is masculine; a word
-    // with a rendering the person typed is not asked about.
+    // reported; a woman the person set stays a woman though every pronoun the book gives her is masculine.
     @Test
     void run_personsEntries_areLeftAsTheyWere() {
         seeded("uk", NamePolicy.TRANSLITERATE);
         final GlossaryEntry office = held("Gatewarden");
         final GlossaryEntry street = held("Marrow Lane");
-        final LexiconEntry anvil = fixture.lexiconNow().stream()
-                .filter(entry -> entry.term().equals("anvil"))
-                .findFirst()
-                .orElseThrow();
 
-        final NamesPassReport report = succeeded(run(model().usesWord("anvil", "word")));
+        final NamesPassReport report = succeeded(run(model()));
 
         assertThat(fixture.glossaryNow()).contains(office, street);
-        assertThat(fixture.lexiconNow()).contains(anvil);
         assertThat(held("Wren"))
                 .extracting(GlossaryEntry::type, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
                 .containsExactly(TermType.CHARACTER, Gender.FEMALE, Origin.USER);
         assertThat(report.names().changed())
                 .extracting(change -> change.before().term())
                 .doesNotContain("Gatewarden", "Marrow Lane");
-        assertThat(report.terms().removed())
-                .extracting(removal -> removal.entry().term())
-                .doesNotContain("anvil");
     }
 
     // 15i.N5: a person the book gives no verified vote or verb evidence for stays "not specified", and the entry says
@@ -262,7 +223,7 @@ class NamesPassImplTest extends NamesPassTestBase {
     @Test
     void run_personWithNoPronounInTheBook_staysUnknownAndIsMarkedAsNoEvidence() {
         fixture.open(NamesPassFixture.brief("uk", NamePolicy.TRANSLITERATE), odoLines());
-        fixture.seedOpenNames().seedPersonsEntries().seedTerms();
+        fixture.seedOpenNames().seedPersonsEntries();
         fixture.glossary.add(NamesPassFixture.untyped("Odo"));
 
         succeeded(run(model().reads("Odo", "person", false, false).suggests("Odo", "Одо")));
@@ -277,7 +238,7 @@ class NamesPassImplTest extends NamesPassTestBase {
     @Test
     void run_markedPersonThenEditedByThePerson_isNoLongerMarked() {
         fixture.open(NamesPassFixture.brief("uk", NamePolicy.TRANSLITERATE), odoLines());
-        fixture.seedOpenNames().seedPersonsEntries().seedTerms();
+        fixture.seedOpenNames().seedPersonsEntries();
         fixture.glossary.add(NamesPassFixture.untyped("Odo"));
         succeeded(run(model().reads("Odo", "person", false, false).suggests("Odo", "Одо")));
 
@@ -338,18 +299,5 @@ class NamesPassImplTest extends NamesPassTestBase {
                 .extracting(GlossaryEntry::term)
                 .doesNotContain("Brann")
                 .contains("Harrowgate");
-    }
-
-    // A term the person removed from the recurring terms stays removed, though the model would keep the word.
-    @Test
-    void run_termThePersonRemoved_isNotAddedBack() {
-        seeded("uk", NamePolicy.TRANSLITERATE);
-        fixture.lexicon.put(LexiconEntry.of(PROJECT, "gantry"));
-        fixture.lexicon.remove(PROJECT, "gantry");
-
-        final NamesPassReport report = succeeded(run(model().usesWord("gantry", "term")));
-
-        assertThat(fixture.lexiconNow()).extracting(LexiconEntry::term).doesNotContain("gantry");
-        assertThat(report.terms().added()).extracting(LexiconEntry::term).doesNotContain("gantry");
     }
 }

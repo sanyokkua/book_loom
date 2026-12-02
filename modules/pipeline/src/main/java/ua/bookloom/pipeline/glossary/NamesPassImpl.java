@@ -35,15 +35,14 @@ import ua.bookloom.pipeline.PrepSummary;
 import ua.bookloom.pipeline.context.ModelWindows;
 import ua.bookloom.pipeline.glossary.GlossaryModelScans.Book;
 import ua.bookloom.pipeline.glossary.TermReview.Reviewed;
-import ua.bookloom.pipeline.lexicon.LexiconServiceImpl;
 import ua.bookloom.pipeline.prompt.ModelCalls;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
 import ua.bookloom.pipeline.run.RunStores;
 
 /**
  * The one autonomous names pass (15i.N8): the steps the Names &amp; style buttons run, in order, over a private copy of
- * both tables — scan an empty glossary, read and decide the names, read the recurring terms, then translate both and
- * lock by rule — and only then one write to the stored tables. The buttons' own services run the steps, built over the
+ * the glossary — scan an empty glossary, read and decide the names, ask what the model knows of each, translate them
+ * and check the suggestions by rule — and only then one write to the stored tables. The buttons' own services run the steps, built over the
  * copies instead of the stored repositories, so a step reads what the step before it decided and no step can reach
  * the stored tables. A Stop (the calling thread interrupted), a cancelled reply or a failed call ends the pass with
  * nothing written. The person's entries are untouched because every step already leaves them alone: a locked entry,
@@ -75,17 +74,14 @@ public final class NamesPassImpl implements NamesPass {
         this(stores, deferrals, services, templates, mapper, clock, CallLedger.none());
     }
 
-    /** The copies of both tables and the services built over them, for one project. */
+    /** The copy of the glossary and the service built over it, for one project. */
     private record Stage(
             String projectId,
             StagedGlossary names,
-            StagedLexicon terms,
             List<GlossaryEntry> namesBefore,
-            List<LexiconEntry> termsBefore,
             GlossaryModelScans scans,
             Book book,
-            GlossaryServiceImpl glossaryService,
-            LexiconServiceImpl lexiconService) {}
+            GlossaryServiceImpl glossaryService) {}
 
     /** What one pass calls through, the ledger mark its calls count from, and its refused renderings' count. */
     private record Run(
@@ -136,12 +132,10 @@ public final class NamesPassImpl implements NamesPass {
     }
 
     private Result<Stage> stage(final String projectId) {
-        return StagedGlossary.copyOf(stores.glossary(), projectId)
-                .flatMap(names -> StagedLexicon.copyOf(stores.lexicon(), projectId)
-                        .flatMap(terms -> stageOver(projectId, names, terms)));
+        return StagedGlossary.copyOf(stores.glossary(), projectId).flatMap(names -> stageOver(projectId, names));
     }
 
-    private Result<Stage> stageOver(final String projectId, final StagedGlossary names, final StagedLexicon terms) {
+    private Result<Stage> stageOver(final String projectId, final StagedGlossary names) {
         final TermReview review = new TermReview(templates, mapper, names, services.suggestTargets());
         final GlossaryModelScans scans = new GlossaryModelScans(
                 stores.projects(),
@@ -155,9 +149,7 @@ public final class NamesPassImpl implements NamesPass {
                 .map(book -> new Stage(
                         projectId,
                         names,
-                        terms,
                         names.entries(),
-                        terms.entries(),
                         scans,
                         book,
                         new GlossaryServiceImpl(
@@ -167,8 +159,7 @@ public final class NamesPassImpl implements NamesPass {
                                 stores.projects(),
                                 stores.openProjects(),
                                 scans,
-                                stores.summaries()),
-                        new LexiconServiceImpl(terms, names, stores.projects(), stores.openProjects(), scans)));
+                                stores.summaries())));
     }
 
     // The calls of the whole pass over the open names, so an empty glossary is estimated from what its scan would hold.
@@ -203,8 +194,7 @@ public final class NamesPassImpl implements NamesPass {
                 })
                 .flatMap(reviewed -> step(run, NamesPassStage.NAMES_KNOWLEDGE.code(), () -> knowledge(run))
                         .map(known -> reviewed))
-                .flatMap(reviewed -> readTerms(run)
-                        .flatMap(read -> translate(run, reviewed))
+                .flatMap(reviewed -> translate(run, reviewed)
                         .flatMap(translated -> step(
                                 run,
                                 NamesPassStage.CHECK.code(),
@@ -217,12 +207,11 @@ public final class NamesPassImpl implements NamesPass {
 
     private static void logStarted(final Stage stage) {
         log.info(
-                "Names pass started project={} dial={} policy={} glossary={} terms={}",
+                "Names pass started project={} dial={} policy={} glossary={}",
                 stage.projectId(),
                 stage.book().dial(),
                 stage.book().names(),
-                stage.namesBefore().size(),
-                stage.termsBefore().size());
+                stage.namesBefore().size());
     }
 
     private static int logEstimate(final Stage stage, final int scanned) {
@@ -247,33 +236,6 @@ public final class NamesPassImpl implements NamesPass {
                 .map(List::size);
     }
 
-    // The recurring terms: the held ones without a rendering are read first, so a term the model drops is not asked
-    // again as a new candidate, then the book's frequent words are read.
-    private Result<Boolean> readTerms(final Run run) {
-        final Stage stage = run.stage();
-        final String projectId = stage.projectId();
-        return step(
-                        run,
-                        NamesPassStage.TERMS_SCAN.code(),
-                        () -> stage.lexiconService().scan(projectId))
-                .flatMap(scanned -> step(
-                        run,
-                        NamesPassStage.TERMS_REVIEW.code(),
-                        () -> stage.lexiconService().review(projectId, run.model(), run.counter())))
-                .flatMap(reviewed -> step(
-                        run,
-                        NamesPassStage.TERMS_READ.code(),
-                        () -> stage.lexiconService().scanWithModel(projectId, run.model(), run.counter())))
-                .map(read -> {
-                    log.info(
-                            "Names pass project={} terms now {} (was {})",
-                            projectId,
-                            stage.terms().entries().size(),
-                            stage.termsBefore().size());
-                    return true;
-                });
-    }
-
     private Result<Boolean> translate(final Run run, final Reviewed reviewed) {
         final Stage stage = run.stage();
         final String projectId = stage.projectId();
@@ -288,11 +250,7 @@ public final class NamesPassImpl implements NamesPass {
                                 reviewed,
                                 run.calls(),
                                 run.rejected()::addAndGet))
-                .flatMap(locked -> step(
-                        run,
-                        NamesPassStage.TERMS_TRANSLATE.code(),
-                        () -> stage.lexiconService().suggest(projectId, run.model(), run.counter())))
-                .map(suggested -> true);
+                .map(locked -> true);
     }
 
     // The only write: what the pass changed in the copies, applied to the stored tables in one go.
@@ -305,19 +263,15 @@ public final class NamesPassImpl implements NamesPass {
         final Map<String, String> reasons = reasonsOf(reviewed.report().changes());
         final EntryChanges<GlossaryEntry> names = EntryChanges.between(
                 stage.namesBefore(), stage.names().entries(), GlossaryEntry::id, entry -> reasons.get(entry.id()));
-        final EntryChanges<LexiconEntry> terms = EntryChanges.between(
-                stage.termsBefore(), stage.terms().entries(), entry -> LexiconEntry.keyOf(entry.term()), entry -> null);
+        final EntryChanges<LexiconEntry> terms = EntryChanges.none();
         return store(stage.projectId(), names, terms).map(stored -> {
             final Duration elapsed = Duration.between(run.started(), clock.instant());
             log.info(
-                    "Names pass finished project={} names added={} removed={} changed={} terms added={} removed={} changed={} calls={} elapsed={}",
+                    "Names pass finished project={} names added={} removed={} changed={} calls={} elapsed={}",
                     stage.projectId(),
                     names.added().size(),
                     names.removed().size(),
                     names.changed().size(),
-                    terms.added().size(),
-                    terms.removed().size(),
-                    terms.changed().size(),
                     run.counter().calls(),
                     elapsed);
             NamesPassCounts.write(stage.names().entries(), run.rejected().get());

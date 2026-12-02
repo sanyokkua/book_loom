@@ -1,11 +1,13 @@
 package ua.bookloom.ui;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.JobEvent;
+import ua.bookloom.api.pipeline.NamesPassStage;
 import ua.bookloom.api.pipeline.StepChanged;
 import ua.bookloom.api.pipeline.StepKind;
 import ua.bookloom.api.pipeline.StepResult;
@@ -14,7 +16,7 @@ import ua.bookloom.api.pipeline.StepsPlanned;
 import ua.bookloom.ui.state.StepLog;
 
 /**
- * The events a names pass announces, built by hand: ten stage rows and one request step per call labelled with the
+ * The events a names pass announces, built by hand: one stage row per {@link NamesPassStage} and one request step per call labelled with the
  * stage that sent it, request indexes counted across the whole pass.
  */
 // Checkstyle parses source text before Lombok runs, so it cannot see the private constructor (ADR-0024).
@@ -23,17 +25,8 @@ import ua.bookloom.ui.state.StepLog;
 public final class PassEvents {
 
     /** The stage codes of a names pass, in order. */
-    public static final List<String> CODES = List.of(
-            "scan",
-            "names",
-            "names-knowledge",
-            "terms-scan",
-            "terms-review",
-            "terms-read",
-            "names-translate",
-            "terms-translate",
-            "check",
-            "write");
+    public static final List<String> CODES =
+            Arrays.stream(NamesPassStage.values()).map(NamesPassStage::code).toList();
 
     /**
      * The events of a pass that has finished the stages before {@code running} and sits in stage {@code running}.

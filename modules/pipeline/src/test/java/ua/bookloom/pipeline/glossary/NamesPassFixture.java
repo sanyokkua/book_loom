@@ -161,13 +161,6 @@ final class NamesPassFixture {
         return this;
     }
 
-    /** A recurring word to be dropped, and one the person gave a rendering. */
-    NamesPassFixture seedTerms() {
-        lexicon.put(LexiconEntry.of(PROJECT, "ferry"));
-        lexicon.put(LexiconEntry.of(PROJECT, "anvil").withChosen("ковадло"));
-        return this;
-    }
-
     List<GlossaryEntry> glossaryNow() {
         return Objects.requireNonNull(glossary.all(PROJECT).data());
     }

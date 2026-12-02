@@ -25,7 +25,6 @@ import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.persistence.TmRepository;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.TermType;
@@ -33,17 +32,11 @@ import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.project.OpenProjects;
 
-/** What a stored chunk teaches the lexicon: counted once its records are stored, never for what was not kept. */
+/** What a stored chunk teaches a name: counted once its records are stored, never for what was not kept. */
 class TermLearningTest {
 
     private static final String PROJECT = "p1";
     private static final int FILLER = 12;
-    private static final List<String[]> TERM_PAIRS = List.of(
-            new String[] {"The master walked on.", "Господар ішов далі."},
-            new String[] {"He bowed to the master.", "Він вклонився господарю."},
-            new String[] {"The master's boat sank.", "Човен господаря затонув."},
-            new String[] {"The master slept.", "Господар спав."});
-
     private RunStores stores;
     private TermLearning learning;
 
@@ -62,7 +55,6 @@ class TermLearningTest {
                 injector.getInstance(LexiconRepository.class),
                 injector.getInstance(PromptFrameRepository.class));
         learning = new TermLearning(stores, PROJECT);
-        stores.lexicon().put(LexiconEntry.of(PROJECT, "master"));
     }
 
     private static Segment segment(final int order, final String source) {
@@ -104,80 +96,20 @@ class TermLearningTest {
                 null);
     }
 
-    // Filler segments and the term's own, in book order, each with its decided record.
-    private List<Map.Entry<Segment, SegmentRecord>> book(final int termPairs) {
+    // Filler segments in book order, each with its decided record.
+    private List<Map.Entry<Segment, SegmentRecord>> book() {
         final List<Map.Entry<Segment, SegmentRecord>> book = new ArrayList<>();
         for (int i = 0; i < FILLER; i++) {
             final Segment segment = segment(book.size(), "It rained.");
             book.add(Map.entry(
                     segment, decided(segment, "Ішов дощ, і він мовчав.", SegmentStatus.ACCEPTED, SegmentPath.DRAFT)));
         }
-        for (int i = 0; i < termPairs; i++) {
-            final Segment segment = segment(book.size(), TERM_PAIRS.get(i)[0]);
-            book.add(Map.entry(
-                    segment, decided(segment, TERM_PAIRS.get(i)[1], SegmentStatus.ACCEPTED, SegmentPath.DRAFT)));
-        }
         return book;
-    }
-
-    private LexiconEntry master() {
-        return Objects.requireNonNull(stores.lexicon().all(PROJECT).data()).getFirst();
     }
 
     private void learnFrom(final List<Map.Entry<Segment, SegmentRecord>> book) {
         book.forEach(pair -> learning.decided(pair.getKey(), pair.getValue()));
         learning.committed();
-    }
-
-    @Test
-    void committed_threeDecidedPairsOfTheTerm_publishTheLearnedBaseForm() {
-        learnFrom(book(3));
-
-        assertThat(master().learned()).isEqualTo(new LexiconEntry.Learned("господар", 3, 3));
-        assertThat(master().established()).contains("господар");
-    }
-
-    @Test
-    void decided_pairsNotYetCommitted_areNotCounted() {
-        book(4).forEach(pair -> learning.decided(pair.getKey(), pair.getValue()));
-
-        assertThat(master().learned()).isNull();
-    }
-
-    @Test
-    void committed_termWithOnlyTwoPairs_learnsNothing() {
-        learnFrom(book(2));
-
-        assertThat(master().learned()).isNull();
-    }
-
-    @Test
-    void committed_personsChoice_overridesTheLearnedRendering() {
-        stores.lexicon().update(PROJECT, "master", entry -> entry.withChosen("володар"));
-
-        learnFrom(book(4));
-
-        assertThat(master().learned()).isNotNull();
-        assertThat(master().established()).contains("володар");
-    }
-
-    @Test
-    void committed_termTheGlossaryHolds_isNotTracked() {
-        stores.glossary().add(GlossaryEntry.of("g1", PROJECT, "master", "пан", TermType.TERM, Gender.UNKNOWN, true));
-
-        learnFrom(book(4));
-
-        assertThat(master().learned()).isNull();
-    }
-
-    @Test
-    void committed_renderingThatIsAGlossaryName_isNotLearned() {
-        stores.glossary()
-                .add(GlossaryEntry.of("g1", PROJECT, "Hosp", "Господар", TermType.CHARACTER, Gender.UNKNOWN, true));
-
-        learnFrom(book(4));
-
-        assertThat(master().learned()).isNull();
     }
 
     @Test
@@ -197,93 +129,13 @@ class TermLearningTest {
                 .isPresent();
     }
 
-    @Test
-    void replay_storedDecisions_giveTheSameLearnedRenderingAsLearningChunkByChunk() {
-        final List<Map.Entry<Segment, SegmentRecord>> book = book(4);
-        learnInChunksOfFive(book);
-        final LexiconEntry incremental = master();
-        stores.lexicon().update(PROJECT, "master", entry -> entry.withLearned(null));
-        stores.segments()
-                .saveAll(PROJECT, book.stream().map(Map.Entry::getValue).toList());
-
-        new TermLearning(stores, PROJECT)
-                .replay(book.stream().map(Map.Entry::getKey).toList());
-
-        assertThat(master().learned()).isEqualTo(incremental.learned()).isNotNull();
-    }
-
-    @Test
-    void replay_nothingStoredForTheTerm_withdrawsAStaleLearnedRendering() {
-        stores.lexicon().update(PROJECT, "master", entry -> entry.withLearned(new LexiconEntry.Learned("пан", 3, 3)));
-
-        learning.replay(List.of());
-
-        assertThat(master().learned()).isNull();
-    }
-
-    // Two terms that both keep company with one word never both claim it: the stronger one holds it.
-    @Test
-    void committed_twoTermsThatWouldShareARendering_leaveItToOne() {
-        stores.lexicon().put(LexiconEntry.of(PROJECT, "lord"));
-        final String[][] pairs = {
-            {"The master and the lord spoke.", "Господар заговорив."},
-            {"The master and the lord sat.", "Господар сів."},
-            {"The master and the lord ate.", "Господар їв."},
-            {"The master and the lord slept.", "Господар спав."}
-        };
-        learnFrom(companyBook(pairs));
-
-        final List<LexiconEntry> held =
-                Objects.requireNonNull(stores.lexicon().all(PROJECT).data());
-        assertThat(held)
-                .filteredOn(entry -> entry.learned() != null)
-                .extracting(LexiconEntry::term)
-                .containsExactly("lord");
-    }
-
-    // The newspaper "The Times" makes no common word to learn.
-    @Test
-    void committed_termWrittenOnlyInATitleCasePhrase_isNotLearned() {
-        stores.lexicon().put(LexiconEntry.of(PROJECT, "times"));
-        final String[][] pairs = {
-            {"He read The Times.", "Він читав часи."},
-            {"She quoted The Times.", "Вона цитувала часи."},
-            {"The Times printed it.", "Часи надрукували це."},
-            {"The Times wrote so.", "Часи написали так."}
-        };
-        learnFrom(companyBook(pairs));
-
-        assertThat(Objects.requireNonNull(stores.lexicon().all(PROJECT).data()))
-                .filteredOn(entry -> entry.term().equals("times"))
-                .allSatisfy(entry -> assertThat(entry.learned()).isNull());
-    }
-
-    private void learnInChunksOfFive(final List<Map.Entry<Segment, SegmentRecord>> book) {
-        final int chunk = 5;
-        for (int from = 0; from < book.size(); from += chunk) {
-            learnFrom(book.subList(from, Math.min(from + chunk, book.size())));
-        }
-    }
-
     private List<Map.Entry<Segment, SegmentRecord>> companyBook(final String[][] pairs) {
-        final List<Map.Entry<Segment, SegmentRecord>> book = book(0);
+        final List<Map.Entry<Segment, SegmentRecord>> book = book();
         for (final String[] pair : pairs) {
             final Segment segment = segment(book.size(), pair[0]);
             book.add(Map.entry(segment, decided(segment, pair[1], SegmentStatus.ACCEPTED, SegmentPath.DRAFT)));
         }
         return book;
-    }
-
-    @Test
-    void committed_functionWordThatKeepsCompanyWithTheTerm_isNotLearnedAsItsRendering() {
-        learning = new TermLearning(stores, PROJECT, "en", "uk");
-        learnFrom(companyBook(new String[][] {
-            {"The master walked on.", "Старий, коли ішов, мовчав."},
-            {"The master sat down.", "Тоді, коли сів, він зітхнув."},
-            {"The master slept.", "Йому, коли спав, снилося море."}
-        }));
-
-        assertThat(master().learned()).isNull();
     }
 
     @Test
@@ -337,9 +189,10 @@ class TermLearningTest {
                 .isEqualTo("Зерубин");
     }
 
+    // IF a form of address written before a name were taken for the name's spelling, THEN "Ashdown" would be
+    // suggested as "Міс".
     @Test
     void committed_titleWrittenBesideAName_isNotTheNamesSpelling() {
-        stores.lexicon().put(LexiconEntry.of(PROJECT, "Ms"));
         stores.glossary()
                 .add(GlossaryEntry.of("g1", PROJECT, "Ashdown", null, TermType.CHARACTER, Gender.FEMALE, false));
         learning = new TermLearning(stores, PROJECT, "en", "uk");
@@ -349,18 +202,9 @@ class TermLearningTest {
             {"Ms Ashdown slept.", "Вночі Міс Ешдан спала міцно."}
         }));
 
-        final GlossaryEntry entry = Objects.requireNonNull(
-                        stores.glossary().all(PROJECT).data())
-                .stream()
-                .filter(held -> held.term().equals("Ashdown"))
-                .findFirst()
-                .orElseThrow();
-        assertThat(entry.target()).isNull();
-        assertThat(Objects.requireNonNull(stores.lexicon().all(PROJECT).data()).stream()
-                        .filter(held -> held.term().equals("Ms"))
-                        .findFirst()
-                        .orElseThrow()
-                        .learned())
-                .isNotNull();
+        assertThat(Objects.requireNonNull(stores.glossary().all(PROJECT).data())
+                        .getFirst()
+                        .target())
+                .isNull();
     }
 }

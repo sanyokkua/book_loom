@@ -3641,15 +3641,7 @@ public enum MessageKey {
     /** Progress dialog: the name of this stage of the names pass. */
     PROGRESS_NAMES_STEP_NAMES_KNOWLEDGE("progress.names.step.namesKnowledge"),
     /** Progress dialog: the name of this stage of the names pass. */
-    PROGRESS_NAMES_STEP_TERMS_SCAN("progress.names.step.termsScan"),
-    /** Progress dialog: the name of this stage of the names pass. */
-    PROGRESS_NAMES_STEP_TERMS_REVIEW("progress.names.step.termsReview"),
-    /** Progress dialog: the name of this stage of the names pass. */
-    PROGRESS_NAMES_STEP_TERMS_READ("progress.names.step.termsRead"),
-    /** Progress dialog: the name of this stage of the names pass. */
     PROGRESS_NAMES_STEP_NAMES_TRANSLATE("progress.names.step.namesTranslate"),
-    /** Progress dialog: the name of this stage of the names pass. */
-    PROGRESS_NAMES_STEP_TERMS_TRANSLATE("progress.names.step.termsTranslate"),
     /** Progress dialog: the name of this stage of the names pass. */
     PROGRESS_NAMES_STEP_CHECK("progress.names.step.check"),
     PROGRESS_NAMES_STEP_WRITE("progress.names.step.write"),

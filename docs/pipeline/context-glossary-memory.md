@@ -90,12 +90,12 @@ validated against the target language's letters, capitals, stress marks and the 
 ### The names pass
 
 `glossary/NamesPassImpl` is the autonomous pass behind Names & style (Scan · Review · Translate). It runs only when the
-person asks, over a private copy of the glossary and the lexicon, and writes once at the end; Stop, a cancelled reply
+person asks, over a private copy of the glossary, and writes once at the end; Stop, a cancelled reply
 or a failed call writes nothing. Steps: a scan of an empty glossary (`glossary/FrequencyScan`, then a model prescan),
 reading each name in windows from across the book (`TERM_READING`), likely knowledge of bare names (`NAME_KNOWLEDGE`,
-stored as `LIKELY`), recurring-term choice (`TERM_CHOICE`), then target suggestions under the name policy
+stored as `LIKELY`), then target suggestions under the name policy
 (`SUGGEST_TARGETS`) and locks by rule. Entries the person set (locked entries, typed targets, chosen genders, removals)
-are left alone. Undo all restores the previous tables.
+are left alone. The pass has six stages and reads no recurring word. Undo all restores the previous tables.
 
 Inside a run, only the deterministic `FrequencyScan` runs, and only when the glossary is empty (`run/PrepStage`).
 
@@ -116,9 +116,9 @@ ending, and a term under three letters takes no ending.
 ## Recurring terms (lexicon)
 
 `lexicon/LexiconServiceImpl` and `project/LexiconEntry` hold the recurring non-name terms ("Recurring terms" card).
-During a run `lexicon/CooccurrenceLearner` learns which target stem keeps company with a term from decided pairs using
-the Dice coefficient, with no model call; `run/TermLearning` feeds it, and `lexicon/Lexicon` logs one INFO line on how
-consistently the run kept its terms. A lexicon read failure is never fatal: the lexicon is a hint.
+During a run `lexicon/CooccurrenceLearner` counts which target stem keeps company with a name from decided pairs using
+the Dice coefficient, with no model call; `run/TermLearning` feeds it and teaches name spellings only (a suggested
+target for a name without one), and `lexicon/Lexicon` logs one INFO line on how consistently the run kept its terms. A lexicon read failure is never fatal: the lexicon is a hint.
 
 ## Translation memory
 

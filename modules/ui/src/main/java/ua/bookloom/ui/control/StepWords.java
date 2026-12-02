@@ -116,11 +116,7 @@ final class StepWords {
             case SCAN -> MessageKey.PROGRESS_NAMES_STEP_SCAN;
             case NAMES -> MessageKey.PROGRESS_NAMES_STEP_NAMES;
             case NAMES_KNOWLEDGE -> MessageKey.PROGRESS_NAMES_STEP_NAMES_KNOWLEDGE;
-            case TERMS_SCAN -> MessageKey.PROGRESS_NAMES_STEP_TERMS_SCAN;
-            case TERMS_REVIEW -> MessageKey.PROGRESS_NAMES_STEP_TERMS_REVIEW;
-            case TERMS_READ -> MessageKey.PROGRESS_NAMES_STEP_TERMS_READ;
             case NAMES_TRANSLATE -> MessageKey.PROGRESS_NAMES_STEP_NAMES_TRANSLATE;
-            case TERMS_TRANSLATE -> MessageKey.PROGRESS_NAMES_STEP_TERMS_TRANSLATE;
             case CHECK -> MessageKey.PROGRESS_NAMES_STEP_CHECK;
             case WRITE -> MessageKey.PROGRESS_NAMES_STEP_WRITE;
         };

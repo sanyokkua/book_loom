@@ -563,20 +563,16 @@ language more than once, for example with another model, quality or thinking set
 | Layout | Two cards side by side only when **wide** (≥ 1440 px of content); stacked otherwise, so the glossary's columns keep their minimum widths; a table narrower than its columns' minimum widths (788 px for the glossary: at a 960 or 1024 px window, and each side-by-side card) keeps them at their minimums and scrolls across with a visible scroll bar, so Gender and the remove cross stay reachable; tables fill the height (no 340 px cap) | L5, L7 |
 
 ### Dialog · Prepare names automatically → Results (G4, long) — N4, N5
-- **Steps** (the ten `NamesPassImpl` stages, in order):
+- **Steps** (the six `NamesPassImpl` stages, in order):
 
-  | # | Step | Code |
+| # | Step | Code |
   |---|---|---|
   | 1 | Find candidates in the book | `scan` |
-  | 2 | Decide the names | `names`: `term-reading`, `review-terms` |
+  | 2 | Check which candidates are names | `names`: `term-reading`, `review-terms` |
   | 3 | Ask what the model knows about the names | `name-knowledge` |
-  | 4 | Find repeated words | `terms-scan` |
-  | 5 | Clean up repeated words | `terms-review` |
-  | 6 | Read repeated words in context | `terms-read` |
-  | 7 | Suggest translations for names | `names-translate` |
-  | 8 | Suggest translations for repeated words | `terms-translate` |
-  | 9 | Check the suggestions (no request: every suggestion against the target language's rules) | `check` |
-  | 10 | Write the results | — |
+  | 4 | Suggest translations for names | `names-translate` |
+  | 5 | Check the suggestions (no request: every suggestion against the target language's rules) | `check` |
+  | 6 | Write the results | `write` |
 
   Each row has its request count ("25 requests so far" while it runs, "6 requests" when done, "no request" when it sent none, "Not started" before it begins): no step knows its total up front, so a count never reads "of N".
 - **Figures.** "53 % · 26 of about 49 steps · Left about 1 min".
