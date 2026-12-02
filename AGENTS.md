@@ -35,9 +35,8 @@ canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUni
 
 ## Where it stands — keep this section current
 
-- In progress: `finish-app-for-release` (`openspec/changes/finish-app-for-release/`). Its `tasks.md` is the work
-  list. Groups 1 (quality panel), 2 (finished means translated) and 3 (prepare rules: no gender from a count, a
-  declension or a first-name list; no letter refusal; no recurring-term list) are done.
+- In progress: `finish-app-for-release` (`openspec/changes/finish-app-for-release/`), work list `tasks.md`. Groups
+  1–3 are done (quality panel; finished means translated; prepare rules: no counted gender, no recurring-term list).
 - Built and accepted: `redesign-translation-pipeline`, archived 2026-11-12. What each module does today, the accepted
   known limits and the closing-run figures: `docs/architecture/overview.md#what-is-built`.
 - The whole workflow runs from the window and the command line on a stored project (SQLite `bookloom.db`).
