@@ -228,7 +228,10 @@ Also recorded during the run:
 4. **Deferrals settled by code**: no mismatch means resolved with no call.
 5. **Mark list** (`proofread/MarkList`, `proofread/MarkDetectors`): tier 1 = FLAGGED segments, REPAIR findings left
    after the repair, deferrals whose fact arrived; tier 2 = NOTE findings, audit doubts and the detectors' doubts. A
-   machine text the person already reviewed is never listed. Nothing is stored; the list is read from the records.
+   repair code already made is no mark: a LOW `normalised` note (typography) and a LOW `placeholder` note ("Markup
+   auto-restored") are skipped, and a pinned title row (`Mr` → `пан`) is no missing name form when the translation
+   drops it. A machine text the person already reviewed is never listed. Nothing is stored; the list is read from the
+   records.
 
 Then by dial (`dial/DialParameters`):
 

@@ -45,8 +45,8 @@ class ReviewDeskProofreadTest {
     private static final String GENDER_ID = "ch05.xhtml:40";
     private static final String BEFORE = "Тарн прийде завтра.";
     private static final String AFTER = "Тарн прийшов завтра.";
-    private static final QaFinding TYPOGRAPHY =
-            new QaFinding("fluency", Severity.LOW, "Typography normalised: 1 apostrophe.", "normalised");
+    private static final QaFinding LENGTH_NOTE =
+            new QaFinding("omission", Severity.LOW, "The paragraph is shorter than the source.", "length");
     private static final QaFinding ALPHABET = new QaFinding("language", Severity.HIGH, "кобылу", "alphabet");
 
     @TempDir
@@ -201,7 +201,7 @@ class ReviewDeskProofreadTest {
     void secondLook_fastNoteLevelMark_listsAndCountsWhatTheExportCounts() {
         final Desk desk = ReviewFixtures.epub(tempDir);
         accept(desk, KEPT_ID, BEFORE);
-        update(desk, KEPT_ID, record -> record.withFindings(List.of(TYPOGRAPHY)));
+        update(desk, KEPT_ID, record -> record.withFindings(List.of(LENGTH_NOTE)));
         final ReviewDeskImpl port = desk.reviewDesk(ReviewMode.ASSISTED);
 
         assertThat(ids(port, desk, ReviewFilter.SUSPICIOUS)).containsExactly(KEPT_ID);

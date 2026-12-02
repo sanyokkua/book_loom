@@ -28,10 +28,12 @@ import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
+import ua.bookloom.api.project.Severity;
 import ua.bookloom.pipeline.DisplayText;
 import ua.bookloom.pipeline.audit.AuditFindings;
 import ua.bookloom.pipeline.qa.CheckLevel;
 import ua.bookloom.pipeline.qa.CheckLevels;
+import ua.bookloom.pipeline.qa.CheckName;
 
 /**
  * The proofread mark list, built by code over every decided story segment (design D15 "Order"): tier 1 holds the
@@ -86,7 +88,7 @@ public final class MarkList {
             if (record != null && isFocusable(record, kept)) {
                 final List<ArrivedGender> facts = arrived.getOrDefault(segment.id(), List.of());
                 final List<String> marked = marked(record, facts);
-                final List<String> doubtful = doubtful(record, segment, book.glossary(), language);
+                final List<String> doubtful = doubtful(record, segment, book, language);
                 facts.forEach(fact -> doubtful.remove(MarkDetectors.genderEndingReason(fact.name(), fact.gender())));
                 markOf(segment.id(), marked, doubtful).ifPresent(marks::add);
             }
@@ -189,17 +191,31 @@ public final class MarkList {
     }
 
     private static List<String> doubtful(
-            final SegmentRecord record,
-            final Segment segment,
-            final List<GlossaryEntry> glossary,
-            final String language) {
+            final SegmentRecord record, final Segment segment, final Book book, final String language) {
         final List<String> reasons = new ArrayList<>();
         record.findings().stream()
                 .filter(finding -> CheckLevels.of(finding) == CheckLevel.NOTE)
+                .filter(finding -> !isCodeRepairNote(finding))
                 .forEach(finding -> reasons.add(noteReason(finding)));
         final String target = DisplayText.of(Objects.requireNonNull(maskedTarget(record), "masked target"));
-        reasons.addAll(MarkDetectors.find(glossary, DisplayText.of(segment.masked()), target, language));
+        reasons.addAll(MarkDetectors.find(
+                book.glossary(),
+                DisplayText.of(segment.masked()),
+                target,
+                language,
+                book.brief().sourceLanguage()));
         return reasons;
+    }
+
+    // The code already repaired a normalised quote or a restored placeholder, so a note about it names no defect.
+    private static boolean isCodeRepairNote(final QaFinding finding) {
+        final boolean repair = finding.severity() == Severity.LOW
+                && (finding.raisedBy().equals(CheckName.TYPOGRAPHY.raisedBy())
+                        || finding.raisedBy().equals(CheckName.PLACEHOLDER.raisedBy()));
+        if (repair) {
+            log.debug("Mark list: a code-repair note is no reason raisedBy={}", finding.raisedBy());
+        }
+        return repair;
     }
 
     private static String noteReason(final QaFinding finding) {

@@ -38,6 +38,11 @@ class LeanRunTest {
     private static final String KNOCK = "\"Who is there?\" asked Aldren.";
     private static final String KNOCK_TARGET = "«Хто там?» — запитав Алдрен.";
     private static final String BOOK = String.join("\n\n", LANTERN, KNOCK);
+    private static final String NEST = "The nest was lined with down.";
+    private static final String NEST_DRAFT = "Гніздо було встелене пір'ям.";
+    private static final String NEST_TARGET = "Гніздо було встелене пір’ям.";
+    private static final String PROOFREAD_MARKER = "When no item needs a change";
+    private static final String NORMALISED = "normalised";
     private static final String RUNAWAY_TAIL = "\n".repeat(70);
 
     @TempDir
@@ -69,6 +74,31 @@ class LeanRunTest {
             assertThat(second.maskedMachineTarget()).isEqualTo(KNOCK_TARGET);
             assertThat(provider.chatBodies().stream().filter(body -> body.contains(ITEMS)))
                     .hasSize(1);
+        }
+    }
+
+    // The typography gate turned ' into ’ in code, and left a note about it: that note alone is no reason to read the
+    // paragraph again, so the Proofread stage sends nothing.
+    @ParameterizedTest
+    @EnumSource(ProviderKind.class)
+    void run_typographyOnlyParagraph_isNotAProofreadFocus(final ProviderKind kind) {
+        try (WireMockProvider provider = new WireMockProvider(kind)) {
+            provider.stubSequence(
+                    List.of(provider.replyCut("{\"items\":[{\"id\":\"1\",\"target\":\"" + NEST_DRAFT + "\"}]}")));
+            final WholeBookRun.Project project =
+                    WholeBookRun.project(TestBooks.markdown(tempDir.resolve("Nest.md"), NEST), QualityDial.BALANCED);
+            final TranslationJob job = project.job(
+                    ReviewMode.UNATTENDED,
+                    new ProfiledChatModel(provider.model(REQUEST_TIMEOUT, ignored -> {}), BATCH_SIZE));
+
+            final JobReport ended = report(await(executor().submit(job::run)));
+
+            final SegmentView nest = WholeBookRun.dataOf(project.desk().segment(project.id(), "Nest.md:0"));
+            assertThat(ended.end()).isEqualTo(JobState.COMPLETED);
+            assertThat(nest.maskedMachineTarget()).isEqualTo(NEST_TARGET);
+            assertThat(nest.findings()).anyMatch(finding -> NORMALISED.equals(finding.raisedBy()));
+            assertThat(provider.chatBodies().stream().filter(body -> body.contains(PROOFREAD_MARKER)))
+                    .isEmpty();
         }
     }
 }

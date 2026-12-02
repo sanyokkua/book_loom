@@ -11,12 +11,14 @@ import java.util.Set;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.pipeline.WholeWord;
 import ua.bookloom.pipeline.checks.CharacterName;
 import ua.bookloom.pipeline.checks.GenderChecks;
 import ua.bookloom.pipeline.glossary.NameForms;
+import ua.bookloom.pipeline.glossary.StopWords;
 import ua.bookloom.pipeline.lexicon.TermMatch;
 import ua.bookloom.pipeline.prompt.LanguageRules;
 
@@ -38,14 +40,22 @@ final class MarkDetectors {
      * @param source the non-null source display text
      * @param target the non-null decided target display text
      * @param targetLanguage the non-null target language tag
+     * @param sourceLanguage the source language tag, or null when it is not known
      * @return one reason per doubt, in detector order; never null, empty when nothing is doubtful
      */
     static List<String> find(
-            final List<GlossaryEntry> glossary, final String source, final String target, final String targetLanguage) {
+            final List<GlossaryEntry> glossary,
+            final String source,
+            final String target,
+            final String targetLanguage,
+            @Nullable final String sourceLanguage) {
         final List<String> reasons = new ArrayList<>();
         for (final GlossaryEntry entry : glossary) {
             if (isBinding(entry) && TermMatch.occursIn(entry.names(), source)) {
-                formMissing(entry, target, targetLanguage).ifPresent(reasons::add);
+                // A title the book writes with a capital only may rightly be dropped from the target.
+                if (!StopWords.isTitle(entry.term(), sourceLanguage)) {
+                    formMissing(entry, target, targetLanguage).ifPresent(reasons::add);
+                }
                 genderEnding(entry, target, targetLanguage).ifPresent(reasons::add);
             }
         }

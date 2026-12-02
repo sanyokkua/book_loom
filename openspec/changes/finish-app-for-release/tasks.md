@@ -353,7 +353,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `LeanRunTest.run_runawayBatchReply_keepsItsLastItemWithNoSingleDraft`; `PT/batch/RawEntriesTest.find_lastStringClosedThenOnlyWhiteSpace_isAnEntry`, `find_lastStringNeverClosed_isNotAnEntry`, `find_closedStringFollowedByOtherText_isNotAnEntry`; `PT/batch/BatchReplyParserTest.parse_runawayTail_readsLastItemWithoutItsBrackets` (reply `{"items":[{"id":"1","target":"Він пішов."},{"id":"2","target":"«Хто там?»}]}"` + 70 line feeds → item 2 is `«Хто там?»`); `SegmentTranslatorRetryTest.translate_runawaySingleDraft_takesTheTargetWithNoSecondCall`
   - **Done when:** the tests were seen red and pass; `./gradlew :pipeline:check` is green
 
-- [ ] 4.2 List for the Proofread stage only the paragraphs with a defect a reader would see. 107 of the 129 items it read in the traced run were there for a typography note or a common word, and none was improved. → :pipeline
+- [x] 4.2 List for the Proofread stage only the paragraphs with a defect a reader would see. 107 of the 129 items it read in the traced run were there for a typography note or a common word, and none was improved. → :pipeline
   - **Satisfies:** `specs/translation-pipeline/spec.md` "Build the proofread mark list by code"; design D10 "The Proofread stage reads only reader-visible marks"
   - **Depends on:** 4.1
   - **Excludes:** the recurring-term list itself (removed by group 3; task 3.5 already deleted its proofread mark, and this task deletes whatever of it is left)

@@ -116,7 +116,8 @@ class TranslationJobRepairGuardsTest {
     }
 
     // A fix that wraps words in tokens the segment never had is not refused: the designed document-gate path puts the
-    // tokens aside, the good fix is adopted, and a low note says the markup was restored without a model.
+    // tokens aside, the good fix is adopted, and a low note says the markup was restored without a model; that note
+    // names no defect, so the Proofread stage sends no window for it.
     @Test
     void run_fixWrapsWordsInTokensTheSegmentLacks_adoptsTheTextWithTheTokensRemovedAndALowNote() {
         final ScriptedChatModel model = draftThenRepair(RUSSIAN_LETTER, WITH_INVENTED_TOKENS);
@@ -125,7 +126,7 @@ class TranslationJobRepairGuardsTest {
         report(job(project, model).run());
 
         final SegmentRecord stored = stored(project, "Book.txt:0");
-        assertThat(formats(model)).containsExactly(DRAFT, REPAIR, PROOFREAD);
+        assertThat(formats(model)).containsExactly(DRAFT, REPAIR);
         assertThat(stored)
                 .extracting(SegmentRecord::status, SegmentRecord::path, SegmentRecord::machineTarget)
                 .containsExactly(SegmentStatus.ACCEPTED, SegmentPath.REPAIRED, RIGHT);
