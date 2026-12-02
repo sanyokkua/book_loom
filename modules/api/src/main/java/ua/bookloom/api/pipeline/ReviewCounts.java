@@ -18,6 +18,9 @@ package ua.bookloom.api.pipeline;
  *     accepted figures too
  * @param changedByProofread the segments whose proofread rewrite was kept or waits as a proposal
  * @param waitingOnGender the segments that hold an open gender deferral
+ * @param awaitingLastDraft the flagged segments with no translation of any kind that no person edited or reviewed and
+ *     that have not had their one last draft; Translate work, still counted in {@code flagged} and
+ *     {@code flaggedWithoutTarget}
  */
 public record ReviewCounts(
         int total,
@@ -31,9 +34,10 @@ public record ReviewCounts(
         int keptVerbatim,
         int suspicious,
         int changedByProofread,
-        int waitingOnGender) {
+        int waitingOnGender,
+        int awaitingLastDraft) {
 
-    /** Counts that know nothing of the Proofread stage's changes or of the segments waiting on a gender. */
+    /** Counts that know nothing of the Proofread stage's changes, a gender wait or a last draft. */
     public ReviewCounts(
             final int total,
             final int autoAccepted,
@@ -56,6 +60,7 @@ public record ReviewCounts(
                 flaggedWithoutTarget,
                 keptVerbatim,
                 suspicious,
+                0,
                 0,
                 0);
     }
@@ -82,7 +87,8 @@ public record ReviewCounts(
                 keptVerbatim,
                 secondLook,
                 changed,
-                waiting);
+                waiting,
+                awaitingLastDraft);
     }
 
     /** Counts with no suspicious segment. */
@@ -122,15 +128,20 @@ public record ReviewCounts(
                 || keptVerbatim < 0
                 || suspicious < 0
                 || changedByProofread < 0
-                || waitingOnGender < 0) {
+                || waitingOnGender < 0
+                || awaitingLastDraft < 0) {
             throw new IllegalArgumentException("no count may be negative: " + total + ", " + autoAccepted + ", "
                     + repairedAccepted + ", " + flagged + ", " + reviewed + ", " + pending + ", " + sourceKept + ", "
                     + flaggedWithoutTarget + ", " + keptVerbatim + ", " + suspicious + ", "
-                    + changedByProofread + ", " + waitingOnGender);
+                    + changedByProofread + ", " + waitingOnGender + ", " + awaitingLastDraft);
         }
         if (flaggedWithoutTarget > flagged) {
             throw new IllegalArgumentException(
                     "flaggedWithoutTarget " + flaggedWithoutTarget + " exceeds flagged " + flagged);
+        }
+        if (awaitingLastDraft > flaggedWithoutTarget) {
+            throw new IllegalArgumentException(
+                    "awaitingLastDraft " + awaitingLastDraft + " exceeds flaggedWithoutTarget " + flaggedWithoutTarget);
         }
     }
 }

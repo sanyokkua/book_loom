@@ -49,8 +49,11 @@ flowchart TD
 ```
 
 A run is COMPLETED only after Proofread (`run/StageRunner`). A run stopped during Translate still counts the narrator's
-forms over what it decided but runs no audit and no Proofread; Continue resumes whichever stage has work. A stopped or
-partial run can still be exported; untranslated segments stay in the source language.
+forms over what it decided but runs no audit and no Proofread; Continue resumes whichever stage has work. Translate has
+work while a segment is pending and while a flagged segment with no translation still waits for its one last draft
+(`ReviewCounts.awaitingLastDraft`), so a run stopped inside the last drafts offers Continue and the next run makes only
+the drafts still missing. A stopped or partial run can still be exported; untranslated segments stay in the source
+language.
 
 ## Prepare
 

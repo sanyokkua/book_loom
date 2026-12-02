@@ -54,7 +54,10 @@ public final class ReviewCounting {
                                 && record.machineTarget() == null
                                 && record.userTarget() == null),
                 countIf(translated, record -> isUnreviewedAccept(record, SegmentPath.VERBATIM)),
-                countIf(translated, AuditFindings::isSuspicious));
+                countIf(translated, AuditFindings::isSuspicious),
+                0,
+                0,
+                countIf(translated, SegmentRecord::isAwaitingLastDraft));
     }
 
     private static boolean isUnreviewedAccept(final SegmentRecord record, final SegmentPath... paths) {

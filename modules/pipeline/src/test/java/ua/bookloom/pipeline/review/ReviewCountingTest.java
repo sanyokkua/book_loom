@@ -35,7 +35,7 @@ class ReviewCountingTest {
         final ReviewCounts counts =
                 ReviewCounting.count(records, AlsoTranslate.defaults().keptKinds());
 
-        assertThat(counts).isEqualTo(new ReviewCounts(13, 6, 1, 2, 1, 1, 2, 1, 0));
+        assertThat(counts).isEqualTo(new ReviewCounts(13, 6, 1, 2, 1, 1, 2, 1, 0, 0, 0, 0, 1));
     }
 
     @Test
@@ -93,6 +93,38 @@ class ReviewCountingTest {
 
         assertThat(counts.flagged()).isEqualTo(2);
         assertThat(counts.flaggedWithoutTarget()).isEqualTo(1);
+    }
+
+    // A flagged segment with no translation of any kind that has had no last draft is Translate work still.
+    @Test
+    void count_flaggedNoTargetNotYetLastDrafted_isAwaitingLastDraft() {
+        final List<SegmentRecord> records = List.of(
+                body("a", SegmentStatus.FLAGGED, SegmentPath.DRAFT).withMachineTarget(null, null),
+                body("b", SegmentStatus.FLAGGED, SegmentPath.REPAIRED).withMachineTarget(null, null),
+                body("c", SegmentStatus.FLAGGED, SegmentPath.DRAFT));
+
+        final ReviewCounts counts =
+                ReviewCounting.count(records, AlsoTranslate.defaults().keptKinds());
+
+        assertThat(counts.awaitingLastDraft()).isEqualTo(2);
+        assertThat(counts.flaggedWithoutTarget()).isEqualTo(2);
+    }
+
+    @Test
+    void count_flaggedNoTargetAfterItsLastDraft_isNotAwaiting() {
+        final List<SegmentRecord> records = List.of(
+                body("a", SegmentStatus.FLAGGED, SegmentPath.LAST_DRAFT).withMachineTarget(null, null),
+                body("b", SegmentStatus.FLAGGED, SegmentPath.DRAFT)
+                        .withMachineTarget(null, null)
+                        .withReviewed(true),
+                body("c", SegmentStatus.FLAGGED, SegmentPath.DRAFT)
+                        .withMachineTarget(null, null)
+                        .withUserTarget("Моя правка.", "Моя правка."));
+
+        final ReviewCounts counts =
+                ReviewCounting.count(records, AlsoTranslate.defaults().keptKinds());
+
+        assertThat(counts.awaitingLastDraft()).isZero();
     }
 
     // A last draft the checks accepted is a model translation nobody reviewed, as a first draft's accept is.
