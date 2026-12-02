@@ -12,6 +12,7 @@ import ua.bookloom.api.pipeline.ProofreadRoundStarted;
 import ua.bookloom.api.pipeline.ProofreadWindowRead;
 import ua.bookloom.api.pipeline.SegmentDecided;
 import ua.bookloom.api.pipeline.SegmentDetail;
+import ua.bookloom.api.project.SegmentPath;
 
 /**
  * Follows the stage a run is in and what its Proofread stage does: it publishes the stage when it changes (the stage
@@ -73,9 +74,17 @@ final class StageTracker {
         return feed.windowRead(read);
     }
 
-    // A flagged segment, or an accepted one with a finding left, is a mark the Proofread stage reads (design D15).
+    // A flagged segment, or an accepted one with a finding left, is a mark the Proofread stage reads (design D15). A
+    // last draft decides again a segment already marked at its first decision, so it is no new mark.
     void decided(final SegmentDecided decided) {
         final SegmentDetail detail = decided.detail();
+        if (detail != null && detail.path() == SegmentPath.LAST_DRAFT) {
+            log.debug(
+                    "segment {} last draft decided {}: marked at its first decision",
+                    decided.segmentId(),
+                    decided.status());
+            return;
+        }
         if (decided.status() == SegmentStatus.FLAGGED
                 || (detail != null && !detail.findingKinds().isEmpty())) {
             progress.proofread().marked();

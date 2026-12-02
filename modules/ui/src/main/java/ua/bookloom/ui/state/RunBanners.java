@@ -26,6 +26,7 @@ final class RunBanners {
 
     private static final String REACH = "reach";
     private static final String OTHER = "other";
+    private static final String WARNING_GLYPH = "⚠";
 
     static @Nullable BannerView of(final RunRow row, final RunStateInputs in) {
         return switch (row) {
@@ -47,7 +48,16 @@ final class RunBanners {
         final Text words = in.untranslated() > 0
                 ? Text.of(MessageKey.RUN_BANNER_FINISHED_UNTRANSLATED, in.untranslated(), 0)
                 : Text.of(MessageKey.RUN_BANNER_FINISHED_NONE);
-        return new BannerView("finishedNone", Tone.OK, "✓", words, null, List.of(), true);
+        return new BannerView("finishedNone", finishedTone(in), finishedGlyph(in), words, null, List.of(), true);
+    }
+
+    // Paragraphs export writes in the source language are a warning, told as the other warnings are.
+    private static Tone finishedTone(final RunStateInputs in) {
+        return in.untranslated() > 0 ? Tone.WARN : Tone.OK;
+    }
+
+    private static String finishedGlyph(final RunStateInputs in) {
+        return in.untranslated() > 0 ? WARNING_GLYPH : "✓";
     }
 
     private static BannerView failed() {
@@ -145,7 +155,7 @@ final class RunBanners {
                 banner(
                         "refused",
                         Tone.WARN,
-                        "⚠",
+                        WARNING_GLYPH,
                         Text.of(MessageKey.TRANSLATING_REFUSED_TITLE),
                         Text.of(MessageKey.RUN_BANNER_PLAIN, error),
                         List.of());
@@ -175,7 +185,13 @@ final class RunBanners {
     }
 
     private static BannerView cannotStartBanner(final String token, final Text text, final List<RunAction> actions) {
-        return banner("cannotStart", Tone.WARN, "⚠", Text.of(MessageKey.RUN_BANNER_CANNOT_START, token), text, actions);
+        return banner(
+                "cannotStart",
+                Tone.WARN,
+                WARNING_GLYPH,
+                Text.of(MessageKey.RUN_BANNER_CANNOT_START, token),
+                text,
+                actions);
     }
 
     private static BannerView pausedAfterError(final RunStateInputs in) {
@@ -215,8 +231,8 @@ final class RunBanners {
                 Text.of(MessageKey.RUN_ACTION_REVIEW_SEGMENTS_TIP));
         return new BannerView(
                 "finishedReview",
-                Tone.OK,
-                "✓",
+                finishedTone(in),
+                finishedGlyph(in),
                 in.untranslated() > 0
                         ? Text.of(MessageKey.RUN_BANNER_FINISHED_UNTRANSLATED, in.untranslated(), in.toReview())
                         : Text.of(MessageKey.RUN_BANNER_FINISHED_REVIEW, in.toReview()),

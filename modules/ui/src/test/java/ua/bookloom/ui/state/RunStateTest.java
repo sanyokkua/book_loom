@@ -9,6 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.ui.i18n.LocaleProvider;
 import ua.bookloom.ui.i18n.Messages;
+import ua.bookloom.ui.state.RunStateView.BannerView;
 
 class RunStateTest {
 
@@ -108,5 +109,48 @@ class RunStateTest {
 
         assertThat(view.title().in(UKRAINIAN)).isEqualTo("Завершено · " + count + " не перекладено");
         assertThat(bannerText(view, UKRAINIAN)).startsWith(start);
+    }
+
+    // IF the banner naming paragraphs with no translation read as a success, THEN the person would export unwarned.
+    @Test
+    void finished_noneToReviewButUntranslated_bannerIsAWarning() {
+        final BannerView banner = Objects.requireNonNull(
+                RunInputs.in(RunState.COMPLETED)
+                        .decided(142)
+                        .toReview(0)
+                        .untranslated(3)
+                        .view()
+                        .banner(),
+                "banner");
+
+        assertThat(banner).extracting(BannerView::role, BannerView::glyph).containsExactly(Tone.WARN, "⚠");
+    }
+
+    @Test
+    void finished_someToReviewAndUntranslated_bannerIsAWarning() {
+        final BannerView banner = Objects.requireNonNull(
+                RunInputs.in(RunState.COMPLETED)
+                        .decided(142)
+                        .toReview(6)
+                        .untranslated(2)
+                        .view()
+                        .banner(),
+                "banner");
+
+        assertThat(banner).extracting(BannerView::role, BannerView::glyph).containsExactly(Tone.WARN, "⚠");
+    }
+
+    @Test
+    void finished_everySegmentTranslated_bannerIsASuccess() {
+        final BannerView banner = Objects.requireNonNull(
+                RunInputs.in(RunState.COMPLETED)
+                        .decided(142)
+                        .toReview(0)
+                        .untranslated(0)
+                        .view()
+                        .banner(),
+                "banner");
+
+        assertThat(banner).extracting(BannerView::role, BannerView::glyph).containsExactly(Tone.OK, "✓");
     }
 }
