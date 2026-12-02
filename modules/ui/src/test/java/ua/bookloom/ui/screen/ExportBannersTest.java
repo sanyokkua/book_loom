@@ -29,62 +29,94 @@ class ExportBannersTest extends ExportScreenTestBase {
         awaitFx(() -> exports().exportAvailable().get());
     }
 
-    // IF the screen stayed silent, THEN a person would export a book with English paragraphs in it unaware.
+    // IF the screen stayed silent, THEN a person would export a book with paragraphs in the source language unaware.
     @Test
-    void sourceFallback_twoSegments_pluralBanner() throws TimeoutException {
-        showWithWork(untranslated(2));
+    void banner_threeParagraphsExportWouldWriteInSource_warnsWithTheirNumber() throws TimeoutException {
+        showWithWork(untranslated(3));
 
-        awaitFx(() -> isShown("export-banner-source-fallback"));
+        awaitFx(() -> isShown("export-banner-no-translation"));
 
-        assertThat(textOf("export-banner-source-fallback"))
-                .contains("2 segments will be written in the source language because their formatting marks could not"
-                        + " be kept. Fix them on the review desk.");
+        assertThat(textOf("export-banner-no-translation"))
+                .contains("3 segments have no translation and will be written in the source language."
+                        + " Translate or edit them on the review desk.");
     }
 
     @Test
-    void sourceFallback_oneSegment_singularBanner() throws TimeoutException {
+    void banner_oneParagraph_usesTheSingularForm() throws TimeoutException {
         showWithWork(untranslated(1));
 
-        awaitFx(() -> isShown("export-banner-source-fallback"));
+        awaitFx(() -> isShown("export-banner-no-translation"));
 
-        assertThat(textOf("export-banner-source-fallback"))
-                .contains("1 segment will be written in the source language because its formatting marks could not"
-                        + " be kept. Fix it on the review desk.");
+        assertThat(textOf("export-banner-no-translation"))
+                .contains("1 segment has no translation and will be written in the source language."
+                        + " Translate or edit it on the review desk.");
     }
 
     @Test
-    void sourceFallback_none_noBanner() throws TimeoutException {
+    void banner_nothingWouldBeWrittenInSource_showsNoWarning() throws TimeoutException {
         showWithWork(untranslated(0));
 
-        assertThat(isShown("export-banner-source-fallback")).isFalse();
+        assertThat(isShown("export-banner-no-translation")).isFalse();
+    }
+
+    // IF an edited segment stayed in the number, THEN the warning would not follow the person's own work.
+    @Test
+    void banner_segmentEdited_isNotCounted() throws TimeoutException {
+        showWithWork(untranslated(3));
+        awaitFx(() -> isShown("export-banner-no-translation"));
+
+        exportService().openWorkIs(untranslated(2));
+        onFx(() -> mirror().review().publishDecided("edit", "ch12 · p02"));
+
+        awaitFx(() -> textOf("export-banner-no-translation").contains("2 segments have no translation"));
+    }
+
+    // The number is export's own decision, not the count of flagged segments with no stored target.
+    @Test
+    void banner_refusedReplyFitToWrite_isNotCounted() throws TimeoutException {
+        exportService().openWorkIs(untranslated(2));
+        showWith(new ReviewCounts(10, 7, 0, 3, 0, 0, 0, 3, 0));
+        awaitFx(() -> exports().figures().get() != null);
+
+        awaitFx(() -> isShown("export-banner-no-translation"));
+
+        assertThat(textOf("export-banner-no-translation")).contains("2 segments have no translation");
+    }
+
+    @Test
+    void banner_translationWithLostMark_isCounted() throws TimeoutException {
+        showWithWork(untranslated(1));
+
+        awaitFx(() -> isShown("export-banner-no-translation"));
+
+        assertThat(textOf("export-banner-no-translation")).contains("1 segment has no translation");
     }
 
     // IF the banner stayed while a run translates, THEN it would state a count that is still changing.
     @Test
-    void sourceFallback_runRunning_noBanner() throws TimeoutException {
+    void banner_runTranslating_showsNoWarning() throws TimeoutException {
         showWithWork(untranslated(2));
-        awaitFx(() -> isShown("export-banner-source-fallback"));
+        awaitFx(() -> isShown("export-banner-no-translation"));
 
         publish(RunState.RUNNING);
 
-        assertThat(isShown("export-banner-source-fallback")).isFalse();
+        assertThat(isShown("export-banner-no-translation")).isFalse();
     }
 
     @ParameterizedTest(name = "{0} segments in Ukrainian")
     @CsvSource({
-        "1, 1 сегмент буде записано мовою оригіналу",
-        "2, 2 сегменти буде записано мовою оригіналу",
-        "5, 5 сегментів буде записано мовою оригіналу",
-        "21, 21 сегмент буде записано мовою оригіналу",
+        "1, 1 сегмент не має перекладу",
+        "2, 2 сегменти не мають перекладу",
+        "5, 5 сегментів не мають перекладу",
+        "21, 21 сегмент не має перекладу",
     })
-    void sourceFallback_ukrainianCounts_useTheirPluralForm(final int count, final String start)
-            throws TimeoutException {
+    void banner_ukrainianCounts_useTheirPluralForm(final int count, final String start) throws TimeoutException {
         useLocale(Locale.forLanguageTag("uk"));
 
         showWithWork(untranslated(count));
-        awaitFx(() -> isShown("export-banner-source-fallback"));
+        awaitFx(() -> isShown("export-banner-no-translation"));
 
-        assertThat(textOf("export-banner-source-fallback")).contains(start);
+        assertThat(textOf("export-banner-no-translation")).contains(start);
     }
 
     private void showWithWork(final ExportOpenWork work) throws TimeoutException {

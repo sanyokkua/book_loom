@@ -245,7 +245,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `UT/state/RunStateTest.finished_twoParagraphsExportWouldWriteInSource_titleAndBannerNameThem` (the open work reports 2; title `Finished · 2 not translated`; banner `Translation finished. 2 segments have no translation and will be exported in the source language. 6 segments need your review.`), `finished_flaggedSegmentWhoseRefusedReplyIsWritten_isNotNamed` (two FLAGGED segments with no machine target, the open work reports 1; title `Finished · 1 not translated`), `finished_everySegmentTranslated_readsAsBefore`; the bundle key-set test stays green
   - **Done when:** the tests pass; `scripts/ci-linux-ui.sh` passes (the title-bar text must fit at 960 px in English and Ukrainian)
 
-- [ ] 2.8 Replace the Export screen's lost-marks warning with one warning for every paragraph export would write in the source language, with the same number as the Finished state. → :ui
+- [x] 2.8 Replace the Export screen's lost-marks warning with one warning for every paragraph export would write in the source language, with the same number as the Finished state. → :ui
   - **Satisfies:** `specs/export/spec.md` "Warn before export about every segment that has no translation", REMOVED "Warn about segments that will be written in the source language because their formatting marks were lost"; design D5
   - **Depends on:** 2.6
   - **Read:** `U/screen/ExportBanners.java`, `UT/screen/ExportBannersTest.java`, `U/state/PartialExportStatement.java`, `MSG` lines 1138 and 1182, `P/export/EffectiveTargets.java` (`decideWithoutTarget`, `candidate`), `P/export/Fallbacks.java`

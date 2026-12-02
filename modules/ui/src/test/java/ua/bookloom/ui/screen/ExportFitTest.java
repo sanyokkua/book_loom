@@ -77,7 +77,7 @@ class ExportFitTest extends ExportScreenTestBase {
 
         assertThat(isShown("export-banner-partial")).isTrue();
         assertThat(isShown("export-banner-waiting-fact")).isTrue();
-        assertThat(isShown("export-banner-source-fallback")).isTrue();
+        assertThat(isShown("export-banner-no-translation")).isTrue();
         assertThat(cut).as("parts drawn shorter than their words").isEmpty();
     }
 }

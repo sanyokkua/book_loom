@@ -2611,8 +2611,8 @@ public enum MessageKey {
     EXPORT_BANNER_NOTHING("export.banner.nothing"),
     /** Banner text while nothing is translated. */
     EXPORT_BANNER_NOTHING_NOTE("export.banner.nothing.note"),
-    /** Banner before Export book: argument 0 is how many segments will be written in the source language. */
-    EXPORT_BANNER_SOURCE_FALLBACK("export.banner.source_fallback"),
+    /** Banner before Export book: argument 0 is how many segments have no translation and will be written in the source language. */
+    EXPORT_BANNER_NO_TRANSLATION("export.banner.noTranslation"),
     /** Banner before Export book: argument 0 is the windows read, argument 1 the windows planned. */
     EXPORT_BANNER_PROOFREAD_UNREAD("export.banner.proofreadUnread"),
     /** Banner before Export book: argument 0 is how many segments wait, argument 1 the facts they wait on, joined. */

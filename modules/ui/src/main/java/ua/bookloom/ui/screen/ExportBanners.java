@@ -30,8 +30,8 @@ import ua.bookloom.ui.state.TranslatingViewModel;
 /**
  * The Export screen's banners, at most one of each at a time: a translating run (with Pause, since an export waits for
  * it), a partial book (how much is translated; the rest keeps the original text), Proofread windows still unread,
- * segments waiting on a given fact, segments that will be written in the source language because their marks were
- * lost, segments still carrying a proofread mark, nothing translated yet. Each follows the view model; nothing is recomputed
+ * segments waiting on a given fact, segments that have no translation and will be written in the source language,
+ * segments still carrying a proofread mark, nothing translated yet. Each follows the view model; nothing is recomputed
  * here beyond which one applies.
  */
 @Slf4j
@@ -44,7 +44,7 @@ final class ExportBanners {
     private final Messages messages;
     // Held here, so the screen keeps the banner's words alive exactly as long as its nodes.
     private final StringBinding partialWords;
-    private final StringBinding fallbackWords;
+    private final StringBinding noTranslationWords;
     private final StringBinding proofreadWords;
     private final StringBinding waitingWords;
     private final StringBinding marksWords;
@@ -55,8 +55,8 @@ final class ExportBanners {
         this.messages = Objects.requireNonNull(messages, "messages");
         this.partialWords = figureWords(
                 figures -> messages.get(MessageKey.EXPORT_BANNER_PARTIAL, figures.translated(), figures.ofTotal()));
-        this.fallbackWords = figureWords(figures -> messages.get(
-                MessageKey.EXPORT_BANNER_SOURCE_FALLBACK, figures.open().untranslated()));
+        this.noTranslationWords = figureWords(figures -> messages.get(
+                MessageKey.EXPORT_BANNER_NO_TRANSLATION, figures.open().untranslated()));
         this.proofreadWords = Bindings.createStringBinding(
                 () -> proofreadText(exports.proofreadLeft().get()), exports.proofreadLeft());
         this.waitingWords = figureWords(this::waitingText);
@@ -96,7 +96,7 @@ final class ExportBanners {
                 partialBanner(running),
                 proofreadBanner(running),
                 waitingFactBanner(running),
-                fallbackBanner(running),
+                noTranslationBanner(running),
                 openMarksBanner(running),
                 nothingBanner(running));
         banners.setId("export-banners");
@@ -140,20 +140,19 @@ final class ExportBanners {
         return Visibility.bind(banner, partial.and(running.not()));
     }
 
-    // A paragraph with no usable translation makes the export write its source text; saying so before Export book lets
-    // the person fix
-    // it on the desk first.
-    private Banner fallbackBanner(final BooleanBinding running) {
-        final Banner banner = new Banner("export-banner-source-fallback", Tone.WARN, ImportViews.WARNING_GLYPH, "", "");
-        final BooleanBinding fallback = Bindings.createBooleanBinding(
+    // A paragraph with no usable translation makes the export write its source text; the number is export's own
+    // decision, the one the Finished state gives, so the person can translate or edit them on the desk first.
+    private Banner noTranslationBanner(final BooleanBinding running) {
+        final Banner banner = new Banner("export-banner-no-translation", Tone.WARN, ImportViews.WARNING_GLYPH, "", "");
+        final BooleanBinding none = Bindings.createBooleanBinding(
                 () -> {
                     final ExportFigures figures = exports.figures().get();
                     return figures != null && figures.open().untranslated() > 0;
                 },
                 exports.figures());
-        fallbackWords.addListener((observed, was, now) -> banner.setTitle(now));
-        banner.setTitle(fallbackWords.get());
-        return Visibility.bind(banner, fallback.and(running.not()));
+        noTranslationWords.addListener((observed, was, now) -> banner.setTitle(now));
+        banner.setTitle(noTranslationWords.get());
+        return Visibility.bind(banner, none.and(running.not()));
     }
 
     // The Proofread stage's windows still unread: the book is good, but the rest has not been read yet.
