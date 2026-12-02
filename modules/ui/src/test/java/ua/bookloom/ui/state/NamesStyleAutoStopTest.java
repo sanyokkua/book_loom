@@ -3,9 +3,7 @@ package ua.bookloom.ui.state;
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.ui.AutoNamesFixture.HALE;
 import static ua.bookloom.ui.AutoNamesFixture.MID;
-import static ua.bookloom.ui.AutoNamesFixture.PENTACLE;
 import static ua.bookloom.ui.AutoNamesFixture.PROJECT;
-import static ua.bookloom.ui.AutoNamesFixture.TABLE;
 import static ua.bookloom.ui.AutoNamesFixture.WELL;
 import static ua.bookloom.ui.AutoNamesFixture.WELL_TYPED;
 import static ua.bookloom.ui.ThemeTestSupport.onFx;
@@ -19,12 +17,10 @@ import org.junit.jupiter.api.Test;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.ui.AutoNamesFixture;
 import ua.bookloom.ui.FxTestBase;
 import ua.bookloom.ui.ScriptedChatModelFactory;
 import ua.bookloom.ui.ScriptedGlossaryService;
-import ua.bookloom.ui.ScriptedLexiconService;
 import ua.bookloom.ui.ScriptedNamesPass;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.i18n.Messages;
@@ -36,7 +32,6 @@ import ua.bookloom.ui.i18n.Messages;
 class NamesStyleAutoStopTest extends FxTestBase {
 
     private ScriptedGlossaryService glossary;
-    private ScriptedLexiconService lexicon;
     private ScriptedNamesPass namesPass;
     private SettingsViewModel settings;
     private ActivityTracker tracker;
@@ -51,8 +46,6 @@ class NamesStyleAutoStopTest extends FxTestBase {
     @BeforeEach
     void setUp() {
         glossary = new ScriptedGlossaryService();
-        lexicon = new ScriptedLexiconService();
-        lexicon.holds(TABLE);
         namesPass = new ScriptedNamesPass();
         final Injector injector = UiTestInjector.create(Locale.ENGLISH);
         settings = injector.getInstance(SettingsViewModel.class);
@@ -65,7 +58,7 @@ class NamesStyleAutoStopTest extends FxTestBase {
 
     private NamesStyleViewModel viewModel(final java.util.concurrent.ExecutorService executor) {
         return onFx(() -> new NamesStyleViewModel(
-                new NamesServices(glossary, lexicon, namesPass),
+                new NamesServices(glossary, namesPass),
                 new ModelAccess(ScriptedChatModelFactory.ok(), settings),
                 executor,
                 messages,
@@ -83,7 +76,6 @@ class NamesStyleAutoStopTest extends FxTestBase {
 
     private void passWillSucceed() {
         namesPass.willAnswer(Result.ok(AutoNamesFixture.report()));
-        namesPass.writes(() -> lexicon.replaceHeld(PENTACLE));
         glossary.willAnswer(Result.ok(List.of(WELL_TYPED, MID)));
     }
 
@@ -99,7 +91,6 @@ class NamesStyleAutoStopTest extends FxTestBase {
         assertThat(shown.operation()).isEqualTo(ChangeOperation.AUTO_NAMES);
         assertThat(shown.outcome()).isEqualTo(ChangeResults.Outcome.STOPPED);
         assertThat(shown.rows()).isEmpty();
-        assertThat(lexicon.calls()).noneMatch(call -> call.startsWith("remove(") || call.startsWith("restore("));
         assertThat(onFx(() -> tracker.running())).isEmpty();
     }
 
@@ -117,20 +108,16 @@ class NamesStyleAutoStopTest extends FxTestBase {
         });
 
         assertThat(onFx(() -> List.copyOf(vm.rows()))).containsExactlyInAnyOrder(WELL_TYPED, MID);
-        assertThat(onFx(() -> vm.recurring().rows()))
-                .extracting(LexiconEntry::term)
-                .containsExactly("pentacle");
         assertThat(results().operation()).isEqualTo(ChangeOperation.AUTO_NAMES);
         assertThat(results().outcome()).isEqualTo(ChangeResults.Outcome.CHANGED);
         assertThat(onFx(() -> vm.busy().get())).isFalse();
     }
 
-    // IF a stopped pass that wrote before it was interrupted were not read back, THEN the tables on screen would
+    // IF a stopped pass that wrote before it was interrupted were not read back, THEN the rows on screen would
     // differ from the stored ones.
     @Test
-    void stopModel_passWroteThenFailedAsCancelled_reloadsBothTables() {
+    void stopModel_passWroteThenFailedAsCancelled_reloadsTheGlossary() {
         chooseModel();
-        namesPass.duringRun(() -> lexicon.replaceHeld(PENTACLE));
         namesPass.willAnswer(Result.err(AppError.of(ErrorCode.cancelled, "Cancelled", "The pass was cancelled.")));
         glossary.willAnswer(Result.ok(List.of(WELL_TYPED, MID)));
 
@@ -140,15 +127,12 @@ class NamesStyleAutoStopTest extends FxTestBase {
         });
 
         assertThat(onFx(() -> List.copyOf(vm.rows()))).containsExactlyInAnyOrder(WELL_TYPED, MID);
-        assertThat(onFx(() -> vm.recurring().rows()))
-                .extracting(LexiconEntry::term)
-                .containsExactly("pentacle");
         assertThat(results().outcome()).isEqualTo(ChangeResults.Outcome.STOPPED);
     }
 
     private NamesStyleViewModel viewModelWithHeldBackground() {
         final NamesStyleViewModel model = onFx(() -> new NamesStyleViewModel(
-                new NamesServices(glossary, lexicon, namesPass),
+                new NamesServices(glossary, namesPass),
                 new ModelAccess(ScriptedChatModelFactory.ok(), settings),
                 new HeldExecutor(),
                 messages,

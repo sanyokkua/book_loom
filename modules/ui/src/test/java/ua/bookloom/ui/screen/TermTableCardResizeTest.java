@@ -30,14 +30,14 @@ class TermTableCardResizeTest extends TermTableCardTestBase {
     }
 
     // IF the table kept a fixed-width policy, THEN a long term could not be widened and would stay cut.
-    @ParameterizedTest
-    @CsvSource({"names-style", "recurring"})
-    void table_eitherCard_flexesItsLastColumnAndKeepsFortySixPixelRows(final String card) throws Exception {
+    @Test
+    void table_glossary_flexesItsLastColumnAndKeepsFortySixPixelRows() throws Exception {
         showScreen("en", 1280, 700, ROSALIND);
 
-        assertThat(table(card).getColumnResizePolicy()).isSameAs(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        assertThat(table(card).getFixedCellSize()).isEqualTo(46.0);
-        assertThat(table(card).getColumns())
+        assertThat(table("names-style").getColumnResizePolicy())
+                .isSameAs(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        assertThat(table("names-style").getFixedCellSize()).isEqualTo(46.0);
+        assertThat(table("names-style").getColumns())
                 .allSatisfy(column -> assertThat(column.isResizable()).isTrue());
     }
 
@@ -81,16 +81,16 @@ class TermTableCardResizeTest extends TermTableCardTestBase {
     }
 
     // IF the total of the widths outgrew the table, THEN the last column would hang out of the card.
-    @ParameterizedTest
-    @CsvSource({"names-style", "recurring"})
-    void columns_afterLayout_addUpToTheTableWidth(final String card) throws Exception {
+    @Test
+    void columns_afterLayout_addUpToTheTableWidth() throws Exception {
         showScreen("en", 1280, 800, ROSALIND);
 
-        final double total = ThemeTestSupport.onFx(() -> table(card).getColumns().stream()
+        final double total = ThemeTestSupport.onFx(() -> table("names-style").getColumns().stream()
                 .mapToDouble(TableColumn::getWidth)
                 .sum());
 
         assertThat(total)
-                .isLessThanOrEqualTo(ThemeTestSupport.onFx(() -> table(card).getWidth()) + TOLERANCE);
+                .isLessThanOrEqualTo(
+                        ThemeTestSupport.onFx(() -> table("names-style").getWidth()) + TOLERANCE);
     }
 }

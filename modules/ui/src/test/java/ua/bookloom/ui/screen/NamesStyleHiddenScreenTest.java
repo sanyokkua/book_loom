@@ -2,7 +2,6 @@ package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.ui.AutoNamesFixture.HALE;
-import static ua.bookloom.ui.AutoNamesFixture.TABLE;
 
 import java.util.List;
 import javafx.geometry.Orientation;
@@ -38,12 +37,10 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
 
     private void showWithSuggestion() throws Exception {
         readyToStart();
-        lexicon.holds(TABLE);
         glossary.willAnswer(Result.ok(List.of(SUGGESTED, HALE, LOCKED)));
         onFx(() -> shell.activate(ViewNames.IMPORT));
         onFx(() -> shell.activate(ViewNames.NAMES_STYLE));
-        awaitFx(() -> glossaryTable().getItems().size() == 3
-                && !recurringTable().getItems().isEmpty());
+        awaitFx(() -> glossaryTable().getItems().size() == 3);
         showAtSceneSize(1920, 700);
     }
 
@@ -90,15 +87,10 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
     @ValueSource(
             strings = {
                 "names-style-add",
-                "recurring-add",
                 "names-style-scan",
-                "recurring-scan",
                 "names-style-review",
-                "recurring-review",
                 "names-style-translate",
-                "recurring-translate",
                 "names-style-import",
-                "recurring-import",
                 "names-style-auto",
                 "names-style-accept-all"
             })
@@ -112,7 +104,7 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
 
     // IF reading stopped with editing, THEN the person could not look up a name while the pass runs.
     @ParameterizedTest
-    @ValueSource(strings = {"names-style-search", "recurring-search", "names-style-export", "recurring-export"})
+    @ValueSource(strings = {"names-style-search", "names-style-export"})
     void hiddenPass_running_keepsReadingAndExportingOn(final String id) throws Exception {
         showWithSuggestion();
 
@@ -137,9 +129,7 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
                 "names-style-table|.text-field",
                 "names-style-table|.glossary-choice",
                 "names-style-table|.glossary-remove",
-                "names-style-table|.glossary-accept",
-                "recurring-table|.text-field",
-                "recurring-table|.button"
+                "names-style-table|.glossary-accept"
             })
     void hiddenPass_running_disablesEveryRowControl(final String tableAndSelector) throws Exception {
         showWithSuggestion();
@@ -200,7 +190,6 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
         namesPass.release();
 
         awaitFx(() -> !isDisabled("names-style-add"));
-        assertThat(isDisabled("recurring-add")).isFalse();
         assertThat(isDisabled("names-style-import")).isFalse();
         assertThat(isBannerShown()).isFalse();
         assertThat(inTable("names-style-table", ".text-field")).isNotEmpty().noneMatch(Node::isDisabled);

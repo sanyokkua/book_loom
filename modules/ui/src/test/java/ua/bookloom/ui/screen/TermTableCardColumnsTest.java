@@ -3,7 +3,6 @@ package ua.bookloom.ui.screen;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TextField;
@@ -16,13 +15,13 @@ import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.ThemeTestSupport;
 
-/** The columns and cells of the two term tables (15i.U5): what each shows, where the remove cross sits, what is gone. */
+/** The columns and cells of the glossary table (15i.U5): what each shows, where the remove cross sits, what is gone. */
 class TermTableCardColumnsTest extends TermTableCardTestBase {
 
     // ---- columns ---------------------------------------------------------------------------------------------
 
     // IF the glossary kept its Check column or hid the remove cross inside the Term cell, THEN the table would not
-    // match the Recurring terms table beside it.
+    // end in the one unnamed remove column.
     @ParameterizedTest
     @CsvSource({"en, Term, Kind, Forms, Translation, State, Gender", "uk, Термін, Вид, Форми, Переклад, Стан, Рід"})
     void glossaryColumns_shown_areTermKindFormsTranslationStateGenderThenAnUnnamedRemoveColumn(
@@ -54,27 +53,14 @@ class TermTableCardColumnsTest extends TermTableCardTestBase {
                 .isEmpty();
     }
 
-    // IF the Used column were missing, THEN the person could not tell how often the book writes a repeated word.
-    @ParameterizedTest
-    @CsvSource({"en, Term, Translation, Used", "uk, Термін, Переклад, Використано"})
-    void recurringColumns_shown_areTermTranslationUsedThenTwoUnnamedActionColumns(
-            final String tag, final String term, final String target, final String used) throws Exception {
-        lexicon.holds(MASTER);
-        showScreen(tag, 1024, 700, ROSALIND);
-
-        assertThat(headers("recurring")).containsExactly(term, target, used, "", "");
-    }
-
-    // IF a row's remove cross sat anywhere but the last cell, THEN the two tables would not end the same way.
-    @ParameterizedTest
-    @CsvSource({"names-style", "recurring"})
-    void removeCross_eachRow_sitsInTheLastColumnOnly(final String card) throws Exception {
-        lexicon.holds(MASTER);
+    // IF a row's remove cross sat anywhere but the last cell, THEN the table would not end the way the others do.
+    @Test
+    void removeCross_eachRow_sitsInTheLastColumnOnly() throws Exception {
         // Wide enough that the glossary's seven columns all fit, so its last cell is laid out.
         showScreen("en", 1400, 700, ROSALIND);
-        awaitFx(() -> !firstRowCells(card).isEmpty());
+        awaitFx(() -> !firstRowCells("names-style").isEmpty());
 
-        final List<TableCell<?, ?>> cells = firstRowCells(card);
+        final List<TableCell<?, ?>> cells = firstRowCells("names-style");
 
         assertThat(ThemeTestSupport.onFx(() -> cells.stream()
                         .map(cell -> cell.lookup(".glossary-remove") != null)
@@ -87,34 +73,18 @@ class TermTableCardColumnsTest extends TermTableCardTestBase {
                 .isZero();
     }
 
-    // IF the promote action kept its old words, THEN the Recurring terms table would not read "→ Glossary".
-    @ParameterizedTest
-    @CsvSource({"en, → Glossary", "uk, → "})
-    void promoteButton_eachRow_readsArrowThenGlossary(final String tag, final String start) throws Exception {
-        lexicon.holds(MASTER);
-        showScreen(tag, 1024, 700, ROSALIND);
-        awaitFx(() -> !firstRowCells("recurring").isEmpty());
-
-        final TableCell<?, ?> promote = firstRowCells("recurring").get(3);
-
-        assertThat(ThemeTestSupport.onFx(((Button) promote.lookup(".button"))::getText))
-                .startsWith(start);
-    }
-
     // IF the Check chips stayed, THEN a junk-looking or targetless row would be flagged twice: by chip and by
     // placeholder. (The "No target" placeholder itself is the prompt text of the empty Target field, which is a text
     // node of its own, so it is not looked for here; a chip is what is absent.)
     @Test
-    void table_junkLookingAndTargetlessRows_showNoCheckChipsAndNoNotUsedYetText() throws Exception {
-        lexicon.holds(IMP);
+    void table_junkLookingAndTargetlessRows_showNoCheckChips() throws Exception {
         showScreen("en", 1024, 700, SHOUTED, HALE);
-        awaitFx(() -> !firstRowCells("recurring").isEmpty());
+        awaitFx(() -> !firstRowCells("names-style").isEmpty());
 
         assertThat(ThemeTestSupport.onFx(
                         () -> table("names-style").lookupAll(".glossary-flag").size()))
                 .isZero();
         assertThat(textsUnder(required("names-style-table"))).doesNotContain("Likely junk", "Check");
-        assertThat(textsUnder(required("recurring-table"))).doesNotContain("not used yet");
     }
 
     // ---- the cells ---------------------------------------------------------------------------------------------

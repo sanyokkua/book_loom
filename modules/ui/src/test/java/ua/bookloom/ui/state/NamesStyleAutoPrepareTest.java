@@ -3,9 +3,7 @@ package ua.bookloom.ui.state;
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.ui.AutoNamesFixture.HALE;
 import static ua.bookloom.ui.AutoNamesFixture.MID;
-import static ua.bookloom.ui.AutoNamesFixture.PENTACLE;
 import static ua.bookloom.ui.AutoNamesFixture.PROJECT;
-import static ua.bookloom.ui.AutoNamesFixture.TABLE;
 import static ua.bookloom.ui.AutoNamesFixture.WELL;
 import static ua.bookloom.ui.AutoNamesFixture.WELL_TYPED;
 import static ua.bookloom.ui.ThemeTestSupport.onFx;
@@ -21,13 +19,11 @@ import org.junit.jupiter.api.Test;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.ui.AutoNamesFixture;
 import ua.bookloom.ui.FxTestBase;
 import ua.bookloom.ui.KeepAwake;
 import ua.bookloom.ui.ScriptedChatModelFactory;
 import ua.bookloom.ui.ScriptedGlossaryService;
-import ua.bookloom.ui.ScriptedLexiconService;
 import ua.bookloom.ui.ScriptedNamesPass;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.i18n.Messages;
@@ -35,12 +31,11 @@ import ua.bookloom.ui.i18n.Messages;
 /**
  * The autonomous names pass as the Names &amp; style view model runs it (15i.U6): one call of the {@code NamesPass}
  * port with the chosen model, one blocking activity that keeps the computer awake, and one results object whose rows
- * cover the glossary and the recurring terms, each reverted alone or all at once through the two services.
+ * cover the glossary, each reverted alone or all at once through the glossary service.
  */
 class NamesStyleAutoPrepareTest extends FxTestBase {
 
     private ScriptedGlossaryService glossary;
-    private ScriptedLexiconService lexicon;
     private ScriptedNamesPass namesPass;
     private SettingsViewModel settings;
     private ActivityTracker tracker;
@@ -55,8 +50,6 @@ class NamesStyleAutoPrepareTest extends FxTestBase {
     @BeforeEach
     void setUp() {
         glossary = new ScriptedGlossaryService();
-        lexicon = new ScriptedLexiconService();
-        lexicon.holds(TABLE);
         namesPass = new ScriptedNamesPass();
         final Injector injector = UiTestInjector.create(Locale.ENGLISH);
         settings = injector.getInstance(SettingsViewModel.class);
@@ -69,7 +62,7 @@ class NamesStyleAutoPrepareTest extends FxTestBase {
 
     private NamesStyleViewModel viewModel(final ActivityTracker activities) {
         return onFx(() -> new NamesStyleViewModel(
-                new NamesServices(glossary, lexicon, namesPass),
+                new NamesServices(glossary, namesPass),
                 new ModelAccess(ScriptedChatModelFactory.ok(), settings),
                 new DirectExecutor(),
                 messages,
@@ -93,10 +86,9 @@ class NamesStyleAutoPrepareTest extends FxTestBase {
                 .id();
     }
 
-    // Scripts the pass to succeed and to leave both stores as its single write would.
+    // Scripts the pass to succeed and to leave the glossary as its single write would.
     private void passWillSucceed() {
         namesPass.willAnswer(Result.ok(AutoNamesFixture.report()));
-        namesPass.writes(() -> lexicon.replaceHeld(PENTACLE));
         glossary.willAnswer(Result.ok(List.of(WELL_TYPED, MID)));
     }
 
@@ -115,9 +107,9 @@ class NamesStyleAutoPrepareTest extends FxTestBase {
         assertThat(namesPass.runs().getFirst().projectId()).isEqualTo(PROJECT);
     }
 
-    // IF the results listed one table only, THEN the person could not see what the pass did to the other.
+    // IF the results lost the order of the rows, THEN a person could not match them with what the pass did.
     @Test
-    void autoPrepare_succeeds_publishesOneAutoNamesResultWithTheNamesRowsThenTheTermRows() {
+    void autoPrepare_succeeds_publishesOneAutoNamesResultWithTheNamesRows() {
         prepare();
 
         assertThat(results().operation()).isEqualTo(ChangeOperation.AUTO_NAMES);
@@ -127,39 +119,33 @@ class NamesStyleAutoPrepareTest extends FxTestBase {
                 .containsExactly(
                         Tuple.tuple(ChangeKind.ADDED, "Mid"),
                         Tuple.tuple(ChangeKind.REMOVED, "Hale"),
-                        Tuple.tuple(ChangeKind.CHANGED, "Well"),
-                        Tuple.tuple(ChangeKind.ADDED, "pentacle"),
-                        Tuple.tuple(ChangeKind.REMOVED, "table"));
+                        Tuple.tuple(ChangeKind.CHANGED, "Well"));
     }
 
-    // IF two sections reused row numbers, THEN reverting one row would put back another table's row.
+    // IF rows reused numbers, THEN reverting one row would put back another.
     @Test
-    void autoPrepare_succeeds_giveEveryRowOfBothSectionsItsOwnNumber() {
+    void autoPrepare_succeeds_giveEveryRowItsOwnNumber() {
         prepare();
 
         assertThat(results().rows().stream().map(ChangeRow::id).distinct().count())
-                .isEqualTo(5);
+                .isEqualTo(3);
     }
 
     @Test
-    void autoPrepare_succeeds_showsBothTablesAsThePassLeftThem() {
+    void autoPrepare_succeeds_showsTheGlossaryAsThePassLeftIt() {
         prepare();
 
         assertThat(onFx(() -> List.copyOf(vm.rows()))).containsExactlyInAnyOrder(WELL_TYPED, MID);
-        assertThat(onFx(() -> vm.recurring().rows()))
-                .extracting(LexiconEntry::term)
-                .containsExactly("pentacle");
     }
 
-    // IF only the glossary side were marked, THEN "Changed in last run" would be empty on the Recurring terms card.
+    // IF the rows were not marked, THEN "Changed in last run" would be empty.
     @Test
-    void autoPrepare_succeeds_marksTheChangedRowsOfBothTables() {
+    void autoPrepare_succeeds_marksTheChangedRows() {
         prepare();
 
         assertThat(onFx(() -> vm.marks().glossary().isMarked("e3"))).isTrue();
         assertThat(onFx(() -> vm.marks().glossary().isMarked("e1"))).isTrue();
         assertThat(onFx(() -> vm.marks().glossary().isMarked("e2"))).isFalse();
-        assertThat(onFx(() -> vm.marks().terms().isMarked("pentacle"))).isTrue();
     }
 
     @Test
@@ -175,7 +161,7 @@ class NamesStyleAutoPrepareTest extends FxTestBase {
 
     // IF Revert on a name row did not reach the glossary, THEN the button would be decoration.
     @Test
-    void revert_oneNamesRow_removesThatNameAndLeavesTheRecurringTermsAlone() {
+    void revert_oneNamesRow_removesThatName() {
         prepare();
         glossary.willAnswer(Result.ok(true));
 
@@ -183,28 +169,11 @@ class NamesStyleAutoPrepareTest extends FxTestBase {
 
         assertThat(glossary.calls()).contains("remove(p1, e3)");
         assertThat(onFx(() -> List.copyOf(vm.rows()))).containsExactly(WELL_TYPED);
-        assertThat(onFx(() -> vm.recurring().rows()))
-                .extracting(LexiconEntry::term)
-                .containsExactly("pentacle");
     }
 
-    // IF Revert on a term row did not reach the lexicon, THEN the Recurring terms section could not be undone.
+    // IF Undo all stopped part way, THEN the pass would stay half applied.
     @Test
-    void revert_oneTermRow_restoresThatTermAndLeavesTheGlossaryAlone() {
-        prepare();
-
-        run(() -> results().revert(rowId("table")));
-
-        assertThat(lexicon.calls()).contains("restore(table)");
-        assertThat(onFx(() -> vm.recurring().rows()))
-                .extracting(LexiconEntry::term)
-                .containsExactlyInAnyOrder("pentacle", "table");
-        assertThat(onFx(() -> List.copyOf(vm.rows()))).containsExactlyInAnyOrder(WELL_TYPED, MID);
-    }
-
-    // IF Undo all stopped after the names section, THEN the pass would stay half applied.
-    @Test
-    void undoAll_afterThePass_putsBothTablesBackAsTheyWereBeforeIt() {
+    void undoAll_afterThePass_putsTheGlossaryBackAsItWasBeforeIt() {
         prepare();
         glossary.willAnswer(Result.ok(true));
         glossary.willAnswer(Result.ok(HALE));
@@ -213,20 +182,15 @@ class NamesStyleAutoPrepareTest extends FxTestBase {
         run(() -> results().undoAll());
 
         assertThat(onFx(() -> List.copyOf(vm.rows()))).containsExactlyInAnyOrder(WELL, HALE);
-        assertThat(onFx(() -> vm.recurring().rows()))
-                .extracting(LexiconEntry::term)
-                .containsExactly("table");
         assertThat(onFx(() -> results().hasRowsToRevert())).isFalse();
         assertThat(onFx(() -> vm.marks().glossary().size())).isZero();
-        assertThat(onFx(() -> vm.marks().terms().size())).isZero();
     }
 
-    // IF a failed pass left a half-written table or a results card, THEN "changes nothing" would be untrue.
+    // IF a failed pass left half-written rows or a results card, THEN "changes nothing" would be untrue.
     @Test
     void autoPrepare_passFails_showsTheErrorPublishesNoResultsAndChangesNothing() {
         chooseModel();
         namesPass.willAnswer(Result.err(AppError.of(ErrorCode.timeout, "Timed out", "The model did not answer.")));
-        namesPass.writes(() -> lexicon.replaceHeld(PENTACLE));
 
         run(vm::autoPrepare);
 
@@ -234,9 +198,6 @@ class NamesStyleAutoPrepareTest extends FxTestBase {
         assertThat(onFx(() -> vm.notice().get().text())).isEqualTo("The model did not answer.");
         assertThat(onFx(() -> vm.notice().get().level())).isEqualTo(GlossaryNotice.Level.ERROR);
         assertThat(onFx(() -> List.copyOf(vm.rows()))).containsExactlyInAnyOrder(WELL, HALE);
-        assertThat(onFx(() -> vm.recurring().rows()))
-                .extracting(LexiconEntry::term)
-                .containsExactly("table");
         assertThat(glossary.added()).isEmpty();
         assertThat(glossary.updated()).isEmpty();
         assertThat(onFx(() -> vm.busy().get())).isFalse();

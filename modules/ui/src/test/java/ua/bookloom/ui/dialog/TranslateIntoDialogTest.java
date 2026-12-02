@@ -96,7 +96,7 @@ class TranslateIntoDialogTest extends ShellTestBase {
                         "Translate into",
                         "From",
                         "The brief — tone, how to translate, narrator, quality",
-                        "Glossary and recurring terms — the entries, kinds and genders; translations left empty",
+                        "Glossary — the entries, kinds and genders; translations left empty",
                         "Create and open the brief",
                         "Cancel");
         assertThat(scene.getRoot().lookupAll(".check-box")).isEmpty();

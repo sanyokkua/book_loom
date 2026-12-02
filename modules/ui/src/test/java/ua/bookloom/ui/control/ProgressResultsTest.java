@@ -128,15 +128,15 @@ class ProgressResultsTest extends ProgressResultsTestBase {
         assertThat(typed).containsExactly("NAMES:key-Hale=Хейл");
     }
 
-    // IF only untargeted rows could be edited, THEN a wrong suggestion in a changed row would need the table.
+    // IF only untargeted rows could be edited, THEN a wrong suggestion in an added row would need the table.
     @Test
-    void edit_targetTypedOnAnAddedNameAndATerm_isWrittenToEachOwnTable() {
-        show(results(false, added(0, "Mid"), addedTerm(1, "Hale", "Хейл")));
+    void edit_targetTypedOnTwoAddedNames_isWrittenToEachOwnEntry() {
+        show(results(false, added(0, "Mid"), added(1, "Hale")));
 
         type(0, "Мід");
         type(1, "Гейл");
 
-        assertThat(typed).containsExactly("NAMES:key-Mid=Мід", "TERMS:Hale=Гейл");
+        assertThat(typed).containsExactly("NAMES:key-Mid=Мід", "NAMES:key-Hale=Гейл");
     }
 
     @Test

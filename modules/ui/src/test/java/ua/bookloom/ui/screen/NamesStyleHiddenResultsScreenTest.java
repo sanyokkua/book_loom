@@ -60,7 +60,7 @@ class NamesStyleHiddenResultsScreenTest extends NamesStyleAutoScreenTestBase {
 
         awaitFx(() -> isCardShown("results-card"));
         assertThat(resultsCards()).isEqualTo(1);
-        assertThat(labelText("progress-subtitle")).startsWith("2 added · 2 removed · 1 changed");
+        assertThat(labelText("progress-subtitle")).startsWith("1 added · 1 removed · 1 changed");
     }
 
     // IF the foreground pass waited for a toast, THEN the person watching it would have to hunt for the results.

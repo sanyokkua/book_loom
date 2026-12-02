@@ -82,11 +82,11 @@ class ShellLayoutScreenTest extends TranslatingScreenTestBase {
     }
 
     // IF fitting the window's height squeezed the screen to its minimum, THEN the glossary table would shrink to a few
-    // rows and the shell would never scroll; the table keeps its height and the shell scrolls, as the Recurring terms
-    // card under the glossary does not fit beside a table of that height even in the tallest window the headless screen
-    // has.
+    // rows and the shell would never scroll; the table keeps its height and the shell scrolls, as the screen's other
+    // parts do not fit beside a table of that height in a small window. In the roomy 1000 by 900 window the one card
+    // fits: observed table 400, content 816, viewport 816, so the shell does not scroll there.
     @ParameterizedTest
-    @CsvSource({CONTENT_AT_MINIMUM_WIDTH + ", " + CONTENT_AT_MINIMUM_HEIGHT + ", true", "1000, 900, true"})
+    @CsvSource({CONTENT_AT_MINIMUM_WIDTH + ", " + CONTENT_AT_MINIMUM_HEIGHT + ", true", "1000, 900, false"})
     void namesStyle_withABook_keepsTheTableTallAndScrollsTheShell(
             final double width, final double height, final boolean scrolls) throws TimeoutException {
         readyToStart();

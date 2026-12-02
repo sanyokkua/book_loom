@@ -2,7 +2,6 @@ package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.ui.AutoNamesFixture.HALE;
-import static ua.bookloom.ui.AutoNamesFixture.PENTACLE;
 import static ua.bookloom.ui.AutoNamesFixture.WELL;
 
 import java.util.List;
@@ -31,35 +30,29 @@ import ua.bookloom.ui.state.BookBriefViewModel;
  */
 class NamesStyleAutoScreenTest extends NamesStyleAutoScreenTestBase {
 
-    // IF the button sat inside a card or below them, THEN it would not read as one step for both lists.
+    // IF the button sat inside a card or below them, THEN it would not read as one step for the whole list.
     @Test
-    void button_screenShown_sitsAboveBothCardsAndIsCaptionedWithTheAction() throws Exception {
+    void button_screenShown_sitsAboveTheCardAndIsCaptionedWithTheAction() throws Exception {
         showScreen();
 
         final Button auto = button(AUTO);
         final double bottom = ThemeTestSupport.onFx(() -> sceneBoundsOf(auto).getMaxY());
         final double glossaryTop = ThemeTestSupport.onFx(
                 () -> sceneBoundsOf(required("names-style-card")).getMinY());
-        final double recurringTop = ThemeTestSupport.onFx(
-                () -> sceneBoundsOf(required("recurring-card")).getMinY());
         assertThat(auto.getText()).isEqualTo("Prepare names automatically");
         assertThat(bottom).isLessThanOrEqualTo(glossaryTop);
-        assertThat(bottom).isLessThanOrEqualTo(recurringTop);
     }
 
     private static Bounds sceneBoundsOf(final Node node) {
         return node.localToScene(node.getBoundsInLocal());
     }
 
-    // IF the tip did not name both lists, THEN hovering would not tell the person what one press touches.
+    // IF the tip did not say what one press does, THEN hovering would not tell the person what it touches.
     @Test
-    void button_hovered_explainsThatItPreparesTheNamesAndTheRecurringTerms() throws Exception {
+    void button_hovered_explainsThatItPreparesTheNames() throws Exception {
         showScreen();
 
-        assertThat(TooltipProbe.tipText(required(AUTO)))
-                .contains("names")
-                .contains("recurring terms")
-                .contains("Nothing is changed");
+        assertThat(TooltipProbe.tipText(required(AUTO))).contains("names").contains("Nothing is changed");
     }
 
     // IF the person had to guess how long one press takes, THEN a twenty-minute run would start as a surprise.
@@ -135,7 +128,7 @@ class NamesStyleAutoScreenTest extends NamesStyleAutoScreenTestBase {
 
         assertThat(button(AUTO).getText()).isEqualTo("Підготувати імена автоматично");
         assertThat(labelText(SUBTITLE)).isEqualTo("Близько 15–25 хв, оцінка. Потім усе можна скасувати.");
-        assertThat(TooltipProbe.tipText(required(AUTO))).isNotBlank().contains("Повторювані терміни");
+        assertThat(TooltipProbe.tipText(required(AUTO))).isNotBlank().contains("імена");
     }
 
     // IF the button did not reach the port, THEN it would be decoration.
@@ -176,14 +169,7 @@ class NamesStyleAutoScreenTest extends NamesStyleAutoScreenTestBase {
         assertThat(namesPass.awaitStarted()).isTrue();
         awaitFx(() -> button("names-style-scan").isDisabled());
 
-        assertThat(List.of(
-                        AUTO,
-                        "names-style-scan",
-                        "names-style-review",
-                        "names-style-translate",
-                        "recurring-scan",
-                        "recurring-review",
-                        "recurring-translate"))
+        assertThat(List.of(AUTO, "names-style-scan", "names-style-review", "names-style-translate"))
                 .allSatisfy(id -> assertThat(button(id).isDisabled()).as(id).isTrue());
     }
 
@@ -201,9 +187,9 @@ class NamesStyleAutoScreenTest extends NamesStyleAutoScreenTestBase {
 
     // IF Cancel only closed the card, THEN the pass would go on writing behind a window that says it stopped.
     @Test
-    void cancel_pressedOnTheBusyCard_interruptsThePassAndBothTablesAreUnchanged() throws Exception {
+    void cancel_pressedOnTheBusyCard_interruptsThePassAndTheGlossaryIsUnchanged() throws Exception {
         showScreen();
-        // What the stored tables hold, which Stop reads back: the cancelled pass wrote nothing.
+        // What the stored glossary holds, which Stop reads back: the cancelled pass wrote nothing.
         glossary.willAnswer(Result.ok(List.of(WELL, HALE)));
         namesPass.hold();
         pressAuto();
@@ -216,26 +202,22 @@ class NamesStyleAutoScreenTest extends NamesStyleAutoScreenTestBase {
         awaitFx(() -> isCardShown("results-card"));
         assertThat(textsUnder(required("results-card"))).contains("Stopped. Nothing was changed.");
         assertThat(glossaryTerms()).containsExactly("Well", "Hale");
-        assertThat(recurringTerms()).containsExactly("table");
         assertThat(glossary.added()).isEmpty();
         assertThat(glossary.updated()).isEmpty();
-        assertThat(lexicon.calls()).noneMatch(call -> call.startsWith("remove(") || call.startsWith("restore("));
         assertThat(isBusyCardShown()).isFalse();
     }
 
-    // IF a failed pass left a half-written table, THEN "changes nothing" would be untrue; the error is shown in place.
+    // IF a failed pass left half-written rows, THEN "changes nothing" would be untrue; the error is shown in place.
     @Test
     void press_passFails_showsTheErrorInPlaceOpensNoResultsAndChangesNothing() throws Exception {
         showScreen();
         namesPass.willAnswer(Result.err(AppError.of(ErrorCode.timeout, "Timed out", "The model did not answer.")));
-        namesPass.writes(() -> lexicon.replaceHeld(PENTACLE));
 
         pressAuto();
 
         awaitFx(() -> "The model did not answer.".equals(labelText("names-style-notice-text")));
         assertThat(isCardShown("results-card")).isFalse();
         assertThat(glossaryTerms()).containsExactly("Well", "Hale");
-        assertThat(recurringTerms()).containsExactly("table");
         assertThat(button(AUTO).isDisabled()).isFalse();
     }
 

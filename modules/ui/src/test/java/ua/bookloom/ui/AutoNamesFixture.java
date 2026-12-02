@@ -10,13 +10,12 @@ import ua.bookloom.api.pipeline.NamesPassReport;
 import ua.bookloom.api.pipeline.TargetIssue;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TermType;
 
 /**
  * The invented tables and the report the automatic names pass tests share: {@code Mid} is added, {@code Hale} is
- * dropped as a non-name and {@code Well} is typed; {@code pentacle} is added and {@code table} is dropped.
+ * dropped as a non-name and {@code Well} is typed. The report's term half, which :api still carries, is empty.
  */
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs, so it
 // cannot see the private constructor @NoArgsConstructor generates (ADR-0024).
@@ -29,8 +28,6 @@ public final class AutoNamesFixture {
     public static final GlossaryEntry WELL_TYPED = entry("e1", "Well", TermType.CHARACTER, Gender.FEMALE);
     public static final GlossaryEntry HALE = entry("e2", "Hale", TermType.OTHER, Gender.UNKNOWN);
     public static final GlossaryEntry MID = entry("e3", "Mid", TermType.CHARACTER, Gender.MALE);
-    public static final LexiconEntry TABLE = LexiconEntry.of(PROJECT, "table");
-    public static final LexiconEntry PENTACLE = LexiconEntry.of(PROJECT, "pentacle");
 
     /**
      * A character of the fixture project, as the conformance glossary lists them: with the two longest gender labels,
@@ -68,14 +65,12 @@ public final class AutoNamesFixture {
         return GlossaryEntry.of(id, PROJECT, term, null, type, gender, false);
     }
 
-    /** {@return what the pass reports for the tables {@code Well}, {@code Hale} and {@code table}} */
+    /** {@return what the pass reports for the rows {@code Well}, {@code Hale} and {@code Mid}} */
     public static NamesPassReport report() {
         final EntryChanges<GlossaryEntry> names = new EntryChanges<>(
                 List.of(MID),
                 List.of(new EntryChanges.Removal<>(HALE, "not a name")),
                 List.of(new EntryChanges.Change<>(WELL, WELL_TYPED, null)));
-        final EntryChanges<LexiconEntry> terms =
-                new EntryChanges<>(List.of(PENTACLE), List.of(new EntryChanges.Removal<>(TABLE, null)), List.of());
-        return new NamesPassReport(names, terms, 7, Duration.ofSeconds(90));
+        return new NamesPassReport(names, EntryChanges.none(), 7, Duration.ofSeconds(90));
     }
 }

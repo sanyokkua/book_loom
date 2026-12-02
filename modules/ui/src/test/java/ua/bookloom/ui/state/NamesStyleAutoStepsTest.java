@@ -3,9 +3,7 @@ package ua.bookloom.ui.state;
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.ui.AutoNamesFixture.HALE;
 import static ua.bookloom.ui.AutoNamesFixture.MID;
-import static ua.bookloom.ui.AutoNamesFixture.PENTACLE;
 import static ua.bookloom.ui.AutoNamesFixture.PROJECT;
-import static ua.bookloom.ui.AutoNamesFixture.TABLE;
 import static ua.bookloom.ui.AutoNamesFixture.WELL;
 import static ua.bookloom.ui.AutoNamesFixture.WELL_TYPED;
 import static ua.bookloom.ui.ThemeTestSupport.onFx;
@@ -25,7 +23,6 @@ import ua.bookloom.ui.KeepAwake;
 import ua.bookloom.ui.PassEvents;
 import ua.bookloom.ui.ScriptedChatModelFactory;
 import ua.bookloom.ui.ScriptedGlossaryService;
-import ua.bookloom.ui.ScriptedLexiconService;
 import ua.bookloom.ui.ScriptedNamesPass;
 import ua.bookloom.ui.UiTestInjector;
 
@@ -39,7 +36,6 @@ class NamesStyleAutoStepsTest extends FxTestBase {
 
     private final MutableClock clock = new MutableClock();
     private final ScriptedGlossaryService glossary = new ScriptedGlossaryService();
-    private final ScriptedLexiconService lexicon = new ScriptedLexiconService();
     private final ScriptedNamesPass namesPass = new ScriptedNamesPass();
     private ActivityTracker tracker;
     private NamesStyleViewModel vm;
@@ -51,12 +47,11 @@ class NamesStyleAutoStepsTest extends FxTestBase {
 
     @BeforeEach
     void setUp() {
-        lexicon.holds(TABLE);
         final Injector injector = UiTestInjector.create(Locale.ENGLISH);
         final SettingsViewModel settings = injector.getInstance(SettingsViewModel.class);
         tracker = onFx(() -> new ActivityTracker(new StateMirror(), new KeepAwake.Off(), new KeepAwakeGate(), clock));
         vm = onFx(() -> new NamesStyleViewModel(
-                new NamesServices(glossary, lexicon, namesPass),
+                new NamesServices(glossary, namesPass),
                 new ModelAccess(ScriptedChatModelFactory.ok(), settings),
                 new DirectExecutor(),
                 injector.getInstance(ua.bookloom.ui.i18n.Messages.class),
@@ -69,7 +64,6 @@ class NamesStyleAutoStepsTest extends FxTestBase {
 
     private void prepare() {
         namesPass.willAnswer(Result.ok(AutoNamesFixture.report()));
-        namesPass.writes(() -> lexicon.replaceHeld(PENTACLE));
         glossary.willAnswer(Result.ok(List.of(WELL_TYPED, MID)));
         run(vm::autoPrepare);
     }

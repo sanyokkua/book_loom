@@ -22,12 +22,11 @@ import ua.bookloom.api.pipeline.NamesEstimate;
 import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.pipeline.NamesPassReport;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 
 /**
  * A hand-written {@link NamesPass} that records every estimate and every run and answers with what a test queued. A run
  * with nothing queued changes nothing and says so; a run can be held, as a slow model would hold it, and then sees a
- * cancellation as the interrupt of the thread that runs it. What the real pass writes to the two repositories is
+ * cancellation as the interrupt of the thread that runs it. What the real pass writes to the repositories is
  * emulated by {@link #writes(Runnable)}, which runs only when the queued answer is a success.
  */
 public final class ScriptedNamesPass implements NamesPass {
@@ -114,8 +113,7 @@ public final class ScriptedNamesPass implements NamesPass {
 
     /** An empty report: the pass finished and changed nothing. */
     public static NamesPassReport nothingChanged() {
-        return new NamesPassReport(
-                EntryChanges.<GlossaryEntry>none(), EntryChanges.<LexiconEntry>none(), 0, Duration.ZERO);
+        return new NamesPassReport(EntryChanges.<GlossaryEntry>none(), EntryChanges.none(), 0, Duration.ZERO);
     }
 
     /**

@@ -73,12 +73,6 @@ public enum MessageKey {
     ACTIVITY_GLOSSARY_REVIEW("activity.glossaryReview"),
     /** Name of the glossary's translate-only action as running model work. */
     ACTIVITY_GLOSSARY_TRANSLATE("activity.glossaryTranslate"),
-    /** Name of the recurring terms' scan (text first, then the model) as running model work. */
-    ACTIVITY_TERM_SCAN("activity.termScan"),
-    /** Name of the recurring terms' review as running model work. */
-    ACTIVITY_TERM_REVIEW("activity.termReview"),
-    /** Name of the recurring terms' rendering suggestion as running model work. */
-    ACTIVITY_TERM_TRANSLATE("activity.termTranslate"),
     /** Name of the automatic names pass as running model work, and the title of its progress dialog. */
     ACTIVITY_NAMES_PASS("activity.namesPass"),
     /** Name of a review-panel segment retry as running model work. */
@@ -1995,80 +1989,6 @@ public enum MessageKey {
     NAMES_STYLE_EMPTY("namesStyle.empty"),
     /** Text shown in place of the glossary rows when the search matches none of them. */
     NAMES_STYLE_EMPTY_FILTERED("namesStyle.empty.filtered"),
-    /** Text shown in place of the recurring-terms rows when the book has none yet. */
-    RECURRING_EMPTY("namesStyle.recurring.empty"),
-    /** Heading of the recurring-terms card. */
-    RECURRING_TITLE("namesStyle.recurring.title"),
-    /** Line under the heading that says what the card is for. */
-    RECURRING_NOTE("namesStyle.recurring.note"),
-    /** Line shown when a model scan or review of recurring terms is asked for and no model is chosen. */
-    RECURRING_NO_MODEL_TERMS("namesStyle.recurring.noModelTerms"),
-    /** Button of the recurring-terms card's model action bar: scan the text, then the model. */
-    RECURRING_MODEL_SCAN("namesStyle.recurring.modelScan"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_MODEL_SCAN}. */
-    RECURRING_MODEL_SCAN_TIP("namesStyle.recurring.modelScan.tip"),
-    /** Button of the recurring-terms card's model action bar: review the terms. */
-    RECURRING_MODEL_REVIEW("namesStyle.recurring.modelReview"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_MODEL_REVIEW}. */
-    RECURRING_MODEL_REVIEW_TIP("namesStyle.recurring.modelReview.tip"),
-    /** Button of the recurring-terms card's model action bar: suggest a rendering for each term that has none. */
-    RECURRING_SUGGEST("namesStyle.recurring.suggest"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_SUGGEST}. */
-    RECURRING_SUGGEST_TIP("namesStyle.recurring.suggest.tip"),
-    /** Placeholder of the field where a word or title is typed. */
-    RECURRING_ADD_PROMPT("namesStyle.recurring.add.prompt"),
-    /** Hover explanation of the field whose placeholder is {@link #RECURRING_ADD_PROMPT}. */
-    RECURRING_ADD_PROMPT_TIP("namesStyle.recurring.add.prompt.tip"),
-    /** Button that opens the card asking for a recurring term. */
-    RECURRING_ADD("namesStyle.recurring.add"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_ADD}. */
-    RECURRING_ADD_TIP("namesStyle.recurring.add.tip"),
-    /** Button that imports recurring terms from a CSV file. */
-    RECURRING_IMPORT("namesStyle.recurring.import"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_IMPORT}. */
-    RECURRING_IMPORT_TIP("namesStyle.recurring.import.tip"),
-    /** Button that exports the recurring terms to a CSV file. */
-    RECURRING_EXPORT("namesStyle.recurring.export"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_EXPORT}. */
-    RECURRING_EXPORT_TIP("namesStyle.recurring.export.tip"),
-    /** Line reported after the recurring terms were written to a CSV file; argument 0 is the file name. */
-    RECURRING_EXPORT_DONE("namesStyle.recurring.export.done"),
-    /** Title of the card that asks for a recurring term. */
-    DIALOG_ADD_RECURRING_TITLE("dialog.addRecurring.title"),
-    /** Line under the title of the card that asks for a recurring term. */
-    DIALOG_ADD_RECURRING_SUBTITLE("dialog.addRecurring.subtitle"),
-    /** Button that adds the typed recurring term. */
-    DIALOG_ADD_RECURRING_CONFIRM("dialog.addRecurring.confirm"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_ADD_RECURRING_CONFIRM}. */
-    DIALOG_ADD_RECURRING_CONFIRM_TIP("dialog.addRecurring.confirm.tip"),
-    /** Header of the source-term column. */
-    RECURRING_COLUMN_TERM("namesStyle.recurring.column.term"),
-    /** Hover explanation of the column labelled by {@link #RECURRING_COLUMN_TERM}. */
-    RECURRING_COLUMN_TERM_TIP("namesStyle.recurring.column.term.tip"),
-    /** Header of the column holding the rendering kept for each term. */
-    RECURRING_COLUMN_TARGET("namesStyle.recurring.column.target"),
-    /** Hover explanation of the column labelled by {@link #RECURRING_COLUMN_TARGET}. */
-    RECURRING_COLUMN_TARGET_TIP("namesStyle.recurring.column.target.tip"),
-    /** Row button that moves a term to the glossary. */
-    RECURRING_PROMOTE("namesStyle.recurring.promote"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_PROMOTE}. */
-    RECURRING_PROMOTE_TIP("namesStyle.recurring.promote.tip"),
-    /** Accessible name of a recurring term's remove action. */
-    RECURRING_REMOVE("namesStyle.recurring.remove"),
-    /** Hover explanation of the control named by {@link #RECURRING_REMOVE}. */
-    RECURRING_REMOVE_TIP("namesStyle.recurring.remove.tip"),
-    /** Why the suggestion of renderings did not start. */
-    RECURRING_NO_MODEL("namesStyle.recurring.noModel"),
-    /** Result of the suggestion of renderings; argument 0 is how many terms now have a rendering, as an Integer. */
-    RECURRING_SUGGESTED("namesStyle.recurring.suggested"),
-    /** Line after the model scan of recurring terms; argument 0 is how many terms were added. */
-    RECURRING_MODEL_SCANNED("namesStyle.recurring.modelScanned"),
-    /** Line after a recurring-terms scan that ran its text step only because no model is chosen. */
-    RECURRING_MODEL_SKIPPED("namesStyle.recurring.modelSkipped"),
-    /** Line after the model review of recurring terms; argument 0 is how many terms were removed. */
-    RECURRING_MODEL_REVIEWED("namesStyle.recurring.modelReviewed"),
-    /** Refusal of a term the glossary or the list already holds; argument 0 is the typed term. */
-    RECURRING_DUPLICATE("namesStyle.recurring.duplicate"),
     /** Refusal of a lock on a term that has no target. */
     NAMES_STYLE_LOCK_NEEDS_TARGET("namesStyle.lockNeedsTarget"),
     /** Refusal of a duplicate term; argument 0 is the typed term. */
@@ -2149,16 +2069,13 @@ public enum MessageKey {
     NAMES_STYLE_NO_MODEL_REVIEW("namesStyle.noModelReview"),
     /** Why the translate-only action did not start. */
     NAMES_STYLE_NO_MODEL_TRANSLATE("namesStyle.noModelTranslate"),
-    /** Caption of the button that prepares the names and the recurring terms in one pass. */
+    /** Caption of the button that prepares the names in one pass. */
     NAMES_STYLE_AUTO("namesStyle.auto"),
     /** Hover explanation of the control labelled by {@link #NAMES_STYLE_AUTO}. */
     NAMES_STYLE_AUTO_TIP("namesStyle.auto.tip"),
     /** The estimate under that button; arguments are the fewest and most minutes and the dial's name. */
     NAMES_STYLE_AUTO_ABOUT("namesStyle.auto.about"),
     PROGRESS_NAMES_PURPOSE("progress.namesPurpose"),
-    RECURRING_HELP_LINK("namesStyle.recurring.helpLink"),
-    RECURRING_HELP_LINK_TIP("namesStyle.recurring.helpLink.tip"),
-    RECURRING_HELP("namesStyle.recurring.help"),
     /** The names-pass time measured per kind of call on this model; 0 is the minutes. */
     NAMES_STYLE_AUTO_ESTIMATE_MEASURED("namesStyle.auto.estimate.measured"),
     /** The names-pass time from the built-in figures; 0 and 1 are the fewest and most minutes. */
@@ -3027,20 +2944,12 @@ public enum MessageKey {
     RESULTS_OP_NAME_REVIEW("results.op.nameReview"),
     /** Name of the glossary's translate-only action in the results dialog. */
     RESULTS_OP_NAME_TRANSLATE("results.op.nameTranslate"),
-    /** Name of the recurring terms' scan in the results dialog. */
-    RESULTS_OP_TERM_SCAN("results.op.termScan"),
-    /** Name of the recurring terms' review in the results dialog. */
-    RESULTS_OP_TERM_REVIEW("results.op.termReview"),
-    /** Name of the recurring terms' rendering suggestion in the results dialog. */
-    RESULTS_OP_TERM_TRANSLATE("results.op.termTranslate"),
     /** Name of the automatic names pass in the results dialog. */
     RESULTS_OP_AUTO_NAMES("results.op.autoNames"),
     /** Name of "Confirm suggested genders" in the results dialog. */
     RESULTS_OP_CONFIRM_GENDERS("results.op.confirmGenders"),
     /** Heading of the glossary's rows in a sectioned results list; argument 0 is their count. */
     RESULTS_SECTION_NAMES("results.section.names"),
-    /** Heading of the recurring terms' rows in a sectioned results list; argument 0 is their count. */
-    RESULTS_SECTION_TERMS("results.section.terms"),
     /** Heading of the rows an operation added, with their count. */
     RESULTS_ADDED("results.added"),
     /** Heading of the added rows a scan found in the book's text without a model, with their count. */
@@ -3547,7 +3456,7 @@ public enum MessageKey {
     DIALOG_TRANSLATE_INTO_START_FROM("dialog.translateInto.startFrom"),
     /** What is copied: the brief. */
     DIALOG_TRANSLATE_INTO_START_FROM_BRIEF("dialog.translateInto.startFrom.brief"),
-    /** What is copied: glossary and recurring terms. */
+    /** What is copied: the glossary. */
     DIALOG_TRANSLATE_INTO_START_FROM_GLOSSARY("dialog.translateInto.startFrom.glossary"),
     /** Confirming button of that card. */
     DIALOG_TRANSLATE_INTO_CREATE("dialog.translateInto.create"),
@@ -3623,12 +3532,6 @@ public enum MessageKey {
     NAMES_STYLE_EMPTY_SCAN("namesStyle.empty.scan"),
     /** Hover explanation of the control labelled by {@link #NAMES_STYLE_EMPTY_SCAN}. */
     NAMES_STYLE_EMPTY_SCAN_TIP("namesStyle.empty.scan.tip"),
-    /** Recurring terms: header of the column that counts how often the book writes each term. */
-    NAMES_STYLE_RECURRING_COLUMN_USED("namesStyle.recurring.column.used"),
-    /** Hover explanation of the column labelled by {@link #NAMES_STYLE_RECURRING_COLUMN_USED}. */
-    NAMES_STYLE_RECURRING_COLUMN_USED_TIP("namesStyle.recurring.column.used.tip"),
-    /** Recurring terms: a cell of the Used column; argument 0 is the count. */
-    NAMES_STYLE_RECURRING_USED("namesStyle.recurring.used"),
     /** Names and style: the note shown while a translation is at work. */
     NAMES_STYLE_RUN_BANNER("namesStyle.run.banner"),
     /** Names and style: the note shown while work in the background writes to the screen. */

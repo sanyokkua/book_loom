@@ -19,7 +19,6 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.FxTestBase;
 import ua.bookloom.ui.ScriptedChatModelFactory;
 import ua.bookloom.ui.ScriptedGlossaryService;
-import ua.bookloom.ui.ScriptedLexiconService;
 import ua.bookloom.ui.ScriptedNamesPass;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.i18n.Messages;
@@ -61,7 +60,7 @@ class NamesStyleConfirmGendersTest extends FxTestBase {
     private void useViewModelIn(final Locale locale) {
         final Injector injector = UiTestInjector.create(locale);
         vm = onFx(() -> new NamesStyleViewModel(
-                new NamesServices(glossary, new ScriptedLexiconService(), new ScriptedNamesPass()),
+                new NamesServices(glossary, new ScriptedNamesPass()),
                 new ModelAccess(ScriptedChatModelFactory.ok(), injector.getInstance(SettingsViewModel.class)),
                 new DirectExecutor(),
                 injector.getInstance(Messages.class),

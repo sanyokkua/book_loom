@@ -15,12 +15,11 @@ import org.junit.jupiter.api.AfterEach;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.ViewNames;
 
-/** What the tests of the two equal term cards on Names &amp; style share: the screen, the rows and the lookups. */
+/** What the tests of the glossary card on Names &amp; style share: the screen, the rows and the lookups. */
 abstract class TermTableCardTestBase extends TranslatingScreenTestBase {
 
     protected static final GlossaryEntry ROSALIND =
@@ -36,10 +35,6 @@ abstract class TermTableCardTestBase extends TranslatingScreenTestBase {
             GlossaryEntry.of("e5", "p1", "Wand", "Паличка", TermType.TERM, Gender.UNKNOWN, false);
     protected static final GlossaryEntry SHOUTED =
             GlossaryEntry.of("e6", "p1", "BRANWICK", null, TermType.OTHER, Gender.UNKNOWN, false);
-
-    protected static final LexiconEntry MASTER =
-            LexiconEntry.of("p1", "master").seen("господар").seen("господар");
-    protected static final LexiconEntry IMP = LexiconEntry.of("p1", "imp");
 
     protected static final List<String> TOOLBAR_PARTS =
             List.of("search", "add", "scan", "review", "translate", "stop", "import", "export", "more");
@@ -62,7 +57,7 @@ abstract class TermTableCardTestBase extends TranslatingScreenTestBase {
         onFx(() -> shell.activate(ViewNames.IMPORT));
         onFx(() -> shell.activate(ViewNames.NAMES_STYLE));
         showAtSceneSize(width, height);
-        awaitFx(() -> optional("recurring-card") != null);
+        awaitFx(() -> optional("names-style-card") != null);
     }
 
     protected static List<Node> descendants(final Node root) {

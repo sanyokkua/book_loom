@@ -17,10 +17,8 @@ import javafx.collections.ObservableList;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.GlossaryService;
-import ua.bookloom.api.pipeline.LexiconService;
 import ua.bookloom.api.pipeline.NamesEstimate;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.ui.BackgroundExecutor;
 import ua.bookloom.ui.i18n.Messages;
 
@@ -42,8 +40,6 @@ public final class NamesStyleViewModel {
     private final GlossaryModelRuns modelRuns;
     private final GlossaryFiles files;
     private final ObservableList<GlossaryEntry> rows = FXCollections.observableArrayList();
-    private final ObservableList<LexiconEntry> lexiconRows = FXCollections.observableArrayList();
-    private final RecurringTerms recurring;
     private final GlossaryRowEdits edits;
     private final RowChanges rowChanges;
     private final ReadOnlyObjectWrapper<@Nullable GlossaryNotice> notice = new ReadOnlyObjectWrapper<>();
@@ -93,22 +89,14 @@ public final class NamesStyleViewModel {
             final Supplier<String> ids,
             final MeasuredCalls measured) {
         this.glossary = Objects.requireNonNull(services, "services").glossary();
-        final LexiconService lexicon = services.lexicon();
         this.calls = new GlossaryCalls(executor);
         this.changeLog = new ChangeLog(
-                new ChangeReverts(
-                        glossary, lexicon, calls, rows, lexiconRows, marks, notice, () -> projectId, messages),
+                new ChangeReverts(glossary, calls, rows, marks, notice, () -> projectId, messages),
                 marks,
                 messages,
                 Objects.requireNonNull(activities, "activities"));
         this.autoEstimate = new AutoEstimate(services.namesPass(), calls, access.settings(), measured);
         this.modelRuns = newModelRuns(services, access, messages, activities, measured);
-        this.recurring = new RecurringTerms(
-                new LexiconActions(lexicon, calls, lexiconRows, rows, messages, notice, new ImportSummary(messages)),
-                () -> projectId,
-                openings::whileCurrent,
-                new RecurringTerms.ModelActions(
-                        modelRuns::scanTerms, modelRuns::reviewTerms, modelRuns::translateTerms));
         this.edits = new GlossaryRowEdits(glossary, calls, rows, messages, notice, restorations);
         this.files = new GlossaryFiles(glossary, calls, rows, notice, new ImportSummary(messages), messages);
         this.rowChanges = new RowChanges(
@@ -128,14 +116,12 @@ public final class NamesStyleViewModel {
         return new GlossaryModelRuns(
                 new GlossaryModelRuns.Screen(
                         glossary,
-                        services.lexicon(),
                         services.namesPass(),
                         access.detection(),
                         access.models(),
                         access.settings(),
                         messages,
                         rows,
-                        lexiconRows,
                         notice,
                         () -> projectId,
                         activities,
@@ -179,11 +165,6 @@ public final class NamesStyleViewModel {
         return marks;
     }
 
-    /** {@return the Recurring terms card's state, which lives as long as this view model} */
-    public RecurringTerms recurring() {
-        return recurring;
-    }
-
     /** {@return a read-only count of the refused edits that have been undone, which only ever grows} */
     public ReadOnlyIntegerProperty restorations() {
         return restorations.getReadOnlyProperty();
@@ -205,7 +186,6 @@ public final class NamesStyleViewModel {
             changeLog.begin();
             autoEstimate.clear();
         }
-        recurring.show(project);
         calls.run("load", () -> GlossaryLoad.loadOrScan(glossary, project), answer -> {
             loads.end(project);
             openings.ifCurrent(ticket, () -> edits.loaded(answer));
@@ -245,7 +225,7 @@ public final class NamesStyleViewModel {
         modelRuns.translate();
     }
 
-    /** Prepares both tables with the chosen model in one pass; Stop ends it and changes nothing. */
+    /** Prepares the names with the chosen model in one pass; Stop ends it and changes nothing. */
     public void autoPrepare() {
         modelRuns.autoNames();
     }

@@ -9,6 +9,7 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -17,10 +18,8 @@ import ua.bookloom.ui.ModalHost;
 import ua.bookloom.ui.Navigator;
 import ua.bookloom.ui.ViewNames;
 import ua.bookloom.ui.control.Banner;
-import ua.bookloom.ui.control.LayoutClass;
 import ua.bookloom.ui.control.StepFooter;
 import ua.bookloom.ui.control.Tips;
-import ua.bookloom.ui.control.TwoColumns;
 import ua.bookloom.ui.control.Visibility;
 import ua.bookloom.ui.dialog.NarratorDialog;
 import ua.bookloom.ui.dialog.NoTargetDialog;
@@ -38,9 +37,9 @@ import ua.bookloom.ui.state.Tone;
 import ua.bookloom.ui.state.TranslatingViewModel;
 
 /**
- * The names and style screen's content for an open book: the line reported in place, the Glossary and the Recurring
- * terms card side by side or stacked, each a {@link TermTableCard}, the note that the step can be skipped, and the
- * footer that goes back to the brief or starts the run.
+ * The names and style screen's content for an open book: the line reported in place, the Glossary as one {@link
+ * TermTableCard} at the full width, the note that the step can be skipped, and the footer that goes back to the brief
+ * or starts the run.
  *
  * <p>The forward action follows the run-state row: Start translation asks {@link TranslatingViewModel#start()} while
  * the project is Ready or Cannot start yet, and Go to Translating only shows the run in every other state, so this
@@ -94,8 +93,9 @@ final class NamesStyleView {
         glossary.show(projectId);
         final BooleanBinding frozen = hiddenWork.freezes(ViewNames.NAMES_STYLE);
         final NamesStyleCards parts = new NamesStyleCards(messages, glossary, csvFiles, modalHost, frozen);
-        final TwoColumns cards = new TwoColumns(parts.glossaryCard(), parts.recurringCard(), LayoutClass.Width.WIDE);
-        cards.equalHeightsProperty().set(true);
+        final TermTableCard<GlossaryEntry> card = parts.glossaryCard();
+        card.setMaxWidth(Double.MAX_VALUE);
+        VBox.setVgrow(card, Priority.ALWAYS);
         final VBox screen = new VBox(
                 SCREEN_SPACING,
                 purpose(),
@@ -103,7 +103,7 @@ final class NamesStyleView {
                 hiddenBanner(frozen),
                 noticeBanner(),
                 AutoNamesBar.build(messages, glossary, brief, frozen),
-                cards,
+                card,
                 footer());
         new ResultsOpener(glossary, modalHost, messages).attach(screen);
         return screen;
@@ -118,7 +118,7 @@ final class NamesStyleView {
         return purpose;
     }
 
-    // Both tables stay editable while a translation is at work: the run reads the glossary as it is when it gets there.
+    // The table stays editable while a translation is at work: the run reads the glossary as it is when it gets there.
     private Banner runBanner() {
         return Visibility.bind(
                 new Banner(

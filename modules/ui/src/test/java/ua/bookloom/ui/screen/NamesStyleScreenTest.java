@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.concurrent.TimeoutException;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.BookFormat;
@@ -54,9 +56,43 @@ class NamesStyleScreenTest extends TranslatingScreenTestBase {
 
         assertThat(labelText("names-style-title")).isEqualTo("Names & style");
         assertThat(labelText("names-style-purpose"))
-                .isEqualTo("Decide how names and repeated words are translated. Optional — skip it and BookLoom"
-                        + " builds both while it translates.");
+                .isEqualTo("Decide how names are translated. Optional — skip it and BookLoom prepares the names when"
+                        + " the translation starts.");
         assertThat(button("names-style-start").getText()).isEqualTo("Start translation");
+    }
+
+    // IF the recurring-term card or its table were still built, THEN the screen would offer actions on a list that is
+    // going; the glossary is the one table and takes the full width.
+    @Test
+    void namesStyle_openProject_showsOneTableAndNoRecurringCard() throws Exception {
+        openBookOnly();
+        showNamesStyle();
+
+        assertThat(optional("recurring-card")).isNull();
+        assertThat(optional("recurring-table")).isNull();
+        assertThat(optional("recurring-title")).isNull();
+        assertThat(optional("recurring-scan")).isNull();
+        final Node card = required("names-style-card");
+        assertThat(ThemeTestSupport.onFx(() -> tableViewsUnder(screenRoot(card))))
+                .isEqualTo(1);
+        assertThat(card.getParent()).isNotInstanceOf(ua.bookloom.ui.control.TwoColumns.class);
+        assertThat(ThemeTestSupport.onFx(() -> card.getBoundsInLocal().getWidth()))
+                .isEqualTo(ThemeTestSupport.onFx(() -> ((Region) card.getParent()).getWidth()));
+    }
+
+    private static Node screenRoot(final Node card) {
+        return card.getParent();
+    }
+
+    private static long tableViewsUnder(final Node root) {
+        final long self = root instanceof TableView<?> ? 1 : 0;
+        if (root instanceof javafx.scene.Parent parent) {
+            return self
+                    + parent.getChildrenUnmodifiable().stream()
+                            .mapToLong(NamesStyleScreenTest::tableViewsUnder)
+                            .sum();
+        }
+        return self;
     }
 
     // IF Back kept its long label in a compact content area, THEN the toolbar would push the run actions out of sight.

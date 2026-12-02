@@ -13,7 +13,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.EntryChanges;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.TooltipProbe;
 import ua.bookloom.ui.ViewNames;
@@ -22,8 +21,8 @@ import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.SettingsViewModel;
 
 /**
- * The names card and the recurring-terms card offer the same Scan, Review, Translate and Stop bar: the same captions in
- * the same order, each button reaching its own card's service, and one model action at a time across both.
+ * The names card offers a Scan, Review, Translate and Stop bar: the captions in that order, each button reaching the
+ * glossary service, and one model action at a time.
  */
 class ModelActionBarTest extends TranslatingScreenTestBase {
 
@@ -53,17 +52,16 @@ class ModelActionBarTest extends TranslatingScreenTestBase {
                         .toList());
     }
 
-    // IF the two cards worded the same action differently, THEN the person would have to learn it twice.
-    @ParameterizedTest
-    @CsvSource({"names-style", "recurring"})
-    void bar_idle_offersScanReviewTranslateInThatOrderAndNoStop(final String card) throws Exception {
+    // IF the bar changed its order or offered Stop while idle, THEN the person would have to relearn it.
+    @Test
+    void bar_idle_offersScanReviewTranslateInThatOrderAndNoStop() throws Exception {
         showScreen();
 
-        assertThat(modelButtonsIn(card + "-toolbar"))
-                .containsExactly(card + "-scan", card + "-review", card + "-translate");
-        assertThat(button(card + "-scan").getText()).isEqualTo("Scan");
-        assertThat(button(card + "-review").getText()).isEqualTo("Review");
-        assertThat(button(card + "-translate").getText()).isEqualTo("Translate");
+        assertThat(modelButtonsIn("names-style-toolbar"))
+                .containsExactly("names-style-scan", "names-style-review", "names-style-translate");
+        assertThat(button("names-style-scan").getText()).isEqualTo("Scan");
+        assertThat(button("names-style-review").getText()).isEqualTo("Review");
+        assertThat(button("names-style-translate").getText()).isEqualTo("Translate");
     }
 
     // IF a button carried another control's words, THEN hovering it would explain the wrong action.
@@ -71,10 +69,7 @@ class ModelActionBarTest extends TranslatingScreenTestBase {
     @CsvSource({
         "names-style-scan,NAMES_STYLE_MODEL_SCAN_TIP",
         "names-style-review,NAMES_STYLE_REVIEW_TIP",
-        "names-style-translate,NAMES_STYLE_TRANSLATE_TIP",
-        "recurring-scan,RECURRING_MODEL_SCAN_TIP",
-        "recurring-review,RECURRING_MODEL_REVIEW_TIP",
-        "recurring-translate,RECURRING_SUGGEST_TIP"
+        "names-style-translate,NAMES_STYLE_TRANSLATE_TIP"
     })
     void bar_eachButton_explainsItself(final String id, final String tip) throws Exception {
         showScreen();
@@ -100,34 +95,21 @@ class ModelActionBarTest extends TranslatingScreenTestBase {
         assertThat(textsUnder(required("results-card"))).contains("Translating names — results", "Гейл", "· character");
     }
 
+    // IF a model action left the other buttons live, THEN two requests would queue in the gate.
     @Test
-    void termsTranslate_pressed_asksTheLexiconToSuggestRenderings() throws Exception {
-        showScreen();
-        lexicon.holds(LexiconEntry.of("p1", "master"));
-        lexicon.willSuggest(LexiconEntry.of("p1", "master").withSuggested("господар"));
-
-        onFx(() -> button("recurring-translate").fire());
-
-        awaitFx(() -> scene.getRoot().lookup("#results-card") != null);
-        assertThat(lexicon.calls()).contains("suggest(p1)");
-    }
-
-    // IF a model action on one card left the other card's buttons live, THEN two requests would queue in the gate.
-    @Test
-    void namesReview_running_disablesBothBarsAndShowsStopOnBoth() throws Exception {
+    void namesReview_running_disablesTheBarAndShowsStop() throws Exception {
         showScreen();
         glossary.holdModelCalls();
 
         onFx(() -> button("names-style-review").fire());
-        awaitFx(() -> isShown("names-style-stop") && isShown("recurring-stop"));
+        awaitFx(() -> isShown("names-style-stop"));
 
-        assertThat(List.of("names-style", "recurring"))
-                .allSatisfy(card -> assertThat(List.of("scan", "review", "translate"))
-                        .allSatisfy(what -> assertThat(button(card + "-" + what).isDisabled())
-                                .isTrue()));
+        assertThat(List.of("scan", "review", "translate"))
+                .allSatisfy(what ->
+                        assertThat(button("names-style-" + what).isDisabled()).isTrue());
     }
 
-    // IF the title bar called a term scan a "model scan", THEN the person could not tell which list is being changed.
+    // IF the title bar called a translation a "model scan", THEN the person could not tell what is being changed.
     @Test
     void chip_namesTranslate_isNamedTranslatingNames() throws Exception {
         showScreen();
@@ -137,19 +119,5 @@ class ModelActionBarTest extends TranslatingScreenTestBase {
         awaitFx(() -> isShown("shell-activity"));
 
         assertThat(labelText("shell-activity-text")).startsWith("Translating names");
-    }
-
-    // IF Stop on the terms card did not stop the running action, THEN one of the two Stops would be decoration.
-    @Test
-    void termsStop_pressedWhileNamesTranslateRuns_stopsItAndHidesStop() throws Exception {
-        showScreen();
-        glossary.holdModelCalls();
-        onFx(() -> button("names-style-translate").fire());
-        awaitFx(() -> isShown("recurring-stop"));
-
-        onFx(() -> button("recurring-stop").fire());
-
-        awaitFx(() -> !isShown("recurring-stop"));
-        assertThat(isShown("names-style-stop")).isFalse();
     }
 }

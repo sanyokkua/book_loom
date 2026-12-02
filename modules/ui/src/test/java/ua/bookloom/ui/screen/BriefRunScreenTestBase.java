@@ -48,7 +48,6 @@ abstract class BriefRunScreenTestBase extends TranslatingScreenTestBase {
                 .models(models)
                 .engine(engine)
                 .glossary(glossary)
-                .lexicon(lexicon)
                 .namesPass(namesPass)
                 .reviewDesk(desk)
                 .samePairPrompt(samePair)

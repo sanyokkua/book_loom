@@ -40,7 +40,6 @@ abstract class ExportScreenTestBase extends TranslatingScreenTestBase {
                 .engine(engine)
                 .proofread(proofread)
                 .glossary(glossary)
-                .lexicon(lexicon)
                 .namesPass(namesPass)
                 .reviewDesk(desk)
                 .reviewMode(ReviewMode.UNATTENDED)

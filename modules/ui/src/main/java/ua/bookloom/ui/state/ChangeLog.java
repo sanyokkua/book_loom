@@ -10,7 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.EntryChanges;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 
@@ -97,37 +96,19 @@ final class ChangeLog {
     record Left(GlossaryEntry entry, String reason) {}
 
     /**
-     * Publishes the changes of a recurring-terms operation.
-     *
-     * @param operation the operation
-     * @param found the terms its text step found before the model was asked, listed first; empty for the others
-     * @param changes what the model step did
-     */
-    void terms(
-            final ChangeOperation operation, final List<LexiconEntry> found, final EntryChanges<LexiconEntry> changes) {
-        final List<ChangeResults.Item> items = new ArrayList<>();
-        termItems(new ChangeRows(messages), items, found, changes);
-        publish(operation, items);
-    }
-
-    /**
-     * Publishes the changes of an operation that changed both tables as one list, the names first; the rows are
-     * numbered across both so that each is reverted alone.
+     * Publishes what the automatic pass did to the glossary, with the rows it left without a target.
      *
      * @param operation the operation
      * @param names what it did to the glossary
-     * @param terms what it did to the recurring terms
      * @param untargeted the glossary rows it left without a target, listed for the person to give one
      */
-    void both(
+    void names(
             final ChangeOperation operation,
             final EntryChanges<GlossaryEntry> names,
-            final EntryChanges<LexiconEntry> terms,
             final List<GlossaryEntry> untargeted) {
         final ChangeRows rows = new ChangeRows(messages);
         final List<ChangeResults.Item> items = new ArrayList<>();
         nameItems(rows, items, names);
-        termItems(rows, items, List.of(), terms);
         publish(operation, items, untargeted.stream().map(rows::untargeted).toList());
     }
 
@@ -144,27 +125,6 @@ final class ChangeLog {
             items.add(new ChangeResults.Item(rows.changed(change), reverts.setNameBack(change)));
             marks.glossary().mark(change.after().id());
         });
-    }
-
-    private void termItems(
-            final ChangeRows rows,
-            final List<ChangeResults.Item> items,
-            final List<LexiconEntry> found,
-            final EntryChanges<LexiconEntry> changes) {
-        found.forEach(entry -> addTerm(items, rows.addedTerm(entry, ChangeOrigin.TEXT), entry));
-        changes.added().forEach(entry -> addTerm(items, rows.addedTerm(entry, ChangeOrigin.MODEL), entry));
-        changes.removed()
-                .forEach(removal -> items.add(new ChangeResults.Item(
-                        rows.removedTerm(removal), reverts.restoreTerm(removal.entry(), false))));
-        changes.changed().forEach(change -> {
-            items.add(new ChangeResults.Item(rows.changedTerm(change), reverts.restoreTerm(change)));
-            marks.terms().mark(LexiconEntry.keyOf(change.after().term()));
-        });
-    }
-
-    private void addTerm(final List<ChangeResults.Item> items, final ChangeRow row, final LexiconEntry entry) {
-        items.add(new ChangeResults.Item(row, reverts.removeTerm(entry)));
-        marks.terms().mark(LexiconEntry.keyOf(entry.term()));
     }
 
     // The tracker keeps the calls of the last work that made any; they are this operation's only if it made some.

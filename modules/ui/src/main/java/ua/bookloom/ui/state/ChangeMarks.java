@@ -11,12 +11,11 @@ import javafx.collections.SetChangeListener;
 
 /**
  * Which rows the last operation added or changed, kept until the next operation starts, for the marker on the row and
- * the "Changed in last run" filter. The glossary and the recurring terms each have a side. FX thread only.
+ * the "Changed in last run" filter. The glossary's marks are one side. FX thread only.
  */
 public final class ChangeMarks {
 
     private final Side glossary = new Side();
-    private final Side terms = new Side();
 
     /** One list's marks. */
     public static final class Side {
@@ -37,7 +36,7 @@ public final class ChangeMarks {
         /**
          * Whether the last operation changed a row.
          *
-         * @param key the row's key: its entry id, or a term's normalized key
+         * @param key the row's key: its entry id
          * @return {@code true} if the row is marked, {@code false} otherwise
          */
         public boolean isMarked(final String key) {
@@ -94,17 +93,7 @@ public final class ChangeMarks {
         return glossary;
     }
 
-    /**
-     * The recurring terms' marks.
-     *
-     * @return the side keyed by {@link ua.bookloom.api.project.LexiconEntry#keyOf(String)}
-     */
-    public Side terms() {
-        return terms;
-    }
-
     void clear() {
         glossary.clear();
-        terms.clear();
     }
 }

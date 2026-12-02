@@ -26,10 +26,6 @@ final class NamesStyleConformanceCases {
                             new Part("#names-style-purpose", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"),
                             new Part("#names-style-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
                             new Part("#names-style-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"),
-                            // The Recurring terms card is the same card as the Glossary's (15i.U5), so it wears the
-                            // same surface.
-                            new Part("#recurring-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
-                            new Part("#recurring-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"),
                             // The scanned term is readable, strong text in the glossary table.
                             new Part(".glossary-term", Kind.TEXT, "text-strong", "#22303a", "#f4f7f8"))),
             // The book map's marks in a row: the likely target's label in the information role, the Unsure mark and

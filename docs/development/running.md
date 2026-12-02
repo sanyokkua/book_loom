@@ -28,7 +28,7 @@ four formats (EPUB, FB2, Markdown, TXT); the card reports its format, declared l
 a DRM-protected or unsupported file, and shows the book's structure tree and its round-trip check. *Book Brief*: source
 and target language (any language the JDK can name, or Auto for the source), tone and style, the name, foreign-passage,
 footnote and unit policies, who narrates, the quality dial (Fast, Balanced, Max), the "Also translate" switches and a
-file name the model can suggest. *Names & style*: the glossary and the recurring terms, each with search, Scan, Review
+file name the model can suggest. *Names & style*: the glossary, with search, Scan, Review
 with model, Translate and CSV import and export, or one "Prepare names automatically" pass with Undo all. *Translating*:
 start, pause, resume, stop; a live panel with every model call, the activity log, the provider-error banner with Retry
 now and Skip segment, and the review panel — accept, edit, revert, leave for later, apply a proposal, retry with a note — inside

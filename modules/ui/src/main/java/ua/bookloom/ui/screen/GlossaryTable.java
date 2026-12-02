@@ -25,7 +25,7 @@ import ua.bookloom.ui.state.NamesStyleViewModel;
 /**
  * The rows of the Glossary card: Term, Kind, Forms, Translation, State, Gender and a last column holding the remove
  * cross, each edited in its own cell. Kind, Translation and Gender say where their value came from (person, book, rule
- * or likely). The card around them is the {@link TermTableCard} the Recurring terms card is built from too.
+ * or likely). The card around them is the {@link TermTableCard}.
  *
  * <p>Term, Kind, State and Gender sort by a header click. Ties are always broken by the term, which no two rows share,
  * so a change to anything but the sorted column — above all a target being typed — never moves its row; a change to

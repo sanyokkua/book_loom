@@ -3,8 +3,6 @@ package ua.bookloom.ui.control;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import javafx.beans.property.BooleanProperty;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableDoubleProperty;
 import javafx.css.Styleable;
@@ -50,7 +48,6 @@ public final class TwoColumns extends Region {
     private final Node left;
     private final Node right;
     private final LayoutClass.Width sideBySideFrom;
-    private final BooleanProperty equalHeights;
     private final StyleableDoubleProperty gap;
     private final boolean sideColumn;
     private boolean stacked;
@@ -83,12 +80,6 @@ public final class TwoColumns extends Region {
         this.left = Objects.requireNonNull(left, "left");
         this.right = Objects.requireNonNull(right, "right");
         this.sideBySideFrom = Objects.requireNonNull(sideBySideFrom, "sideBySideFrom");
-        this.equalHeights = new SimpleBooleanProperty(this, "equalHeights", false) {
-            @Override
-            protected void invalidated() {
-                requestLayout();
-            }
-        };
         this.gap = new SimpleStyleableDoubleProperty(GAP_META, this, "gap", 0.0) {
             @Override
             protected void invalidated() {
@@ -122,16 +113,6 @@ public final class TwoColumns extends Region {
      */
     public LayoutClass.Width sideBySideFrom() {
         return sideBySideFrom;
-    }
-
-    /**
-     * Whether side-by-side columns are laid out as tall as the taller of the two, for a pair of equal cards; stacked
-     * cards keep their own heights.
-     *
-     * @return the property; {@code false} by default
-     */
-    public BooleanProperty equalHeightsProperty() {
-        return equalHeights;
     }
 
     /**
@@ -181,12 +162,10 @@ public final class TwoColumns extends Region {
         final double rightWidth = rightWidth(inner, stacked);
         final double leftHeight = left.prefHeight(leftWidth);
         final double rightHeight = right.prefHeight(rightWidth);
-        final boolean level = equalHeights.get() && !stacked;
-        final double tallest = Math.max(leftHeight, rightHeight);
-        left.resizeRelocate(insets.getLeft(), insets.getTop(), leftWidth, level ? tallest : leftHeight);
+        left.resizeRelocate(insets.getLeft(), insets.getTop(), leftWidth, leftHeight);
         final double rightX = stacked ? insets.getLeft() : insets.getLeft() + leftWidth + gap.get();
         final double rightY = stacked ? insets.getTop() + leftHeight + gap.get() : insets.getTop();
-        right.resizeRelocate(rightX, rightY, rightWidth, level ? tallest : rightHeight);
+        right.resizeRelocate(rightX, rightY, rightWidth, rightHeight);
     }
 
     @Override

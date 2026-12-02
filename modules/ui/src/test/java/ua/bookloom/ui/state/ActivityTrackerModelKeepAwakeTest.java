@@ -60,7 +60,8 @@ class ActivityTrackerModelKeepAwakeTest extends FxTestBase {
     @EnumSource(
             value = ActivityKind.class,
             mode = EnumSource.Mode.INCLUDE,
-            names = {"SUGGEST_STYLE", "SUGGEST_NAME", "REVIEW_RETRY", "TERM_REVIEW", "RUN_PREPARATION", "NAMES_PASS"})
+            names = {"SUGGEST_STYLE", "SUGGEST_NAME", "REVIEW_RETRY", "GLOSSARY_REVIEW", "RUN_PREPARATION", "NAMES_PASS"
+            })
     void begin_otherKindThatCallsTheModel_holdsThenReleases(final ActivityKind kind) {
         final ActivityTracker tracker = tracker();
 
@@ -120,7 +121,7 @@ class ActivityTrackerModelKeepAwakeTest extends FxTestBase {
     @Test
     void end_calledTwice_releasesOnce() {
         final ActivityTracker tracker = tracker();
-        final ActivityTracker.Handle scan = onFx(() -> tracker.begin(ActivityKind.TERM_SCAN, null));
+        final ActivityTracker.Handle scan = onFx(() -> tracker.begin(ActivityKind.GLOSSARY_SCAN, null));
 
         end(scan);
         end(scan);

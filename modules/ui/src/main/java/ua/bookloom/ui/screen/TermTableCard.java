@@ -41,9 +41,8 @@ import ua.bookloom.ui.state.FileChooserPort;
 import ua.bookloom.ui.state.NamesStyleViewModel;
 
 /**
- * One of the two equal cards of Names &amp; style, the Glossary and the Recurring terms: a title, the toolbar (search,
- * + Add, Scan, Review, Translate with Stop while one runs, Import, Export) and a table. Both are built from this class,
- * so the two lists look and behave the same and only their columns, words and services differ.
+ * The Glossary card of Names &amp; style: a title, the toolbar (search, + Add, Scan, Review, Translate with Stop while
+ * one runs, Import, Export) and a table.
  *
  * <p>The toolbar is a {@link PriorityRow}: a card too narrow for all of it moves Import and Export into a three-dot
  * menu first, then Review and Translate, and narrows the search field only down to a floor, so it stays on one line
@@ -75,20 +74,11 @@ final class TermTableCard<R> extends VBox {
     record Phrase(MessageKey caption, MessageKey tip) {}
 
     /**
-     * A link that opens a short explanation under the note.
-     *
-     * @param link the catalogue entry of the link's caption
-     * @param text the catalogue entry of the explanation
-     */
-    record Help(MessageKey link, MessageKey text) {}
-
-    /**
      * The words of a card.
      *
      * @param titleId the id of the title label
      * @param title the card's heading
      * @param note the line under the heading, or {@code null} for none
-     * @param help the "How it works" link under the note and the text it opens, or {@code null} for none
      * @param add + Add
      * @param importFile Import
      * @param exportFile Export
@@ -101,7 +91,6 @@ final class TermTableCard<R> extends VBox {
             String titleId,
             MessageKey title,
             @Nullable MessageKey note,
-            @Nullable Help help,
             Phrase add,
             Phrase importFile,
             Phrase exportFile,

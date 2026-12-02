@@ -31,7 +31,6 @@ import ua.bookloom.api.persistence.StorageInfo;
 import ua.bookloom.api.pipeline.ExportService;
 import ua.bookloom.api.pipeline.GlossaryService;
 import ua.bookloom.api.pipeline.LanguageSupport;
-import ua.bookloom.api.pipeline.LexiconService;
 import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.pipeline.ProjectService;
 import ua.bookloom.api.pipeline.ReviewDesk;
@@ -99,7 +98,6 @@ public final class UiTestInjector {
         private ChatModelFactory models = ScriptedChatModelFactory.ok();
         private TranslationEngine engine = ScriptedTranslationEngine.idle();
         private ScriptedGlossaryService glossary = new ScriptedGlossaryService();
-        private ScriptedLexiconService lexicon = new ScriptedLexiconService();
         private ScriptedNamesPass namesPass = new ScriptedNamesPass();
         private ScriptedReviewDesk desk = new ScriptedReviewDesk();
         private Supplier<ReviewMode> reviewMode = () -> ReviewMode.UNATTENDED;
@@ -181,12 +179,6 @@ public final class UiTestInjector {
         /** What the graph's {@link GlossaryService} is, so the test can script what the names screen is answered. */
         public Builder glossary(final ScriptedGlossaryService value) {
             glossary = Objects.requireNonNull(value, "glossary");
-            return this;
-        }
-
-        /** What the graph's {@link LexiconService} is, so the test can fill and read the recurring terms. */
-        public Builder lexicon(final ScriptedLexiconService value) {
-            lexicon = Objects.requireNonNull(value, "lexicon");
             return this;
         }
 
@@ -366,7 +358,7 @@ public final class UiTestInjector {
             final Module open = gated ? Modules.EMPTY_MODULE : new OpenStepsModule();
             return Guice.createInjector(Modules.override(new UiModule())
                     .with(
-                            new ReviewPortsModule(proofread, glossary, lexicon, namesPass, desk, reviewMode),
+                            new ReviewPortsModule(proofread, glossary, namesPass, desk, reviewMode),
                             new ScriptedPorts(),
                             replacements.module(),
                             open));
