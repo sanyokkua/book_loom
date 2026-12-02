@@ -190,6 +190,21 @@ public record SegmentRecord(
     }
 
     /**
+     * Reports whether this record still waits for its one last draft: a flagged segment with no translation of any
+     * kind that no person edited or reviewed and whose last draft was not made.
+     *
+     * @return {@code true} when it is FLAGGED with no machine target and no user target, is not reviewed and its path
+     *     is not {@link SegmentPath#LAST_DRAFT}; {@code false} otherwise
+     */
+    public boolean isAwaitingLastDraft() {
+        return status == SegmentStatus.FLAGGED
+                && machineTarget == null
+                && userTarget == null
+                && !reviewed
+                && path != SegmentPath.LAST_DRAFT;
+    }
+
+    /**
      * Returns a record with a replacement status, preserving every other field.
      *
      * @param status the non-null replacement status

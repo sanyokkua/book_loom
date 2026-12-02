@@ -201,7 +201,8 @@ class TranslationJobProviderErrorTest {
         final ScriptedChatModel model = new ScriptedChatModel()
                 .answer(Result.err(error(ErrorCode.contextWindow)))
                 .answer(Result.ok(response("TWO.")))
-                .answer(Result.ok(response("THREE.")));
+                .answer(Result.ok(response("THREE.")))
+                .answer(Result.err(error(ErrorCode.contextWindow)));
         final TestProject project = project(book(), brief("en", "uk"));
 
         final JobReport result = finished(job(project, model));
@@ -211,20 +212,22 @@ class TranslationJobProviderErrorTest {
         assertThat(stored(project, "Book.txt:0"))
                 .extracting(SegmentRecord::status, SegmentRecord::machineTarget)
                 .containsExactly(SegmentStatus.FLAGGED, null);
-        assertThat(sources(model)).containsExactly("One.", "Two.", "Three.");
+        // the flagged first segment is sent once more as its last draft, and does not fit again
+        assertThat(sources(model)).containsExactly("One.", "Two.", "Three.", "One.");
     }
 
     @Test
     void run_replyOfSpacesAndLineFeed_flagsEmptyCompletionAfterOneCall() {
         final ScriptedChatModel model =
-                new ScriptedChatModel().answer(Result.ok(new ChatResponse("  \n", FinishReason.STOP)));
+                new ScriptedChatModel().answerTimes(2, Result.ok(new ChatResponse("  \n", FinishReason.STOP)));
         final TestProject project = project(TestBooks.txt(tempDir.resolve("Book.txt"), "One."), brief("en", "uk"));
 
         final JobReport result = finished(job(project, model));
 
         assertThat(result.flaggedSegments())
                 .containsExactly(new FlaggedSegment("Book.txt:0", ErrorCode.emptyCompletion));
-        assertThat(model.requests()).hasSize(1);
+        // one call flags it, and one more is its last draft
+        assertThat(model.requests()).hasSize(2);
     }
 
     // A single draft cut by length is asked once more; a second cut is final, and repairing a truncated reply would
@@ -232,15 +235,14 @@ class TranslationJobProviderErrorTest {
     // ask the model to cut off again.
     @Test
     void run_replyCutByLengthTwice_flagsValidationAfterTwoCallsAndNoRepair() {
-        final ScriptedChatModel model = new ScriptedChatModel()
-                .answer(TranslationJobTestSupport.cutOffReply())
-                .answer(TranslationJobTestSupport.cutOffReply());
+        final ScriptedChatModel model = new ScriptedChatModel().answerTimes(4, TranslationJobTestSupport.cutOffReply());
         final TestProject project = project(TestBooks.txt(tempDir.resolve("Book.txt"), "One."), brief("en", "uk"));
 
         final JobReport result = finished(job(project, model));
 
         assertThat(result.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:0", ErrorCode.validation));
-        assertThat(model.requests()).hasSize(2);
+        // two calls flag it, and the same two are its last draft
+        assertThat(model.requests()).hasSize(4);
     }
 
     private Paused pausedThenCancelled(final ScriptedChatModel model) {

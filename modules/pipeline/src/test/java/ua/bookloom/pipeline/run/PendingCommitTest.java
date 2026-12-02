@@ -93,6 +93,21 @@ class PendingCommitTest {
         assertThat(stored("s0").status()).isEqualTo(SegmentStatus.ACCEPTED);
     }
 
+    // The last draft replaces the flagged record this very run stored: it is read unedited just before it is made.
+    @Test
+    void flush_lastDraftOfACommittedId_replacesIt() {
+        pending.decided(record("s0", SegmentStatus.FLAGGED), null);
+        pending.flush();
+        pending.decided(record("s0", SegmentStatus.ACCEPTED).withPath(SegmentPath.LAST_DRAFT), null);
+
+        pending.flush();
+
+        assertThat(commits).hasSize(2);
+        assertThat(stored("s0"))
+                .extracting(SegmentRecord::status, SegmentRecord::path)
+                .containsExactly(SegmentStatus.ACCEPTED, SegmentPath.LAST_DRAFT);
+    }
+
     @Test
     void flush_nothingPending_commitsNothing() {
         final Result<Integer> flushed = pending.flush();

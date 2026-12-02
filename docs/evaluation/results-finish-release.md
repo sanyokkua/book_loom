@@ -195,7 +195,7 @@ in the source language counts match the history runs (3 and 2; the same ids `ind
 ## Last draft {#last-draft}
 
 Task 2.2, design D4: does one more single draft with the seed 16381 recover the paragraphs a run ends with no machine
-target? Replayed 2026-12-02 at `d5e5656` with `scripts/eval-matrix.sh --suite last-draft` (`LastDraftReplayEvalTest`),
+target? Replayed 2026-12-02 at `d5e5656` with `scripts/eval-matrix.sh --suite last-draft` (the `LastDraftReplayEvalTest` arm, removed once the step was built),
 each case on the model it came from, Ollama, window 16,384, Balanced. History runs `20261202-032132-last-draft-*` (e4b)
 and `20261202-032210-last-draft-*` (26b).
 

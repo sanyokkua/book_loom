@@ -26,6 +26,8 @@ import ua.bookloom.pipeline.qa.LockedRendering;
  * @param lockedRenderings the locked glossary terms hidden in the shown text, which the glossary check looks for
  * @param lowerTemperature whether the draft call itself asks for its lower temperature, as a review retry may; a
  *     repair call has none and ignores it
+ * @param seed the sampling seed the draft call is sent with, or null for the model's own; a later retry of the same
+ *     draft sets its own
  */
 record DraftAttempt(
         Segment segment,
@@ -34,7 +36,8 @@ record DraftAttempt(
         String extraInstruction,
         @Nullable PieceRedraft pieceRedraft,
         List<LockedRendering> lockedRenderings,
-        boolean lowerTemperature) {
+        boolean lowerTemperature,
+        @Nullable Integer seed) {
 
     DraftAttempt {
         Objects.requireNonNull(segment, "segment");
@@ -50,7 +53,14 @@ record DraftAttempt(
             final String extraInstruction,
             final boolean lowerTemperature) {
         return new DraftAttempt(
-                segment, translate, mask.maskedText(), extraInstruction, null, mask.presentLocked(), lowerTemperature);
+                segment,
+                translate,
+                mask.maskedText(),
+                extraInstruction,
+                null,
+                mask.presentLocked(),
+                lowerTemperature,
+                null);
     }
 
     /**
@@ -65,7 +75,7 @@ record DraftAttempt(
                         translate.memory(),
                         Map.of(piece.id(), ProtectedMask.none(piece.masked())),
                         translate.summaries());
-        return new DraftAttempt(piece, pieceContext, piece.masked(), note, null, List.of(), lower);
+        return new DraftAttempt(piece, pieceContext, piece.masked(), note, null, List.of(), lower, seed);
     }
 
     /**
@@ -82,11 +92,24 @@ record DraftAttempt(
                         translate.masks(),
                         List.of());
         return new DraftAttempt(
-                segment, bare, shownText, extraInstruction, pieceRedraft, lockedRenderings, lowerTemperature);
+                segment, bare, shownText, extraInstruction, pieceRedraft, lockedRenderings, lowerTemperature, seed);
     }
 
     DraftAttempt redraftedBy(final PieceRedraft redraft) {
         return new DraftAttempt(
-                segment, translate, shownText, extraInstruction, redraft, lockedRenderings, lowerTemperature);
+                segment, translate, shownText, extraInstruction, redraft, lockedRenderings, lowerTemperature, seed);
+    }
+
+    /** The same draft sent with the given seed. */
+    DraftAttempt withSeed(final int sampling) {
+        return new DraftAttempt(
+                segment,
+                translate,
+                shownText,
+                extraInstruction,
+                pieceRedraft,
+                lockedRenderings,
+                lowerTemperature,
+                sampling);
     }
 }

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
@@ -136,6 +137,48 @@ final class ChunkDrafting {
         return drafted(current, new Ready(item, mask, offer));
     }
 
+    /**
+     * Drafts a flagged segment's last draft: on its own and never from a shortcut, a memory reuse or a batch, planned
+     * over the window, names and memory a first draft of it would see now, and sent with the last-draft seed. No
+     * repair call is attached, as none is made.
+     */
+    Step<DraftOutcome> lastDraft(final Current current, final WorkItem item) {
+        final Segment segment = item.segment();
+        announced.chunkEntered(1);
+        begun(current, item);
+        final ProtectedMask mask = current.inputs().mask(segment);
+        final MemoryReuse.Offer offer = memory.offer(
+                segment,
+                current.work().unitSegments(item),
+                mask,
+                current.inputs().gate(),
+                current.loop());
+        final Ready ready = new Ready(item, mask, offer);
+        final Result<TranslateContext> shown = shownTo(current, ready, false);
+        final TranslateContext window = shown.data();
+        if (window == null) {
+            return new Step.Stopped<>(RoutedCalls.failedBy(Objects.requireNonNull(shown.error(), ERROR)));
+        }
+        return lastDrafted(current, ready, window);
+    }
+
+    private Step<DraftOutcome> lastDrafted(final Current current, final Ready ready, final TranslateContext window) {
+        final Segment segment = ready.item().segment();
+        final ContextSnapshot snapshot = snapshotOf(current, ready, window, null);
+        events.contextAssembled(segment.id(), snapshot);
+        final Step<DraftOutcome> drafted = routed(
+                current,
+                segment,
+                () -> current.translator()
+                        .translateLastDraft(segment, window, ready.mask(), steps.splitter(), current.budget()));
+        if (drafted instanceof Step.Done<DraftOutcome>(final DraftOutcome done)) {
+            current.drafts().drafted(done, snapshot);
+            events.drafted(done, current.loop());
+            announced.drafted(segment.id(), done);
+        }
+        return drafted;
+    }
+
     private void begun(final Current current, final WorkItem item) {
         events.started(item.segment(), current.work().position(item));
         announced.drafting(item.segment().id());
@@ -216,10 +259,9 @@ final class ChunkDrafting {
     // answer's one re-ask.
     private Step<DraftOutcome> draftAlone(final Current current, final Ready ready, final TranslateContext window) {
         final Segment segment = ready.item().segment();
-        return calls.untilAnsweredOrFlagged(
-                current.work(),
-                segment.id(),
-                new RoutedCalls.StepName("draft", segment.id()),
+        return routed(
+                current,
+                segment,
                 () -> current.translator()
                         .translateSplit(
                                 segment,
@@ -227,7 +269,16 @@ final class ChunkDrafting {
                                 ready.mask(),
                                 steps.splitter(),
                                 current.budget(),
-                                current.batches().wasEchoed(segment.id())),
+                                current.batches().wasEchoed(segment.id())));
+    }
+
+    private Step<DraftOutcome> routed(
+            final Current current, final Segment segment, final Supplier<Result<DraftOutcome>> call) {
+        return calls.untilAnsweredOrFlagged(
+                current.work(),
+                segment.id(),
+                new RoutedCalls.StepName("draft", segment.id()),
+                call,
                 error -> new DraftOutcome.FlaggedAtOnce(segment, segment.masked(), List.of(), error));
     }
 

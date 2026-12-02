@@ -56,13 +56,16 @@ class SegmentTranslatorFastTest {
     @EnumSource(ProviderKind.class)
     void decide_fastMarksStillLost_redraftsOnceThenFlags(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubSequence(
-                    List.of(provider.target("Відчинив", Duration.ZERO), provider.target("ВІДЧИНИВ", Duration.ZERO)));
+            provider.stubSequence(List.of(
+                    provider.target("Відчинив", Duration.ZERO),
+                    provider.target("ВІДЧИНИВ", Duration.ZERO),
+                    provider.target("ВІДЧИНИВ", Duration.ZERO)));
 
             final SegmentView decided = run(provider, "He opened the *old* door.");
 
-            assertThat(provider.chatRequests()).isEqualTo(2);
-            assertThat(WholeBookRun.userMessage(provider.chatBodies().getLast()))
+            // the draft, its one re-draft, and the flagged segment's last draft, which makes no re-draft
+            assertThat(provider.chatRequests()).isEqualTo(3);
+            assertThat(WholeBookRun.userMessage(provider.chatBodies().get(1)))
                     .doesNotContain("[Defects to fix")
                     .doesNotContain("[Previous attempt");
             assertThat(decided.status()).isEqualTo(SegmentStatus.FLAGGED);

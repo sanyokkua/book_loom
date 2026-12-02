@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.document.PlaceholderRepair;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.llm.ChatRequest;
@@ -134,7 +135,7 @@ public final class DraftRequests {
             final DraftAttempt attempt, final DraftStep step, final String rejected, final String diagnostic) {
         Objects.requireNonNull(attempt, "attempt");
         final ChatRequest built = prompts.build(attempt, step, rejected, diagnostic);
-        final ChatRequest request = step == DraftStep.REPAIR ? built.withSeed(ChatRequests.RETRY_SEED) : built;
+        final ChatRequest request = seeded(attempt, step, built);
         log.debug(
                 "Built chat request segmentId={} step={} maskedLength={} messageCount={} expectedTokens={}"
                         + " capTokens={}",
@@ -145,6 +146,38 @@ public final class DraftRequests {
                 request.expectedOutputTokens() == null ? "none" : request.expectedOutputTokens(),
                 request.maxOutputTokens() == null ? "none" : request.maxOutputTokens());
         return request;
+    }
+
+    // A repair is sent with the retry seed; a draft with a seed of its own (a last draft) sends it on its first ask.
+    private static ChatRequest seeded(final DraftAttempt attempt, final DraftStep step, final ChatRequest built) {
+        final Integer own = attempt.seed();
+        if (step == DraftStep.REPAIR) {
+            return built.withSeed(ChatRequests.RETRY_SEED);
+        }
+        return own != null && step == DraftStep.DRAFT ? built.withSeed(own) : built;
+    }
+
+    /**
+     * The request of a draft's later ask: the one more ask of a draft cut off by length carries the retry seed and twice
+     * the cap (the call seam then limits any cap to half the window), and an ask after an echoed reply the retry seed.
+     * A cut batch piece ({@code PieceDrafter}) gets no such retry, as it is not a single draft.
+     *
+     * @param built the request as first built
+     * @param step the step it is sent as
+     * @param sent what was already asked of the draft
+     * @return the request to send
+     */
+    static ChatRequest retried(final ChatRequest built, final DraftStep step, final DraftReplies.Sent sent) {
+        if (sent.cutRetried() && step == DraftStep.DRAFT) {
+            final ChatRequest retry = built.forRetry(ChatRequests.RETRY_SEED, doubled(built.maxOutputTokens()));
+            log.debug("Cut draft sent again seed={} cap={}", retry.seed(), retry.maxOutputTokens());
+            return retry;
+        }
+        return sent.echoAsked() ? built.withSeed(ChatRequests.RETRY_SEED) : built;
+    }
+
+    private static @Nullable Integer doubled(@Nullable final Integer cap) {
+        return cap == null ? null : cap * 2;
     }
 
     /** What the shown call of a draft step names besides its request, built from the same values. */

@@ -153,6 +153,10 @@ class TranslationJobEventsTest {
         final ScriptedChatModel model = replies("ONE.")
                 .answer(TranslationJobTestSupport.cutOffReply())
                 .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(Result.ok(new ChatResponse("", FinishReason.STOP)))
+                // the last drafts of the two flagged segments, in reading order, are refused the same way
+                .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(TranslationJobTestSupport.cutOffReply())
                 .answer(Result.ok(new ChatResponse("", FinishReason.STOP)));
 
         final JobReport result =

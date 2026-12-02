@@ -150,14 +150,18 @@ class TranslationJobUnattendedRecoveryTest extends UnattendedRecoveryHarness {
                 .answer(error(ErrorCode.timeout))
                 .answer(error(ErrorCode.timeout))
                 .answer(error(ErrorCode.timeout))
-                .answer(target("THREE."));
+                .answer(target("THREE."))
+                // the last draft of the flagged segment times out the same way
+                .answer(error(ErrorCode.timeout))
+                .answer(error(ErrorCode.timeout))
+                .answer(error(ErrorCode.timeout));
         final TranslationJobImpl job = job(model, wake -> {});
 
         final JobReport report = report(job.run());
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.timeout));
-        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2);
+        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2, 1, 2);
     }
 
     @Test
@@ -168,14 +172,19 @@ class TranslationJobUnattendedRecoveryTest extends UnattendedRecoveryHarness {
                 .throwFailure(fault)
                 .throwFailure(fault)
                 .throwFailure(fault)
-                .answer(target("THREE."));
+                .answer(target("THREE."))
+                // the last draft of the flagged segment meets the same fault
+                .throwFailure(fault)
+                .throwFailure(fault)
+                .throwFailure(fault)
+                .throwFailure(fault);
         final TranslationJobImpl job = job(model, wake -> {});
 
         final JobReport report = report(job.run());
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.internal));
-        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2, 3);
+        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2, 3, 1, 2, 3);
         assertThat(pauses())
                 .extracting(Paused::error)
                 .extracting(AppError::cause)

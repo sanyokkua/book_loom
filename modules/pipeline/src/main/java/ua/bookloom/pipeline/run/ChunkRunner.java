@@ -30,6 +30,9 @@ import ua.bookloom.pipeline.index.BookIndex;
  * undecided drafts: those segments stay PENDING with no target, and the next run drafts them from the first pending
  * one.
  *
+ * <p>When no segment is pending, {@link LastDrafts} makes one more single draft of each segment that ended FLAGGED
+ * with no translation, and commits them before the run completes.
+ *
  * <p>Used from the job thread only.
  */
 @Slf4j
@@ -44,6 +47,7 @@ public final class ChunkRunner {
     private final ChunkSteps announced;
     private final ChunkDrafting drafting;
     private final ChunkDeciding deciding;
+    private final LastDrafts lastDrafts;
     private final ChapterSummaries summaries;
 
     /**
@@ -84,6 +88,7 @@ public final class ChunkRunner {
                 settings.frame().targetLanguage());
         this.drafting = new ChunkDrafting(steps, shared);
         this.deciding = new ChunkDeciding(sinks, learning, shared);
+        this.lastDrafts = new LastDrafts(steps, planner, stores, sinks, document, drafting, deciding);
         this.summaries = summaries(steps, settings, stores, sinks, document, shared.calls());
     }
 
@@ -122,6 +127,11 @@ public final class ChunkRunner {
             if (refreshed.isErr()) {
                 return RoutedCalls.failedBy(Objects.requireNonNull(refreshed.error(), ERROR));
             }
+        }
+        // Every segment that ended with no translation gets one more draft, stored before the audit reads the book.
+        final Optional<RunEnd> drafted = lastDrafts.run(work);
+        if (drafted.isPresent()) {
+            return drafted.get();
         }
         // A chapter finished by a skip or the review desk, whose segments no commit of this run touched.
         return summaries.beforeCompletion(work).orElseGet(() -> new RunEnd(JobState.COMPLETED, null));

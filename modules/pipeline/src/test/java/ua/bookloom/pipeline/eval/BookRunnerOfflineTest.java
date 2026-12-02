@@ -99,7 +99,9 @@ class BookRunnerOfflineTest {
     // The numbers are the scripted pseudo model's own, so they are exact.
     @Test
     void run_miniBook_reportsCallsAndSecondsPerKind() {
-        assertThat(json.at("/byKind/DRAFT/calls").asInt()).isEqualTo(51);
+        // 51 first drafts, and one last draft for each of the 29 paragraphs the pseudo model leaves in the source
+        // language
+        assertThat(json.at("/byKind/DRAFT/calls").asInt()).isEqualTo(80);
         assertThat(json.at("/byKind/DRAFT/seconds").isNumber()).isTrue();
         assertThat(json.at("/byKind/DRAFT/seconds").asDouble()).isNotNegative();
         assertThat(json.fieldNames())

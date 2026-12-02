@@ -3,6 +3,7 @@ package ua.bookloom.pipeline;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static ua.bookloom.pipeline.ChunkRunFixtures.target;
+import static ua.bookloom.pipeline.FlagEvents.announcedBy;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.await;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.awaitPaused;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.brief;
@@ -34,6 +35,7 @@ import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.pipeline.ContextAssembled;
+import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
@@ -104,9 +106,10 @@ class TranslationJobObservabilityTest {
     // A call that hangs is paused by the person, who then skips it: the segment is flagged and the run goes on.
     @Test
     void skipSegment_afterPausingAHangingCall_flagsThatSegmentAndContinues() throws InterruptedException {
-        final HangingSecondCall model = new HangingSecondCall(replies("ONE.", "THREE."));
+        final HangingSecondCall model = new HangingSecondCall(replies("ONE.", "THREE.", "TWO."));
         final TestProject project = project(threeLines(), brief("en", "uk"));
         final TranslationJobImpl translation = job(project, model);
+        final List<FlaggedSegment> flags = announcedBy(translation);
         final LinkedBlockingQueue<Paused> pauses = pausesOf(translation);
 
         final Future<Result<JobReport>> run = executor().submit(translation::run);
@@ -117,7 +120,9 @@ class TranslationJobObservabilityTest {
         final JobReport report = report(await(run));
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
-        assertThat(stored(project, "Book.txt:1").status()).isEqualTo(SegmentStatus.FLAGGED);
+        // the skipped segment was flagged, and its last draft, which the script answers, accepted it
+        assertThat(flags).extracting(FlaggedSegment::segmentId).containsExactly("Book.txt:1");
+        assertThat(stored(project, "Book.txt:1").status()).isEqualTo(SegmentStatus.ACCEPTED);
         assertThat(stored(project, "Book.txt:2").status()).isEqualTo(SegmentStatus.ACCEPTED);
     }
 

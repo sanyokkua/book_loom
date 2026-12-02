@@ -2,6 +2,7 @@ package ua.bookloom.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.pipeline.ChunkRunFixtures.target;
+import static ua.bookloom.pipeline.FlagEvents.announcedBy;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.await;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.awaitPaused;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.brief;
@@ -14,6 +15,7 @@ import static ua.bookloom.pipeline.TranslationJobTestSupport.report;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.stored;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -54,8 +56,11 @@ class TranslationJobStallTest {
                 .answer(Result.err(error(ErrorCode.timeout)))
                 .answer(Result.err(error(ErrorCode.timeout)))
                 .answer(Result.err(error(ErrorCode.timeout)))
-                .answer(target("THREE."));
+                .answer(target("THREE."))
+                // the last draft of the flagged segment is answered
+                .answer(target("TWO."));
         final TranslationJobImpl translation = job(project(threeLines(), brief("en", "uk")), model);
+        final List<FlaggedSegment> flags = announcedBy(translation);
         final LinkedBlockingQueue<Paused> pauses = pausesOf(translation);
         translation.pauseAt(Set.of(PausePoint.ON_ERROR));
 
@@ -68,16 +73,20 @@ class TranslationJobStallTest {
 
         assertThat(pauses).isEmpty();
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
-        assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.timeout));
-        assertThat(report.accepted()).isEqualTo(2);
+        assertThat(flags).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.timeout));
+        assertThat(report.accepted()).isEqualTo(3);
     }
 
     @Test
     void skipSegment_whilePausedOnAnError_flagsThatSegmentAndContinues() {
-        final ScriptedChatModel model =
-                replies("ONE.").answer(Result.err(error(ErrorCode.upstream))).answer(target("THREE."));
+        // the last draft of the skipped segment is answered
+        final ScriptedChatModel model = replies("ONE.")
+                .answer(Result.err(error(ErrorCode.upstream)))
+                .answer(target("THREE."))
+                .answer(target("TWO."));
         final TestProject project = project(threeLines(), brief("en", "uk"));
         final TranslationJobImpl translation = job(project, model);
+        final List<FlaggedSegment> flags = announcedBy(translation);
         final LinkedBlockingQueue<Paused> pauses = pausesOf(translation);
         translation.pauseAt(Set.of(PausePoint.ON_ERROR));
 
@@ -87,9 +96,9 @@ class TranslationJobStallTest {
         final JobReport report = report(await(run));
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
-        assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.upstream));
+        assertThat(flags).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.upstream));
         assertThat(stored(project, "Book.txt:2").status()).isEqualTo(SegmentStatus.ACCEPTED);
-        assertThat(model.requests()).hasSize(3);
+        assertThat(model.requests()).hasSize(4);
     }
 
     private Path threeLines() {

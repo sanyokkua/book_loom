@@ -210,7 +210,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `PT/heal/MachineTargetLastDraftTest` (new): `ofLastDraft_sentenceCountFails_keepsTheText`, `ofLastDraft_languageIdentityFails_keepsNone`, `ofLastDraft_echoFailsOutright_keepsNone`; `ReviewCountingTest.count_acceptedLastDraft_isAutoAccepted`
   - **Done when:** the tests pass; `./gradlew :api:check :pipeline:fastTest :persistence:fastTest :ui:fastTest` is green
 
-- [ ] 2.4 Make the last drafts at the end of the Translate stage, once per segment, committed before the consistency pass and the final audit. This is what turns "Finished" into "translated": a novel left 1 to 24 paragraphs in the source language. → :pipeline
+- [x] 2.4 Make the last drafts at the end of the Translate stage, once per segment, committed before the consistency pass and the final audit. This is what turns "Finished" into "translated": a novel left 1 to 24 paragraphs in the source language. → :pipeline
   - **Satisfies:** `specs/translation-pipeline/spec.md` "Draft once more a segment that ended with no translation", "Make the last draft of a segment once and store it before the Proofread stage"
   - **Depends on:** 2.3
   - **Excludes:** a repair call for a last draft; segments the person edited or reviewed

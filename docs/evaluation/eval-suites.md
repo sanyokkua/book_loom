@@ -275,7 +275,6 @@ with `BOOKLOOM_EVAL_SUITE` and run like the others (`BOOKLOOM_EVAL_URL` required
 | `setup` | `SetupAssistantImpl` (FILE_NAME; BOOK_KNOWLEDGE, BRIEF_SUGGESTION per window, BRIEF_SYNTHESIS) | a file name in the target script with its author part in it; the narrator the text is told in, the narrator's gender, the register and a genre of the case's class (`genreClass`, any one of whose words the genre holds) |
 | `retry` | `RetryDraft.retry` (the review desk's Retry) | the same four planted defects repaired by one retry each |
 | `replay` | the draft parsers and judges (`ReplyJudge`, the batch parser), over calls read from a real trace log | see "Replay from a trace log" below |
-| `last-draft` | `LastDraftReplay` (the production checks and acceptance rule, no repair), over the paragraphs a run left with no translation | see "Last draft replay" below |
 
 `retry` first run the real batched job over a small book with a model that answers the case file's planted
 (defective) drafts, so the stored records, statuses and context snapshots are what a run leaves; only then is the real model
@@ -336,24 +335,12 @@ holds counts and verdict words, never log text. `LogReplayCorpusTest` and `Repla
 the runner on `eval/replay/sample-trace.txt`, an invented log in the real line format; `LogReplayRealLogTest` parses a real log
 when `BOOKLOOM_EVAL_REPLAY_LOG` is set, without sending anything.
 
-**Last draft replay (task 2.2 of `finish-app-for-release`).** `BOOKLOOM_EVAL_SUITE=last-draft BOOKLOOM_EVAL_REPLAY_LOGS=<trace log or folder>[:<more>]
-scripts/eval-matrix.sh --suite last-draft` (with `BOOKLOOM_EVAL_URL`, `_PROVIDER`, `_MODEL`; the paths are separated by the OS path
-separator, a folder stands for every `*.trace.log` and `*.trace.log.gz` under it) measures whether one more single draft with the
-seed 16381 would recover the paragraphs a run ended with no machine target. A case is a segment id in the `noTarget` or `candidates`
-list of a log's `Effective targets applied` line; `candidates` are those export already writes from a stored refused reply (counted
-as `writtenByExport`). The logs are read twice (the export lines, then only the single drafts of those ids), so a whole-novel log
-fits. The request replayed is the last single draft of the segment in the log, the one sent with no seed when there is one, sent
-again with the new seed to the model it came from. A segment that only ever appeared in a batch gets a batch of one derived from the
-last such batch call (an unseeded one first): the same body with the user message's items cut down to that segment's item, numbered
-`1`; the system part, the task line and reminder around the items, the model and the options stay as logged, and the other items are
-dropped; such cases are counted `derived`. A case of another model is counted `otherModel` and not sent; one the logs hold no call
-for at all is counted `noRequest`, not sent, and not recovered. The reply is read and judged by the production batch
-parser, checks and acceptance rule with no repair: accepted, kept as a translation (restores and fails none of language-identity,
-refusal, locked-term, kept-run, protocol-leak, echo, script, repetition), or not recovered. The gate is PASS when accepted plus kept is at
-least half of all the cases of the replayed model (`noRequest` ones included, `otherModel` ones left to the run of their own model). The report (`<model>-last-draft.json` and `.txt`) holds counts and segment ids only. Known limit:
-a project rebuilt from a log has no glossary, so the locked-term and name checks cannot fire. The replay reader of a trace log (`LogReplayCorpus`)
-accepts both line orders, `[job=… segment=…] [thread]` and `[thread] [job=… segment=…]` (the test log), and a `Decided` line with or
-without ` rounds=`. `LastDraftReplayTest` proves the counting offline on invented logs.
+**Last draft replay (task 2.2 of `finish-app-for-release`, removed by task 2.4).** The replay arm that measured whether one more
+single draft with the seed 16381 recovers the paragraphs a run ended with no translation (`LastDraftReplay`, suite `last-draft`)
+is gone: the step it measured is built (`run/LastDrafts`, see [translation-pipeline.md](../pipeline/translation-pipeline.md#the-last-draft)),
+and its result stays in [results-finish-release.md](results-finish-release.md#last-draft). The replay reader of a trace log
+(`LogReplayCorpus`) keeps what the arm added: it accepts both line orders, `[job=… segment=…] [thread]` and
+`[thread] [job=… segment=…]` (the test log), and a `Decided` line with or without ` rounds=`.
 
 <a id="recall-suite"></a>**Detector recall over an exported book (15h.E2).** How many of the defects a person finds in a finished
 book the code's own detectors catch, and how often they fire on a sound paragraph. No model is involved:

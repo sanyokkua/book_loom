@@ -19,8 +19,11 @@ class TranslationJobOutageRecoveryTest extends UnattendedRecoveryHarness {
     // it.
     @Test
     void run_validationErrorResumedByThePersonTwice_isFlaggedOnTheThirdAndTheRunGoesOn() {
-        final ScriptedChatModel model =
-                replies("ONE.").answerTimes(3, error(ErrorCode.validation)).answer(target("THREE."));
+        final ScriptedChatModel model = replies("ONE.")
+                .answerTimes(3, error(ErrorCode.validation))
+                .answer(target("THREE."))
+                // the last draft of the flagged segment fails the same way
+                .answerTimes(3, error(ErrorCode.validation));
         final TranslationJobImpl job = job(model, wake -> {});
         job.subscribe(event -> resumeOnPause(job, event));
 
@@ -28,7 +31,7 @@ class TranslationJobOutageRecoveryTest extends UnattendedRecoveryHarness {
 
         assertThat(report).extracting(JobReport::end, JobReport::accepted).containsExactly(JobState.COMPLETED, 2);
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.validation));
-        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2);
+        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2, 1, 2);
         assertThat(waits()).isEmpty();
     }
 
@@ -52,15 +55,20 @@ class TranslationJobOutageRecoveryTest extends UnattendedRecoveryHarness {
     // The eleventh failure in a row exhausts the outage budget: the segment is flagged unreachable and the run goes on.
     @Test
     void run_outageEleventhFailure_flagsTheSegmentWithUnreachableAndGoesOn() {
-        final ScriptedChatModel model =
-                replies("ONE.").answerTimes(11, error(ErrorCode.unreachable)).answer(target("THREE."));
+        final ScriptedChatModel model = replies("ONE.")
+                .answerTimes(11, error(ErrorCode.unreachable))
+                .answer(target("THREE."))
+                // the last draft of the flagged segment meets the same outage
+                .answerTimes(11, error(ErrorCode.unreachable));
         final TranslationJobImpl job = job(model, wake -> {});
 
         final JobReport report = report(job.run());
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.unreachable));
-        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(pauses())
+                .extracting(Paused::pauses)
+                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
     }
 
     private static void resumeOnPause(final TranslationJobImpl job, final JobEvent event) {

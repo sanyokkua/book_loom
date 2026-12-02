@@ -34,7 +34,8 @@ flowchart TD
     NAMES --> START["Start translation"]
     START --> PREP["Prepare: style sheet, code names scan if glossary empty"]
     PREP --> TR["Translate: chunk loop, one repair, commit per chunk"]
-    TR --> AUDIT["Final audit closes Translate"]
+    TR --> LAST["Last draft of each segment left with no translation, one commit"]
+    LAST --> AUDIT["Final audit closes Translate"]
     AUDIT --> CODE["Proofread code part: term sweep, narrator inference,<br/>deferrals settled, mark list"]
     CODE --> DIAL{"Quality dial"}
     DIAL -- "Fast" --> DESK["Marks listed on the review desk, no model call"]
@@ -170,6 +171,24 @@ flowchart TD
     SUM -- "no" --> C
     CS --> C
 ```
+
+### The last draft
+
+When no segment is pending, `run/LastDrafts` makes one more single draft of each segment that ended FLAGGED with no
+machine target, no edit and no review by the person, and no last draft before (`SegmentRecord.isAwaitingLastDraft`),
+in reading order and before the final audit, so a paragraph the checks refused is not written in the source language
+when the model can translate it. Each draft is the run's own single draft planned over the window, names and memory
+that paragraph would see now, sent with the seed `ChatRequests.LAST_DRAFT_SEED` (16381, not the retry seed 8191, which
+the cut-off retry and the example-copy re-ask may already have used on the same request), decided by the checks and the
+acceptance rule with no repair call, and stored with the path `LAST_DRAFT` whatever the outcome. An accepted draft makes
+the segment ACCEPTED. One the checks refuse stays FLAGGED and keeps its text as the machine target when it restores and
+none of `language-identity`, `refusal`, `locked-term`, `kept-run`, `protocol-leak`, `echo`, `script` and `repetition`
+failed (`heal/MachineTarget.ofLastDraft`); a lost sentence, length, number or name finding leaves a text a reader can
+read, which is written and listed on the review desk. A reply that gives no text keeps the refused reply an earlier
+decision stored. The last drafts are committed in one transaction (`PendingCommit` lets a `LAST_DRAFT` record replace the
+flagged one this run stored), and a stop or pause between two of them keeps what was decided: the next run drafts only
+the segments that still wait. The replay that measured the step is in
+[results-finish-release.md](../evaluation/results-finish-release.md#last-draft).
 
 ### What a chunk commit stores
 

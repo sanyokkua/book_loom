@@ -141,4 +141,37 @@ class SegmentRecordTest {
 
         assertThat(record.isKeptAsSource(Set.of())).isFalse();
     }
+
+    @Test
+    void isAwaitingLastDraft_flaggedWithNoTranslationAndNoLastDraft_isTrue() {
+        final SegmentRecord record = recordOf("ch1.xhtml", SegmentKind.PARAGRAPH, SegmentStatus.FLAGGED, null, null);
+
+        assertThat(record.isAwaitingLastDraft()).isTrue();
+    }
+
+    @Test
+    void isAwaitingLastDraft_afterItsLastDraft_isFalse() {
+        final SegmentRecord record = recordOf("ch1.xhtml", SegmentKind.PARAGRAPH, SegmentStatus.FLAGGED, null, null)
+                .withPath(SegmentPath.LAST_DRAFT);
+
+        assertThat(record.isAwaitingLastDraft()).isFalse();
+    }
+
+    @Test
+    void isAwaitingLastDraft_withAMachineTargetAnEditOrAReview_isFalse() {
+        final SegmentRecord flagged = recordOf("ch1.xhtml", SegmentKind.PARAGRAPH, SegmentStatus.FLAGGED, null, null);
+
+        assertThat(flagged.withMachineTarget("Ціль.", "Ціль.").isAwaitingLastDraft())
+                .isFalse();
+        assertThat(flagged.withUserTarget("Правка.", "Правка.").isAwaitingLastDraft())
+                .isFalse();
+        assertThat(flagged.withReviewed(true).isAwaitingLastDraft()).isFalse();
+    }
+
+    @Test
+    void isAwaitingLastDraft_acceptedWithNoTarget_isFalse() {
+        final SegmentRecord record = recordOf("ch1.xhtml", SegmentKind.PARAGRAPH, SegmentStatus.ACCEPTED, null, null);
+
+        assertThat(record.isAwaitingLastDraft()).isFalse();
+    }
 }

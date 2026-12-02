@@ -1,6 +1,7 @@
 package ua.bookloom.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static ua.bookloom.pipeline.FlagEvents.announcedBy;
 import static ua.bookloom.pipeline.TimedJobs.timedJob;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.await;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.brief;
@@ -62,7 +63,8 @@ class TranslationJobStallWatchdogTest {
 
     @Test
     void run_callThatNeverReturns_isEndedRetriedThenFlaggedAndTheRunGoesOn() {
-        final HangingModel model = new HangingModel(replies("ONE.", "THREE."), 2, 3);
+        // the last draft of the flagged segment is answered
+        final HangingModel model = new HangingModel(replies("ONE.", "THREE.", "TWO."), 2, 3);
         final TranslationJobImpl job = timedJob(
                 project(TestBooks.txt(tempDir.resolve("Book.txt"), "One.\n\nTwo.\n\nThree."), brief("en", "uk")),
                 model,
@@ -76,14 +78,15 @@ class TranslationJobStallWatchdogTest {
                     return () -> tick.set(null);
                 });
         job.subscribe(events::add);
+        final List<FlaggedSegment> flags = announcedBy(job);
 
         final Future<Result<JobReport>> run = executor().submit(job::run);
         endHangingCalls(model, 3);
         final JobReport report = report(await(run));
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
-        assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.timeout));
-        assertThat(report.accepted()).isEqualTo(2);
+        assertThat(flags).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.timeout));
+        assertThat(report.accepted()).isEqualTo(3);
         assertThat(events)
                 .filteredOn(Paused.class::isInstance)
                 .map(Paused.class::cast)

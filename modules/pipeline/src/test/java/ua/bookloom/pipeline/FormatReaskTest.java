@@ -97,13 +97,17 @@ class FormatReaskTest {
 
     @Test
     void reask_secondUnreadableReply_flagsTheSegmentAfterTwoCalls() {
-        final ScriptedChatModel model =
-                new ScriptedChatModel().answer(reply(PROSE)).answer(reply(PROSE));
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answer(reply(PROSE))
+                .answer(reply(PROSE))
+                .answer(reply(PROSE))
+                .answer(reply(PROSE));
         final TestProject project = project(TestBooks.txt(tempDir.resolve("Book.txt"), "Hello."), brief("en", "uk"));
 
         report(job(project, model).run());
 
-        assertThat(model.requests()).hasSize(2);
+        // two calls for the draft, and the same two for the last draft of the segment it left with no translation
+        assertThat(model.requests()).hasSize(4);
         assertThat(stored(project, "Book.txt:0"))
                 .extracting(SegmentRecord::status, SegmentRecord::machineTarget)
                 .containsExactly(SegmentStatus.FLAGGED, null);

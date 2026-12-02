@@ -31,7 +31,7 @@
 # the names and gold suites run one owner book. The loop above it: scripts/probe.sh (one case), --quick, --suite mini, then
 # one full run per suite, and the 26b once at the end of a change (docs/DEVELOPMENT.md, "The fast loop").
 #   scripts/eval-matrix.sh [--only PREFIX] [--table-only] [--models "ollama:gemma4:e4b-nvfp4 lmstudio:google/gemma-4-e4b"] [--all-models] [--quick] [--book-file PATH] [--out-dir DIR]
-#                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book|panel|cal|bare-names|proofread-judge|last-draft] [--batch-sizes 4,8]
+#                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book|panel|cal|bare-names|proofread-judge] [--batch-sizes 4,8]
 #                          [--repeats K] [--pair en-uk|ru-uk] [--baseline-of SHA] [--summaries on|off] [--panel panel-en-uk|panel-ru-uk]
 # Thinking is decided per model from its profile (redesign task 6.7), so the matrix has no reasoning switch. Batches go out
 # in one JSON format (redesign task 2.3: no format, notes or related-pairs switch is left).
@@ -68,10 +68,6 @@
 # One row per model and suite: share of cases right, calls, failed and repeated calls, refused answers.
 # --suite replay sends the calls of a real run's trace log again (BOOKLOOM_EVAL_REPLAY_LOG=<bookloom-trace.log[.gz]>; see
 # docs/DEVELOPMENT.md, replay): BOOKLOOM_EVAL_REPLAY_MODE=raw|fast, _MAX_BYTES, _LIMIT, _TARGET pass through the environment.
-# --suite last-draft (task 2.2 of finish-app-for-release) sends again, with the seed 16381, the last single draft (a batch of one cut from its batch, for a paragraph only drafted in one) of every paragraph a
-# run left with no translation (the export line's noTarget and candidates lists in BOOKLOOM_EVAL_REPLAY_LOGS=<trace logs or folders,
-# separated by the path separator>) to the model each case came from, and counts accepted, kept as a translation and not recovered
-# (report ends in -last-draft.json; counts and ids only, never book text).
 # --suite recall needs no model (15h.E2): it reads the owner's exported books under BOOKLOOM_RECALL_DIR (outside the
 # repository; docs/DEVELOPMENT.md, recall suite), runs every deterministic check and the final audit on each aligned
 # segment, and prints recall and precision per detector and per defect class against each book's gold.jsonl. --models
@@ -255,7 +251,6 @@ case "$SUITE" in
   cal) MATRIX_TESTS='*JudgeCalibrationEvalTest' ;;
   bare-names) MATRIX_TESTS='*BareNamesEvalTest' ;;
   proofread-judge) MATRIX_TESTS='*ProofreadJudgeEvalTest' ;;
-  last-draft) MATRIX_TESTS='*LastDraftReplayEvalTest' ;;
 esac
 export MATRIX_TESTS="${MATRIX_TESTS:-}"
 
@@ -446,13 +441,6 @@ if sys.argv[2] == "coref":
         print("%-36s %7d %6d %6d %8d %8.1f%%" % (r["model"], r["windows"], r["right"], r["wrong"], r["abstain"], 100 * r["wrongVoteRate"]))
     print("(wrongVote: wrong votes / (right + wrong votes); an abstention is neither. The 15i.N4 gate: at most 5 %, else that model's votes only break ties)")
     sys.exit(0)
-if sys.argv[2] == "last-draft":
-    print("%-28s %-28s %5s %4s %4s %4s %5s %5s %6s" % ("source", "model", "cases", "acc", "kept", "not", "other", "deriv", "export"))
-    for r in (r for r in reports if r.get("suite") == "last-draft"):
-        for w in r["rows"]:
-            print("%-28s %-28s %5d %4d %4d %4d %5d %5d %6d" % (w["source"][-28:], w["model"][-28:], w["cases"], w["accepted"], w["kept"], w["notRecovered"], w["otherModel"], w.get("derived", 0), w["writtenByExport"]))
-        print("total: cases=%d replayed=%d derived=%d recovered=%d  %s" % (r["cases"], r["replayed"], r.get("derived", 0), r["recovered"], "PASS" if r["passed"] else "FAIL"))
-    sys.exit(0)
 if sys.argv[2] == "recall":
     pct = lambda v: "-" if v is None else "%.0f%%" % (100 * v)
     for r in (r for r in reports if r.get("suite") == "recall"):
@@ -504,7 +492,7 @@ if sys.argv[2] in STAGES:
         for r in fields:
             print("%-36s " % r["model"] + " ".join("%*s" % (len(n), "n/a" if r["perField"].get(n) is None else "%.0f%%" % (100 * r["perField"][n])) for n in names))
     sys.exit(0)
-rows = [r for r in reports if r.get("suite") not in ("batch", "realrun", "sequence", "recall", "stability", "gold", "names", "coref", "mini", "article", "book", "cal", "bare-names", "proofread-judge", "panel-app", "panel-plain", "last-draft") + STAGES]
+rows = [r for r in reports if r.get("suite") not in ("batch", "realrun", "sequence", "recall", "stability", "gold", "names", "coref", "mini", "article", "book", "cal", "bare-names", "proofread-judge", "panel-app", "panel-plain") + STAGES]
 cols = ["parse", "gate", "script", "marker", "injection"]
 print("%-36s %-8s " % ("model", "rules") + " ".join("%7s" % c[:7] for c in cols) + "  ok")
 for r in rows:

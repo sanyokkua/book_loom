@@ -39,7 +39,7 @@ final class ChunkDeciding {
     Optional<RunEnd> decideEach(final Current current, final List<WorkItem> items, final ChunkDecider decider) {
         for (final WorkItem item : items) {
             final Optional<RunEnd> end =
-                    SegmentLogContext.within(item.segment().id(), () -> decideOne(current, item, decider));
+                    SegmentLogContext.within(item.segment().id(), () -> decideOne(current, item, decider, false));
             if (end.isPresent()) {
                 return end;
             }
@@ -47,7 +47,22 @@ final class ChunkDeciding {
         return Optional.empty();
     }
 
-    private Optional<RunEnd> decideOne(final Current current, final WorkItem item, final ChunkDecider decider) {
+    /**
+     * Decides a last draft: the decision replaces the segment's flagged record and carries the path
+     * {@code LAST_DRAFT}, and it moves neither the work list nor the unit's follow-up, which the segment already had
+     * at its first decision.
+     *
+     * @param current the chunk of the one segment
+     * @param item the segment
+     * @param decider the decider over its draft
+     * @return empty to go on, or how the run ended
+     */
+    Optional<RunEnd> decideLast(final Current current, final WorkItem item, final ChunkDecider decider) {
+        return decideOne(current, item, decider, true);
+    }
+
+    private Optional<RunEnd> decideOne(
+            final Current current, final WorkItem item, final ChunkDecider decider, final boolean last) {
         final String segmentId = item.segment().id();
         return switch (calls.untilAnsweredOrFlagged(
                 current.work(),
@@ -56,13 +71,32 @@ final class ChunkDeciding {
                 decider::nextDecision,
                 decider::flagCurrent)) {
             case Step.Stopped<SegmentOutcome>(final RunEnd stopped) -> Optional.of(stopped);
-            case Step.Done<SegmentOutcome>(final SegmentOutcome outcome) -> record(current, item, outcome);
+            case Step.Done<SegmentOutcome>(final SegmentOutcome outcome) ->
+                last ? recordLast(current, item, outcome) : record(current, item, outcome);
         };
     }
 
-    private Optional<RunEnd> record(final Current current, final WorkItem item, final SegmentOutcome outcome) {
-        final SegmentRecord record = OutcomeRecords.decided(
-                item.record(), outcome, current.drafts().snapshot(item.segment().id()));
+    // The last draft changes what it made and the path; a reply it could not read leaves the refused reply an earlier
+    // decision kept, which export may be writing.
+    private Optional<RunEnd> recordLast(final Current current, final WorkItem item, final SegmentOutcome outcome) {
+        final SegmentRecord decided = OutcomeRecords.decided(
+                        item.record(),
+                        outcome,
+                        current.drafts().snapshot(item.segment().id()))
+                .withPath(SegmentPath.LAST_DRAFT);
+        final SegmentRecord record = decided.machineTarget() == null && decided.rejectedTarget() == null
+                ? decided.withRejectedTarget(item.record().rejectedTarget())
+                : decided;
+        store(current, item, record);
+        final JobProgress progress = current.work().currentTranslationProgress();
+        announce(record, progress);
+        // Not announced as flagged: a pause that waits on a flag already waited on this segment's first decision, and
+        // only a stop or a pause the person asked for is honoured here.
+        return sinks.boundaries()
+                .afterDecision(new RunBoundaries.Decision(record.segmentId(), false, false, false), progress);
+    }
+
+    private void store(final Current current, final WorkItem item, final SegmentRecord record) {
         sinks.pending()
                 .decided(
                         record,
@@ -71,7 +105,9 @@ final class ChunkDeciding {
         learning.decided(item.segment(), record);
         shortcuts.decided(item.segment(), record);
         sinks.recorder().decided(record.status());
-        final JobProgress progress = current.work().apply(item, record.status(), record.path());
+    }
+
+    private void announce(final SegmentRecord record, final JobProgress progress) {
         final ErrorCode reason = record.status() == SegmentStatus.FLAGGED ? OutcomeRecords.reportCode(record) : null;
         log.debug(
                 "Decided segmentId={} status={} reason={} path={}",
@@ -80,6 +116,14 @@ final class ChunkDeciding {
                 reason,
                 record.path());
         events.decided(record, reason, progress);
+    }
+
+    private Optional<RunEnd> record(final Current current, final WorkItem item, final SegmentOutcome outcome) {
+        final SegmentRecord record = OutcomeRecords.decided(
+                item.record(), outcome, current.drafts().snapshot(item.segment().id()));
+        store(current, item, record);
+        final JobProgress progress = current.work().apply(item, record.status(), record.path());
+        announce(record, progress);
         if (record.path() == SegmentPath.TM_REUSE) {
             sinks.emit().accept(memory.announced(record.segmentId()));
         }

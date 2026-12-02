@@ -88,11 +88,14 @@ class TranslationJobStartTest {
                         .answer(TranslationJobTestSupport.cutOffReply()));
         first.subscribe(event -> cancelAfterFirstDecision(first, event));
         first.run();
-        final ScriptedChatModel second = replies("TWO.");
+        // the pending paragraph is drafted, then the flagged one gets its last draft, cut off the same way
+        final ScriptedChatModel second = replies("TWO.")
+                .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(TranslationJobTestSupport.cutOffReply());
 
         final JobReport completed = report(job(project, second).run());
 
-        assertThat(second.requests()).hasSize(1);
+        assertThat(second.requests()).hasSize(3);
         assertThat(promptOf(second.requests().getFirst())).contains("<s id=\"1\">Two.</s>");
         assertThat(stored(project, "Book.md:0").status()).isEqualTo(SegmentStatus.FLAGGED);
         assertThat(completed)
