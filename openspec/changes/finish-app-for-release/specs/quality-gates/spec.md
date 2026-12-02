@@ -170,7 +170,7 @@ The application SHALL count the rendering report anew, by the same count, WHEN t
 
 ### Requirement: Keep the last draft of a segment with no translation when it is a translation
 
-WHEN the last draft of a segment (the `translation-pipeline` capability's "Draft once more a segment that ended with no translation") is not accepted, the application SHALL keep it as the FLAGGED segment's machine target when it restores through the placeholder gate and fails none of the gates `language-identity`, `refusal`, `locked-term`, `kept-run`, `protocol-leak`, `echo`, `script` and `repetition`; otherwise the segment SHALL keep no machine target, and SHALL keep as its refused reply the earlier one when export would write that one and not the last draft's.
+WHEN the last draft of a segment (the `translation-pipeline` capability's "Draft once more a segment that ended with no translation") is not accepted, the application SHALL keep it as the FLAGGED segment's machine target when it restores through the placeholder gate and fails none of the gates `language-identity`, `refusal`, `locked-term`, `kept-run`, `protocol-leak`, `echo`, `script` and `repetition`; otherwise the segment SHALL keep no machine target.
 
 **Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `research/review-digest.md#f3b--a-paragraph-with-no-accepted-target-is-exported-in-the-source-language`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: the replay of the recorded cases recovered 17 of 18 (the first design anchor), so the last draft is built; a FLAGGED segment still left with no translation is counted and named before export (the second anchor). Most paragraphs a finished novel leaves in the source language (24, 5 and 1 in the three measured books) are real translations that a check refused, most often the sentence count. A reader is better served by such a translation, flagged for review, than by a paragraph in the other language. A text that is not a translation — a leftover in the source language, a refusal, a loop, broken locked names — is still never written as one.
 
@@ -189,15 +189,21 @@ WHEN the last draft of a segment (the `translation-pipeline` capability's "Draft
 - **WHEN** the last draft of `He opened the ⟦g0⟧old⟦g1⟧ door.` holds no mark and code cannot put the marks back
 - **THEN** the segment keeps no machine target and its rejected target is that reply
 
-#### Scenario: A last draft that is no translation does not replace a refused reply export writes
-
-- **WHEN** `The old man walked to the harbour.` is FLAGGED with no machine target and the refused reply `Старий чоловік пішов до гавані.`, which export writes, and its last draft is `The old man walked to the harbour.`
-- **THEN** the segment keeps no machine target, its refused reply stays `Старий чоловік пішов до гавані.`, and the number of paragraphs export writes in the source does not rise
-
 #### Scenario: A first draft is still held to the old rule
 
 - **WHEN** a first draft fails `sentence-count`, its one repair fails it too, and the run has not yet reached the end of the Translate stage
 - **THEN** the segment is FLAGGED with no machine target until its last draft is made
+
+### Requirement: Keep the refused reply export writes when a last draft gives no translation
+
+WHEN the last draft of a segment leaves it with no machine target, the application SHALL keep as its refused reply the earlier one when export would write that one and would not write the last draft's.
+
+**Source**: `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: export already writes a usable refused reply in place of the source; a last draft that is no translation must not swap it for one export refuses, or the step would put a paragraph back in the source language.
+
+#### Scenario: A last draft that is no translation does not replace a refused reply export writes
+
+- **WHEN** `The old man walked to the harbour.` is FLAGGED with no machine target and the refused reply `Старий чоловік пішов до гавані.`, which export writes, and its last draft is `The old man walked to the harbour.`
+- **THEN** the segment keeps no machine target, its refused reply stays `Старий чоловік пішов до гавані.`, and the number of paragraphs export writes in the source does not rise
 
 ### Requirement: Weigh a score by the level of its findings
 
