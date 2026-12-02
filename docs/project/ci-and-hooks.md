@@ -131,6 +131,11 @@ which happens on ordinary pushes; scripts are not filtered. Keep it that way. Es
 `git commit --no-verify`, `git push --no-verify`, `LEFTHOOK=0 git <cmd>`. They are a decision, not a habit, and
 `AGENTS.md` forbids agents from using `--no-verify`.
 
+Git opens the SSH connection before the pre-push gate runs, and GitHub drops it while the gate takes its ~20 minutes:
+the hook passes but the branch is not updated (the remote still shows the old commit). Push with keepalives:
+`GIT_SSH_COMMAND="ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=120" git push`, or set them once for
+`github.com` in `~/.ssh/config`.
+
 ## Linux UI check
 
 Window text is measured with the platform font, so a fit test that passes on macOS can fail on the Ubuntu runner
