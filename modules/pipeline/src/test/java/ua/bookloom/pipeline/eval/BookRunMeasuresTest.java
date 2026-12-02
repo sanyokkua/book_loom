@@ -58,6 +58,23 @@ class BookRunMeasuresTest {
     }
 
     @Test
+    void proofread_equalScoreKept_listsItsIds() {
+        final List<JobEvent> events = List.of(
+                new ProofreadRoundStarted(1, 1, 3, 3),
+                new ProofreadWindowRead(
+                        1,
+                        List.of(
+                                item("s1", ProofreadOutcome.KEPT, "", List.of(), true),
+                                item("s2", ProofreadOutcome.KEPT, "", List.of(), false),
+                                item("s3", ProofreadOutcome.REJECTED, "no-gain", List.of(), false))));
+
+        final BookRunSummary.Proofread result = BookRunMeasures.proofread(events, List.of());
+
+        assertThat(result.keptIds()).containsExactly("s1", "s2");
+        assertThat(result.equalScoreKeptIds()).containsExactly("s1");
+    }
+
+    @Test
     void proofread_noEvents_isAllZero() {
         final BookRunSummary.Proofread result = BookRunMeasures.proofread(List.of(), List.of());
 
@@ -126,7 +143,16 @@ class BookRunMeasuresTest {
 
     private static ProofreadItem item(
             final String id, final ProofreadOutcome outcome, final String reason, final List<String> marks) {
-        return new ProofreadItem(id, "loc", "before", "after", outcome, reason, marks);
+        return item(id, outcome, reason, marks, false);
+    }
+
+    private static ProofreadItem item(
+            final String id,
+            final ProofreadOutcome outcome,
+            final String reason,
+            final List<String> marks,
+            final boolean equalScore) {
+        return new ProofreadItem(id, "loc", "before", "after", outcome, reason, marks, equalScore);
     }
 
     private static StageProbe.Call call(final CallKind kind, final FinishReason finish) {

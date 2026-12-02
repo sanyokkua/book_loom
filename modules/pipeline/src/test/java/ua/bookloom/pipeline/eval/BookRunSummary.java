@@ -74,6 +74,7 @@ record BookRunSummary(
      * @param outcomes the read segments by outcome
      * @param refusedBy the refused rewrites by the veto that refused them
      * @param keptIds the segments whose rewrite was kept
+     * @param equalScoreKeptIds the kept segments whose text holds an edit kept only at an equal score
      * @param refusedIds the segments whose rewrite was refused
      */
     record Proofread(
@@ -85,6 +86,7 @@ record BookRunSummary(
             Map<String, Integer> outcomes,
             Map<String, Integer> refusedBy,
             List<String> keptIds,
+            List<String> equalScoreKeptIds,
             List<String> refusedIds) {
 
         /** Copies the maps and lists in a fixed order, so the file reads the same on every run. */
@@ -93,6 +95,7 @@ record BookRunSummary(
             outcomes = Collections.unmodifiableMap(new TreeMap<>(outcomes));
             refusedBy = Collections.unmodifiableMap(new TreeMap<>(refusedBy));
             keptIds = keptIds.stream().distinct().sorted().toList();
+            equalScoreKeptIds = equalScoreKeptIds.stream().distinct().sorted().toList();
             refusedIds = refusedIds.stream().distinct().sorted().toList();
         }
     }

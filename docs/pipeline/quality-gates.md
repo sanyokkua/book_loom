@@ -85,7 +85,7 @@ From `qa/CheckName` (the one level table). "Wire name" is the `raisedBy` value s
 | `NAME_GENDER` | `name-gender` | REPAIR | a woman's name with a masculine verb or declension |
 | `ADDRESS_MIX` | `address-mix` | REPAIR | one speech mixing informal and formal address for one listener |
 | `ADDRESS_PARITY` | `address-parity` | REPAIR | a speech whose form of address changed between informal and formal |
-| `TERMINAL_MARK` | `terminal-mark` | REPAIR | a paragraph ending in another class of mark than its source |
+| `TERMINAL_MARK` | `terminal-mark` | REPAIR | a paragraph ending in another class of mark than its source; a trailing run of `.` and `…` holding `…` or `...` is an ellipsis |
 | `DUPLICATE_WORD` | `duplicate-word` | NOTE | the same word twice in a row |
 | `SPACING` | `spacing` | NOTE | doubled or misplaced spaces |
 | `UNKNOWN_WORD` | `unknown-word` | NOTE | a word the word validator doubts |
@@ -116,8 +116,10 @@ source holds, so a repair that removes a wrong number or a doubled sentence is n
 
 **Score**: 5 per BLOCK finding, 1 per REPAIR or NOTE finding, 1 per audit doubt no finding names. With no veto, the
 candidate is kept when its score is not higher and it either clears the finding that triggered the edit or scores
-strictly lower; for an unmarked paragraph of Max's second round, a small rewrite (changed-word share within
-`TextGuards.REWRITE_CAP`) is also kept. The weights and the cap are unmeasured named constants.
+strictly lower; for a Proofread edit of any focus, marked or not, a small rewrite (changed-word share within
+`TextGuards.REWRITE_CAP`) is also kept at an equal score, and the window records it (`ProofreadItem.equalScore`,
+from `Verdict.Keep(equalScore)`). The one repair of the Translate stage keeps only "cleared or lower". The weights and
+the cap are unmeasured named constants.
 
 ## What a flagged segment keeps as its text
 

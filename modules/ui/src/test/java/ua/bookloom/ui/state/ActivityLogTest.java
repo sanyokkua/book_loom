@@ -50,7 +50,8 @@ class ActivityLogTest extends LiveSessionTestBase {
                         "Ліна сказала.",
                         ProofreadOutcome.KEPT,
                         "",
-                        List.of()))));
+                        List.of(),
+                        false))));
         tick(session);
 
         assertThat(logEntries()).singleElement().satisfies(entry -> {

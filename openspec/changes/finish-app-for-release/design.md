@@ -615,7 +615,7 @@ and `P/qa/NeverWorse.java` unchanged in what they judge: they still get a curren
 (`Answer.changes` becomes the ordered edits per id; applying one edit is the package-private static
 `ProofreadCall.applied(current, find, replace)`, which takes the place of the private `changed` — no new class);
 `P/proofread/WindowReader.java` loops over a segment's edits; `P/qa/NeverWorse.java` `byScore` uses `isSmallRewrite`
-for every focus; `L/pseudo/PseudoChatModel.java` answers `{"edits":[]}`; the proofread prompt's version in
+for every focus, except the one repair; `L/pseudo/PseudoChatModel.java` answers `{"edits":[]}`; the proofread prompt's version in
 `P/proofread/WindowFingerprint.java` rises, so stored verdicts of the old shape are read again.
 The output cap stays as it is (`OutputLimit.forBatch` over the items read): it is now an upper bound never reached.
 

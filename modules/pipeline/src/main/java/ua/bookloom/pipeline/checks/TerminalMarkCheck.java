@@ -10,7 +10,8 @@ import ua.bookloom.pipeline.qa.CheckLevel;
 /**
  * Whether a target paragraph ends with the same class of mark as its source (design D12): most of the times a model
  * drops the end of a paragraph it drops its question mark too. Quotes and closing brackets after the mark are ignored,
- * so a different quotation style is no defect; an ellipsis against a full stop is a difference. A side with no
+ * so a different quotation style is no defect; an ellipsis against a full stop is a difference. A trailing run of dots
+ * and ellipsis characters holding {@code …} or three dots is an ellipsis, so {@code ….} and {@code ....} are ellipses. A side with no
  * terminal mark (a heading, a line ending in a colon or a dash) and a fragment outside running prose are not judged.
  */
 @Slf4j
@@ -20,6 +21,7 @@ final class TerminalMarkCheck {
 
     private static final String CLOSERS = "\"'«»“”„‘’‹›)]}\u00A0 \t\r\n";
     private static final String ASCII_ELLIPSIS = "...";
+    private static final String DOTS = ".…";
 
     /** The class of a paragraph's last mark. */
     private enum Mark {
@@ -57,10 +59,21 @@ final class TerminalMarkCheck {
             end--;
         }
         final String body = text.substring(0, end);
-        if (body.endsWith(ASCII_ELLIPSIS) || body.endsWith("…")) {
+        if (endsInEllipsis(body)) {
             return Optional.of(Mark.ELLIPSIS);
         }
         return body.isEmpty() ? Optional.empty() : classOf(body);
+    }
+
+    // The trailing run of dots and ellipsis characters is an ellipsis when it holds one: "…." and "...." are, ".." is
+    // not.
+    private static boolean endsInEllipsis(final String body) {
+        int start = body.length();
+        while (start > 0 && DOTS.indexOf(body.charAt(start - 1)) >= 0) {
+            start--;
+        }
+        final String run = body.substring(start);
+        return run.indexOf('…') >= 0 || run.contains(ASCII_ELLIPSIS);
     }
 
     // A run such as ?! or !? counts as its strongest mark; a question beats an exclamation.

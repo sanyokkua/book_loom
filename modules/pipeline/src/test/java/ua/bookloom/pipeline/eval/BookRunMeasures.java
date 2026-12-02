@@ -141,6 +141,7 @@ final class BookRunMeasures {
                 outcomes(items),
                 refusedBy(items),
                 idsOf(items, ProofreadOutcome.KEPT),
+                equalScoreIdsOf(items),
                 idsOf(items, ProofreadOutcome.REJECTED));
         log.debug("Proofread: {}", result);
         return result;
@@ -185,6 +186,13 @@ final class BookRunMeasures {
                     counts.merge(end < 0 ? item.reason() : item.reason().substring(0, end), 1, Integer::sum);
                 });
         return counts;
+    }
+
+    private static List<String> equalScoreIdsOf(final List<ProofreadItem> items) {
+        return items.stream()
+                .filter(ProofreadItem::equalScore)
+                .map(ProofreadItem::segmentId)
+                .toList();
     }
 
     private static List<String> idsOf(final List<ProofreadItem> items, final ProofreadOutcome outcome) {

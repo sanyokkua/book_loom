@@ -15,6 +15,8 @@ import ua.bookloom.api.project.ProofreadOutcome;
  * @param outcome what the window decided for the segment
  * @param reason the verdict's stored reason, such as a check's name and the words that broke it; empty when none
  * @param marks the reasons the segment was marked for the window; empty when it rode along unmarked
+ * @param equalScore whether the kept text holds an edit kept only because the score was equal and the change small;
+ *     false for every other outcome
  */
 public record ProofreadItem(
         String segmentId,
@@ -23,7 +25,8 @@ public record ProofreadItem(
         String after,
         ProofreadOutcome outcome,
         String reason,
-        List<String> marks) {
+        List<String> marks,
+        boolean equalScore) {
 
     /** Rejects a missing part and copies the marks. */
     public ProofreadItem {

@@ -30,10 +30,9 @@ class NeverWorseTest {
     private static final String RU_SOURCE = "Они сказали, что ключ в кармане.";
     private static final String UK_WITH_CHTO = "Вони сказали, что ключ у кишені.";
     private static final String UK_CLEAN = "Вони сказали, що ключ у кишені.";
-    private static final String LONG_SOURCE =
-            "The old man walked slowly along the quiet river bank, looking at the dark"
-                    + " water and thinking about his long life and the past years.";
-    private static final String LONG_CURRENT = "Старий чоловік повільно йшов уздовж тихого берега річки, дивлячись на"
+    static final String LONG_SOURCE = "The old man walked slowly along the quiet river bank, looking at the dark"
+            + " water and thinking about his long life and the past years.";
+    static final String LONG_CURRENT = "Старий чоловік повільно йшов уздовж тихого берега річки, дивлячись на"
             + " темну воду і думаючи про своє довге життя та минулі роки.";
 
     private static Candidate evaluated(
@@ -133,7 +132,7 @@ class NeverWorseTest {
                         null,
                         true));
 
-        assertThat(verdict).isEqualTo(new Verdict.Keep());
+        assertThat(verdict).isEqualTo(new Verdict.Keep(true));
     }
 
     @Test
@@ -259,7 +258,7 @@ class NeverWorseTest {
         final Verdict verdict =
                 NeverWorse.judge(current, ru(UK_CLEAN), marked(RU_SOURCE, RU, findingOf(current, RESIDUE)));
 
-        assertThat(verdict).isEqualTo(new Verdict.Keep());
+        assertThat(verdict).isEqualTo(new Verdict.Keep(false));
     }
 
     @Test
@@ -271,7 +270,7 @@ class NeverWorseTest {
 
         final Verdict verdict = NeverWorse.judge(current, candidate, marked(source, RU, findingOf(current, RESIDUE)));
 
-        assertThat(verdict).isEqualTo(new Verdict.Keep());
+        assertThat(verdict).isEqualTo(new Verdict.Keep(false));
     }
 
     @Test
@@ -293,40 +292,40 @@ class NeverWorseTest {
         final Candidate candidate = evaluated(source, "Я залізла на кобилу.", EN, male, List.of());
 
         assertThat(findingOf(candidate, "gender")).isNotNull();
-        assertThat(NeverWorse.judge(current, candidate, facts(source, EN))).isEqualTo(new Verdict.Keep());
+        assertThat(NeverWorse.judge(current, candidate, facts(source, EN))).isEqualTo(new Verdict.Keep(false));
     }
 
+    // Guard, green from the start: the one repair (proofread=false) never keeps a small change at an equal score.
     @Test
-    void judge_unmarkedMaxSmallRewriteEqualScore_keeps() {
+    void judge_repairEqualScoreSmallChange_rejectsNoGain() {
         final String rewrite = LONG_CURRENT.replace("повільно", "неквапливо").replace("темну", "чорну");
 
-        final Verdict verdict = NeverWorse.judge(
-                en(LONG_SOURCE, LONG_CURRENT),
-                en(LONG_SOURCE, rewrite),
-                WindowFacts.of(LONG_SOURCE, EN, UK, List.of(), null, true));
-
-        assertThat(verdict).isEqualTo(new Verdict.Keep());
-    }
-
-    @Test
-    void judge_unmarkedMaxBigRewrite_rejects() {
-        final String rewrite = "Літній дід неквапливо мандрував понад мовчазним узбережжям потоку, споглядаючи"
-                + " чорну хвилю й згадуючи власне тривале існування та давні літа.";
-
-        final Verdict verdict = NeverWorse.judge(
-                en(LONG_SOURCE, LONG_CURRENT),
-                en(LONG_SOURCE, rewrite),
-                WindowFacts.of(LONG_SOURCE, EN, UK, List.of(), null, true));
+        final Verdict verdict =
+                NeverWorse.judge(en(LONG_SOURCE, LONG_CURRENT), en(LONG_SOURCE, rewrite), facts(LONG_SOURCE, EN));
 
         assertThat(verdict).isEqualTo(new Verdict.Reject("no-gain"));
     }
 
     @Test
-    void judge_markedParagraphRewriteCapDoesNotApply() {
-        final String rewrite = LONG_CURRENT.replace("повільно", "неквапливо").replace("темну", "чорну");
+    void judge_markedFocusEqualScoreOneWordOfSixChanged_keeps() {
+        final Candidate current = ru(UK_WITH_CHTO);
+        final Candidate candidate = ru("Вони казали, что ключ у кишені.");
+        final QaFinding trigger = findingOf(current, RESIDUE);
 
         final Verdict verdict =
-                NeverWorse.judge(en(LONG_SOURCE, LONG_CURRENT), en(LONG_SOURCE, rewrite), facts(LONG_SOURCE, EN));
+                NeverWorse.judge(current, candidate, WindowFacts.of(RU_SOURCE, RU, UK, List.of(), trigger, true));
+
+        assertThat(verdict).isEqualTo(new Verdict.Keep(true));
+    }
+
+    // Guard, green today for another reason (no marked focus keeps at an equal score yet); it must stay once one does.
+    @Test
+    void judge_markedFocusEqualScoreBigRewrite_rejectsNoGain() {
+        final Candidate current = ru(UK_WITH_CHTO);
+        final Candidate candidate = ru("Ми обіцяли, что двері давно зачинено.");
+
+        final Verdict verdict = NeverWorse.judge(
+                current, candidate, WindowFacts.of(RU_SOURCE, RU, UK, List.of(), findingOf(current, RESIDUE), true));
 
         assertThat(verdict).isEqualTo(new Verdict.Reject("no-gain"));
     }

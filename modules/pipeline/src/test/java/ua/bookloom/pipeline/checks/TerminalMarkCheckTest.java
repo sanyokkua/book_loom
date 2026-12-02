@@ -29,6 +29,26 @@ class TerminalMarkCheckTest {
                 .isPresent();
     }
 
+    @Test
+    void find_sourceEndsEllipsisCharAndStop_targetEndsEllipsis_noFinding() {
+        assertThat(TerminalMarkCheck.find("He waited….", "Він чекав…", UnitRole.BODY))
+                .isEmpty();
+    }
+
+    // Guard, green from the start: four dots already read as an ellipsis.
+    @Test
+    void find_sourceEndsFourDots_targetEndsEllipsis_noFinding() {
+        assertThat(TerminalMarkCheck.find("He waited....", "Він чекав…", UnitRole.BODY))
+                .isEmpty();
+    }
+
+    // Guard: two dots are a full stop, not an ellipsis.
+    @Test
+    void find_sourceEndsTwoDots_targetEndsEllipsis_isFinding() {
+        assertThat(TerminalMarkCheck.find("He waited..", "Він чекав…", UnitRole.BODY))
+                .isPresent();
+    }
+
     @ParameterizedTest
     @CsvSource(
             delimiter = '|',

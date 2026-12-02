@@ -15,8 +15,8 @@ import ua.bookloom.pipeline.DisplayText;
  * The one code gate that keeps an edit only when no check got worse (design D14): every text the program changes
  * after its draft — the one repair, a proofread rewrite — goes through {@link #judge}. A candidate breaking a veto
  * ({@link NeverWorseVetoes}) is refused; otherwise it is kept when its score is not higher and it either clears the
- * finding that marked the text or scores strictly lower, or, for an unmarked paragraph of Max's whole-book re-read
- * only, rewrites few enough words. The score is a code count because no judge model is available at run time; its
+ * finding that marked the text or scores strictly lower, or, for a proofread edit of any focus (not the one repair),
+ * rewrites few enough words. The score is a code count because no judge model is available at run time; its
  * weights and the cap are unmeasured named constants, and tests assert vetoes and orderings, never their values.
  *
  * <p>It also holds the blocker comparison the export pass, and the one repair of a text that is no translation, read
@@ -52,8 +52,9 @@ public final class NeverWorse {
                 .<Verdict>map(Verdict.Reject::new)
                 .orElseGet(() -> byScore(current, candidate, facts, before, after));
         log.debug(
-                "never-worse verdict={} reason={} scoreBefore={} scoreAfter={}",
+                "never-worse verdict={} equalScore={} reason={} scoreBefore={} scoreAfter={}",
                 verdict instanceof Verdict.Keep ? "keep" : "reject",
+                verdict instanceof Verdict.Keep(final boolean equal) && equal,
                 verdict instanceof Verdict.Reject(final String reason) ? reason : "none",
                 before,
                 after);
@@ -91,14 +92,17 @@ public final class NeverWorse {
         final boolean cleared = facts.triggerFinding()
                 .map(trigger -> clears(candidate, trigger))
                 .orElse(false);
-        final boolean smallRewrite = facts.unmarkedMaxFocus() && isSmallRewrite(current, candidate);
+        final boolean lower = after < before;
+        if (cleared || lower) {
+            log.debug("Never-worse score rule cleared={} lower={}", cleared, lower);
+            return new Verdict.Keep(false);
+        }
+        final boolean smallRewrite = facts.proofread() && isSmallRewrite(current, candidate);
         log.debug(
-                "Never-worse score rule cleared={} lower={} unmarkedMax={} smallRewrite={}",
-                cleared,
-                after < before,
-                facts.unmarkedMaxFocus(),
+                "Never-worse score rule cleared=false lower=false proofread={} smallRewrite={}",
+                facts.proofread(),
                 smallRewrite);
-        return cleared || after < before || smallRewrite ? new Verdict.Keep() : new Verdict.Reject(NO_GAIN);
+        return smallRewrite ? new Verdict.Keep(true) : new Verdict.Reject(NO_GAIN);
     }
 
     private static boolean clears(final Candidate candidate, final QaFinding trigger) {

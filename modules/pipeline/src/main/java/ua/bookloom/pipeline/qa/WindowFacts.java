@@ -16,8 +16,8 @@ import ua.bookloom.pipeline.glossary.NameForms;
  * @param targetLanguage the target language tag
  * @param names the book-map names that have a rendering
  * @param trigger the finding that marked the focus, or null for an unmarked focus
- * @param unmarkedMaxFocus whether the focus is an unmarked paragraph of Max's whole-book re-read, the one case a small
- *     rewrite at an equal score is kept
+ * @param proofread whether the caller is the Proofread stage, which keeps a small rewrite at an equal score; false for
+ *     the one repair of the Translate stage
  */
 public record WindowFacts(
         String sourceMasked,
@@ -25,7 +25,7 @@ public record WindowFacts(
         String targetLanguage,
         List<NameFact> names,
         @Nullable QaFinding trigger,
-        boolean unmarkedMaxFocus) {
+        boolean proofread) {
 
     /** Rejects a missing component and copies the list. */
     public WindowFacts {
@@ -42,7 +42,7 @@ public record WindowFacts(
      * @param targetLanguage the non-null target language tag
      * @param entries the non-null glossary entries; an entry with no rendering is left out
      * @param trigger the marking finding, or null
-     * @param unmarkedMaxFocus whether the focus is an unmarked Max paragraph
+     * @param proofread whether the caller is the Proofread stage
      * @return the facts
      */
     public static WindowFacts of(
@@ -51,13 +51,13 @@ public record WindowFacts(
             final String targetLanguage,
             final List<GlossaryEntry> entries,
             @Nullable final QaFinding trigger,
-            final boolean unmarkedMaxFocus) {
+            final boolean proofread) {
         Objects.requireNonNull(entries, "entries");
         final List<NameFact> names = entries.stream()
                 .filter(entry -> entry.target() != null && !entry.target().isBlank())
                 .map(entry -> fact(entry, targetLanguage))
                 .toList();
-        return new WindowFacts(sourceMasked, sourceLanguage, targetLanguage, names, trigger, unmarkedMaxFocus);
+        return new WindowFacts(sourceMasked, sourceLanguage, targetLanguage, names, trigger, proofread);
     }
 
     /**

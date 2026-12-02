@@ -253,13 +253,14 @@ final class WindowReader {
         emit.accept(WindowNotice.of(question, decided, reading.locators()));
         steps.ended(StepKind.PROOFREAD, question.key(), StepResult.DONE);
         log.info(
-                "Proofread window decided round={} window={} focus={} verdicts={} proposals={} deferralsResolved={}",
+                "Proofread window decided round={} window={} focus={} verdicts={} proposals={} deferralsResolved={} equalScoreKept={}",
                 question.round(),
                 window.label(),
                 reads.size(),
                 decided.counts(),
                 decided.proposals().size(),
-                decided.resolved().size());
+                decided.resolved().size(),
+                decided.equalScored().size());
         return Optional.empty();
     }
 
@@ -270,8 +271,7 @@ final class WindowReader {
                         reading.segment(id),
                         reading.record(id),
                         question.texts().current(id),
-                        question.window().reasons().getOrDefault(id, List.of()),
-                        question.round() == WindowFingerprint.ROUND_WHOLE_BOOK))
+                        question.window().reasons().getOrDefault(id, List.of())))
                 .toList();
     }
 
@@ -304,7 +304,8 @@ final class WindowReader {
                         .toList(),
                 decided.proposals(),
                 decided.resolved(),
-                decided.counts());
+                decided.counts(),
+                decided.equalScored());
     }
 
     private static SegmentRecord restamped(final SegmentRecord record, final String was, final String now) {

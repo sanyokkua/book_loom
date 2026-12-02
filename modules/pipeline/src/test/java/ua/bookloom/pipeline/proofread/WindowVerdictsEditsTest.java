@@ -47,13 +47,13 @@ class WindowVerdictsEditsTest {
         assertThat(record.proofread()).extracting(ProofreadVerdict::outcome).isEqualTo(ProofreadOutcome.KEPT);
     }
 
-    // Both small rewrites are kept in Max's whole-book round, and together they give the text back.
+    // Both small rewrites are kept at an equal score, and together they give the text back.
     @Test
     void decide_editsCancelOut_unchangedWithNoRevision() {
         final String current = "Він пішов додому довгою дорогою.";
         final SegmentRecord record = decided(ID, SegmentStatus.ACCEPTED, current);
 
-        final WindowVerdicts.Decided decided = wholeBook(
+        final WindowVerdicts.Decided decided = markedRead(
                 "Он пошёл домой по длинной дороге.",
                 record,
                 List.of(Map.entry("пішов", "рушив"), Map.entry("рушив", "пішов")));
@@ -71,7 +71,7 @@ class WindowVerdictsEditsTest {
     void decide_flaggedStillBlockedAfterEdits_proposesTheFinalText() {
         final SegmentRecord record = decided(ID, SegmentStatus.FLAGGED, "Він купив кобылу в сусіда на ринку.");
 
-        final WindowVerdicts.Decided decided = wholeBook(
+        final WindowVerdicts.Decided decided = markedRead(
                 "Он купил кобылу у соседа на рынке. Потом он долго шёл домой через поле.",
                 record,
                 List.of(Map.entry("кобылу", "кобилу"), Map.entry("в сусіда", "у сусіда")));
@@ -85,6 +85,23 @@ class WindowVerdictsEditsTest {
                 .containsExactly("Він купив кобилу у сусіда на ринку.");
     }
 
+    // Two small edits kept at an equal score: the segment is listed; one kept because it clears a finding is not.
+    @Test
+    void decide_equalScoreEditKept_isListed() {
+        final String current = "Він пішов додому довгою дорогою.";
+        final WindowVerdicts.Decided decided = markedRead(
+                "Он пошёл домой по длинной дороге.",
+                decided(ID, SegmentStatus.ACCEPTED, current),
+                List.of(Map.entry("пішов", "рушив")));
+
+        assertThat(decided.equalScored()).containsExactly(ID);
+    }
+
+    @Test
+    void decide_onlyAClearingEditKept_isNotListed() {
+        assertThat(marked(List.of(Map.entry("кобылу", "кобилу"))).equalScored()).isEmpty();
+    }
+
     private static WindowVerdicts.Decided marked(final List<Map.Entry<String, String>> edits) {
         final Segment segment = segment(MARE_SOURCE);
         return WindowVerdictsTest.verdicts(List.of(), List.of())
@@ -94,8 +111,8 @@ class WindowVerdictsEditsTest {
                         PRINT);
     }
 
-    // An unmarked focus of Max's whole-book round, where a small rewrite at an equal score is kept.
-    private static WindowVerdicts.Decided wholeBook(
+    // A paragraph marked by a doubt no check names, so a small rewrite at an equal score is kept.
+    private static WindowVerdicts.Decided markedRead(
             final String source, final SegmentRecord record, final List<Map.Entry<String, String>> edits) {
         return WindowVerdictsTest.verdicts(List.of(), List.of())
                 .decide(
@@ -103,8 +120,7 @@ class WindowVerdictsEditsTest {
                                 segment(source),
                                 record,
                                 Objects.requireNonNull(MarkList.maskedTarget(record)),
-                                List.of(),
-                                true)),
+                                List.of("doubt: register"))),
                         Map.of(ID, edits),
                         PRINT);
     }

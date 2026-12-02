@@ -22,7 +22,8 @@ class ProofreadEventsTest {
             "Ліна сказала.",
             ProofreadOutcome.KEPT,
             "",
-            List.of("gender ending against: Ліна — female"));
+            List.of("gender ending against: Ліна — female"),
+            false);
 
     @Test
     void forecast_negativeWindows_isRefused() {

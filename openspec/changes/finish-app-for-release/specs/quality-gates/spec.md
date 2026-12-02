@@ -236,7 +236,7 @@ A segment that ends FLAGGED SHALL keep as its machine target the last candidate 
 
 ### Requirement: Keep a candidate text only when its score is not worse and its mark is cleared
 
-WHEN no veto applies, the application SHALL keep a candidate only when its score is not higher than the current text's and one of these holds: the marking finding is cleared, the score is strictly lower, the paragraph holds no mark and the candidate stays within the rewrite cap of changed words, or — WHERE the equal-score rule is kept — the paragraph is marked and the candidate stays within that cap; otherwise the current text and its marks stay.
+WHEN no veto applies, the application SHALL keep a candidate only when its score is not higher than the current text's and one of these holds: the marking finding is cleared, the score is strictly lower, the candidate is a proofread edit that stays within the rewrite cap of changed words (the unmarked paragraph, or — WHERE the equal-score rule is kept — the marked one); the one repair of a draft does not keep a candidate on that last ground; otherwise the current text and its marks stay.
 
 **Source**: `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `design.md#d11--a-proofread-reply-is-a-list-of-edits-each-judged-alone`. In plain words: the checks see only a small part of what a reader grades wrong (recall 0.13), so a correct small fix often leaves the code score equal. The "no gain" rule refused 53 of 60 proofread changes in the traced run, and 3 of the 5 compared by hand were real fixes (a meaning error, a word left in the source language, a narrator's gender). A proofread change is now an edit of a few words, so a small change that breaks no veto and makes no score worse is kept for a marked paragraph too, as it already was for an unmarked one in Max's whole-book round. The equal-score rule for a marked paragraph is kept only if, read blind on the panel, the kept equal-score edits judged better outnumber those judged worse; a tie, or no such edit, removes it and a marked paragraph is then held to "cleared or lower" (the design anchor).
 
@@ -269,6 +269,11 @@ WHEN no veto applies, the application SHALL keep a candidate only when its score
 
 - **WHEN** the equal-score rule is kept and the paragraph `Він взял ключ і вийшов геть.` is marked by an audit doubt, the edit `взял` → `взяв` changes 1 of its 6 words, the doubt stays and the score is equal
 - **THEN** the candidate is kept
+
+#### Scenario: An equal-score small change by the one repair is not kept
+
+- **WHEN** the repair candidate changes 1 of the paragraph's 6 words, the score is equal and the marking finding stays
+- **THEN** the current text stays
 
 ### Requirement: Compare the last mark of a paragraph with its source's
 
