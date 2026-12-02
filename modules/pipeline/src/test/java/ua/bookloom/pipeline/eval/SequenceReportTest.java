@@ -78,7 +78,6 @@ class SequenceReportTest {
                 Duration.ofSeconds(1),
                 List.of(),
                 List.of(ONE),
-                List.of(),
                 Map.of(),
                 0,
                 hardGateFailures,

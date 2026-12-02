@@ -59,8 +59,7 @@
       }
     ],
     "junk": [],
-    "keep": [],
-    "recurringTerms": []
+    "keep": []
   },
   "model": {
     "verdicts": [
@@ -76,8 +75,7 @@
       "Zephra Quillon": "Зефра Квілон",
       "Zephra": "Зефра",
       "Halvard": "Гальвард"
-    },
-    "terms": {}
+    }
   },
   "knownFailure": false,
   "fixedBy": null

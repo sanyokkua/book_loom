@@ -77,7 +77,7 @@ Consumers hold `:api` ports, never another module's concrete classes (ArchUnit `
 | `llm.ProviderConfigs`, and the repositories `SettingsRepository`, `ModelSettingsRepository`, `ProjectRepository`, `SegmentRepository`, `GlossaryRepository`, `LexiconRepository`, `TmRepository`, `SummaryRepository`, `DeferralRepository`, `RunRepository`, `PromptFrameRepository`, `StorageInfo` | `Sqlite…` and `InMemory…` adapters, one pair per port | `:persistence` |
 | `persistence.CheckpointPort` | `SqliteCheckpoint`, `InMemoryCheckpoint` | `:persistence` |
 | `pipeline.TranslationEngine` (returns a `TranslationJob`) | `TranslationEngineImpl` | `:pipeline` |
-| `pipeline.ProjectService`, `ExportService`, `GlossaryService`, `LexiconService`, `NamesPass`, `ReviewDesk`, `SetupAssistant` | `ProjectServiceImpl`, `ExportServiceImpl`, `GlossaryServiceImpl`, `LexiconServiceImpl`, `NamesPassImpl`, `ReviewDeskImpl`, `SetupAssistantImpl` | `:pipeline` |
+| `pipeline.ProjectService`, `ExportService`, `GlossaryService`, `NamesPass`, `ReviewDesk`, `SetupAssistant` | `ProjectServiceImpl`, `ExportServiceImpl`, `GlossaryServiceImpl`, `NamesPassImpl`, `ReviewDeskImpl`, `SetupAssistantImpl` | `:pipeline` |
 
 The engine never names a provider: it is handed a `ChatModel` already bound to one (ADR-0033). Model profiles (reasoning field, system role, samplers, structured-output rung, window) are resolved inside `:llm` per call (ADR-0047).
 

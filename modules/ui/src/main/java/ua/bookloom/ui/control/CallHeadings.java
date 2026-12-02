@@ -47,7 +47,7 @@ record CallHeadings(MessageKey input, MessageKey output) {
         }
         return switch (kind) {
             case PRESCAN, NAME_KNOWLEDGE -> NAMES;
-            case REVIEW_TERMS, TERM_READING, TERM_CHOICE -> TERMS;
+            case REVIEW_TERMS, TERM_READING -> TERMS;
             case SUGGEST_TARGETS -> TARGETS;
             case BRIEF_SUGGESTION, BRIEF_SYNTHESIS, BOOK_KNOWLEDGE -> BRIEF;
             case PROOFREAD -> PROOFREAD;

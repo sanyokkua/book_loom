@@ -6,7 +6,6 @@ import static ua.bookloom.pipeline.glossary.GlossaryServiceFixtures.PROJECT;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.NamesPassReport;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
@@ -108,7 +107,7 @@ class PrepareRulesAcceptanceTest extends NamesPassTestBase {
                 .containsExactly(Gender.UNKNOWN, null);
     }
 
-    // IF the pass still read the recurring words, THEN "warden" would cost a lexicon-reading call and land in the list.
+    // IF the pass still read common words, THEN "warden" would cost a call and land in the glossary.
     @Test
     void namesPass_commonWord_makesNoCallAndNoRow() {
         prepared();
@@ -117,7 +116,6 @@ class PrepareRulesAcceptanceTest extends NamesPassTestBase {
         succeeded(run(model));
 
         assertThat(model.formats()).doesNotContain("lexicon-reading", "term-choice");
-        assertThat(model.kinds()).doesNotContain(CallKind.TERM_CHOICE);
-        assertThat(fixture.lexiconNow()).isEmpty();
+        assertThat(fixture.glossaryNow()).extracting(GlossaryEntry::term).doesNotContain("warden");
     }
 }

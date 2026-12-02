@@ -17,10 +17,9 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.index.BookIndex;
 
 /**
- * What the six readers of a book answer, read from the book's index, as a JSON-ready tree: the name scan (whole story
- * and its first half, as the decision follow-up scans a subset), the key-term scan, the frequent words, the name
- * windows and pronoun tallies of the most frequent names, the term evidence of the most frequent terms and the
- * unknown-gender mention counts. The tree is held to the committed golden file, which was recorded before the readers
+ * What the readers of a book answer, read from the book's index, as a JSON-ready tree: the name scan (whole story
+ * and its first half, as the decision follow-up scans a subset), the name windows and pronoun tallies of the most
+ * frequent names, the term evidence of the most frequent names and the unknown-gender mention counts. The tree is held to the committed golden file, which was recorded before the readers
  * were switched from the book's segments to its index.
  */
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
@@ -29,8 +28,6 @@ final class ScanSnapshot {
 
     static final int MIN_COUNT = 1;
     static final int PROBE_NAMES = 6;
-    static final int PROBE_TERMS = 5;
-    static final int FREQUENT_LIMIT = 20;
     private static final int PROBE_NAMES_AS_TERMS = 3;
     private static final String PROJECT = "golden";
 
@@ -41,7 +38,6 @@ final class ScanSnapshot {
 
     private static Map<String, Object> of(final IndexReaders readers) {
         final List<NameCandidate> names = readers.names(false, MIN_COUNT);
-        final List<NameCandidate> keyTerms = readers.keyTerms();
         final List<GlossaryEntry> probes = names.stream()
                 .limit(PROBE_NAMES)
                 .map(candidate -> GlossaryEntry.of(
@@ -54,15 +50,12 @@ final class ScanSnapshot {
                         false))
                 .toList();
         final Set<String> terms = new LinkedHashSet<>();
-        keyTerms.stream().limit(PROBE_TERMS).map(NameCandidate::term).forEach(terms::add);
         probes.stream().limit(PROBE_NAMES_AS_TERMS).map(GlossaryEntry::term).forEach(terms::add);
 
         final Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("storySegments", readers.storySegments());
         snapshot.put("nameScan", candidates(names));
         snapshot.put("nameScanFirstHalf", candidates(readers.names(true, MIN_COUNT)));
-        snapshot.put("keyTerms", candidates(keyTerms));
-        snapshot.put("frequentWords", candidates(readers.frequentWords(FREQUENT_LIMIT)));
         snapshot.put("windows", windows(readers.windows(probes)));
         snapshot.put("termEvidence", evidence(readers.evidence(List.copyOf(terms))));
         snapshot.put("unknownGenderMentions", mentions(readers.mentions(probes)));
@@ -167,14 +160,6 @@ final class ScanSnapshot {
         List<NameCandidate> names(final boolean firstHalfOnly, final int minCount) {
             return FrequencyScan.candidates(
                     index, firstHalfOnly ? story.subList(0, story.size() / 2) : story, minCount, language);
-        }
-
-        List<NameCandidate> keyTerms() {
-            return KeyTermScan.candidates(index, story, language);
-        }
-
-        List<NameCandidate> frequentWords(final int limit) {
-            return KeyTermScan.frequentWords(index, story, language, limit);
         }
 
         Map<String, NameWindows.Evidence> windows(final List<GlossaryEntry> entries) {

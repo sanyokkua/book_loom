@@ -9,7 +9,6 @@ import ua.bookloom.api.pipeline.DialProfiles;
 import ua.bookloom.api.pipeline.ExportService;
 import ua.bookloom.api.pipeline.GlossaryService;
 import ua.bookloom.api.pipeline.LanguageSupport;
-import ua.bookloom.api.pipeline.LexiconService;
 import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.pipeline.ProjectService;
 import ua.bookloom.api.pipeline.ProofreadProgress;
@@ -25,7 +24,6 @@ import ua.bookloom.pipeline.dial.DialParameterProfiles;
 import ua.bookloom.pipeline.export.ExportServiceImpl;
 import ua.bookloom.pipeline.glossary.GlossaryServiceImpl;
 import ua.bookloom.pipeline.glossary.NamesPassImpl;
-import ua.bookloom.pipeline.lexicon.LexiconServiceImpl;
 import ua.bookloom.pipeline.project.ProjectServiceImpl;
 import ua.bookloom.pipeline.prompt.LanguageRules;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
@@ -35,7 +33,7 @@ import ua.bookloom.pipeline.setup.SetupAssistantImpl;
 
 /**
  * Guice bindings owned by {@code :pipeline}: the {@code TranslationEngine}, {@code ExportService},
- * {@code ProjectService}, {@code GlossaryService}, {@code LexiconService} and {@code ReviewDesk} ports bound to their implementations, the
+ * {@code ProjectService}, {@code GlossaryService}, and {@code ReviewDesk} ports bound to their implementations, the
  * bundled language-rules map behind {@code LanguageSupport}, the
  * clock a run times itself with, and the prompt
  * templates, loaded and slot-checked once at injector creation so a broken template fails the start, not a run.
@@ -70,7 +68,6 @@ public final class PipelineModule extends AbstractModule {
         bind(ProjectService.class).to(ProjectServiceImpl.class);
         bind(ProofreadProgress.class).to(ProofreadTallies.class);
         bind(GlossaryService.class).to(GlossaryServiceImpl.class);
-        bind(LexiconService.class).to(LexiconServiceImpl.class);
         bind(NamesPass.class).to(NamesPassImpl.class);
         bind(ReviewDesk.class).to(ReviewDeskImpl.class);
         bind(SetupAssistant.class).to(SetupAssistantImpl.class);

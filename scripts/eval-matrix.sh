@@ -63,7 +63,7 @@
 # The window is the model's reported context length capped at 16384 (as a run does) unless BOOKLOOM_EVAL_WINDOW is set.
 # --suite prescan|terms|setup|retry runs the model-call stages the other suites never reach (A4), each through
 # its production class on small invented fixtures (eval/stages/*.json; reports end in -<suite>.json): prescan = the glossary
-# name scan, terms = the recurring-term choice and the glossary review, setup = the file-name and Book Brief suggestions,
+# name scan, terms = the glossary review, setup = the file-name and Book Brief suggestions,
 # retry = the review desk's Retry.
 # One row per model and suite: share of cases right, calls, failed and repeated calls, refused answers.
 # --suite replay sends the calls of a real run's trace log again (BOOKLOOM_EVAL_REPLAY_LOG=<bookloom-trace.log[.gz]>; see
@@ -77,12 +77,12 @@
 # every model, and prints each field's agreement across the seeds (target 80 % or more), its accuracy against the
 # book's gold, and the agreement of all models' answers pooled. --suite gold scores the same two steps on the owner's
 # books (BOOKLOOM_CORPUS_DIR holding <name>.gold.json files; docs/DEVELOPMENT.md, judgement evals).
-# --suite names (15i.E1) runs Names & style end to end (scan, prescan, review, translate, then the lexicon's scan, model
-# scan, review and suggest) through GlossaryService and LexiconService on the nine committed invented books
+# --suite names (15i.E1) runs Names & style end to end (scan, prescan, review, translate) through GlossaryService
+# on the nine committed invented books
 # (BOOKLOOM_EVAL_BOOK=<id>|all) and, when BOOKLOOM_CORPUS_DIR is set, on every <name>.gold.json there (reports end in
 # -names.json). One row per model and book: gender % over the characters with five or more mentions, wrong-but-verified
 # genders, type %, the share of person clusters with one gender, spellings per cluster, junk kept, real names lost,
-# recurring terms right, calls and minutes. The per-model timeout defaults to 5400 s, as for sequence.
+# calls and minutes. The per-model timeout defaults to 5400 s, as for sequence.
 # --suite coref (15i.E2 with 15i.N4) sends each invented coreference window (eval/coref/windows.json) as one term-reading
 # call and scores the gender votes the reading keeps (reports end in -coref.json): one row per model with the windows
 # read right, the wrong votes, the abstentions and the wrong-vote rate (the gate is at most 5 %, else that model's votes
@@ -396,10 +396,10 @@ if sys.argv[2] == "sequence":
         g = lambda k, r=r: r.get(k, 0)
         print("%-30s %-6s %-8s %5d %7.2f %6d %7d %7d %6d %6d %6d %5.1f%% %7d %6.1f%% %6.2f %7.2f" % (r.get("model", "?"), r.get("narrator", "?"), r.get("dial", "?"), g("segments"), g("renderingsPerTerm"), g("nameVariants"), g("genderSlips"), g("englishLeftovers"), g("quoteFailures"), g("asciiQuotes"), g("mixedScript"), 100.0 * g("flagged") / max(1, g("segments")), g("flaggedWithoutTarget"), 100 * g("batchFallbackRate"), g("callsPerSegment"), g("secondsPerSegment")))
     print()
-    print("%-30s %-6s %7s %7s %8s %8s %8s %8s %8s %8s  %s" % ("model", "narr", "hard0", "leaked", "revTrunc", "claimed", "domin%", "learned", "cover", "LTCR-1", "per term: distinct renderings (dominant share)"))
+    print("%-30s %-6s %7s %7s %8s %8s %8s  %s" % ("model", "narr", "hard0", "leaked", "revTrunc", "domin%", "LTCR-1", "per term: distinct renderings (dominant share)"))
     for r in runs:
-        print("%-30s %-6s %7d %7d %8d %8d %7.0f%% %8d %7.0f%% %7.1f%%  %s" % (r.get("model", "?"), r.get("narrator", "?"), r.get("hardGateFailuresRound0", 0), r.get("leakedProtocol", 0), r.get("reviewerTruncated", 0), r.get("termClaimedWrong", 0), 100 * r.get("dominantShareMean", 0), r.get("learned", 0), 100 * r.get("learnedCoverage", 0), 100 * r.get("ltcr1", 0), " ".join("%s=%d(%.0f%%)" % (t.get("term", "?"), t.get("distinct", 0), 100 * t.get("dominantShare", 0)) for t in r.get("terms", []))))
-    print("(rend/tm: mean distinct renderings per fixture term, 1.00 is ideal; gender: narrator slips in the first-person chapters; hard0: segments whose first round failed a hard gate; claimed: terms sharing a learned rendering; LTCR-1: the share of a term's or name's later occurrences that carry the rendering its first one had, DelTA's consistency metric)")
+        print("%-30s %-6s %7d %7d %8d %7.0f%% %7.1f%%  %s" % (r.get("model", "?"), r.get("narrator", "?"), r.get("hardGateFailuresRound0", 0), r.get("leakedProtocol", 0), r.get("reviewerTruncated", 0), 100 * r.get("dominantShareMean", 0), 100 * r.get("ltcr1", 0), " ".join("%s=%d(%.0f%%)" % (t.get("term", "?"), t.get("distinct", 0), 100 * t.get("dominantShare", 0)) for t in r.get("terms", []))))
+    print("(rend/tm: mean distinct renderings per fixture term, 1.00 is ideal; gender: narrator slips in the first-person chapters; hard0: segments whose first round failed a hard gate; LTCR-1: the share of a term's or name's later occurrences that carry the rendering its first one had, DelTA's consistency metric)")
     sys.exit(0)
 if sys.argv[2] == "article":
     print("%-36s %-6s %-8s %5s %6s %7s %7s %6s %8s  %s" % ("model", "target", "dial", "segs", "flag", "flag%", "spans%", "calls", "seconds", "lost spans"))
@@ -407,15 +407,15 @@ if sys.argv[2] == "article":
         print("%-36s %-6s %-8s %5d %6d %6.1f%% %6.1f%% %6d %8.0f  %s" % (r.get("model", "?"), r.get("target", "?"), r.get("dial", "?"), r.get("segments", 0), r.get("flagged", 0), 100 * r.get("flaggedRate", 0), 100 * r.get("protectedSpansKept", 0), r.get("calls", 0), r.get("elapsedSeconds", 0), " ".join(r.get("protectedSpansLost", []))))
     sys.exit(0)
 if sys.argv[2] == "names":
-    print("%-30s %-32s %7s %6s %6s %9s %6s %5s %5s %9s %5s %6s %7s" % ("model", "book", "gender", "wrongV", "type", "cluster1G", "spell", "junk", "lost", "termsOK", "promo", "calls", "minutes"))
+    print("%-30s %-32s %7s %6s %6s %9s %6s %5s %5s %6s %7s" % ("model", "book", "gender", "wrongV", "type", "cluster1G", "spell", "junk", "lost", "calls", "minutes"))
     for r in (r for r in reports if r.get("suite") == "names"):
         for b in r["books"]:
             s = b.get("score")
             if s is None:
                 print("%-30s %-32s error %s" % (r["model"][-30:], b["book"][-32:], b.get("error")))
                 continue
-            print("%-30s %-32s %6.0f%% %6d %5.0f%% %8.0f%% %6d %5d %5d %4d/%-4d %5d %6d %7.1f" % (r["model"][-30:], b["book"][-32:], 100 * s["genderAccuracy"], s["wrongButVerified"], 100 * s["typeAccuracy"], 100 * s["clusterRate"], max(s["spellings"].values(), default=0), s["junkKept"], s["realNamesLost"], s["recurringKept"], s["recurringKept"] + s["recurringDropped"], s.get("recurringPromoted", 0), s["calls"], s["minutes"]))
-    print("(gender: share of characters with five or more mentions that ended with the gold gender; wrongV: a wrong gender not marked suggested; cluster1G: person clusters holding one gender; spell: most spellings of one person's name, 1 is ideal; junk: gold junk left in the glossary; lost: real names missing; termsOK: gold recurring terms kept of those to keep; promo: of the ones not kept, how many became glossary entries)")
+            print("%-30s %-32s %6.0f%% %6d %5.0f%% %8.0f%% %6d %5d %5d %6d %7.1f" % (r["model"][-30:], b["book"][-32:], 100 * s["genderAccuracy"], s["wrongButVerified"], 100 * s["typeAccuracy"], 100 * s["clusterRate"], max(s["spellings"].values(), default=0), s["junkKept"], s["realNamesLost"], s["calls"], s["minutes"]))
+    print("(gender: share of characters with five or more mentions that ended with the gold gender; wrongV: a wrong gender not marked suggested; cluster1G: person clusters holding one gender; spell: most spellings of one person's name, 1 is ideal; junk: gold junk left in the glossary; lost: real names missing)")
     sys.exit(0)
 if sys.argv[2] in ("cal", "bare-names", "proofread-judge", "panel"):
     print("%s runs written to the eval history; read them with scripts/eval-score.py" % sys.argv[2])

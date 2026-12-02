@@ -34,9 +34,6 @@ class PromptNameTest {
         "BOOK_KNOWLEDGE,book-knowledge,BOOK_KNOWLEDGE,book-knowledge,0.0",
         "BRIEF_SYNTHESIS,brief-synthesis,BRIEF_SYNTHESIS,brief-synthesis,0.0",
         "TERM_READING,term-reading,TERM_READING,term-reading,0.0",
-        // 15i.N7: the recurring term's reading is a reading of one term in windows; its batch choice has its own kind.
-        "LEXICON_READING,lexicon-reading,TERM_READING,lexicon-reading,0.0",
-        "TERM_CHOICE,term-choice,TERM_CHOICE,term-choice,0.1",
         // 15i.N5: the summary is a reading of one term, shown and labelled as a TERM_READING call.
         "TERM_SUMMARY,term-summary,TERM_READING,term-summary,0.0"
     })
@@ -50,6 +47,17 @@ class PromptNameTest {
         assertThat(name.callKind()).isEqualTo(kind);
         assertThat(name.responseFormatName()).isEqualTo(format);
         assertThat(name.temperature(false)).isEqualTo(temperature);
+    }
+
+    // Task 3.7: the recurring-term list is gone, so are its two prompts.
+    @ParameterizedTest
+    @ValueSource(strings = {"LEXICON_READING", "TERM_CHOICE"})
+    void names_listed_holdNoLexiconReadingAndNoTermChoice(final String removed) {
+        assertThat(Arrays.stream(PromptName.values()).map(PromptName::name)).doesNotContain(removed);
+        assertThat(PromptNameTest.class.getResource("/ua/bookloom/pipeline/prompt/lexicon-reading.user.prompt"))
+                .isNull();
+        assertThat(PromptNameTest.class.getResource("/ua/bookloom/pipeline/prompt/term-choice.user.prompt"))
+                .isNull();
     }
 
     // Task 2.3: batches go out in one JSON format; the marked and dual batch prompts must not come back.
@@ -77,7 +85,6 @@ class PromptNameTest {
         "BOOK_KNOWLEDGE",
         "BRIEF_SYNTHESIS",
         "TERM_READING",
-        "LEXICON_READING",
         "TERM_SUMMARY"
     })
     void temperature_lowerNotDefined_throws(final PromptName name) {

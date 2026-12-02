@@ -309,7 +309,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `UT/screen/NamesStyleScreenTest.namesStyle_openProject_showsOneTableAndNoRecurringCard`; `UT/screen/NamesStyleTextsScreenTest.purpose_shown_saysTheNamesArePreparedWhenTheTranslationStarts`
   - **Done when:** both tests were seen red and pass; `grep -rlE "Lexicon|RecurringTerm" modules/ui/src` prints nothing; `./gradlew :ui:check` and `scripts/ci-linux-ui.sh` are green; the running app's Names & style shows one table (screenshot in the commit note)
 
-- [ ] 3.7 Delete the recurring-term service, its scans, prompts, call kind and command-line output. Nothing calls them once the window and the run stopped reading the list. → :api, :pipeline, :llm, :app
+- [x] 3.7 Delete the recurring-term service, its scans, prompts, call kind and command-line output. Nothing calls them once the window and the run stopped reading the list. → :api, :pipeline, :llm, :app
   - **Satisfies:** `specs/glossary/spec.md` "Keep no list of recurring common words", "Apply glossary edits from the next chunk and keep the glossary stored", REMOVED "Read recurring terms in context with the model", REMOVED "Pass a recurring term held by the title list as a title", REMOVED "Reuse the glossary's rendering of a term under the same lower-case key", REMOVED "Group recurring terms by their stem", REMOVED "Keep one established rendering for each recurring term", REMOVED "Learn a recurring term's rendering from the decided segments"; design D7
   - **Depends on:** 3.6
   - **Excludes:** the store — `LexiconRepository`, `LexiconEntry`, both adapters (3.8); the eight classes of `P/lexicon/` that stay

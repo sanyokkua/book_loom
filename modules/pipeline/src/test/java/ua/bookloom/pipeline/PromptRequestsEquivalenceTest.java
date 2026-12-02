@@ -141,7 +141,6 @@ class PromptRequestsEquivalenceTest {
                         .mapToObj(i -> new Pair(SOURCES.get(i), decidedTarget(i)))
                         .toList(),
                 SUMMARY_TEXT,
-                List.of(),
                 FIRST_PERSON_MALE);
         return EvalProject.of(
                 new EvalProject.Setup(

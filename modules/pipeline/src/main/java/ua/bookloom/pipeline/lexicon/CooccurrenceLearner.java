@@ -151,7 +151,7 @@ public final class CooccurrenceLearner {
      *
      * @param term the non-blank source term
      * @param commonWord as {@link #track(String, boolean)}
-     * @param forms the term's other forms ({@link FormGroups}); never null, empty for a word met in one form
+     * @param forms the term's other forms; never null, empty for a word met in one form
      */
     public void track(final String term, final boolean commonWord, final Collection<String> forms) {
         Objects.requireNonNull(term, "term");

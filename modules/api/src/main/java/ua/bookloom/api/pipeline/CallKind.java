@@ -47,9 +47,6 @@ public enum CallKind {
     /** A names call: the model reads one glossary term in windows from across the book (15i.N4). */
     TERM_READING,
 
-    /** A recurring-term call: the model chooses which candidate words a translator must render the same way. */
-    TERM_CHOICE,
-
     /** A names call: the model gives the most probable gender and kind of bare names, with no book text (design D5). */
     NAME_KNOWLEDGE
 }

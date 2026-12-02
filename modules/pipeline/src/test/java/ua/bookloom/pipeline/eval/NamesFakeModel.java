@@ -9,7 +9,6 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.llm.ChatRequest;
@@ -26,11 +25,10 @@ import ua.bookloom.pipeline.prompt.PromptName;
  * the book's {@code model} script says otherwise, for the offline proof of the names suite: the name scan lists every
  * candidate that is not junk, the review gives each gold character its type and gender (citing every window) and calls
  * the gold's junk "not-a-name" with a phrase copied from its first window, the target suggestions are the book's
- * script, and the recurring-term choice follows the gold's {@code recurringTerms} and drops every other word. A term
+ * script. A term
  * reading (15i.N4) answers every window by the gold too: a junk term is an ordinary word quoted from its window, a gold
  * name a name of its kind whose gender (the script's, else the gold's) is quoted as a pronoun of that gender standing
- * in the window's narration, "none" when the window holds none. A recurring-term reading (15i.N7) answers a gold term to keep as a term
- * of one sense with the script's rendering and every other word as an ordinary word.
+ * in the window's narration, "none" when the window holds none.
  */
 final class NamesFakeModel implements ChatModel {
 
@@ -38,8 +36,6 @@ final class NamesFakeModel implements ChatModel {
     private static final Pattern REVIEW_LINE = Pattern.compile("^- (.+?) — ");
     private static final Pattern WINDOW_LINE = Pattern.compile("^\\s+\\[\\d+] (.*)$");
     private static final Pattern CANDIDATE_LINE = Pattern.compile("^(.+?) — ");
-    private static final Pattern MARKED = Pattern.compile("\\[\\[(.+?)]]");
-    private static final Pattern WINDOW_NUMBER = Pattern.compile("(?m)^\\[(\\d+)] ");
     private static final Pattern READING_WINDOW = Pattern.compile("^\\[(\\d+)] (.*)$");
     private static final List<String> MALE_WORDS = List.of("He", "he", "him", "His", "his", "himself");
     private static final List<String> FEMALE_WORDS = List.of("She", "she", "Her", "her", "hers", "herself");
@@ -75,14 +71,8 @@ final class NamesFakeModel implements ChatModel {
         if (format.equals(PromptName.SUGGEST_TARGETS.responseFormatName())) {
             return "{\"suggestions\":[" + String.join(",", suggestions(user)) + "]}";
         }
-        if (format.equals(PromptName.TERM_CHOICE.responseFormatName())) {
-            return "{\"terms\":[" + String.join(",", choices(user)) + "]}";
-        }
         if (format.equals(PromptName.TERM_READING.responseFormatName())) {
             return reading(user);
-        }
-        if (format.equals(PromptName.LEXICON_READING.responseFormatName())) {
-            return lexiconReading(user);
         }
         return "{}";
     }
@@ -186,30 +176,6 @@ final class NamesFakeModel implements ChatModel {
         return NONE;
     }
 
-    // The recurring-term reading (15i.N7): the term is the first marked text of the windows, every window is a numbered
-    // "[n] …" line; a gold term to keep is a term of one sense whose rendering is the script's target, any other word
-    // an ordinary word. The quote is the marked term, which stands in every window it was cut around.
-    private String lexiconReading(final String user) {
-        final Matcher marked = MARKED.matcher(user);
-        final String term = marked.find() ? marked.group(1) : "";
-        final boolean keep = isKept(term);
-        final List<String> answers = new ArrayList<>();
-        for (final Matcher window = WINDOW_NUMBER.matcher(user); window.find(); ) {
-            answers.add("{\"window\":%s,\"quote\":\"%s\",\"usage\":\"%s\"}"
-                    .formatted(window.group(1), escaped(term), keep ? "term" : "word"));
-        }
-        final String rendering = keep ? book.model().targets().getOrDefault(term.toLowerCase(Locale.ROOT), "") : "";
-        return "{\"windows\":[%s],\"senses\":1,\"rendering\":\"%s\"}"
-                .formatted(String.join(",", answers), escaped(rendering));
-    }
-
-    private boolean isKept(final String term) {
-        final Map<String, Boolean> wanted = new LinkedHashMap<>();
-        book.gold().recurringTerms().forEach(gold -> wanted.put(gold.term().toLowerCase(Locale.ROOT), gold.keep()));
-        wanted.putAll(book.model().terms());
-        return wanted.getOrDefault(term.toLowerCase(Locale.ROOT), false);
-    }
-
     // The review prompt lists "- term — N×" and its numbered windows beneath, so a phrase can be copied.
     private List<String> verdicts(final String user) {
         final Map<String, String> firstWindow = new LinkedHashMap<>();
@@ -288,36 +254,6 @@ final class NamesFakeModel implements ChatModel {
             }
         }
         return suggested;
-    }
-
-    private List<String> choices(final String user) {
-        final Map<String, Boolean> wanted = new LinkedHashMap<>();
-        book.gold().recurringTerms().forEach(term -> wanted.put(term.term().toLowerCase(Locale.ROOT), term.keep()));
-        wanted.putAll(book.model().terms());
-        final List<String> chosen = new ArrayList<>();
-        for (final String line : (Iterable<String>) user.lines()::iterator) {
-            final String term = choiceTerm(line);
-            if (term != null) {
-                chosen.add("{\"term\":\"%s\",\"keep\":%s}"
-                        .formatted(term, wanted.getOrDefault(term.toLowerCase(Locale.ROOT), false)));
-            }
-        }
-        return chosen;
-    }
-
-    // "- term", "- term · 3 uses" or either followed by " — note": the term, or null for any other line.
-    private static @Nullable String choiceTerm(final String line) {
-        if (!line.startsWith("- ")) {
-            return null;
-        }
-        final int note = line.indexOf(" — ", 3);
-        final String head = note < 0 ? line.substring(2) : line.substring(2, note);
-        final int uses = head.lastIndexOf(" · ");
-        final boolean counted = uses > 0
-                && head.endsWith(" uses")
-                && head.substring(uses + 3, head.length() - " uses".length()).matches("\\d+");
-        final String term = counted ? head.substring(0, uses) : head;
-        return term.isEmpty() ? null : term;
     }
 
     private boolean isJunk(final String term) {

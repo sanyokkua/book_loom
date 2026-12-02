@@ -125,7 +125,7 @@ final class BatchEvalRunner {
                         TARGET,
                         null,
                         List.copyOf(glossary.values()),
-                        new EvalContext(batch.earlier(), null, List.of(), null),
+                        new EvalContext(batch.earlier(), null, null),
                         batch.cases().stream().map(Draft::masked).toList(),
                         batch.next() == null ? List.of() : List.of(batch.next().masked())),
                 calls);

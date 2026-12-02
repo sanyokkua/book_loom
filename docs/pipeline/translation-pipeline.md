@@ -19,7 +19,7 @@ All classes named here are under `modules/pipeline/src/main/java/ua/bookloom/pip
 |---|---|---|---|
 | Import | The book is parsed by `:document` into a skeleton and ordered segments, inline markup masked to `⟦gN⟧` tokens; the content is matched against stored projects so a known book is not imported twice | none | `project/ProjectServiceImpl`, `project/ProjectOpener` |
 | Book Brief | Languages, narrator, name policy, quality dial, "Also translate" switches, story shape. ✦ Suggest is person-triggered | only on Suggest (`BRIEF_SUGGESTION`, `BOOK_KNOWLEDGE`, `BRIEF_SYNTHESIS`, `FILE_NAME`) | `setup/SetupAssistantImpl`, `setup/BriefSuggester` |
-| Names & style | Glossary (the recurring-terms card no run reads); the autonomous names pass is person-triggered and never part of a run | only when the person asks (`PRESCAN`, `TERM_READING`, `NAME_KNOWLEDGE`, `SUGGEST_TARGETS`, …) | `glossary/NamesPassImpl`, `glossary/GlossaryServiceImpl`, `lexicon/LexiconServiceImpl` |
+| Names & style | Glossary; the autonomous names pass is person-triggered and never part of a run | only when the person asks (`PRESCAN`, `TERM_READING`, `NAME_KNOWLEDGE`, `SUGGEST_TARGETS`, …) | `glossary/NamesPassImpl`, `glossary/GlossaryServiceImpl` |
 | Run: Prepare | Style sheet from the brief; a deterministic names scan when the glossary is empty | none | `run/PrepStage` |
 | Run: Translate | Chunk loop: draft, code repairs, checks, at most one repair, decision, commit | `DRAFT`, `REPAIR`, `CHAPTER_SUMMARY` | `run/ChunkRunner`, `heal/*`, `run/ChapterSummaries` |
 | Run: Proofread | Final audit, term sweep, narrator inference, deferrals, mark list; then windows at Balanced/Max | `PROOFREAD` (Balanced and Max only) | `proofread/ProofreadStage` |
@@ -30,7 +30,7 @@ Call kinds are the `CallKind` enum in `modules/api/src/main/java/ua/bookloom/api
 ```mermaid
 flowchart TD
     IMP["Import: parse, mask, match stored projects"] --> BRIEF["Book Brief: languages, narrator, names, dial"]
-    BRIEF --> NAMES["Names and style: glossary, recurring terms<br/>names pass only on request"]
+    BRIEF --> NAMES["Names and style: glossary<br/>names pass only on request"]
     NAMES --> START["Start translation"]
     START --> PREP["Prepare: style sheet, code names scan if glossary empty"]
     PREP --> TR["Translate: chunk loop, one repair, commit per chunk"]

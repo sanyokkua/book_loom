@@ -13,7 +13,7 @@ the table lands in
 or a defect threshold.
 
 *How the eval builds a request (15e.1).* An eval sends what the app sends. Each case becomes an `EvalProject`
-(test side): its glossary entries and recurring terms go into the in-memory stores, its segments form one unit with the
+(test side): its glossary entries go into the in-memory store, its segments form one unit with the
 earlier pairs, summary and narrator the case states (`EvalContext`; a case that states none gets none), and the request
 is built by the run's own `PromptRequests` (`ua.bookloom.pipeline.run`) — the same code the job calls for a chunk's
 context, a batch's fit and previous pairs, the draft and its repair. A locked name is written out in the case text and hidden behind the run's token by
@@ -65,20 +65,19 @@ scripts/eval-matrix.sh --suite realrun --models "ollama:gemma4:e4b-nvfp4 ollama:
 
 | File | Kind (report group) | What it holds |
 |---|---|---|
-| `text.json` | `quotes` (10), `mixed-script` (6), `invented-word` (3), `russian-letters` (5), `narrator` (6), `short-line` (6) | one source with a clean and a defective Ukrainian candidate (`good`, `bad`), the production check that decides it (`QUOTES`, `SCRIPT`, `GENDER`, `LENGTH`, `NONE`), a glossary and the context (earlier pairs, summary, lexicon, narrator) |
-| `batch.json` | `batch-terms`, `batch-context` | a batch over recurring lexicon terms (it asked for `terms` until arm 5b; the parser now ignores the field), with scripted replies of the shapes the run produced: correct, the `terms` JSON leaked into a target (`«terms»: {…}}, {`), a code fence in a target, a far-too-short target |
+| `text.json` | `quotes` (10), `mixed-script` (6), `invented-word` (3), `russian-letters` (5), `narrator` (6), `short-line` (6) | one source with a clean and a defective Ukrainian candidate (`good`, `bad`), the production check that decides it (`QUOTES`, `SCRIPT`, `GENDER`, `LENGTH`, `NONE`), a glossary and the context (earlier pairs, summary, narrator) |
+| `batch.json` | `batch-terms`, `batch-context` | a batch over glossary terms (it asked for `terms` until arm 5b; the parser now ignores the field), with scripted replies of the shapes the run produced: correct, the `terms` JSON leaked into a target (`«terms»: {…}}, {`), a code fence in a target, a far-too-short target |
 | `repair.json` | `repair-placeholder`, `repair-structural` | a Markdown source the real parser masks, the reply a run refuses and two scripted answers for the production document gate |
-| `scan.json` | offline only | the key-term and name scans on synthetic lines (titles, `Great Hall`, `Old Bailey`) |
+| `scan.json` | offline only | the name scan on synthetic lines (titles, `Great Hall`, `Old Bailey`) |
 
 Every request of a model run is the run's own (draft, batch, repairs). Each label of a deterministic case is held to the production code by plain
 offline tests (`RealRunCorpusTest`, `RealRunRunnerTest`; no model, part of `check`): the text checks, `GenderChecks`, the
-draft evaluation's length check, `BatchReplyParser` with `ItemValidator`, the real document gate, `KeyTermScan`.
+draft evaluation's length check, `BatchReplyParser` with `ItemValidator`, the real document gate, the name scan.
 `deterministic: false` marks a case no production check can judge (the Russian-only letters `ы ъ э ё` until the alphabet
 check of 15e.11; invented words, since no dictionary is bundled; an ASCII `"` inside « »; a gender slip behind `нічого не`),
 so it counts for the model run only.
 
-*Known failures.* `knownFailure: true` marks a case production gets wrong today, with `fixedBy` naming the task: the
-generic words `great`, `hall` and `old` that `KeyTermScan` proposes (15e.11). They are
+*Known failures.* `knownFailure: true` marks a case production gets wrong today, with `fixedBy` naming the task. They are
 reported beside the rates (`+Nk` in the matrix, `known` in the table), never inside one, and the offline test fails when one
 starts passing, so the fixing task drops the flag in the same change.
 
@@ -112,7 +111,7 @@ the "before" numbers and the thresholds per model class from this suite.
 **Sequence eval (15e.3).** Every case above stands alone; the defects of the 6 h run (a title drifting between renderings, a
 name in two spellings, a narrator's gender slipping, English paragraphs exported as source) only show over many segments
 with the context accumulating. The sequence suite runs a synthetic book through the *real batched job* — preparation, token-budgeted
-batches, the repair path, the Proofread stage, the lexicon and its learner — against a real
+batches, the repair path, the Proofread stage and the spelling learner — against a real
 model, unattended, then reads what the run decided and measures it with production checks only.
 
 ```bash
@@ -171,11 +170,9 @@ so the difference between the two rows is what the narrator field buys.
 | `flaggedNoTarget` | flagged segments with no stored target, which an export writes as the source (the 23-English-paragraphs bug, fixed by 15e.5) |
 | `hardGateRound0` and `kinds` | segments whose first evaluation failed a hard gate (a blocking quote or script finding, a placeholder), read from the run's `Evaluated ... round=0 ... hardGatesPass=false` line; `kinds` counts the findings of their first repair round (`Round choice ... round=1`). The real run: 73 of 3,783 |
 | `leakedProtocol` | final targets holding protocol text (`ProtocolLeak`: a `terms`/`items` key and colon, a brace holding an `id` key, a code fence; the real run: 4) |
-| `termClaimedWrong` and `claimed` | lexicon terms whose learned rendering another term also claimed (`mr` and `mrs` both learning «пані»), with the shared renderings |
 | `quote` / `ascii` / `mixed` | `TextChecks` blocking unbalanced-quote and mixed-script findings in the final targets (a soft "English quote marks" note is not counted); `ascii` counts targets that still hold a straight `"` (an eval-side count, the quote check does not read the kind) |
 | `flag%`, `fallbk%` | flagged share; batch items that fell back to their own draft over batched items (reasons are `status/problems`, read from the run's own warning) |
 | `calls`, `sec/seg`, `edits+`, `edits-` | finished model calls and wall seconds per segment; repair edits kept and refused |
-| `learned`, `coverage`, `lexicon/t` | renderings the lexicon learned by co-occurrence, the share of those terms' occurrences carrying it (the `--report` lexicon section), the lexicon's own distinct renderings per term |
 
 Offline (`check`, no model, under 20 s): `SequenceFixtureTest` (the committed book equals the generator's output; paragraph, word and density
 counts; term and name counts; the narrator modes), `SequenceEvalOfflineTest` (the same code through the real job over `SequenceScriptedModel`,
@@ -271,7 +268,7 @@ with `BOOKLOOM_EVAL_SUITE` and run like the others (`BOOKLOOM_EVAL_URL` required
 | Suite | Production class | What a case must end with |
 |---|---|---|
 | `prescan` | `PreScan` (PRESCAN, then the verdict and suggestion calls) | a woman's one-word name kept as a female character, a place kept, a weekday and a language name left out |
-| `terms` | `TermChoice` (TERM_CHOICE) and `TermReview` (REVIEW_TERMS) | everyday words (keep, black, screen) dropped, a jargon term kept; held names kept, a weekday removed |
+| `terms` | `TermReview` (REVIEW_TERMS) | held names kept, a weekday removed |
 | `setup` | `SetupAssistantImpl` (FILE_NAME; BOOK_KNOWLEDGE, BRIEF_SUGGESTION per window, BRIEF_SYNTHESIS) | a file name in the target script with its author part in it; the narrator the text is told in, the narrator's gender, the register and a genre of the case's class (`genreClass`, any one of whose words the genre holds) |
 | `retry` | `RetryDraft.retry` (the review desk's Retry) | the same four planted defects repaired by one retry each |
 | `replay` | the draft parsers and judges (`ReplyJudge`, the batch parser), over calls read from a real trace log | see "Replay from a trace log" below |
@@ -461,12 +458,11 @@ and the gold directory. The praise page found a defect: twelve blurbs ("A quiet 
 story chapter, so the brief read reviewers first; a story paragraph now needs two full sentences closed by their mark.
 
 <a id="names-suite"></a>**The names suite: Names & style end to end against gold (15i.E1).** `NamesRunner` runs a book the way the
-window does, through the production `GlossaryService` and `LexiconService` over the imported project's own stores (`SequenceJobs.names`):
-glossary scan, name prescan, review, translate, then lexicon scan, model scan, review and suggest. It then scores the final glossary
-and lexicon against the book's gold (`NamesScore`): the gender of every character with five or more mentions (accuracy, and the
+window does, through the production `GlossaryService` over the imported project's own stores (`SequenceJobs.names`):
+glossary scan, name prescan, review and translate. It then scores the final glossary
+against the book's gold (`NamesScore`): the gender of every character with five or more mentions (accuracy, and the
 *wrong but verified* count, a wrong gender not marked suggested), the type of every gold character, whether the written forms of one
-person (one `cluster`) hold one gender, the distinct spellings per cluster, the junk a scan kept, the real names it lost, the
-recurring terms kept and dropped, and the calls and minutes. A mention is a whole-word, case-sensitive occurrence of the gold term.
+person (one `cluster`) hold one gender, the distinct spellings per cluster, the junk a scan kept, the real names it lost, and the calls and minutes. A mention is a whole-word, case-sensitive occurrence of the gold term.
 
 ```bash
 scripts/eval-matrix.sh --suite names                                    # the nine committed books, every model
@@ -477,14 +473,13 @@ BOOKLOOM_CORPUS_DIR=/abs/books scripts/eval-matrix.sh --suite names     # the co
 `BOOKLOOM_EVAL_BOOK` is a committed id or `all` (the default); with `BOOKLOOM_CORPUS_DIR` set every `<name>.gold.json` directly under
 it runs too, its mentions counted in the book's story text. The report is `build/reports/promptEval/<model>-names.{txt,json}` and the
 history; the matrix prints, per model and book, gender % over the eligible characters, wrong-but-verified, type %, the share of
-person clusters with one gender, spellings per cluster (1 is ideal), junk kept, names lost, recurring terms right, calls and minutes.
+person clusters with one gender, spellings per cluster (1 is ideal), junk kept, names lost, calls and minutes.
 It measures and asserts no floor. The books are read at `BOOKLOOM_EVAL_DIAL` (Balanced by default; before 15i's names gate the
 suite read every book at Fast whatever its report said). Gender is scored over gold persons only (type `CHARACTER`, five or more
 mentions): a place, a thing or a title carries no gender. A cluster's spellings are counted word by word: each source word of a
 member whose rendering has as many words is paired with the rendering's word in its place, and the cluster counts the most
 renderings one source word got. Each book's JSON also carries a `diagnostics` object (`NamesDiagnostics`) with the cases behind
-the numbers: each wrong gender with its origin, the wrong types, the lost names, each cluster's renderings, the junk kept, the
-recurring terms per gold decision, the other lexicon terms and the whole final glossary.
+the numbers: each wrong gender with its origin, the wrong types, the lost names, each cluster's renderings, the junk kept and the whole final glossary.
 
 <a id="mini-suite"></a>**The mini suite: one small invented book that holds every defect seen so far (15j.J15).** `eval/datasets/mini-en/book.json` is a
 33-block invented book in two chapters (a first-person male narrator, a numbered chapter heading, a double negation, a numbers line, a name that first appears in chapter 2, a proofread trap, a stress-marked seed in `gold-map.json`; `labels.json` and a hashed `manifest.json` sit beside it, and a label value with fewer than 8 cases is printed "not interpretable"; `MiniRunner` takes its pair and narrator from the book; a harbour town, no line from any real book) with one block per defect the owner's
@@ -533,9 +528,8 @@ by choice), and the proofread marks left after the run, per reason prefix (`proo
 
 The names gold extends the gold file above with these keys (the older code ignores them): `characters[].cluster` (the id shared by
 every written form of one person, such as "Dax" and "Dax Orlo"; absent for a name of its own), `junk[]` (terms a scan must not leave
-in the glossary: a heading, a nationality, a distress call, half of a brand), `keep[]` (real names besides the characters that must
-not be lost: a place, a brand, a person called Mark) and `recurringTerms[]` (`{"term", "keep"}`: the lower-case common words a person
-keeps in the lexicon, or `keep: false` for the ones a scan wrongly lists). Junk is matched against a glossary term with the same
+in the glossary: a heading, a nationality, a distress call, half of a brand) and `keep[]` (real names besides the characters that must
+not be lost: a place, a brand, a person called Mark). Junk is matched against a glossary term with the same
 letter case, so `KESSEL OPTIK` is junk while `Kessel Optik` is the camera.
 
 *Committed books* (`src/test/resources/eval/names/*.json`, invented text; each has its gold, the answers a scripted model gives where
@@ -587,11 +581,9 @@ failed call writes nothing; Stop is the calling thread's interrupt, which `Stopp
 before the next call goes out. `estimate` runs the scan on a copy and then `NamesPlan.of` over the open names: calls and
 minutes (`NamesPlan.estimatedMinutes`: the dial's time budget over the 80-term plan, 3.75–7.5 s per call at Fast,
 11.25–18.75 s at Balanced, 11.25–22.5 s at Max, rounded up), an upper bound because a character the pronouns decide is
-counted. The lexicon remembers a removed term for the session as the glossary does (`LexiconRepository.wasRemoved`: set by
-`remove`, cleared by `put` and `record`), which the text scan and the model scan honour. The context window of the pass's
+counted. The context window of the pass's
 own calls was then the detected one (`ContextBudget.windowFor`, since removed: group 6.9b gives every call to a model the
-one window `ModelWindow` resolves); the recurring-term calls of the lexicon service used the default window, as the buttons
-did. Owner-book target: 26b at Balanced within 25 minutes with no wrong verified gender and every gold
+one window `ModelWindow` resolves). Owner-book target: 26b at Balanced within 25 minutes with no wrong verified gender and every gold
 name present (run by the orchestrator).
 
 *Book-neutral sources* (15i.E0): no name, quote or passage of a book under test may sit in `modules/*/src` — the committed

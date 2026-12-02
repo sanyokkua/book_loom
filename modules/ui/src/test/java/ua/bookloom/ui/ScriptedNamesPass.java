@@ -113,7 +113,7 @@ public final class ScriptedNamesPass implements NamesPass {
 
     /** An empty report: the pass finished and changed nothing. */
     public static NamesPassReport nothingChanged() {
-        return new NamesPassReport(EntryChanges.<GlossaryEntry>none(), EntryChanges.none(), 0, Duration.ZERO);
+        return new NamesPassReport(EntryChanges.<GlossaryEntry>none(), 0, Duration.ZERO);
     }
 
     /**

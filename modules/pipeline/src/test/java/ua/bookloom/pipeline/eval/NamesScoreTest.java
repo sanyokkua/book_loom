@@ -8,17 +8,16 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.Register;
 import ua.bookloom.api.project.TermType;
 
 /**
- * The names score (15i.E1) on a glossary and lexicon built by hand against a gold built by hand, every expected
+ * The names score (15i.E1) on a glossary built by hand against a gold built by hand, every expected
  * number written out: a gender counts for a character the book mentions five times, a wrong gender not marked
  * suggested is the verified kind, a cluster is consistent when its entries hold one gender, a junk term kept and a real
- * name lost are counted, and the recurring terms are counted by what the gold keeps.
+ * name lost are counted.
  */
 class NamesScoreTest {
 
@@ -50,11 +49,7 @@ class NamesScoreTest {
                     new JudgementGold.Person("Hale", TermType.CHARACTER, Gender.MALE, null),
                     new JudgementGold.Person("Perpetua", TermType.CHARACTER, Gender.FEMALE, null)),
             List.of("Mayday", "Orrin", "KESSEL OPTIK"),
-            List.of("Orrin & Vale", "Velar", "Kessel Optik"),
-            List.of(
-                    new JudgementGold.Recurring("bankers", true),
-                    new JudgementGold.Recurring("mark", false),
-                    new JudgementGold.Recurring("guild", true)));
+            List.of("Orrin & Vale", "Velar", "Kessel Optik"));
 
     private static GlossaryEntry entry(
             final String term, final String target, final TermType type, final Gender gender, final boolean suggested) {
@@ -86,12 +81,8 @@ class NamesScoreTest {
                 .withForms(List.of(alias));
     }
 
-    private static List<LexiconEntry> lexicon() {
-        return List.of(LexiconEntry.of(P, "bankers"), LexiconEntry.of(P, "mark"));
-    }
-
     private static NamesScore score() {
-        return NamesScore.of(GOLD, BOOK, glossary(), lexicon(), 12, Duration.ofSeconds(90));
+        return NamesScore.of(GOLD, BOOK, glossary(), 12, Duration.ofSeconds(90));
     }
 
     // 15i.N5: a person the scan marked as "no evidence in the book" is not a miss of the code; the gender score is also
@@ -105,7 +96,7 @@ class NamesScoreTest {
                 GlossaryEntry.of(P + ":Ysolde", P, "Ysolde", null, TermType.CHARACTER, Gender.UNKNOWN, false)
                         .withNoGenderEvidence());
 
-        final NamesScore score = NamesScore.of(GOLD, BOOK, held, lexicon(), 12, Duration.ofSeconds(90));
+        final NamesScore score = NamesScore.of(GOLD, BOOK, held, 12, Duration.ofSeconds(90));
 
         assertThat(score.eligible()).isEqualTo(5);
         assertThat(score.genderCorrect()).isEqualTo(1);
@@ -179,11 +170,10 @@ class NamesScoreTest {
                         new JudgementGold.Person("Ysolde", TermType.CHARACTER, Gender.FEMALE, "ysolde"),
                         new JudgementGold.Person("Ysa", TermType.CHARACTER, Gender.FEMALE, "ysolde")),
                 List.of(),
-                List.of(),
                 List.of());
         final List<GlossaryEntry> glossary = List.of(withAlias("Ysolde", "Ізольда", TermType.CHARACTER, "Ysa"));
 
-        final NamesScore score = NamesScore.of(gold, BOOK, glossary, List.of(), 0, Duration.ZERO);
+        final NamesScore score = NamesScore.of(gold, BOOK, glossary, 0, Duration.ZERO);
 
         assertThat(score.eligible()).isEqualTo(2);
         assertThat(score.genderCorrect()).isEqualTo(2);
@@ -202,35 +192,11 @@ class NamesScoreTest {
                 GOLD.brief(),
                 List.of(new JudgementGold.Person("Perpetua", TermType.CHARACTER, Gender.FEMALE, null)),
                 List.of(),
-                List.of("Perpetua"),
-                List.of());
+                List.of("Perpetua"));
 
-        final NamesScore score = NamesScore.of(gold, BOOK, List.of(), List.of(), 0, Duration.ZERO);
+        final NamesScore score = NamesScore.of(gold, BOOK, List.of(), 0, Duration.ZERO);
 
         assertThat(score.lostNames()).containsExactly("Perpetua");
-    }
-
-    @Test
-    void of_recurringTerms_areCountedByWhatTheGoldKeeps() {
-        final NamesScore score = score();
-
-        // bankers kept as it should; mark kept but the gold drops it; guild is missing but the gold keeps it.
-        assertThat(score.recurringKept()).isEqualTo(1);
-        assertThat(score.recurringJunkKept()).isEqualTo(1);
-        assertThat(score.recurringDropped()).isEqualTo(1);
-    }
-
-    // A recurring term the lexicon lost because a reading called it a name is held by the glossary: it is dropped for
-    // the lexicon and promoted for the glossary, and the matrix shows both.
-    @Test
-    void of_goldRecurringTermHeldByTheGlossary_isCountedAsPromoted() {
-        final List<GlossaryEntry> held = List.of(entry("Guild", null, TermType.TERM, Gender.UNKNOWN, false));
-
-        final NamesScore score = NamesScore.of(GOLD, BOOK, held, lexicon(), 12, Duration.ofSeconds(90));
-
-        assertThat(score.recurringPromoted()).isEqualTo(1);
-        assertThat(score.recurringDropped()).isEqualTo(1);
-        assertThat(score.json()).contains("\"recurringPromoted\":1");
     }
 
     @Test
@@ -257,15 +223,13 @@ class NamesScoreTest {
                         new JudgementGold.Person("Dax Orlo", TermType.CHARACTER, Gender.MALE, "dax"),
                         new JudgementGold.Person("Dax", TermType.CHARACTER, Gender.MALE, "dax")),
                 List.of("Mayday"),
-                List.of("Velar"),
-                List.of(new JudgementGold.Recurring("bankers", true)));
+                List.of("Velar"));
         final List<GlossaryEntry> glossary = List.of(
                 entry("Dax Orlo", "Дакс Орло", TermType.CHARACTER, Gender.MALE, false),
                 entry("Dax", "Дакс", TermType.CHARACTER, Gender.MALE, true),
                 entry("Velar", "Велар", TermType.PLACE, Gender.UNKNOWN, false));
 
-        final NamesScore score =
-                NamesScore.of(gold, BOOK, glossary, List.of(LexiconEntry.of(P, "Bankers")), 3, Duration.ofSeconds(30));
+        final NamesScore score = NamesScore.of(gold, BOOK, glossary, 3, Duration.ofSeconds(30));
 
         assertThat(score.genderAccuracy()).isEqualTo(1.0);
         assertThat(score.typeAccuracy()).isEqualTo(1.0);
@@ -279,10 +243,9 @@ class NamesScoreTest {
 
     @Test
     void of_goldWithNothingToScore_givesFullRatesAndNoSpellings() {
-        final JudgementGold empty =
-                new JudgementGold(null, "en", "uk", GOLD.brief(), List.of(), List.of(), List.of(), List.of());
+        final JudgementGold empty = new JudgementGold(null, "en", "uk", GOLD.brief(), List.of(), List.of(), List.of());
 
-        final NamesScore score = NamesScore.of(empty, BOOK, List.of(), List.of(), 0, Duration.ZERO);
+        final NamesScore score = NamesScore.of(empty, BOOK, List.of(), 0, Duration.ZERO);
 
         assertThat(score.genderAccuracy()).isEqualTo(1.0);
         assertThat(score.typeAccuracy()).isEqualTo(1.0);
@@ -298,13 +261,12 @@ class NamesScoreTest {
                         + "\"noEvidence\":0,\"genderOverEvidence\":0.2,"
                         + "\"typeCorrect\":3,\"typeScored\":7,\"typeAccuracy\":0.429,\"clusters\":2,"
                         + "\"clustersWithOneGender\":1,\"clusterRate\":0.5,\"spellings\":{\"dax\":2,\"ysolde\":1},"
-                        + "\"junkKept\":1,\"realNamesLost\":3,\"recurringKept\":1,\"recurringDropped\":1,"
-                        + "\"recurringPromoted\":0,\"recurringJunkKept\":1,\"calls\":12,\"minutes\":1.5}");
+                        + "\"junkKept\":1,\"realNamesLost\":3,\"calls\":12,\"minutes\":1.5}");
     }
 
     @Test
     void diagnostics_ofTheSameRun_listTheCasesBehindTheCounts() {
-        final NamesDiagnostics cases = NamesDiagnostics.of(GOLD, BOOK, glossary(), lexicon(), score());
+        final NamesDiagnostics cases = NamesDiagnostics.of(GOLD, BOOK, glossary(), score());
 
         assertThat(cases.wrongGender())
                 .extracting(NamesDiagnostics.Miss::term, NamesDiagnostics.Miss::got, NamesDiagnostics.Miss::isVerified)
@@ -314,9 +276,6 @@ class NamesScoreTest {
                         org.assertj.core.groups.Tuple.tuple("Ysa", Gender.UNKNOWN, false),
                         org.assertj.core.groups.Tuple.tuple("Perpetua", Gender.UNKNOWN, false));
         assertThat(cases.junkKept()).containsExactly("Mayday");
-        assertThat(cases.recurringKept()).containsExactly("bankers");
-        assertThat(cases.recurringDropped()).containsExactly("guild");
-        assertThat(cases.recurringJunkKept()).containsExactly("mark");
         assertThat(cases.spellings().get("dax")).containsExactly("Dax Orlo → Dax Orlo → Дакс Орло", "Dax → Dax → Декс");
         assertThat(cases.json().get("wrongVerified")).hasToString("[\"Dax\"]");
     }
@@ -335,7 +294,6 @@ class NamesScoreTest {
                         new JudgementGold.Person("Ysolde", TermType.CHARACTER, Gender.FEMALE, "ysolde"),
                         new JudgementGold.Person("Ysolde Hale", TermType.CHARACTER, Gender.FEMALE, "ysolde")),
                 List.of(),
-                List.of(),
                 List.of());
         final List<GlossaryEntry> glossary = List.of(
                 entry("Dax Orlo", "Дакс Орло", TermType.CHARACTER, Gender.MALE, false),
@@ -344,7 +302,7 @@ class NamesScoreTest {
                 entry("Ysolde", "Ізольда", TermType.CHARACTER, Gender.FEMALE, false),
                 entry("Ysolde Hale", "Ізольд Гейл", TermType.CHARACTER, Gender.FEMALE, false));
 
-        final NamesScore score = NamesScore.of(gold, BOOK, glossary, List.of(), 0, Duration.ZERO);
+        final NamesScore score = NamesScore.of(gold, BOOK, glossary, 0, Duration.ZERO);
 
         assertThat(score.spellings()).containsOnly(Map.entry("dax", 1), Map.entry("ysolde", 2));
     }

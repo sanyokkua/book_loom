@@ -22,7 +22,6 @@ enum FrameKind {
                     BOOK_KNOWLEDGE,
                     BRIEF_SYNTHESIS,
                     TERM_READING,
-                    TERM_CHOICE,
                     NAME_KNOWLEDGE -> ANALYSIS;
         };
     }

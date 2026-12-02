@@ -117,63 +117,6 @@
     "firstSentence" : "Earth remains in orbit around the Sun.",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ {
-    "term" : "dr",
-    "count" : 4,
-    "firstSentence" : "Dr. Eleanor Vance liked to begin every lecture with that sentence, and then with a pause long enough for somebody at the back to drop a pen.",
-    "aliases" : [ ]
-  } ],
-  "frequentWords" : [ {
-    "term" : "mass",
-    "count" : 19,
-    "firstSentence" : "Summary: Gravity is the force that attracts objects with mass toward one another.",
-    "aliases" : [ ]
-  }, {
-    "term" : "object",
-    "count" : 13,
-    "firstSentence" : "Every object with mass attracts every other object with mass.",
-    "aliases" : [ ]
-  }, {
-    "term" : "gravity",
-    "count" : 12,
-    "firstSentence" : "Summary: Gravity is the force that attracts objects with mass toward one another.",
-    "aliases" : [ ]
-  }, {
-    "term" : "weight",
-    "count" : 10,
-    "firstSentence" : "Weight describes the gravitational force acting on that mass.",
-    "aliases" : [ ]
-  }, {
-    "term" : "centre",
-    "count" : 7,
-    "firstSentence" : "Earth attracts objects toward its centre of mass .",
-    "aliases" : [ ]
-  }, {
-    "term" : "pendulum",
-    "count" : 7,
-    "firstSentence" : "Nell kept a diary during the night the Institute’s pendulum was moved to the observatory.",
-    "aliases" : [ ]
-  }, {
-    "term" : "back",
-    "count" : 6,
-    "firstSentence" : "Dr. Eleanor Vance liked to begin every lecture with that sentence, and then with a pause long enough for somebody at the back to drop a pen.",
-    "aliases" : [ ]
-  }, {
-    "term" : "gravitational",
-    "count" : 6,
-    "firstSentence" : "However, Earth has a mass of approximately , and because Earth is so massive, its gravitational attraction is strong enough to keep us on its surface.",
-    "aliases" : [ ]
-  }, {
-    "term" : "distance",
-    "count" : 6,
-    "firstSentence" : "Distance between the centres of mass",
-    "aliases" : [ ]
-  }, {
-    "term" : "night",
-    "count" : 6,
-    "firstSentence" : "Nell kept a diary during the night the Institute’s pendulum was moved to the observatory.",
-    "aliases" : [ ]
-  } ],
   "windows" : {
     "Earth" : {
       "count" : 28,
@@ -309,10 +252,6 @@
     }
   },
   "termEvidence" : {
-    "dr" : {
-      "count" : 5,
-      "examples" : [ "by Dr. Eleanor Vance", "Dr. Eleanor Vance liked to begin every lecture with that sentence, and then with a pause long enough for somebody at the back to drop a pen." ]
-    },
     "Earth" : {
       "count" : 28,
       "examples" : [ "Earth Gravity", "Chapter Two: How Earth’s Gravity Works" ]

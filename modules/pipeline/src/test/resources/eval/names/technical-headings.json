@@ -54,15 +54,13 @@
       "Gain Stage",
       "Output Stage"
     ],
-    "keep": [],
-    "recurringTerms": []
+    "keep": []
   },
   "model": {
     "verdicts": [],
     "targets": {
       "Iolanthe": "Іоланта"
-    },
-    "terms": {}
+    }
   },
   "knownFailure": false,
   "fixedBy": null

@@ -22,7 +22,7 @@ import ua.bookloom.pipeline.glossary.PronounGender;
 
 /**
  * The committed names books (15i.E1), one failure shape each, held to what they promise with no model: they load with
- * a gold that names clusters, junk, real names and recurring terms; every gold term occurs in the text; and the shape
+ * a gold that names clusters, junk and real names; every gold term occurs in the text; and the shape
  * that makes a book hard is really in it (the pronoun tally the code reads, the strings the scan sees).
  */
 class NamesBookTest {
@@ -42,10 +42,7 @@ class NamesBookTest {
     }
 
     static Stream<Arguments> goldTerms() {
-        return books().flatMap(book -> Stream.of(
-                        book.gold().junk().stream(),
-                        book.gold().keep().stream(),
-                        book.gold().recurringTerms().stream().map(JudgementGold.Recurring::term))
+        return books().flatMap(book -> Stream.of(book.gold().junk().stream(), book.gold().keep().stream())
                 .flatMap(terms -> terms)
                 .map(term -> Arguments.of(book.id(), term, book)));
     }
@@ -113,7 +110,7 @@ class NamesBookTest {
 
     @ParameterizedTest(name = "{0}: {1}")
     @MethodSource("goldTerms")
-    void book_goldJunkKeepAndRecurringTerm_occursInTheText(final String id, final String term, final NamesBook book) {
+    void book_goldJunkAndKeep_occursInTheText(final String id, final String term, final NamesBook book) {
         assertThat(caseInsensitiveMentions(book, term)).as(id + " " + term).isPositive();
     }
 
@@ -220,7 +217,6 @@ class NamesBookTest {
         assertThat(book.paragraphs())
                 .filteredOn(text -> text.contains("Valtern") && text.contains("Her bankers"))
                 .hasSize(8);
-        assertThat(book.gold().recurringTerms()).containsExactly(new JudgementGold.Recurring("bankers", true));
     }
 
     @Test
@@ -230,7 +226,6 @@ class NamesBookTest {
         assertThat(mentions(book, "Mark")).isGreaterThanOrEqualTo(10);
         assertThat(String.join("\n", book.paragraphs()))
                 .contains("a mark on the wall", "the guild's mark", "\"Mark the spot,\"");
-        assertThat(book.gold().recurringTerms()).containsExactly(new JudgementGold.Recurring("mark", false));
     }
 
     @Test
@@ -269,14 +264,5 @@ class NamesBookTest {
 
         assertThat(mentions(book, "Mayday")).isEqualTo(5);
         assertThat(book.gold().junk()).containsExactly("Mayday");
-    }
-
-    // 15i.N7: the call is no name but a term the book uses in one sense, so the lexicon keeps it.
-    @Test
-    void mayday_book_goldKeepsTheCallAsARecurringTermWithARendering() {
-        final NamesBook book = NamesBook.byId("mayday");
-
-        assertThat(book.gold().recurringTerms()).containsExactly(new JudgementGold.Recurring("mayday", true));
-        assertThat(book.model().targets()).containsEntry("mayday", "мейдей");
     }
 }

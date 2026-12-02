@@ -31,7 +31,6 @@ import ua.bookloom.api.project.TermType;
  * @param characters the main characters, each with the type and gender the review should end with
  * @param junk terms a scan must not leave in the glossary (a heading, a nationality, a distress call, half of a brand)
  * @param keep real names besides the characters that a scan and review must not lose (a place, a brand)
- * @param recurringTerms the recurring common words a person would keep or drop in the lexicon
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 record JudgementGold(
@@ -41,8 +40,7 @@ record JudgementGold(
         Brief brief,
         List<Person> characters,
         List<String> junk,
-        List<String> keep,
-        List<Recurring> recurringTerms) {
+        List<String> keep) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -54,7 +52,6 @@ record JudgementGold(
         characters = characters == null ? List.of() : List.copyOf(characters);
         junk = junk == null ? List.of() : List.copyOf(junk);
         keep = keep == null ? List.of() : List.copyOf(keep);
-        recurringTerms = recurringTerms == null ? List.of() : List.copyOf(recurringTerms);
     }
 
     /**
@@ -135,21 +132,6 @@ record JudgementGold(
             Objects.requireNonNull(term, "term");
             Objects.requireNonNull(type, "type");
             Objects.requireNonNull(gender, "gender");
-        }
-    }
-
-    /**
-     * A recurring common word and whether the lexicon should hold it.
-     *
-     * @param term the word
-     * @param keep {@code true} when a person would keep it, {@code false} when it is an ordinary word to drop
-     */
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record Recurring(String term, boolean keep) {
-
-        /** Rejects a missing term. */
-        Recurring {
-            Objects.requireNonNull(term, "term");
         }
     }
 

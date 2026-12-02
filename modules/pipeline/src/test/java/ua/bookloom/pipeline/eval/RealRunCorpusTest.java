@@ -17,7 +17,6 @@ import ua.bookloom.pipeline.batch.BatchReply;
 import ua.bookloom.pipeline.batch.BatchReplyParser;
 import ua.bookloom.pipeline.eval.RunCase.Check;
 import ua.bookloom.pipeline.glossary.FrequencyScan;
-import ua.bookloom.pipeline.glossary.KeyTermScan;
 import ua.bookloom.pipeline.glossary.NameCandidate;
 import ua.bookloom.pipeline.index.BookIndex;
 import ua.bookloom.pipeline.index.IndexTestBooks;
@@ -85,10 +84,9 @@ class RealRunCorpusTest {
             scanCase.lines().forEach(line -> segments.add(EvalProject.segment(segments.size(), line)));
         }
         final BookIndex index = IndexTestBooks.ofSegments(segments);
-        return (scanCase.scan() == ScanCase.Scan.KEY_TERMS
-                        ? KeyTermScan.candidates(index, index.story(), "en")
-                        : FrequencyScan.candidates(index, index.story(), 1, "en"))
-                .stream().map(NameCandidate::term).toList();
+        return FrequencyScan.candidates(index, index.story(), 1, "en").stream()
+                .map(NameCandidate::term)
+                .toList();
     }
 
     private static Stream<Arguments> repairs() {

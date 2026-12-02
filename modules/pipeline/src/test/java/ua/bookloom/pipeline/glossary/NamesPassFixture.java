@@ -23,7 +23,6 @@ import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.document.DocumentModule;
@@ -163,10 +162,6 @@ final class NamesPassFixture {
 
     List<GlossaryEntry> glossaryNow() {
         return Objects.requireNonNull(glossary.all(PROJECT).data());
-    }
-
-    List<LexiconEntry> lexiconNow() {
-        return Objects.requireNonNull(lexicon.all(PROJECT).data());
     }
 
     static List<String> body() {

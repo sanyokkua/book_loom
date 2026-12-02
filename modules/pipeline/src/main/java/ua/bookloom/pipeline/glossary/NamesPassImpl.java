@@ -30,7 +30,6 @@ import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.pipeline.NamesPassReport;
 import ua.bookloom.api.pipeline.NamesPassStage;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.pipeline.PrepSummary;
 import ua.bookloom.pipeline.context.ModelWindows;
 import ua.bookloom.pipeline.glossary.GlossaryModelScans.Book;
@@ -138,13 +137,7 @@ public final class NamesPassImpl implements NamesPass {
     private Result<Stage> stageOver(final String projectId, final StagedGlossary names) {
         final TermReview review = new TermReview(templates, mapper, names, services.suggestTargets());
         final GlossaryModelScans scans = new GlossaryModelScans(
-                stores.projects(),
-                stores.openProjects(),
-                services.preScan(),
-                review,
-                services.suggestTargets(),
-                services.lexiconReading(),
-                clock);
+                stores.projects(), stores.openProjects(), services.preScan(), review, services.suggestTargets(), clock);
         return scans.book(projectId)
                 .map(book -> new Stage(
                         projectId,
@@ -263,7 +256,6 @@ public final class NamesPassImpl implements NamesPass {
         final Map<String, String> reasons = reasonsOf(reviewed.report().changes());
         final EntryChanges<GlossaryEntry> names = EntryChanges.between(
                 stage.namesBefore(), stage.names().entries(), GlossaryEntry::id, entry -> reasons.get(entry.id()));
-        final EntryChanges<LexiconEntry> terms = EntryChanges.none();
         return store(stage.projectId(), names).map(stored -> {
             final Duration elapsed = Duration.between(run.started(), clock.instant());
             log.info(
@@ -277,7 +269,6 @@ public final class NamesPassImpl implements NamesPass {
             NamesPassCounts.write(stage.names().entries(), run.rejected().get());
             return new NamesPassReport(
                     names,
-                    terms,
                     run.counter().calls(),
                     elapsed,
                     NamesPassCounts.untranslated(

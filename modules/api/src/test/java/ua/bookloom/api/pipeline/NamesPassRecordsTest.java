@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 
 /** What the records of the names pass accept (15i.N8): honest counts, a range that does not end before it starts. */
 class NamesPassRecordsTest {
@@ -38,8 +37,7 @@ class NamesPassRecordsTest {
 
     @Test
     void report_validParts_keepsThem() {
-        final NamesPassReport report =
-                new NamesPassReport(EntryChanges.none(), EntryChanges.none(), 7, Duration.ofSeconds(14));
+        final NamesPassReport report = new NamesPassReport(EntryChanges.none(), 7, Duration.ofSeconds(14));
 
         assertThat(report)
                 .extracting(NamesPassReport::calls, NamesPassReport::elapsed)
@@ -49,27 +47,23 @@ class NamesPassRecordsTest {
     @Test
     void report_negativeCalls_isRefused() {
         final EntryChanges<GlossaryEntry> arg1 = EntryChanges.none();
-        final EntryChanges<LexiconEntry> arg2 = EntryChanges.none();
-        assertThatThrownBy(() -> new NamesPassReport(arg1, arg2, -1, Duration.ZERO))
+        assertThatThrownBy(() -> new NamesPassReport(arg1, -1, Duration.ZERO))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void report_negativeElapsed_isRefused() {
         final EntryChanges<GlossaryEntry> arg1 = EntryChanges.none();
-        final EntryChanges<LexiconEntry> arg2 = EntryChanges.none();
         final var arg3 = Duration.ofSeconds(-1);
-        assertThatThrownBy(() -> new NamesPassReport(arg1, arg2, 0, arg3)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new NamesPassReport(arg1, 0, arg3)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     @SuppressWarnings("NullAway")
     void report_missingPart_isRefused() {
         final EntryChanges<GlossaryEntry> names = EntryChanges.none();
-        final EntryChanges<LexiconEntry> terms = EntryChanges.none();
 
-        assertThatNullPointerException().isThrownBy(() -> new NamesPassReport(null, terms, 0, Duration.ZERO));
-        assertThatNullPointerException().isThrownBy(() -> new NamesPassReport(names, null, 0, Duration.ZERO));
-        assertThatNullPointerException().isThrownBy(() -> new NamesPassReport(names, terms, 0, null));
+        assertThatNullPointerException().isThrownBy(() -> new NamesPassReport(null, 0, Duration.ZERO));
+        assertThatNullPointerException().isThrownBy(() -> new NamesPassReport(names, 0, null));
     }
 }

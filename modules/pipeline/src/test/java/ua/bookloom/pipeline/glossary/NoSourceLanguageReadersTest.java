@@ -96,18 +96,6 @@ class NoSourceLanguageReadersTest {
         assertThat(namesOf(book, "en")).extracting(NameCandidate::term).containsExactly("Ember");
     }
 
-    // --- the recurring-term scan ------------------------------------------------------------------------------
-
-    // IF a French function word were offered to the model as a candidate term, THEN every batch would carry it.
-    @Test
-    void frequentWords_frenchBookWithNoLanguage_leavesOutAFrenchFunctionWord() {
-        final BookSlice book = GlossaryTestSegments.of(copies("Il marchait dans la rue.", 8));
-
-        final List<NameCandidate> found = KeyTermScan.frequentWords(book.index(), book.ordinals(), null, 10);
-
-        assertThat(found).extracting(NameCandidate::term).contains("marchait").doesNotContain("dans");
-    }
-
     // --- pronouns: no table means no code gender evidence -----------------------------------------------------
 
     // IF English pronouns were read in a book of unknown language, THEN a French "she" would be a guess dressed as

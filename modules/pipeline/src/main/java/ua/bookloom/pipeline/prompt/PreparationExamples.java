@@ -29,7 +29,7 @@ final class PreparationExamples {
      * The examples of one prompt.
      *
      * @param sourceTag the chosen source language, or null under Auto, which reads the generic examples
-     * @param kind the prompt's key: {@code termReading}, {@code lexiconReading}, {@code prescan} or {@code reviewTerms}
+     * @param kind the prompt's key: {@code termReading}, {@code prescan} or {@code reviewTerms}
      * @return the example lines and the valid reply, read once per language and kind
      */
     PreparationExample of(@Nullable final String sourceTag, final String kind) {

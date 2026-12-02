@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  * @param author the author's first and last name
  * @param chapters the book's sections in order, front matter included
  * @param gold what a reader concludes: the characters with type, gender and cluster, the junk a scan must not leave,
- *     the real names it must keep and the recurring terms worth keeping
+ *     the real names it must keep
  * @param model what the scripted model answers where it differs from a model that follows the gold
  * @param knownFailure whether today's Scan, Review and Translate end wrong on this book; the offline test fails once
  *     they end right, so the flag is dropped with the task that fixed it
@@ -59,7 +59,7 @@ record NamesBook(
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(gold, "gold");
         chapters = List.copyOf(chapters);
-        model = model == null ? new Model(List.of(), Map.of(), Map.of()) : model;
+        model = model == null ? new Model(List.of(), Map.of()) : model;
     }
 
     /**
@@ -67,15 +67,13 @@ record NamesBook(
      *
      * @param verdicts the review verdicts that replace the gold-following one for their term
      * @param targets the rendering the model suggests by term; a term not listed is left without one
-     * @param terms the recurring-term keep answers by lower-case word; a word not listed follows the gold, else drops
      */
-    record Model(List<Verdict> verdicts, Map<String, String> targets, Map<String, Boolean> terms) {
+    record Model(List<Verdict> verdicts, Map<String, String> targets) {
 
         /** Copies the parts. */
         Model {
             verdicts = verdicts == null ? List.of() : List.copyOf(verdicts);
             targets = targets == null ? Map.of() : Map.copyOf(targets);
-            terms = terms == null ? Map.of() : Map.copyOf(terms);
         }
     }
 

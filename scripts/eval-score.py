@@ -64,10 +64,10 @@ PROVENANCE_KEYS = ["gitSha", "gitDirty", "promptHash", "model", "label", "provid
 LOWER = ("falsepositive", "falsenegative", "omission", "merge", "tooshort", "leaked", "callfailure", "failed", "repeated",
          "refused", "wasted", "calls", "flagged", "slip", "english", "quote", "mixedscript", "control", "residue",
          "vocative", "truncated", "hardgate", "variants", "renderingspert", "seconds", "elapsed", "tokens",
-         "fallback", "attempts", "tokenbreaks", "claimed", "outputtokens", "percase", "perseg")
+         "fallback", "attempts", "tokenbreaks", "outputtokens", "percase", "perseg")
 HIGHER = ("parse", "gate", "script", "marker", "injection", "stability", "idvalidity", "recall",
-          "passrate", "rate", "dominantshare", "learnedcoverage", "bykind", "meets", "learned", "edits")
-SKIP_LISTS = ("terms", "names", "learnedRenderings", "claimedRenderings")
+          "passrate", "rate", "dominantshare", "bykind", "meets", "edits")
+SKIP_LISTS = ("terms", "names")
 RATE_WORDS = ("rate", "share", "parse", "gate", "script", "marker", "injection", "separation", "stability", "recall",
               "validity", "omission", "merge", "tooshort", "leaked", "callfailures", "falsepositive", "falsenegative",
               "coverage", "bykind", "falsepositive")

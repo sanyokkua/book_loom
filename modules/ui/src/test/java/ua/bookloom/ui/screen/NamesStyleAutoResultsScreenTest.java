@@ -105,8 +105,8 @@ class NamesStyleAutoResultsScreenTest extends NamesStyleAutoScreenTestBase {
     void results_passLeavesANameWithoutATarget_listsItAsARowToTypeIn() throws Exception {
         showScreen();
         final NamesPassReport base = AutoNamesFixture.report();
-        namesPass.willAnswer(Result.ok(
-                new NamesPassReport(base.names(), base.terms(), base.calls(), base.elapsed(), List.of(WELL.term()))));
+        namesPass.willAnswer(
+                Result.ok(new NamesPassReport(base.names(), base.calls(), base.elapsed(), List.of(WELL.term()))));
         glossary.willAnswer(Result.ok(List.of(WELL_TYPED, MID)));
         pressAuto();
         awaitFx(() -> isCardShown("results-card"));

@@ -144,7 +144,6 @@ record SequenceReport(SequenceMetrics metrics) {
         metrics.terms().forEach(t -> lines.add(term(t)));
         lines.add("names (segments naming it; spellings seen):");
         metrics.names().forEach(n -> lines.add(name(n)));
-        lines.add("learned: " + metrics.learnedRenderings());
         return String.join("\n", lines);
     }
 
@@ -157,13 +156,7 @@ record SequenceReport(SequenceMetrics metrics) {
                         pct(m.flaggedRate()),
                         "flaggedNoTarget",
                         m.flaggedWithoutTarget()),
-                row(
-                        "renderings/term",
-                        f2(m.renderingsPerTerm()),
-                        "nameVariants",
-                        m.nameVariants(),
-                        "lexicon/term",
-                        f2(m.lexiconDistinct())));
+                row("renderings/term", f2(m.renderingsPerTerm()), "nameVariants", m.nameVariants()));
     }
 
     private static List<String> defects(final SequenceMetrics m) {
@@ -177,13 +170,7 @@ record SequenceReport(SequenceMetrics metrics) {
                         m.quoteFailures(),
                         "asciiQuote",
                         m.asciiQuotes()),
-                row(
-                        "mixedScript",
-                        m.mixedScript(),
-                        "learned",
-                        m.learned(),
-                        "learnedCoverage",
-                        pct(m.learnedCoverage())));
+                row("mixedScript", m.mixedScript()));
     }
 
     private static List<String> realRun(final SequenceMetrics m) {
@@ -197,15 +184,7 @@ record SequenceReport(SequenceMetrics metrics) {
                         m.leakedProtocol(),
                         "proofreadTruncated",
                         m.proofreadTruncated()),
-                row(
-                        "termClaimedWrong",
-                        m.termClaimedWrong(),
-                        "claimed",
-                        m.claimedRenderings(),
-                        "dominantShare",
-                        pct(m.dominantShareMean()),
-                        "LTCR-1",
-                        ltcr(m.ltcr1())));
+                row("dominantShare", pct(m.dominantShareMean()), "LTCR-1", ltcr(m.ltcr1())));
     }
 
     private static List<String> cost(final SequenceMetrics m) {

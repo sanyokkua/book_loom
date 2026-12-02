@@ -13,11 +13,10 @@ import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatModel;
-import ua.bookloom.api.pipeline.QualityDial;
 
 /**
  * The names suite's runner (15i.E1) driven offline: Names &amp; style runs over each committed book through the real
- * {@code GlossaryService} and {@code LexiconService} with a scripted model, and the final glossary and lexicon are
+ * {@code GlossaryService} with a scripted model, and the final glossary is
  * scored against the book's gold. A book marked a known failure must still end wrong, so the test fails the day a
  * task fixes it and the flag is dropped; every other book must end clean.
  */
@@ -75,7 +74,7 @@ class NamesRunnerTest {
 
     // IF the scan dropped the bartender's name for the common word it is also written as, THEN the one real name the
     // gold keeps would be lost and the man scored wrong for gender and type: the name is read in context and kept as a
-    // man, and the common "mark" is no name and no recurring term (15i.N5).
+    // man, and the common "mark" is no name (15i.N5).
     @Test
     void run_bartenderMark_keepsMarkAsAManAndTheCommonMarkIsNoTerm() {
         final NamesScore score = run(NamesBook.byId("bartender-mark")).score();
@@ -86,7 +85,6 @@ class NamesRunnerTest {
         assertThat(score.typeCorrect()).isEqualTo(2);
         assertThat(score.wrongButVerified()).isZero();
         assertThat(score.junkKept()).isZero();
-        assertThat(score.recurringJunkKept()).isZero();
     }
 
     // IF the short and the full spelling were judged apart, THEN a model unsure of the short form would leave one woman
@@ -100,41 +98,6 @@ class NamesRunnerTest {
         assertThat(score.genderCorrect()).isEqualTo(3);
         assertThat(score.wrongButVerified()).isZero();
         assertThat(score.clusterRate()).isEqualTo(1.0);
-    }
-
-    // IF the recurring term were read as one more name to drop, THEN the distress call would be lost from the book (it
-    // is
-    // no name, so the glossary drops it); at Balanced the lexicon reads it in its windows, sees one sense in all of
-    // them
-    // and keeps it with the rendering the book will use (15i.N7).
-    @Test
-    void run_maydayAtBalanced_keepsTheDistressCallAsATermWithItsRendering() {
-        final NamesBook book = NamesBook.byId("mayday");
-        final NamesRunner runner = new NamesRunner(new NamesFakeModel(book), QualityDial.BALANCED);
-
-        final NamesRow row = runner.run(book, dir);
-
-        assertThat(row.error()).isNull();
-        assertThat(row.score().recurringKept()).isEqualTo(1);
-        assertThat(row.score().recurringDropped()).isZero();
-        assertThat(row.score().recurringJunkKept()).isZero();
-        assertThat(row.score().junkKept()).isZero();
-        assertThat(runner.lexicon())
-                .filteredOn(entry -> entry.term().equalsIgnoreCase("mayday"))
-                .singleElement()
-                .satisfies(entry -> assertThat(entry.chosen()).isEqualTo("мейдей"));
-    }
-
-    // At Fast the one-sentence batch choice keeps it too, with no rendering written by the choice itself.
-    @Test
-    void run_maydayAtFast_keepsTheDistressCallAsATerm() {
-        final NamesBook book = NamesBook.byId("mayday");
-
-        final NamesRow row = new NamesRunner(new NamesFakeModel(book), QualityDial.FAST).run(book, dir);
-
-        assertThat(row.error()).isNull();
-        assertThat(row.score().recurringKept()).isEqualTo(1);
-        assertThat(row.score().recurringJunkKept()).isZero();
     }
 
     @Test

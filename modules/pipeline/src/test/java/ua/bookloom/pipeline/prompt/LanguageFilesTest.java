@@ -41,7 +41,7 @@ class LanguageFilesTest {
                     + "|names\\.(convention|terms|policy\\.[A-Z_]+)|(pitfalls|sourceNotes)\\.\\d+"
                     + "|example\\.\\d+(\\.pairs)?|batchExample\\.\\d+"
                     + "|nameParadigms\\.\\d+|convention\\.[A-Za-z]+\\.(choices|default)"
-                    + "|prepExample\\.(termReading|lexiconReading|prescan|reviewTerms)\\.(\\d+|reply)"
+                    + "|prepExample\\.(termReading|prescan|reviewTerms)\\.(\\d+|reply)"
                     + "|nameExample\\.(TRANSLATE|TRANSLITERATE|KEEP_ORIGINAL)"
                     + "|rule\\.(marks|inflect|dialogue|address|numbers|agreement)|reminder\\.(marks|dialogue|narrator)"
                     + "|illustration(\\.label)?"
@@ -138,8 +138,8 @@ class LanguageFilesTest {
 
     static Stream<String> preparationExamples() {
         return Stream.of("generic", "ru", "uk")
-                .flatMap(file -> Stream.of("termReading", "lexiconReading", "prescan", "reviewTerms")
-                        .map(kind -> file + ":" + kind));
+                .flatMap(file ->
+                        Stream.of("termReading", "prescan", "reviewTerms").map(kind -> file + ":" + kind));
     }
 
     // IF an example's quote, evidence or term were not in its own window, THEN the prompt would teach the model to

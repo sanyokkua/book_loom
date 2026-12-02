@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
  * Exactly what one scan, review or translate action did to a list of entries, so a screen can show and revert each
  * change instead of guessing from a count.
  *
- * @param <T> the entry type, a glossary entry or a lexicon entry
+ * @param <T> the entry type, a glossary entry
  * @param added the entries the action created, in the order the list now holds them; never null
  * @param removed the entries the action deleted, as they were, each with the model's reason; never null
  * @param changed the entries the action rewrote, each with its state before and after; never null

@@ -16,23 +16,18 @@ import ua.bookloom.api.pipeline.GlossaryReviewReport;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.eval.StageCases.HeldTerm;
-import ua.bookloom.pipeline.eval.StageCases.TermVerdict;
 import ua.bookloom.pipeline.eval.StageCases.TermsCase;
 import ua.bookloom.pipeline.glossary.GlossaryIds;
 import ua.bookloom.pipeline.glossary.SuggestTargets;
-import ua.bookloom.pipeline.glossary.TermChoice;
-import ua.bookloom.pipeline.glossary.TermChoice.Choice;
 import ua.bookloom.pipeline.glossary.TermReview;
 import ua.bookloom.pipeline.prompt.CallFrame;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
 
 /**
- * Runs each case through the production {@link TermChoice} (the recurring-term choice, TERM_CHOICE) and the production
- * {@link TermReview} (the glossary review, REVIEW_TERMS verdicts): everyday words must be dropped, jargon and names
- * kept. A term the choice leaves undecided counts as refused, and is not a keep.
+ * Runs each case through the production {@link TermReview} (the glossary review, REVIEW_TERMS verdicts): everyday
+ * words must be dropped, jargon and names kept.
  */
 @Slf4j
 final class TermsEvalRunner {
@@ -55,37 +50,9 @@ final class TermsEvalRunner {
         final List<StageRow> rows = new ArrayList<>();
         for (final TermsCase termsCase : cases) {
             log.info("Terms eval case={}", termsCase.id());
-            rows.add(choice(termsCase));
             rows.add(review(termsCase));
         }
         return rows;
-    }
-
-    private StageRow choice(final TermsCase termsCase) {
-        final CallFrame frame = frameOf(termsCase);
-        final int mark = probe.mark();
-        final Result<Choice> chosen = new TermChoice(TEMPLATES, MAPPER)
-                .choose(
-                        termsCase.terms().stream().map(TermVerdict::term).toList(),
-                        StageFrames.slice(termsCase.sentences()),
-                        frame,
-                        probe.calls(termsCase.target()));
-        final StageProbe.Counts counts = probe.since(mark);
-        final String id = termsCase.id() + ":choice";
-        if (chosen.isErr()) {
-            return StageRow.failed(id, Objects.requireNonNull(chosen.error()).code(), counts);
-        }
-        final Choice choice = Objects.requireNonNull(chosen.data(), "choice");
-        final List<String> misses = termsCase.terms().stream()
-                .filter(verdict -> choice.kept().contains(LexiconEntry.keyOf(verdict.term())) != verdict.keep())
-                .map(verdict -> verdict.term() + (verdict.keep() ? " dropped" : " kept"))
-                .toList();
-        return row(
-                id,
-                misses,
-                "kept " + choice.kept().size(),
-                counts,
-                choice.undecided().size());
     }
 
     private StageRow review(final TermsCase termsCase) {

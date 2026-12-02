@@ -83,7 +83,6 @@ class PromptEvalRunnerTest {
                 new EvalContext(
                         List.of(new EvalContext.Pair("He knocked.", "Він постукав.")),
                         "Раніше: хлопчик чекав.",
-                        List.of(new EvalContext.Rendering("master", "господар")),
                         new Narrator(NarratorPerson.FIRST, Gender.MALE)));
 
         final Sent sent = run(draft).getFirst();

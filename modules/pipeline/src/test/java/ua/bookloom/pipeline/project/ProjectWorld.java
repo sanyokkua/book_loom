@@ -27,13 +27,11 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.CountingIdSource;
-import ua.bookloom.pipeline.lexicon.LexiconServiceImpl;
 
 /** The real project service over the real documents and the in-memory repositories, with shortcuts the tests share. */
 final class ProjectWorld {
 
     final ProjectService service;
-    final LexiconServiceImpl lexiconService;
     final ProjectRepository projects;
     final SegmentRepository segments;
     final GlossaryRepository glossary;
@@ -48,7 +46,6 @@ final class ProjectWorld {
                     binder.bind(IdSource.class).toInstance(new CountingIdSource());
                 });
         service = injector.getInstance(ProjectServiceImpl.class);
-        lexiconService = injector.getInstance(LexiconServiceImpl.class);
         projects = injector.getInstance(ProjectRepository.class);
         segments = injector.getInstance(SegmentRepository.class);
         glossary = injector.getInstance(GlossaryRepository.class);

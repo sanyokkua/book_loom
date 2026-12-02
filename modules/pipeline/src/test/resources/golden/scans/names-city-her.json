@@ -22,13 +22,6 @@
     "firstSentence" : "Her bankers called it prudence, and Hale learned to call it that too.",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ ],
-  "frequentWords" : [ {
-    "term" : "bankers",
-    "count" : 12,
-    "firstSentence" : "Her bankers lent to kings and counted the interest in three languages.",
-    "aliases" : [ ]
-  } ],
   "windows" : {
     "Valtern" : {
       "count" : 14,

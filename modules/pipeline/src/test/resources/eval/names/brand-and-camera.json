@@ -54,8 +54,7 @@
     "keep": [
       "Orrin & Vale",
       "Kessel Optik"
-    ],
-    "recurringTerms": []
+    ]
   },
   "model": {
     "verdicts": [],
@@ -63,8 +62,7 @@
       "Anneke": "Аннеке",
       "Orrin & Vale": "Оррін і Вейл",
       "Kessel Optik": "Кессель Оптік"
-    },
-    "terms": {}
+    }
   },
   "knownFailure": false,
   "fixedBy": null

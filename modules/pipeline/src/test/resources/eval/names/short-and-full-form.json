@@ -67,8 +67,7 @@
       }
     ],
     "junk": [],
-    "keep": [],
-    "recurringTerms": []
+    "keep": []
   },
   "model": {
     "verdicts": [],
@@ -76,8 +75,7 @@
       "Dax Orlo": "Дакс Орло",
       "Dax": "Дакс",
       "Ysolde": "Ізольда"
-    },
-    "terms": {}
+    }
   },
   "knownFailure": false,
   "fixedBy": null

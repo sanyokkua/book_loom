@@ -29,7 +29,6 @@ import ua.bookloom.api.project.AppliedEdit;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorHint;
 import ua.bookloom.api.project.NarratorPerson;
@@ -145,8 +144,6 @@ final class SequenceEval {
             final SequenceRun.Outcome outcome,
             final SequenceFinishRecorder recorder) {
         final Set<String> ids = outcome.segments().stream().map(Decided::id).collect(Collectors.toSet());
-        final List<LexiconEntry> lexicon = Objects.requireNonNull(
-                prepared.lexicon().all(prepared.projectId()).data());
         logSpellings(prepared);
         final Set<String> failedFirst = capture.hardGateFailuresRound0(ids);
         return new SequenceRun(
@@ -154,7 +151,6 @@ final class SequenceEval {
                 outcome.elapsed(),
                 outcome.calls(),
                 outcome.segments(),
-                lexicon,
                 capture.fallbackReasons(ids),
                 capture.editsRefused(ids),
                 failedFirst.size(),

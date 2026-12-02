@@ -137,63 +137,6 @@
     "firstSentence" : "Symbol | Meaning | Typical unit F | Gravitational force | newton (N) G | Gravitational constant | N·m²/kg² m₁ | Mass of the first object | kilogram (kg) m₂ | Mass of the second object | kilogram (kg) r | Distance between the centres of mass | metre (m)",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ {
-    "term" : "dr",
-    "count" : 4,
-    "firstSentence" : "Dr. Eleanor Vance liked to begin every lecture with that sentence, and then with a pause long enough for somebody at the back to drop a pen.",
-    "aliases" : [ ]
-  } ],
-  "frequentWords" : [ {
-    "term" : "mass",
-    "count" : 20,
-    "firstSentence" : "Summary: Gravity is the force that attracts objects with mass toward one another.",
-    "aliases" : [ ]
-  }, {
-    "term" : "gravity",
-    "count" : 13,
-    "firstSentence" : "Summary: Gravity is the force that attracts objects with mass toward one another.",
-    "aliases" : [ ]
-  }, {
-    "term" : "object",
-    "count" : 13,
-    "firstSentence" : "Every object with mass attracts every other object with mass.",
-    "aliases" : [ ]
-  }, {
-    "term" : "weight",
-    "count" : 11,
-    "firstSentence" : "Mass and weight",
-    "aliases" : [ ]
-  }, {
-    "term" : "centre",
-    "count" : 7,
-    "firstSentence" : "Earth attracts objects toward its centre of mass.",
-    "aliases" : [ ]
-  }, {
-    "term" : "pendulum",
-    "count" : 7,
-    "firstSentence" : "Nell kept a diary during the night the Institute’s pendulum was moved to the observatory.",
-    "aliases" : [ ]
-  }, {
-    "term" : "back",
-    "count" : 6,
-    "firstSentence" : "Dr. Eleanor Vance liked to begin every lecture with that sentence, and then with a pause long enough for somebody at the back to drop a pen.",
-    "aliases" : [ ]
-  }, {
-    "term" : "gravitational",
-    "count" : 6,
-    "firstSentence" : "However, Earth has a mass of approximately 5.972 × 10²⁴ kg, and because Earth is so massive, its gravitational attraction is strong enough to keep us on its surface.",
-    "aliases" : [ ]
-  }, {
-    "term" : "distance",
-    "count" : 6,
-    "firstSentence" : "Symbol | Meaning | Typical unit F | Gravitational force | newton (N) G | Gravitational constant | N·m²/kg² m₁ | Mass of the first object | kilogram (kg) m₂ | Mass of the second object | kilogram (kg) r | Distance between the centres of mass | metre (m)",
-    "aliases" : [ ]
-  }, {
-    "term" : "night",
-    "count" : 6,
-    "firstSentence" : "Nell kept a diary during the night the Institute’s pendulum was moved to the observatory.",
-    "aliases" : [ ]
-  } ],
   "windows" : {
     "Earth" : {
       "count" : 28,
@@ -329,10 +272,6 @@
     }
   },
   "termEvidence" : {
-    "dr" : {
-      "count" : 5,
-      "examples" : [ "by Dr. Eleanor Vance", "Dr. Eleanor Vance liked to begin every lecture with that sentence, and then with a pause long enough for somebody at the back to drop a pen." ]
-    },
     "Earth" : {
       "count" : 28,
       "examples" : [ "Earth Gravity", "Chapter Two: How Earth’s Gravity Works Chapter Three: The Gravity Formula Chapter Four: The Harrow Vale Expedition Chapter Five: Gravity and Distance Chapter Six: The Long Night at the Observatory Cha…" ]

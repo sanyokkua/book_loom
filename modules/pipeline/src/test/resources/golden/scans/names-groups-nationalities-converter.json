@@ -27,13 +27,6 @@
     "firstSentence" : "In the market the Guildsmen kept to their own side of the square.",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ ],
-  "frequentWords" : [ {
-    "term" : "guild",
-    "count" : 8,
-    "firstSentence" : "She carried one letter and one rule from the guild.",
-    "aliases" : [ ]
-  } ],
   "windows" : {
     "Tamsin" : {
       "count" : 13,

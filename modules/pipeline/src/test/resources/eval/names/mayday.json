@@ -1,6 +1,6 @@
 {
   "id": "mayday",
-  "about": "'Mayday' is a distress call, said seven times in speech and narration, never a person or a place: no name, but a recurring term the book uses in one sense.",
+  "about": "'Mayday' is a distress call, said seven times in speech and narration, never a person or a place: no name, a word the book uses in one sense.",
   "title": "The Last Watch",
   "author": "Ada Pell",
   "chapters": [
@@ -55,22 +55,14 @@
     "junk": [
       "Mayday"
     ],
-    "keep": [],
-    "recurringTerms": [
-      {
-        "term": "mayday",
-        "keep": true
-      }
-    ]
+    "keep": []
   },
   "model": {
     "verdicts": [],
     "targets": {
       "Haldane": "Голдейн",
-      "Sorrel": "Сорел",
-      "mayday": "мейдей"
-    },
-    "terms": {}
+      "Sorrel": "Сорел"
+    }
   },
   "knownFailure": false,
   "fixedBy": null

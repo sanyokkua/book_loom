@@ -1,7 +1,7 @@
 # Context, glossary and memory
 
 What a model call sees and where it comes from: the book map, the one context builder, the glossary and its names
-pass, recurring terms, translation memory, chapter summaries, the narrator, the bundled language data and typography.
+pass, translation memory, chapter summaries, the narrator, the bundled language data and typography.
 
 Design references: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md` D3–D10. Classes are under
 `modules/pipeline/src/main/java/ua/bookloom/pipeline/` and records under `modules/api/src/main/java/ua/bookloom/api/`
@@ -94,7 +94,7 @@ or a failed call writes nothing. Steps: a scan of an empty glossary (`glossary/F
 reading each name in windows from across the book (`TERM_READING`), likely knowledge of bare names (`NAME_KNOWLEDGE`,
 stored as `LIKELY`), then target suggestions under the name policy
 (`SUGGEST_TARGETS`) and locks by rule. Entries the person set (locked entries, typed targets, chosen genders, removals)
-are left alone. The pass has six stages and reads no recurring word. Undo all restores the previous tables.
+are left alone. The pass has six stages. Undo all restores the previous tables.
 
 Inside a run, only the deterministic `FrequencyScan` runs, and only when the glossary is empty (`run/PrepStage`).
 
@@ -112,12 +112,10 @@ possessive tolerated). `isNamedIn` chooses what a prompt lists and is stricter: 
 capitalised term matches only with a capital, a term ending in a non-Latin letter keeps its stem and tolerates a short
 ending, and a term under three letters takes no ending.
 
-## Recurring terms (lexicon)
+## Name spellings
 
-A run neither writes nor reads the list of recurring common words: no request carries a term row, no check or
-Proofread mark holds a text to a stored rendering, and copying a project into another language copies no terms. The
-"Recurring terms" card and `lexicon/LexiconServiceImpl` over `project/LexiconEntry` remain until the window stops
-offering them. During a run `lexicon/CooccurrenceLearner` counts which target stem keeps company with a name from decided
+BookLoom keeps no list of recurring common words: no request carries a term row, no check or Proofread mark holds a
+text to a stored rendering, and no screen offers such a list. During a run `lexicon/CooccurrenceLearner` counts which target stem keeps company with a name from decided
 pairs using the Dice coefficient, with no model call; `run/TermLearning` feeds it and teaches name spellings only (a
 suggested target for a name without one).
 

@@ -23,7 +23,6 @@ import ua.bookloom.api.llm.ProviderVerifier;
 import ua.bookloom.api.llm.VerificationPolicy;
 import ua.bookloom.api.llm.VerificationReport;
 import ua.bookloom.api.pipeline.ExportService;
-import ua.bookloom.api.pipeline.LexiconService;
 import ua.bookloom.api.pipeline.TranslationEngine;
 
 /** Recording seams for translate-command provider tests. */
@@ -60,7 +59,6 @@ final class TranslateCommandTestFakes {
                 core.getInstance(ShutdownCancellation.class),
                 core.getInstance(Clock.class),
                 (providerId, modelId) -> Result.ok(ContextLength.unknown()),
-                core.getInstance(LexiconService.class),
                 core.getInstance(CallLedger.class));
     }
 

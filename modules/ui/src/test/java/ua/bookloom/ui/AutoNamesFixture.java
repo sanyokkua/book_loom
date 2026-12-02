@@ -71,6 +71,6 @@ public final class AutoNamesFixture {
                 List.of(MID),
                 List.of(new EntryChanges.Removal<>(HALE, "not a name")),
                 List.of(new EntryChanges.Change<>(WELL, WELL_TYPED, null)));
-        return new NamesPassReport(names, EntryChanges.none(), 7, Duration.ofSeconds(90));
+        return new NamesPassReport(names, 7, Duration.ofSeconds(90));
     }
 }

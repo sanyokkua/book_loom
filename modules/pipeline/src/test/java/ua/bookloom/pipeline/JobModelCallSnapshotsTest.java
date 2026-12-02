@@ -222,14 +222,12 @@ class JobModelCallSnapshotsTest {
                 "PRESCAN",
                 "REVIEW_TERMS",
                 "SUGGEST_TARGETS",
-                "TERM_CHOICE",
                 "CHAPTER_SUMMARY",
                 "BRIEF_SUGGESTION",
                 "FILE_NAME",
                 "BOOK_KNOWLEDGE",
                 "BRIEF_SYNTHESIS",
-                "TERM_READING",
-                "LEXICON_READING"
+                "TERM_READING"
             })
     void callAbout_segmentlessWholePrompt_publishesASnapshotLabelledByItsPrompt(final PromptName name) {
         callsOver(TranslationJobTestSupport.replies("x"))

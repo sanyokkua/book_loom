@@ -45,14 +45,12 @@ public final class PlannedPrompts {
 
     /** The analysis prompts (design D8): planned on the ANALYSIS frame, their files holding the task alone. */
     public static final Set<PromptName> ANALYSIS = EnumSet.of(
-            PromptName.TERM_CHOICE,
             PromptName.NAME_KNOWLEDGE,
             PromptName.FILE_NAME,
             PromptName.BRIEF_SUGGESTION,
             PromptName.BOOK_KNOWLEDGE,
             PromptName.BRIEF_SYNTHESIS,
             PromptName.TERM_READING,
-            PromptName.LEXICON_READING,
             PromptName.TERM_SUMMARY,
             PromptName.PRESCAN,
             PromptName.REVIEW_TERMS,

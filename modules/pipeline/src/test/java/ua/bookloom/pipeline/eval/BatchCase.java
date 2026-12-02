@@ -9,11 +9,10 @@ import org.jspecify.annotations.Nullable;
  *
  * @param id the case id
  * @param kind {@code batch-terms} for a batch that asks the model for the renderings it used, {@code batch-context}
- *     for one that also carries earlier pairs, a summary and a lexicon block
+ *     for one that also carries earlier pairs and a summary
  * @param chunk the batch's masked sources, in order; they become the ids 1, 2, …
  * @param glossary the glossary the case holds
- * @param context earlier pairs, summary and the lexicon
- * @param expectTerms whether the batch must ask for terms: its key terms must not be empty
+ * @param context earlier pairs and the summary
  * @param replies the scripted reply shapes and what the production parser must make of each
  * @param rationale why the case exists
  * @param quick {@code true} when the quick subset (15j.J16) includes the case; null or false otherwise
@@ -24,7 +23,6 @@ record BatchCase(
         List<String> chunk,
         List<EvalTerm> glossary,
         @Nullable EvalContext context,
-        boolean expectTerms,
         List<Reply> replies,
         String rationale,
         @Nullable Boolean quick) {

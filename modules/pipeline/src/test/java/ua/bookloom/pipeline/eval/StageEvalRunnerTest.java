@@ -82,9 +82,9 @@ class StageEvalRunnerTest {
         assertThat(StageCases.prescan().getFirst().expect())
                 .extracting(StageCases.Expect::term)
                 .contains("Flint", "Monday");
-        assertThat(StageCases.terms().getFirst().terms())
-                .extracting(StageCases.TermVerdict::term)
-                .contains("keep", "black", "screen", "datavault");
+        assertThat(StageCases.terms().getFirst().glossary())
+                .extracting(StageCases.HeldTerm::term)
+                .contains("Flint", "Monday");
     }
 
     @Test
@@ -109,24 +109,21 @@ class StageEvalRunnerTest {
     }
 
     @Test
-    void terms_goodModel_dropsEverydayWordsKeepsJargonAndSendsTheProductionPrompt() {
+    void terms_goodModel_passesTheReviewAndSendsTheProductionPrompt() {
         final TermsEvalRunner runner = new TermsEvalRunner(new StageFakeModel(false));
 
         final List<StageRow> rows = runner.run(StageCases.terms());
 
-        assertThat(rows)
-                .extracting(StageRow::id)
-                .contains("terms-en-uk-everyday-vs-jargon:choice", "terms-en-uk-everyday-vs-jargon:review");
+        assertThat(rows).extracting(StageRow::id).contains("terms-en-uk-everyday-vs-jargon:review");
         assertThat(rows).extracting(StageRow::passed).as(rows.toString()).containsOnly(true);
-        assertThat(system(firstOf(runner.probe(), CallKind.TERM_CHOICE))).isEqualTo(ANALYSIS_SYSTEM);
+        assertThat(system(firstOf(runner.probe(), CallKind.REVIEW_TERMS))).isEqualTo(ANALYSIS_SYSTEM);
     }
 
     @Test
-    void terms_modelThatKeepsEverything_failsTheChoice() {
+    void terms_silentModel_failsTheReview() {
         final List<StageRow> rows = new TermsEvalRunner(new StageFakeModel(true)).run(StageCases.terms());
 
-        assertThat(rows.stream().filter(row -> row.id().endsWith(":choice")))
-                .allSatisfy(row -> assertThat(row.passed()).isFalse());
+        assertThat(rows).extracting(StageRow::passed).containsOnly(false);
     }
 
     @Test

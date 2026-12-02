@@ -25,8 +25,6 @@ final class StageFakeModel implements ChatModel {
     private static final Map<String, String> PEOPLE =
             Map.of("Flint", "female", "Marta", "female", "Флинт", "female", "Марта", "female");
     private static final Map<String, String> PLACES = Map.of("Koreth", "place", "Корет", "place");
-    private static final Map<String, Boolean> TERMS =
-            Map.of("datavault", true, "gridrunner", true, "нейрошунт", true, "сетевик", true);
 
     private final boolean silent;
 
@@ -45,9 +43,6 @@ final class StageFakeModel implements ChatModel {
     private static String answer(final String format, final String user) {
         if (format.equals(PromptName.PRESCAN.responseFormatName())) {
             return "{\"terms\":[" + String.join(",", lines(SCAN_LINE, user, StageFakeModel::proposal)) + "]}";
-        }
-        if (format.equals(PromptName.TERM_CHOICE.responseFormatName())) {
-            return "{\"terms\":[" + String.join(",", lines(TERM_LINE, user, StageFakeModel::choice)) + "]}";
         }
         if (format.equals(PromptName.REVIEW_TERMS.responseFormatName())) {
             return "{\"verdicts\":[" + String.join(",", lines(TERM_LINE, user, StageFakeModel::verdict)) + "]}";
@@ -102,10 +97,6 @@ final class StageFakeModel implements ChatModel {
         return PLACES.containsKey(term)
                 ? "{\"term\":\"%s\",\"type\":\"place\"}".formatted(term)
                 : "{\"term\":\"%s\"}".formatted(term);
-    }
-
-    private static String choice(final String term) {
-        return "{\"term\":\"%s\",\"keep\":%s}".formatted(term, TERMS.getOrDefault(term, false));
     }
 
     private static String verdict(final String term) {

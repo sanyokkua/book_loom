@@ -45,7 +45,6 @@ public final class GlossaryModelScans {
     private final PreScan preScan;
     private final TermReview termReview;
     private final SuggestTargets suggestTargets;
-    private final LexiconReading lexiconReading;
     private final Clock clock;
 
     /** What a model action of the glossary runs on. */
@@ -109,49 +108,6 @@ public final class GlossaryModelScans {
         return book(projectId)
                 .flatMap(book -> suggestTargets.suggestOnto(
                         entries, book.story(), book.frame(), book.names(), calls(model, progress, book)));
-    }
-
-    /**
-     * Reads the recurring-term candidates in context at the project's dial (15i.N7); nothing is written.
-     *
-     * @param projectId the non-null project whose book gives each term its windows
-     * @param terms the non-null candidate terms
-     * @param forms each term's other forms by lexicon key; never null, a term absent has none
-     * @param model the non-null model to call
-     * @param progress the non-null receiver of each call's start and finish
-     * @return a decision for every term asked, by lexicon key, or the first failed call's error
-     */
-    public Result<Map<String, LexiconReading.Decision>> readTerms(
-            final String projectId,
-            final List<String> terms,
-            final Map<String, List<String>> forms,
-            final ChatModel model,
-            final Consumer<JobEvent> progress) {
-        return book(projectId)
-                .flatMap(book -> lexiconReading.read(
-                        terms, forms, book.story(), book.dial(), book.frame(), calls(model, progress, book)));
-    }
-
-    /**
-     * Reads the candidates of a lexicon model scan at the project's dial ({@link LexiconReading#scan}).
-     *
-     * @param projectId the project; never null
-     * @param terms the candidate words; never null
-     * @param forms each candidate's other forms by lexicon key; never null
-     * @param model the model to ask; never null
-     * @param progress where each call is announced; never null
-     * @return a decision for every candidate, or the book's or the first failed call's error
-     */
-    public Result<Map<String, LexiconReading.Decision>> scanTerms(
-            final String projectId,
-            final List<String> terms,
-            final Map<String, List<String>> forms,
-            final ChatModel model,
-            final Consumer<JobEvent> progress) {
-        log.debug("Lexicon model scan reading project={} candidates={}", projectId, terms.size());
-        return book(projectId)
-                .flatMap(book -> lexiconReading.scan(
-                        terms, forms, book.story(), book.dial(), book.frame(), calls(model, progress, book)));
     }
 
     private ModelCalls calls(final ChatModel model, final Consumer<JobEvent> progress, final Book book) {

@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
@@ -22,11 +21,9 @@ import ua.bookloom.api.llm.TokenUsage;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.ModelCallFinished;
 import ua.bookloom.api.project.Gender;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.pipeline.CallKindTotals;
 import ua.bookloom.pipeline.ControlCharacters;
-import ua.bookloom.pipeline.RenderingConsistency;
 import ua.bookloom.pipeline.batch.ProtocolLeak;
 import ua.bookloom.pipeline.checks.CheckFinding;
 import ua.bookloom.pipeline.checks.FindingKind;
@@ -40,8 +37,7 @@ import ua.bookloom.pipeline.eval.SequenceMetrics.TermStat;
 import ua.bookloom.pipeline.eval.SequenceRun.Decided;
 
 /**
- * Turns one run into the sequence metrics with production checks only ({@link TextChecks}, {@link GenderChecks},
- * {@link RenderingConsistency}). A term's renderings are read by co-occurrence: a segment naming the term counts for
+ * Turns one run into the sequence metrics with production checks only ({@link TextChecks}, {@link GenderChecks}). A term's renderings are read by co-occurrence: a segment naming the term counts for
  * every known rendering its target carries, so a target using a rendering the fixture does not list counts for none.
  */
 final class SequenceMeasure {
@@ -76,7 +72,6 @@ final class SequenceMeasure {
         quality(builder, segments, terms, names);
         realRun(builder, run, terms);
         builder.ltcr1(ltcr1(segments));
-        lexicon(builder, run.lexicon());
         cost(builder, run);
         return builder.build();
     }
@@ -117,47 +112,16 @@ final class SequenceMeasure {
 
     private static void realRun(
             final SequenceMetrics.SequenceMetricsBuilder builder, final SequenceRun run, final List<TermStat> terms) {
-        final Map<String, List<String>> claims = claims(run.lexicon());
         builder.hardGateFailuresRound0(run.hardGateFailuresRound0())
                 .hardGateKinds(run.hardGateKinds())
                 .leakedProtocol((int) run.segments().stream()
                         .filter(s -> s.target() != null && ProtocolLeak.leaks(s.target()))
                         .count())
                 .proofreadTruncated(run.proofreadTruncated())
-                .termClaimedWrong(claims.values().stream().mapToInt(List::size).sum())
-                .claimedRenderings(claims.entrySet().stream()
-                        .map(e -> e.getKey() + " <- " + String.join(", ", e.getValue()))
-                        .toList())
                 .dominantShareMean(mean(terms.stream()
                         .filter(t -> t.distinct() > 0)
                         .mapToDouble(TermStat::dominantShare)
                         .toArray()));
-    }
-
-    // A rendering two terms both learned is wrong for at least one of them (Mr and Mrs both becoming "пані").
-    private static Map<String, List<String>> claims(final List<LexiconEntry> entries) {
-        final Map<String, List<String>> byRendering = new TreeMap<>();
-        for (final LexiconEntry entry : entries) {
-            if (entry.learned() != null) {
-                byRendering
-                        .computeIfAbsent(entry.learned().text().toLowerCase(Locale.ROOT), key -> new ArrayList<>())
-                        .add(entry.term());
-            }
-        }
-        byRendering.values().removeIf(terms -> terms.size() < 2);
-        return byRendering;
-    }
-
-    private static void lexicon(
-            final SequenceMetrics.SequenceMetricsBuilder builder, final List<LexiconEntry> entries) {
-        final RenderingConsistency lexicon = RenderingConsistency.of(entries);
-        builder.learned(lexicon.learned())
-                .learnedCoverage(lexicon.learnedCoverage())
-                .lexiconDistinct(lexicon.distinctPerTerm())
-                .learnedRenderings(entries.stream()
-                        .filter(entry -> entry.learned() != null)
-                        .map(SequenceMeasure::learnedLine)
-                        .toList());
     }
 
     private static void cost(final SequenceMetrics.SequenceMetricsBuilder builder, final SequenceRun run) {
@@ -234,11 +198,6 @@ final class SequenceMeasure {
     private static CallRecord recordOf(final ModelCallFinished call) {
         return new CallRecord(
                 call.kind(), call.usage(), call.elapsed(), null, call.isAnswered() ? null : FailureReason.UNCLASSIFIED);
-    }
-
-    private static String learnedLine(final LexiconEntry entry) {
-        final LexiconEntry.Learned learned = Objects.requireNonNull(entry.learned());
-        return entry.term() + " -> " + learned.text() + " (" + learned.support() + "/" + learned.occurrences() + ")";
     }
 
     private static double mean(final int[] values) {
