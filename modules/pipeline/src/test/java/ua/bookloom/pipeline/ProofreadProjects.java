@@ -1,5 +1,6 @@
 package ua.bookloom.pipeline;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.IntFunction;
@@ -11,12 +12,14 @@ import lombok.NoArgsConstructor;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentStatus;
+import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentRecord;
+import ua.bookloom.api.project.Severity;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
 import ua.bookloom.pipeline.glossary.GlossaryIds;
@@ -28,6 +31,35 @@ import ua.bookloom.pipeline.proofread.MarkList;
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ProofreadProjects {
+
+    /** The marked segment of {@link #markedBell}. */
+    static final String BELL = "Book.md:3";
+
+    /** The text {@link #BELL} holds before the run: a Russian letter and a repair-level finding. */
+    static final String BELL_BROKEN = "Дзвін ударив 3 разы на світанку.";
+
+    private static final int SIXTEEN = 16;
+    private static final QaFinding BELL_FINDING =
+            new QaFinding("gender", Severity.MEDIUM, "A word to check.", "name-gender");
+
+    /** Sixteen decided en→uk lines in {@code directory}, the one at {@link #BELL} holding {@link #BELL_BROKEN}. */
+    static TestProject markedBell(final Path directory, final QualityDial dial) {
+        final TestProject project = TranslationJobTestSupport.project(
+                TestBooks.markdown(
+                        directory.resolve("Book.md"),
+                        "Hale went away.\n\n"
+                                + lines(SIXTEEN - 1, line -> "The bell rang " + (line + 1) + " times at dawn.")),
+                TranslationJobTestSupport.brief("en", "uk", dial));
+        decideAll(project, SIXTEEN, line -> "Дзвін ударив " + line + " разів на світанку.");
+        decide(project, "Book.md:0", "Хейл пішов.");
+        update(
+                project,
+                BELL,
+                record -> record.withStatus(SegmentStatus.ACCEPTED)
+                        .withMachineTarget(BELL_BROKEN, BELL_BROKEN)
+                        .withFindings(List.of(BELL_FINDING)));
+        return project;
+    }
 
     /** The mark list as the desk would read it from the stored state after the run. */
     static List<Mark> marks(final TestProject project) {

@@ -75,12 +75,12 @@ class TranslationJobNarratorInferenceTest {
     }
 
     // The proofread window of one slip answers it in the narrator's gender; the windows are read in book order.
-    private static void proofreadAs(final ScriptedChatModel model, final int index, final String target) {
+    // The proofread reply replaces the segment's whole slip, copied as the draft wrote it.
+    private static void proofreadAs(
+            final ScriptedChatModel model, final int index, final String slip, final String target) {
         model.answerTo(
                 PROOFREAD,
-                Result.ok(new ChatResponse(
-                        "{\"items\":[{\"id\":\"" + id(index) + "\",\"target\":\"" + target + "\"}]}",
-                        FinishReason.STOP)));
+                Result.ok(new ChatResponse(TestReplies.proofreadEdits(id(index), slip, target), FinishReason.STOP)));
     }
 
     private static Narrator narratorOf(final TestProject project) {
@@ -123,8 +123,8 @@ class TranslationJobNarratorInferenceTest {
         final int count = 24;
         final TestProject project = book(NarratorInferenceBooks.firstSources(count), QualityDial.MAX, UNKNOWN_FIRST);
         final ScriptedChatModel model = model(NarratorInferenceBooks.firstTargets(count, Set.of(3, 12)));
-        proofreadAs(model, 3, NarratorInferenceBooks.masculine(3));
-        proofreadAs(model, 12, NarratorInferenceBooks.masculine(12));
+        proofreadAs(model, 3, NarratorInferenceBooks.feminine(3), NarratorInferenceBooks.masculine(3));
+        proofreadAs(model, 12, NarratorInferenceBooks.feminine(12), NarratorInferenceBooks.masculine(12));
 
         assertThat(report(job(project, model).run()).end()).isEqualTo(JobState.COMPLETED);
         assertThat(narratorOf(project))
@@ -177,8 +177,8 @@ class TranslationJobNarratorInferenceTest {
         final List<String> targets = mostlyFeminine(count, Set.of(5, 17));
         final TestProject project = book(NarratorInferenceBooks.firstSources(count), QualityDial.MAX, UNKNOWN_FIRST);
         final ScriptedChatModel model = model(targets);
-        proofreadAs(model, 5, NarratorInferenceBooks.feminine(5));
-        proofreadAs(model, 17, NarratorInferenceBooks.feminine(17));
+        proofreadAs(model, 5, NarratorInferenceBooks.masculine(5), NarratorInferenceBooks.feminine(5));
+        proofreadAs(model, 17, NarratorInferenceBooks.masculine(17), NarratorInferenceBooks.feminine(17));
 
         report(job(project, model).run());
 

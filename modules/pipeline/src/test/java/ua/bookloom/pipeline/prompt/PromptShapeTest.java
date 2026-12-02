@@ -48,7 +48,7 @@ class PromptShapeTest {
             Map.entry("review-terms", "verdicts"),
             Map.entry("suggest-targets", "suggestions"),
             Map.entry("chapter_summary", "summary"),
-            Map.entry("proofread", "unchanged"),
+            Map.entry("proofread", "edits"),
             Map.entry("draft-batch-json", "items"),
             Map.entry("suspicious-words", "words"),
             Map.entry("brief-suggestion", "genre"),

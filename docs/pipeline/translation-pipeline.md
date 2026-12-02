@@ -242,7 +242,13 @@ Then by dial (`dial/DialParameters`):
 | Max | as Balanced | + a second round over every story paragraph |
 
 Windows (`proofread/ProofreadWindows`) merge nearby marks up to the profile's batch size, with one read-only neighbour
-each side. The reply is `{"unchanged":true}` or changed items; every change goes through `NeverWorse`. A kept rewrite on
+each side. The reply is a list of edits, `{"edits":[{"id","find","replace"}]}` (`{"edits":[]}` for none); an edit
+applies only when its `find` occurs exactly once in the current text (exact, case-sensitive), and an edit of a
+read-only neighbour, or a reply with no edit list, changes nothing. A segment's edits are applied one at a time in
+reply order, each judged on its own by `NeverWorse` against the text the kept edits before it left
+(`proofread/WindowVerdicts`), so a refused edit never discards a kept one; only the text the kept edits leave is
+stored. Known limit: a later `find` copied from the original text may miss when the typography gate normalised a kept
+edit before it, and that edit is then dropped. A kept rewrite on
 an ACCEPTED segment makes it `REVISED` and stores the text before; a rewrite of a person's edit or of a FLAGGED segment
 it does not unblock becomes a proposal. Each window stores a `ProofreadVerdict` with a fingerprint, so a resumed run
 skips windows already read with the same inputs.

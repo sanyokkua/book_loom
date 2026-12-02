@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.pipeline.proofread.ProofreadFixtures.decided;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import ua.bookloom.api.document.Segment;
@@ -71,7 +70,7 @@ class WindowVerdictsWholeBookTest {
                                 Objects.requireNonNull(MarkList.maskedTarget(record)),
                                 reasons,
                                 wholeBook)),
-                        Map.of(ID, FIXED),
+                        ProofreadFixtures.whole(ID, DOUBLED, FIXED),
                         "r2:whole");
         return decided.records().getFirst();
     }

@@ -22,6 +22,27 @@ public final class TestReplies {
         return "{\"target\":" + quoted(target) + "}";
     }
 
+    /**
+     * A proofread reply of one segment's edits (design D11).
+     *
+     * @param id the segment the edits are for
+     * @param findThenReplace pairs of the words to find and the words that take their place, in reply order
+     */
+    public static String proofreadEdits(final String id, final String... findThenReplace) {
+        final StringBuilder reply = new StringBuilder("{\"edits\":[");
+        for (int at = 0; at < findThenReplace.length; at += 2) {
+            reply.append(at == 0 ? "" : ",")
+                    .append("{\"id\":")
+                    .append(quoted(id))
+                    .append(",\"find\":")
+                    .append(quoted(findThenReplace[at]))
+                    .append(",\"replace\":")
+                    .append(quoted(findThenReplace[at + 1]))
+                    .append('}');
+        }
+        return reply.append("]}").toString();
+    }
+
     private static String quoted(final String text) {
         try {
             return MAPPER.writeValueAsString(text);

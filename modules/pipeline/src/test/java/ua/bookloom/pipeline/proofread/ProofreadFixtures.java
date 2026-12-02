@@ -3,6 +3,7 @@ package ua.bookloom.pipeline.proofread;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import lombok.AccessLevel;
@@ -109,6 +110,12 @@ final class ProofreadFixtures {
 
     static BookMap map(final List<GlossaryEntry> entries, final BookBrief brief) {
         return BookMap.of(entries, brief);
+    }
+
+    /** One segment's edits that replace its whole current text with {@code rewrite}, the old whole-target reply. */
+    static Map<String, List<Map.Entry<String, String>>> whole(
+            final String id, final String current, final String rewrite) {
+        return Map.of(id, List.of(Map.entry(current, rewrite)));
     }
 
     /** A decided record of {@code segmentId} holding {@code text}. */

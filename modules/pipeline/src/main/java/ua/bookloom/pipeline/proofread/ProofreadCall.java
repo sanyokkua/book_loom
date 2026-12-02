@@ -2,12 +2,15 @@ package ua.bookloom.pipeline.proofread;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.MissingNode;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
@@ -35,16 +38,20 @@ import ua.bookloom.pipeline.prompt.StepAnnouncer;
 /**
  * One proofread window's call (design D15 "Call", "Reply"): planned on the run's TRANSLATE frame, so its system part is
  * the drafts' byte for byte, with the window's map items, its read-only neighbours and each focus item's source,
- * current text and reasons; sent to the run's own model through the run's one call seam. The reply is read as
- * {@code {"unchanged":true}} or as the changed items: an id outside the focus and a text equal to the current one are
- * dropped, and a focus id the reply leaves out is unchanged.
+ * current text and reasons; sent to the run's own model through the run's one call seam. The reply is a list of edits
+ * (design D11), {@code {"edits":[{"id","find","replace"}]}}: an edit of an id outside the focus is dropped, a focus id
+ * no edit names is unchanged, and a reply with no edit list is unreadable. Whether an edit applies is {@link #applied}.
  *
  * <p>Used from the job thread only.
  */
 @Slf4j
 public final class ProofreadCall {
 
-    private static final String ITEMS = "items";
+    private static final String EDITS = "edits";
+    private static final String ID = "id";
+    private static final String FIND = "find";
+    private static final String REPLACE = "replace";
+    private static final String ARROW = " → ";
 
     private final TranslatePlanner planner;
     private final ModelCalls calls;
@@ -77,15 +84,18 @@ public final class ProofreadCall {
      * What a window's reply said.
      *
      * @param readIds the focus segments the call read, in reading order: the whole focus unless the budgets cut it
-     * @param changes the changed texts by segment id, each a focus id whose text differs from the current one
+     * @param edits each focus id's edits in reply order, an edit being the words to find and the words to put in; a
+     *     focus id with no edit is absent
      * @param readable whether the reply could be read at all; an unreadable one changes nothing and stores no verdict
      */
-    public record Answer(List<String> readIds, Map<String, String> changes, boolean readable) {
+    public record Answer(List<String> readIds, Map<String, List<Map.Entry<String, String>>> edits, boolean readable) {
 
-        /** Copies the parts. */
+        /** Copies the parts, keeping the reply's order of ids. */
         public Answer {
             readIds = List.copyOf(Objects.requireNonNull(readIds, "readIds"));
-            changes = Map.copyOf(Objects.requireNonNull(changes, "changes"));
+            final Map<String, List<Map.Entry<String, String>>> copied = new LinkedHashMap<>();
+            Objects.requireNonNull(edits, "edits").forEach((id, list) -> copied.put(id, List.copyOf(list)));
+            edits = Collections.unmodifiableMap(copied);
         }
     }
 
@@ -182,7 +192,7 @@ public final class ProofreadCall {
             log.trace("Proofread prompt ids={} messages={}", readIds, request.messages());
         }
         return calls.callAbout(CallKind.PROOFREAD, readIds, request, descriptor(planned, texts))
-                .map(response -> answer(readIds, texts, response));
+                .map(response -> answer(readIds, response));
     }
 
     // Shown like a draft, so "All calls…" lists a Continue that only proofreads: each focus item's source and text.
@@ -196,46 +206,89 @@ public final class ProofreadCall {
                 readIds.stream().map(id -> DisplayText.of(texts.current(id))).toList());
     }
 
-    private Answer answer(final List<String> readIds, final Texts texts, final ChatResponse response) {
+    private Answer answer(final List<String> readIds, final ChatResponse response) {
         log.trace("Proofread reply ids={} reply={}", readIds, response.content());
-        final Optional<JsonNode> root = JsonReplies.tolerant(mapper, response.content());
-        if (root.isEmpty() || !root.get().isObject()) {
-            log.warn("Proofread reply unreadable ids={}; the window changes nothing", readIds);
+        final JsonNode edits = JsonReplies.tolerant(mapper, response.content())
+                .map(root -> root.path(EDITS))
+                .orElse(MissingNode.getInstance());
+        if (!edits.isArray()) {
+            log.warn("Proofread reply unreadable ids={}: no edit list; the window changes nothing", readIds);
             return new Answer(readIds, Map.of(), false);
         }
-        final JsonNode items = root.get().path(ITEMS);
-        if (root.get().path("unchanged").asBoolean(false) || !items.isArray()) {
-            log.debug("Proofread reply unchanged ids={}", readIds.size());
-            return new Answer(readIds, Map.of(), true);
-        }
-        final Map<String, String> changes = new LinkedHashMap<>();
-        items.forEach(item -> changed(item, readIds, texts)
-                .ifPresent(id -> changes.put(id, item.path("target").asText())));
-        log.debug("Proofread reply ids={} items={} changes={}", readIds.size(), items.size(), changes.size());
-        calls.read(changes.entrySet().stream()
-                .map(change -> new CallItem(
-                        change.getKey(),
-                        change.getKey(),
-                        DisplayText.of(change.getValue()),
-                        CallItemStatus.OK,
-                        List.of()))
-                .toList());
-        return new Answer(readIds, changes, true);
+        final Map<String, List<Map.Entry<String, String>>> byId = new LinkedHashMap<>();
+        edits.forEach(edit -> edit(edit, readIds)
+                .ifPresent(kept -> byId.computeIfAbsent(edit.path(ID).asText(), id -> new ArrayList<>())
+                        .add(kept)));
+        log.debug(
+                "Proofread reply ids={} edits={} read={} segments={}",
+                readIds.size(),
+                edits.size(),
+                byId.values().stream().mapToInt(List::size).sum(),
+                byId.size());
+        calls.read(shown(byId));
+        return new Answer(readIds, byId, true);
     }
 
-    // An item counts only for a focus id the call read and a text that differs from the current one.
-    private static Optional<String> changed(final JsonNode item, final List<String> readIds, final Texts texts) {
-        final String id = item.path("id").asText("");
-        final @Nullable JsonNode target = item.get("target");
-        if (!readIds.contains(id) || target == null || !target.isTextual()) {
-            log.debug("Proofread item dropped id={}: not a focus id or no text", id);
+    // An edit counts only for a focus id the call read and with text in both of its words; the rest is applied's.
+    private static Optional<Map.Entry<String, String>> edit(final JsonNode edit, final List<String> readIds) {
+        final String id = edit.path(ID).asText("");
+        final JsonNode find = edit.path(FIND);
+        final JsonNode replace = edit.path(REPLACE);
+        if (!readIds.contains(id) || !find.isTextual() || !replace.isTextual()) {
+            log.debug("Proofread edit dropped id={}: not a focus id or no text", id);
             return Optional.empty();
         }
-        if (target.asText().strip().equals(texts.current(id).strip())) {
-            log.debug("Proofread item dropped id={}: the text is the current one", id);
-            return Optional.empty();
+        return Optional.of(Map.entry(find.asText(), replace.asText()));
+    }
+
+    // Each edited segment's edits as All calls… shows them, one line per edit.
+    private static List<CallItem> shown(final Map<String, List<Map.Entry<String, String>>> byId) {
+        return byId.entrySet().stream()
+                .map(edited -> new CallItem(
+                        edited.getKey(),
+                        edited.getKey(),
+                        edited.getValue().stream()
+                                .map(edit -> DisplayText.of(edit.getKey()) + ARROW + DisplayText.of(edit.getValue()))
+                                .collect(Collectors.joining("\n")),
+                        CallItemStatus.OK,
+                        List.of()))
+                .toList();
+    }
+
+    /**
+     * One edit applied to a text: matching is exact and case-sensitive, and an edit whose words do not stand in the
+     * text exactly once, counted with overlaps, cannot say where it belongs.
+     *
+     * @param current the non-null text the edit is applied to
+     * @param find the non-null words to replace
+     * @param replace the non-null words to put in their place; empty deletes them
+     * @return the text with the words replaced, or empty if {@code find} is empty, equals {@code replace}, is absent
+     *     or occurs more than once
+     */
+    static Optional<String> applied(final String current, final String find, final String replace) {
+        final int at = current.indexOf(find);
+        final String refused;
+        if (find.isEmpty()) {
+            refused = "empty";
+        } else if (find.equals(replace)) {
+            refused = "no change";
+        } else if (at < 0) {
+            refused = "absent";
+        } else if (current.indexOf(find, at + 1) >= 0) {
+            refused = "more than once";
+        } else {
+            log.debug(
+                    "Proofread edit applied at={} findLength={} replaceLength={}", at, find.length(), replace.length());
+            return Optional.of(current.substring(0, at) + replace + current.substring(at + find.length()));
         }
-        return Optional.of(id);
+        log.debug(
+                "Proofread edit not applied: {} findLength={} replaceLength={} textLength={}",
+                refused,
+                find.length(),
+                replace.length(),
+                current.length());
+        log.trace("Proofread edit not applied: {} find={} replace={}", refused, find, replace);
+        return Optional.empty();
     }
 
     /** {@return the window as the context builder reads it: the neighbour before as a pair, the focus, the next one} */

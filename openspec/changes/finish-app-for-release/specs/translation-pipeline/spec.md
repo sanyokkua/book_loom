@@ -115,7 +115,17 @@ WHEN a proofread reply holds several edits for one segment, the system SHALL app
 #### Scenario: One edit is kept and one refused
 
 - **WHEN** the reply for `ch04.md:8` (`Івар взял ключ і вийшов. Він не обернулся.`) holds the edits `взял` → `взяв` and `Він не обернулся.` → `Він обернувся.`, and the second one loses a negation the source holds
-- **THEN** the stored text is `Івар взяв ключ і вийшов. Він не обернулся.`, the first edit has the verdict kept and the second is refused with the gate's reason
+- **THEN** the stored text is `Івар взяв ключ і вийшов. Він не обернулся.`, the segment's verdict is kept, and a WARN line names the second edit refused with the gate's veto
+
+#### Scenario: An edit whose words an earlier kept edit removed is dropped
+
+- **WHEN** the current translation of `ch04.md:8` is `Він купив кобылу.` and the reply holds the edits `кобылу` → `кобилу`, kept, and then `кобылу` → `конячку`
+- **THEN** the second edit is dropped, because `кобылу` is no longer in the text, and the stored text is `Він купив кобилу.`
+
+#### Scenario: Edits that cancel out change nothing
+
+- **WHEN** the current translation of `ch04.md:8` is `Він пішов додому довгою дорогою.` and the reply holds the edits `пішов` → `рушив` and `рушив` → `пішов`, both kept
+- **THEN** `ch04.md:8` keeps its text and its status, gets the verdict unchanged, and no revision is stored
 
 ### Requirement: Report a run's progress and outcome to every subscriber
 
@@ -340,6 +350,26 @@ WHEN a proofread reply arrives, the system SHALL read it as one JSON object `{"e
 
 - **WHEN** the reply to a window is `I fixed the name.`
 - **THEN** no segment of the window changes and none gets a verdict
+
+#### Scenario: An object without an edit list changes nothing
+
+- **WHEN** the reply to a window is `{"unchanged":true}`
+- **THEN** no segment of the window changes and none gets a verdict
+
+#### Scenario: Words that overlap themselves are not replaced
+
+- **WHEN** the current translation is `ааа` and an edit's `find` is `аа`
+- **THEN** the edit is dropped, because `аа` occurs twice when overlaps are counted
+
+#### Scenario: An empty find is dropped
+
+- **WHEN** an edit's `find` is empty and its `replace` is `вона`
+- **THEN** the edit is dropped and the segment keeps its text
+
+#### Scenario: An empty replace deletes the words
+
+- **WHEN** the current translation is `Він дуже швидко пішов.` and an edit's `find` is `дуже ` and its `replace` is empty
+- **THEN** the candidate text is `Він швидко пішов.`, and it goes to the never-worse gate
 
 ### Requirement: Suggest the brief inside the run's Prepare stage when nobody has filled it
 

@@ -51,7 +51,7 @@ class FinishedMeansTranslatedTest {
     private static final String CUT_BATCH = "{\"items\":[{\"id\":\"1\",\"target\":\"Він відчинив ста";
     private static final int WINDOW_DIVISOR = 2;
     private static final String ITEMS = "<Items>";
-    private static final String UNCHANGED = "{\"unchanged\":true}";
+    private static final String NO_EDITS = "{\"edits\":[]}";
     private static final String TWO_SENTENCES = "She closed the window. Then she sat down.";
     private static final String ONE_SENTENCE = "Вона зачинила вікно.";
     private static final String TWO_SENTENCES_TARGET = "Вона зачинила вікно. Потім вона сіла.";
@@ -110,7 +110,7 @@ class FinishedMeansTranslatedTest {
             provider.stubResponder(body -> body.contains(ITEMS)
                     ? WholeBookRun.batchReply(List.of(
                             translateCalls.incrementAndGet() < LAST_DRAFT_CALL ? ONE_SENTENCE : TWO_SENTENCES_TARGET))
-                    : UNCHANGED);
+                    : NO_EDITS);
             final WholeBookRun.Project project = WholeBookRun.project(
                     TestBooks.markdown(tempDir.resolve("Book.md"), TWO_SENTENCES), QualityDial.BALANCED);
             final TranslationJob job = project.job(
@@ -142,8 +142,7 @@ class FinishedMeansTranslatedTest {
     @EnumSource(ProviderKind.class)
     void run_lastDraftRefusedTwiceOverTwoRuns_isMadeOnce(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(
-                    body -> body.contains(ITEMS) ? WholeBookRun.batchReply(List.of(REFUSAL)) : UNCHANGED);
+            provider.stubResponder(body -> body.contains(ITEMS) ? WholeBookRun.batchReply(List.of(REFUSAL)) : NO_EDITS);
             final WholeBookRun.Project project =
                     WholeBookRun.project(TestBooks.markdown(tempDir.resolve("Book.md"), DOOR), QualityDial.FAST);
             final ChatModel model = new ProfiledChatModel(provider.model(REQUEST_TIMEOUT, ignored -> {}), 1);

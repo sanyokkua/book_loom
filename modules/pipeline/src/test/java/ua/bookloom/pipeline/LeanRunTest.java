@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
@@ -44,6 +45,9 @@ class LeanRunTest {
     private static final String PROOFREAD_MARKER = "When no item needs a change";
     private static final String NORMALISED = "normalised";
     private static final String RUNAWAY_TAIL = "\n".repeat(70);
+    private static final String MARE = "The mare stood in the yard.";
+    // A Russian letter keeps the draft and its repair FLAGGED, so the paragraph is a proofread focus.
+    private static final String MARE_FLAGGED = "Кобыла стояла у дворі.";
 
     @TempDir
     private Path tempDir;
@@ -99,6 +103,31 @@ class LeanRunTest {
             assertThat(nest.findings()).anyMatch(finding -> NORMALISED.equals(finding.raisedBy()));
             assertThat(provider.chatBodies().stream().filter(body -> body.contains(PROOFREAD_MARKER)))
                     .isEmpty();
+        }
+    }
+
+    // The proofread reply names the words to replace: only those words change, the rest of the paragraph stays.
+    @ParameterizedTest
+    @EnumSource(ProviderKind.class)
+    void run_proofreadEdit_replacesTheWordsOnce(final ProviderKind kind) {
+        try (WireMockProvider provider = new WireMockProvider(kind)) {
+            provider.stubResponder(body -> body.contains(PROOFREAD_MARKER)
+                    ? TestReplies.proofreadEdits("Mare.md:0", "Кобыла", "Кобила")
+                    : TestReplies.targetReply(MARE_FLAGGED));
+            final WholeBookRun.Project project =
+                    WholeBookRun.project(TestBooks.markdown(tempDir.resolve("Mare.md"), MARE), QualityDial.BALANCED);
+            final TranslationJob job = project.job(
+                    ReviewMode.UNATTENDED,
+                    new ProfiledChatModel(provider.model(REQUEST_TIMEOUT, ignored -> {}), BATCH_SIZE));
+
+            final JobReport ended = report(await(executor().submit(job::run)));
+
+            final SegmentView mare = WholeBookRun.dataOf(project.desk().segment(project.id(), "Mare.md:0"));
+            assertThat(ended.end()).isEqualTo(JobState.COMPLETED);
+            assertThat(mare.maskedMachineTarget()).isEqualTo("Кобила стояла у дворі.");
+            assertThat(mare.status()).isEqualTo(SegmentStatus.REVISED);
+            assertThat(provider.chatBodies().stream().filter(body -> body.contains(PROOFREAD_MARKER)))
+                    .hasSize(1);
         }
     }
 }

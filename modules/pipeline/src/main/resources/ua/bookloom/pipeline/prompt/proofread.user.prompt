@@ -2,5 +2,5 @@
 {{#rules}}
 {{rules}}
 {{/rules}}
-When no item needs a change, return exactly: {"unchanged":true}
-Otherwise return exactly one JSON object holding only the items you changed, each under its own id: {"items":[{"id":"<id>","target":"<corrected translation>"}]}
+When no item needs a change, return exactly: {"edits":[]}
+Otherwise return exactly one JSON object with one edit per change, "find" copied exactly from that item's current translation and occurring there once, "replace" the words that take its place: {"edits":[{"id":"<id>","find":"<words to replace>","replace":"<new words>"}]}

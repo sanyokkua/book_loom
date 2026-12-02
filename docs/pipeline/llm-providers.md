@@ -29,7 +29,7 @@ translated is sent to that provider's host, which is the person's choice.
 Every port method returns `Result<T>` with a typed `AppError`/`ErrorCode`; no exception crosses the module edge.
 
 The **pseudo model** is deterministic and offline: it upper-cases the draft's text block (or the last user message) and
-answers every structured call kind with a valid shape (for example `{"unchanged":true}` for Proofread). It is what the
+answers every structured call kind with a valid shape (for example `{"edits":[]}` for Proofread). It is what the
 command-line fixture run and many tests use.
 
 ## Clients and server engines

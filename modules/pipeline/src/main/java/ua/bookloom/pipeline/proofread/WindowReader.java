@@ -244,7 +244,7 @@ final class WindowReader {
         }
         final List<WindowVerdicts.Read> reads = reads(question, answer, reading);
         final WindowVerdicts.Decided decided =
-                stamped(question, reading.verdicts().decide(reads, answer.changes(), question.fingerprint()), reading);
+                stamped(question, reading.verdicts().decide(reads, answer.edits(), question.fingerprint()), reading);
         final Optional<RunEnd> failed = committed(window, decided);
         if (failed.isPresent()) {
             return failed;

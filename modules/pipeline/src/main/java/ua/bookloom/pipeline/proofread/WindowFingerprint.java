@@ -30,7 +30,7 @@ import ua.bookloom.util.hash.HashUtil;
 final class WindowFingerprint {
 
     /** The version of the proofread prompt; raised whenever its wording changes, so every window is read again. */
-    static final int PROMPT_VERSION = 1;
+    static final int PROMPT_VERSION = 2;
 
     /** The round of the marked and doubtful windows. */
     static final int ROUND_MARKED = 1;

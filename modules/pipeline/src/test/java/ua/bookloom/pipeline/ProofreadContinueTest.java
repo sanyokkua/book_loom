@@ -100,7 +100,7 @@ class ProofreadContinueTest {
                 .answerTo(
                         PROOFREAD,
                         Result.ok(new ChatResponse(
-                                "{\"items\":[{\"id\":\"Book.md:0\",\"target\":\"Хейл пішла.\"}]}", FinishReason.STOP)));
+                                TestReplies.proofreadEdits("Book.md:0", "пішов", "пішла"), FinishReason.STOP)));
         assertThat(report(job(project, gendered).run()).end()).isEqualTo(JobState.COMPLETED);
         assertThat(stored(project, "Book.md:0").machineTarget()).isEqualTo("Хейл пішла.");
 
@@ -162,14 +162,14 @@ class ProofreadContinueTest {
                 project,
                 "Book.md:3",
                 record -> record.withStatus(SegmentStatus.FLAGGED).withMachineTarget(russianLetter, russianLetter));
-        final String rewrite = "Дзвін ударив 3 разів на світанку.";
-        assertThat(report(job(project, rewriting(rewrite)).run()).end()).isEqualTo(JobState.COMPLETED);
+        assertThat(report(job(project, rewriting("ударыв", "ударив")).run()).end())
+                .isEqualTo(JobState.COMPLETED);
         assertThat(stored(project, "Book.md:3").proofread())
                 .extracting(ProofreadVerdict::outcome)
                 .isEqualTo(ProofreadOutcome.KEPT);
         ok(actions(project).undoProofread(project.id(), "Book.md:3"));
 
-        final ScriptedChatModel again = rewriting(rewrite);
+        final ScriptedChatModel again = rewriting("ударыв", "ударив");
         assertThat(report(job(project, again).run()).end()).isEqualTo(JobState.COMPLETED);
 
         assertThat(stored(project, "Book.md:3").machineTarget()).isEqualTo(russianLetter);
@@ -188,13 +188,12 @@ class ProofreadContinueTest {
         return project;
     }
 
-    private static ScriptedChatModel rewriting(final String text) {
+    private static ScriptedChatModel rewriting(final String find, final String replace) {
         return new ScriptedChatModel()
                 .answerTo(
                         PROOFREAD,
                         Result.ok(new ChatResponse(
-                                "{\"items\":[{\"id\":\"Book.md:3\",\"target\":\"" + text + "\"}]}",
-                                FinishReason.STOP)));
+                                TestReplies.proofreadEdits("Book.md:3", find, replace), FinishReason.STOP)));
     }
 
     private static SegmentActions actions(final TestProject project) {

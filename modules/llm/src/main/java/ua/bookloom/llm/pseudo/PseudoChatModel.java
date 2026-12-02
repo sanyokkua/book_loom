@@ -42,8 +42,8 @@ public final class PseudoChatModel implements ChatModel {
     private static final String FORMAT_PRESCAN = "prescan";
     private static final String FORMAT_CHAPTER_SUMMARY = "chapter_summary";
     private static final String FORMAT_PROOFREAD = "proofread";
-    // The offline model cannot proofread: every window it is shown stays as it is.
-    private static final String PROOFREAD_REPLY = "{\"unchanged\":true}";
+    // The offline model cannot proofread: it asks for no edit, so every window it is shown stays as it is.
+    private static final String PROOFREAD_REPLY = "{\"edits\":[]}";
     private static final String FORMAT_DRAFT_BATCH = "draft-batch-json";
     private static final String FORMAT_REVIEW_TERMS = "review-terms";
     private static final String FORMAT_SUGGEST_TARGETS = "suggest-targets";

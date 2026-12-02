@@ -32,7 +32,7 @@ import ua.bookloom.pipeline.prompt.BatchSchema;
  * request never takes from that general queue: a test that scripts none under {@code chapter_summary} gets a
  * {@code validation} error for it, so a multi-chapter run's summary call never eats a draft's reply and the run, which
  * only warns about a summary it could not keep, goes on. A proofread request no test scripted under {@code proofread}
- * is answered {@code {"unchanged":true}}, so a Balanced or Max run's Proofread windows never eat a draft's reply.
+ * is answered {@code {"edits":[]}}, so a Balanced or Max run's Proofread windows never eat a draft's reply.
  */
 public final class ScriptedChatModel implements ChatModel {
 
@@ -161,7 +161,7 @@ public final class ScriptedChatModel implements ChatModel {
                 return byName;
             }
             if (PROOFREAD.equals(name)) {
-                return () -> Result.ok(new ChatResponse("{\"unchanged\":true}", FinishReason.STOP));
+                return () -> Result.ok(new ChatResponse("{\"edits\":[]}", FinishReason.STOP));
             }
             if (CHAPTER_SUMMARY.equals(name)) {
                 return () -> Result.err(
