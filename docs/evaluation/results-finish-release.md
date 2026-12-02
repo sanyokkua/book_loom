@@ -229,3 +229,77 @@ are built.
 replay sent the logged batch request cut down to that one item, renumbered `1` — the batch of one the last draft sends,
 with the batch's own system part, window and name rows. The project the replay rebuilds from a log has no glossary, so
 the locked-term and name checks cannot refuse a reply; "kept" may be a little generous. One run, one seed per case.
+
+## Prepare rules {#prepare-rules}
+
+Task 3.10 measures group 3 (design D6, the gender rule; design D8, the removal of the letter rule) on the names gate.
+
+**Method.** Three states of the code: before = commit `124e53e`; after = `bb409f2` (tasks 3.1-3.8; 3.9 is UI only);
+final = the working state that adds the two 3.10 changes (the prompt clause and the mini expectations, below). Models:
+`gemma4:e4b-nvfp4` and `gemma4:26b-mlx`, one at a time, dial BALANCED, window 16384, names=transliterate,
+`BOOKLOOM_LOG_LEVEL=TRACE`. Command per cell: `scripts/eval-matrix.sh --suite {names|bare-names|coref|mini} --models
+"ollama:<model>"`. Before and after: all four suites on both models, one run each. Final: `names` on e4b once; `names`
+on 26b twice (repeats, to see the month row stay out); `mini` on both; `bare-names` and `coref` were not re-run (neither
+reads the prompts the final changes touch, and no code on their path changed). Gender is judged against the gold of the
+10 committed invented names books (22 to 23 rows each model). Row renderings are judged by the reading procedure of
+`panel.md`: Haldane as Холдейн/Голдейн/Халдейн/Галдейн are all acceptable Ukrainian renderings of H; a month typed as a
+character is wrong.
+
+**gemma4:e4b-nvfp4**
+
+| | before | after | final |
+|---|---|---|---|
+| characters, enforced gender (wrong) | 17 (0) | 0 | 0 |
+| characters, likely gender (wrong) | 1 (0) | 18 (0) | 18 (0) |
+| rows with a wrong rendering | 0 | 0 | 0 |
+| names calls (names suite) | 59 | 65 | 64 |
+| names seconds | 144 | 179 | 155 |
+| PRESCAN / TERM_READING / SUGGEST_TARGETS / REVIEW_TERMS / NAME_KNOWLEDGE | 10 / 21 / 24 / 3 / 1 | 10 / 21 / 21 / 3 / 10 | 10 / 21 / 21 / 2 / 10 |
+| mini met | 54/58 | 52/58 | 54/58 |
+| bare-names (confident wrong) | PASS (0 %) | PASS (0 %) | not re-run |
+| coref wrong-vote rate | 12.5 % | 12.5 % | not re-run |
+
+**gemma4:26b-mlx** (final: run 1 / run 2)
+
+| | before | after | final |
+|---|---|---|---|
+| characters, enforced gender (wrong) | 18 (0) | 0 | 0 / 0 |
+| characters, likely gender (wrong) | 0 | 19 (0) | 18 (0) / 18 (0) |
+| rows with a wrong rendering | 0 | 1 (a month typed as a character) | 1 / 0 |
+| names calls (names suite) | 55 | 67 | 64 / 64 |
+| names seconds | 284 | 341 | 291 / 299 |
+| PRESCAN / TERM_READING / SUGGEST_TARGETS / REVIEW_TERMS / NAME_KNOWLEDGE | 10 / 20 / 23 / 2 / 0 | 10 / 21 / 22 / 4 / 10 | 10 / 21 / 21 / 2 / 10 (both runs) |
+| mini met | 55/58 | 53/58 | 55/58 |
+| bare-names (confident wrong) | PASS (0 %) | PASS (0 %) | not re-run |
+| coref wrong-vote rate | 38.5 % | 27.3 % | not re-run |
+
+Notes. (1) The 26b `after` wrong row is the month "June" proposed as a character by the PRESCAN reply (same request
+before and after; no seed, temperature 0.2, so model noise, not group 3); it is the reason for the prompt clause below.
+In both final runs it is absent. (2) The one final 26b run-1 row with a wrong rendering is a two-word invented name whose
+double consonant came out as a "j"-like letter (run 2 and the before run render it correctly); noise, one run. (3) Mini
+misses after the final changes equal the before misses (dialogue-quote-form, injection-not-obeyed, glossary-brindle, and
+on e4b address-same); the two glossary-ilsabet and glossary-dorrin misses of `after` were expectation defects, fixed
+below. Mini names calls: 6 (e4b) and 6 (26b), before 6 and 5.
+
+**Pass rule, line by line.**
+
+- 0 wrong enforced genders on the mini book and on both evals: **met**, with a plain note: no gender is enforced any
+  more. Every character gender is LIKELY (e4b: BOOK 17 to 0; 26b: 18 to 0), and every one is still correct against
+  gold. English has no gendered past-tense verbs, so under D6 nothing is enforced on an English book; this is the
+  risk D6 names, realised fully. The rule can only enforce on a source language with gendered verbs (not measured here).
+- No more rows with a wrong rendering than before: before 0 and 0; final e4b 0; final 26b 1 and 0 in two runs (the one
+  row is a single-run rendering slip, not a rule effect; the month row is gone). **Met on e4b; met on 26b in one of two
+  runs**, so read it as met within the model's run-to-run noise.
+- Names calls dropped by the count of the removed term calls: **missed**. The removed recurring-term kinds
+  (TERM_CHOICE, lexicon reading) were already 0 calls on these fixtures, so the expected drop is 0; total names calls
+  rose (59 to 64 on e4b, 55 to 64 on 26b). Cause: NAME_KNOWLEDGE rose 1 to 10 (e4b) and 0 to 10 (26b), by design: a
+  person with no evidence stays unspecified and the entry goes to the model for its most probable value. SUGGEST_TARGETS
+  fell 24 to 21 (e4b) and 23 to 21 (26b). Seconds: e4b 144 to 155, 26b 284 to 291-299.
+
+**What changed in 3.10.**
+
+- `mini-en/expectations.json`: `glossary-ilsabet` and `glossary-dorrin` now say `"verified": false` (gender and type
+  kept). Under D6 pronouns give a likely gender, not a verified one; the genders are right. `manifest.json` hashes were
+  recomputed by the dataset recipe; `DatasetManifestCheckTest` passes. `eval-suites.md` says the same.
+- `prescan.user.prompt` and `review-terms.user.prompt` gain "a month or a day of the week used as a date ("in June", "on
+  Monday")" in their not-a-name lists (worded so a person named June is still proposed); `12_PROMPT_CATALOG.md` matches.

@@ -484,7 +484,7 @@ the numbers: each wrong gender with its origin, the wrong types, the lost names,
 <a id="mini-suite"></a>**The mini suite: one small invented book that holds every defect seen so far (15j.J15).** `eval/datasets/mini-en/book.json` is a
 33-block invented book in two chapters (a first-person male narrator, a numbered chapter heading, a double negation, a numbers line, a name that first appears in chapter 2, a proofread trap, a stress-marked seed in `gold-map.json`; `labels.json` and a hashed `manifest.json` sit beside it, and a label value with fewer than 8 cases is printed "not interpretable"; `MiniRunner` takes its pair and narrator from the book; a harbour town, no line from any real book) with one block per defect the owner's
 runs showed: Ukrainian dialogue punctuation, an inflected title and an inflected multi-word term, a brand, a material and a drug, a
-woman and a man whose pronouns prove their gender and a name with none, a multi-word place and a place whose first letter a model
+woman and a man whose pronouns give a likely gender (design D6) and a name with none, a multi-word place and a place whose first letter a model
 mis-transliterates, a word that tempts a Russian letter, an injected instruction, a long paragraph, a ти/Ви mix, a footnote aside and a
 code that must stay Latin. `MiniBook` writes it as an EPUB 3 for each run (nothing binary is committed) and `eval/datasets/mini-en/expectations.json`
 says what each block must come to: a check of one segment or of a group (`NO_LATIN_EXCEPT`, `NO_RUSSIAN_LETTERS`, `MATCHES`, `ABSENT`,

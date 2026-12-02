@@ -443,7 +443,7 @@
    ],
    "type": "CHARACTER",
    "gender": "FEMALE",
-   "verified": true
+   "verified": false
   },
   {
    "id": "glossary-dorrin",
@@ -454,7 +454,7 @@
    ],
    "type": "CHARACTER",
    "gender": "MALE",
-   "verified": true
+   "verified": false
   },
   {
    "id": "glossary-pell",

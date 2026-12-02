@@ -799,7 +799,7 @@ Choose those names and the domain-specific terms that must be translated consist
 and — for a person — your best guess of the gender that target-language agreement needs, with a confidence.
 Never propose: a chapter, section or book title or a phrase from one; a number or an ordinal written as a word
 ("Six", "Seventh"); a language or a nationality ("Latin", "French"); a general concept or a common noun written with
-a capital ("Gravity Formula", "Long Night"); a word capitalised only because it opens a sentence or a line of speech.
+a capital ("Gravity Formula", "Long Night"); a word capitalised only because it opens a sentence or a line of speech; a month or a day of the week used as a date ("in June", "on Monday").
 Do not translate the terms; propose the source form exactly as listed.
 Propose only terms from the candidate list; do not invent entries.
 If gender is not inferable, use "unknown". If no candidate is a name or a term, return {"terms":[]}.
@@ -889,7 +889,7 @@ For each listed term decide:
 - "term" — a domain-specific word or phrase that must be translated the same way every time;
 - "not-a-name" — an ordinary word (an interjection, a contraction, a common noun, a function word), a chapter or
   book title or a phrase from one, a number or an ordinal written as a word ("Six", "Seventh"), a language or a
-  nationality ("Latin", "French"), or a general concept written with a capital ("Gravity Formula").
+  nationality ("Latin", "French"), a general concept written with a capital ("Gravity Formula"), or a month or a day of the week used as a date ("in June", "on Monday").
 Give each its type (person, place, org, term, title or other) and, for a person, the gender target-language
 agreement needs, or "unknown" when no window shows it.
 A gender needs a window where the narration refers to this person by a pronoun (he, she, him, her, his) with no

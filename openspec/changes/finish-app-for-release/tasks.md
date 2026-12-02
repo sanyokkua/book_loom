@@ -334,7 +334,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `GlossaryCellsTest.genderCell_bookGender_readsMaleBook_andNeverRule`, `genderCell_likelyGender_readsLikely`
   - **Done when:** both tests were seen red and pass; `./gradlew :ui:check` and `scripts/ci-linux-ui.sh` are green; the running app's names pass shows a six-row progress dialog and the Gender column holds no `rule` chip (screenshot in the commit note)
 
-- [ ] 3.10 Measure the group on the names gate and record it. The thresholds of the gender rule and the removal of the letter rule are starting values that only a run can confirm. → :pipeline (eval)
+- [x] 3.10 Measure the group on the names gate and record it. The thresholds of the gender rule and the removal of the letter rule are starting values that only a run can confirm. → :pipeline (eval)
   - **Satisfies:** design D6 and design D8 (the risks they name).
   - **Depends on:** 3.1, 3.2, 3.3, 3.4, group 1 complete (group 1 builds no Prepare gold; the reference is the existing bare-names and coreference evals `PT/eval/BareNamesEvalTest`, `CorefEvalTest` and the mini book `--suite book`)
   - **Read:** `docs/evaluation/eval-suites.md` (the names gate and the fast eval loop), `scripts/probe.sh`, `scripts/eval-matrix.sh`, `PT/eval/BookRunner.java`; memory notes on the eval loop (e4b first, 26b once at the end, eval data under `.temporary_context/`).
