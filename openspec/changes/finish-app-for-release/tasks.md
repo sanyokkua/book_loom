@@ -326,7 +326,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `StoredShapesTest.fingerprint_withoutTheLexiconRoot_differsFromTheRecordedOldOne` (the old fingerprint written out as a constant); `modules/persistence/src/test/java/ua/bookloom/persistence/sqlite/SqliteDatabaseTest.open_fileStampedWithTheFingerprintThatHeldTheLexicon_isSetAsideAndAFreshOneOpens` (a database stamped with the old fingerprint is renamed `bookloom.db.old-<time>`)
   - **Done when:** both tests were seen red and pass; `grep -rn "Lexicon" modules/*/src` finds nothing; `./gradlew :api:check :persistence:check :pipeline:fastTest` is green; the app started on a database of the previous build logs one WARN and opens an empty Projects screen
 
-- [ ] 3.9 Show a gender's origin in the glossary table as the person's, the book's or likely, and delete the `rule` chip that no rule writes any more. What the person sees must match what the names work now does. → :ui
+- [x] 3.9 Show a gender's origin in the glossary table as the person's, the book's or likely, and delete the `rule` chip that no rule writes any more. What the person sees must match what the names work now does. → :ui
   - **Satisfies:** `specs/glossary/spec.md` "Show the glossary as the one editable table of Names & style" (the Gender column)
   - **Depends on:** 3.3, 3.6
   - **Read:** `U/screen/GlossaryCells.java` (the origin chip), `U/i18n/GlossaryLabels.java`, `U/screen/AutoNamesBar.java` (the "Confirm suggested genders" button stays), `UT/screen/GlossaryCellsTest.java`; the chip's message keys (`grep -n "rule" modules/ui/src/main/resources/ua/bookloom/ui/i18n/messages_en.properties`)

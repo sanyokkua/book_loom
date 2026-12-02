@@ -154,20 +154,15 @@ class GlossaryBookMapScreenTest extends TranslatingScreenTestBase {
     }
 
     @Test
-    void glossaryTable_genderOfAModelAnswer_saysLowConfidenceOrBothValues() throws Exception {
+    void glossaryTable_genderOfAModelAnswer_saysLowConfidence() throws Exception {
         final GlossaryEntry unsureGuess = GlossaryEntry.of(
                         "e4", "p1", "Wren", null, TermType.CHARACTER, Gender.UNKNOWN, false)
                 .withSuggestedGender(Gender.FEMALE);
         final GlossaryEntry low =
                 withKnowledge(unsureGuess, new NameKnowledge(Gender.FEMALE, TermType.CHARACTER, null, 0.5));
-        final GlossaryEntry ruled = withKnowledge(
-                GlossaryEntry.of("e5", "p1", "Ivar", null, TermType.CHARACTER, Gender.UNKNOWN, false)
-                        .withGenderFrom(Gender.MALE, Origin.RULE),
-                new NameKnowledge(Gender.FEMALE, TermType.CHARACTER, null, 0.9));
-        showGlossary(low, ruled);
+        showGlossary(low);
 
         assertThat(choiceText(cell("Wren", GENDER))).isEqualTo("female · likely, low confidence");
-        assertThat(choiceText(cell("Ivar", GENDER))).isEqualTo("rule: male · model: female");
     }
 
     @Test
@@ -210,7 +205,7 @@ class GlossaryBookMapScreenTest extends TranslatingScreenTestBase {
         assertThat(ids.indexOf("names-style-accept-all")).isEqualTo(ids.indexOf("names-style-review") + 1);
     }
 
-    private static GlossaryEntry withKnowledge(final GlossaryEntry entry, final NameKnowledge knowledge) {
+    static GlossaryEntry withKnowledge(final GlossaryEntry entry, final NameKnowledge knowledge) {
         return new GlossaryEntry(
                 entry.id(),
                 entry.projectId(),

@@ -2031,8 +2031,6 @@ public enum MessageKey {
     NAMES_STYLE_WITH_ORIGIN("namesStyle.withOrigin"),
     /** A likely gender the model gave with low confidence; {0} the gender. */
     NAMES_STYLE_GENDER_LOW_CONFIDENCE("namesStyle.gender.lowConfidence"),
-    /** A rule's gender the model disagrees with; {0} the rule's, {1} the model's. */
-    NAMES_STYLE_GENDER_RULE_VERSUS_MODEL("namesStyle.gender.ruleVersusModel"),
     /** Hover explanation of a review flag on a target; {0} the flags. */
     NAMES_STYLE_FLAG_EXPLAINED("namesStyle.flagExplained"),
     /** Why a target is refused: a letter the language forbids. */

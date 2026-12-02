@@ -214,8 +214,7 @@ final class GlossaryTable {
     // character with no gender yet reads "not specified", and adds that the book gave none only when the names pass
     // read
     // it and found none; one nobody has read, or the person cleared, says no more. A known gender says where it came
-    // from, a likely one the model gave with low confidence says so, and a rule's gender the model disagrees with shows
-    // both.
+    // from, and a likely one the model gave with low confidence says so.
     private static String genderLabel(final Messages messages, final GlossaryEntry entry) {
         if (entry.type() != TermType.CHARACTER) {
             return NOT_A_CHARACTER;
@@ -232,16 +231,12 @@ final class GlossaryTable {
         if (origin == null) {
             return label;
         }
-        if (knowledge != null && knowledge.disagreesWithRule(entry.gender(), origin)) {
-            return messages.get(
-                    MessageKey.NAMES_STYLE_GENDER_RULE_VERSUS_MODEL,
-                    label,
-                    GlossaryLabels.gender(messages, knowledge.gender()));
-        }
-        if (knowledge != null && knowledge.isLowConfidenceFor(entry.gender(), origin)) {
+        // No rule writes a gender since the names pass dropped them; one carried over reads as the guess it is.
+        final Origin shown = origin == Origin.RULE ? Origin.LIKELY : origin;
+        if (knowledge != null && knowledge.isLowConfidenceFor(entry.gender(), shown)) {
             return messages.get(MessageKey.NAMES_STYLE_GENDER_LOW_CONFIDENCE, label);
         }
-        return withOrigin(messages, label, origin);
+        return withOrigin(messages, label, shown);
     }
 
     private static String withOrigin(final Messages messages, final String value, final Origin origin) {
