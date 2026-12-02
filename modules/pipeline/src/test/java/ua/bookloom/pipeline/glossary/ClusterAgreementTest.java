@@ -61,49 +61,17 @@ class ClusterAgreementTest {
                 .containsExactly("Вен");
     }
 
-    // Two full names of one family, or two anchors of one person, share a surname no cluster joins (15i.N gate): the
-    // held rendering of the word wins, then the first suggestion that renders it; a place keeps its own.
+    // Two places that share a word are two names: each keeps the rendering the model gave it.
     @Test
-    void align_surnameSharedAcrossFullNames_takesOneRenderingEverywhere() {
-        final GlossaryEntry mira = entry("Mira Venn", TermType.CHARACTER, Gender.FEMALE, "Міра Венн");
-        final GlossaryEntry arlo = entry("Arlo Venn", TermType.CHARACTER, Gender.MALE, null);
-        final GlossaryEntry tam = entry("Tam Wren", TermType.CHARACTER, Gender.MALE, null);
-        final GlossaryEntry tamsin = entry("Tamsin Wren", TermType.CHARACTER, Gender.MALE, null);
-        final GlossaryEntry street = entry("Venn Street", TermType.PLACE, Gender.UNKNOWN, null);
-        final List<GlossaryEntry> held = List.of(mira, arlo, tam, tamsin, street);
-        final ClusterAgreement agreement =
-                ClusterAgreement.over(NameClusters.of(held, null, "en"), held, List.of(arlo, tam, tamsin, street));
-
-        assertThat(agreement.align(List.of(
-                        new Suggestion(arlo, "Арло Вен"),
-                        new Suggestion(tam, "Там Рен"),
-                        new Suggestion(tamsin, "Тамсін Ренн"),
-                        new Suggestion(street, "Вен-стріт"))))
-                .extracting(Suggestion::target)
-                .containsExactly("Арло Венн", "Там Рен", "Тамсін Рен", "Вен-стріт");
-    }
-
-    // A place's first word written alone shares its rendering with the place's full name (15i.N8), and of a name joined
-    // by "of" only the words before it are shared, since the target may decline the rest; a person's word is not a
-    // place's.
-    @Test
-    void align_placeWordWrittenAlone_takesThePlacesRendering() {
-        final GlossaryEntry hall = entry("Arden Hall", TermType.PLACE, Gender.UNKNOWN, null);
-        final GlossaryEntry arden = entry("Arden", TermType.OTHER, Gender.UNKNOWN, null);
-        final GlossaryEntry tower = entry("Tower", TermType.PLACE, Gender.UNKNOWN, null);
-        final GlossaryEntry towerOf = entry("Tower of Arlen", TermType.PLACE, Gender.UNKNOWN, null);
-        final GlossaryEntry person = entry("Arlen Venn", TermType.CHARACTER, Gender.MALE, null);
-        final List<GlossaryEntry> held = List.of(hall, arden, tower, towerOf, person);
+    void align_twoPlacesSharingAWord_keepTheirOwnRenderings() {
+        final GlossaryEntry marrow = entry("Marrow Bridge", TermType.PLACE, Gender.UNKNOWN, null);
+        final GlossaryEntry row = entry("Bridge Row", TermType.PLACE, Gender.UNKNOWN, null);
+        final List<GlossaryEntry> held = List.of(marrow, row);
         final ClusterAgreement agreement = ClusterAgreement.over(NameClusters.of(held, null, "en"), held, held);
 
-        assertThat(agreement.align(List.of(
-                        new Suggestion(hall, "Арден-хол"),
-                        new Suggestion(arden, "Гарден"),
-                        new Suggestion(tower, "Тауер"),
-                        new Suggestion(towerOf, "Вежа в Арлені"),
-                        new Suggestion(person, "Арлін Венн"))))
+        assertThat(agreement.align(List.of(new Suggestion(marrow, "Міст Марроу"), new Suggestion(row, "Брідж-роу"))))
                 .extracting(Suggestion::target)
-                .containsExactly("Арден-хол", "Арден", "Тауер", "Тауер в Арлені", "Арлін Венн");
+                .containsExactly("Міст Марроу", "Брідж-роу");
     }
 
     // Only the person's rendering binds the other spellings (15i review): an earlier suggestion nobody confirmed is not

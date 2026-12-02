@@ -305,7 +305,7 @@ public final class SuggestTargets {
                 asked.stream().map(GlossaryEntry::term).toList());
     }
 
-    // A batch is asked once; the renderings the letter table or the identity rule refuse are asked once more, each
+    // A batch is asked once; the renderings the identity, alphabet or word rules refuse are asked once more, each
     // with what was refused, and one refused again is left without a target.
     private Result<List<Suggestion>> runBatch(final int index, final List<GlossaryEntry> batch, final Run run) {
         final Result<Replies> first = exchange(index, batch, Map.of(), run);
@@ -325,10 +325,11 @@ public final class SuggestTargets {
         if (second.isErr()) {
             return Result.err(Objects.requireNonNull(second.error(), ERROR));
         }
-        final List<Suggestion> retried = RefusedAgain.settle(refused, Objects.requireNonNull(second.data(), "replies"));
+        final List<Suggestion> retried =
+                Objects.requireNonNull(second.data(), "replies").kept();
         log.info("Suggestion batch {}: {} of {} refused renderings replaced", index, retried.size(), refused.size());
         run.setting().rejected().accept(Math.max(0, refused.size() - retried.size()));
-        RefusedAgain.warnLeftWithoutTarget(index, refused, retried);
+        LeftWithoutTarget.warnLeftWithoutTarget(index, refused, retried);
         kept.addAll(retried);
         return Result.ok(kept);
     }

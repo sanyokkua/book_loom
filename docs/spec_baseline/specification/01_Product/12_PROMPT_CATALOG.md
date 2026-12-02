@@ -193,7 +193,7 @@ a pair whose double negation matches, ru→uk).
 | `sourceNotes.N` | the source block, at most three — what to read carefully when the language is the source |
 | `example.N`, `example.N.pairs`, `nameExample` | the `{{examples}}` slot (`#few-shot-examples`, `#glossary-target-suggestions`) |
 | `names.policy.*`, `names.terms`, `names.convention` | the suggestion call's `{{nameRule}}`: the policy lines and neutral convention live in `generic`, a language's own spelling convention in its file |
-| `namesInflect`, `translit` | whether the language declines proper names (`true` or `false`; absent means `true`, so an unknown target inflects), which decides the lock rule; and the letter table `source>letters` of the languages whose names are transliterated (`sh>ш a>ае`), which the suggestion call checks a transliteration against (`#glossary-target-suggestions`) |
+| `namesInflect`, `translit` | whether the language declines proper names (`true` or `false`; absent means `true`, so an unknown target inflects), which decides the lock rule; and the letter table `source>letters` of the languages whose names are transliterated (`sh>ш a>ае`), read only by the dictionary-form check (`#glossary-target-suggestions`) |
 | `titleRenderings` | in a pair file: forms of address and their one fixed rendering, `source>target` (`mr>пан`); the suggestion call renders a matching term by it without a model call, locked with the rule as origin (`#glossary-target-suggestions`) |
 | `status` | `tested` or `untested`; the Book Brief shows a note under the target box for any language that is not `tested`. Only BookLoom's own tests count as tested: a maker's claim for a language never sets `tested`, and the model advice line (`04_LLM_PROVIDERS_AND_MODELS.md#candidate-models`) is silent about a pair only where a BookLoom run for it is recorded |
 
@@ -1277,11 +1277,9 @@ Venn → Венн`, which gives the part of the full name's rendering that stand
 full name (words are the runs between spaces and hyphens; the line carries no `so` part when a word of the spelling
 is not in the full name, as in `Mr Venn`). **Checks.** A name-like entry (a character, a place, a brand, or a verified or capitalised-phrase title or other entry; a brand follows the name policy exactly as a person's name does,
 15j.J1), and not a speaking name keeps every capitalised word of the term under Transliterate and Translate alike: a
-translated common word in lower case (`місто` for `City`) takes the place of a word. Under Transliterate the opening
-letter or digraph of each source word (longest key first) must also be one the target language's `translit` letter
-table allows for the opening letter of one of the rendering's words, and a capitalised word of the rendering that
-stands for no source word is refused; a word the table has no row for is not judged, and a language with no table
-judges no letters (a lost word is still refused, it needs no table). Every rendering that stands then goes through the
+translated common word in lower case (`місто` for `City`) takes the place of a word. No rule judges the letters a rendering opens with: a nickname or a place the model answers in the target
+language (`Thorn` → `Шип`) is kept (finish-app-for-release 3.1).
+Every rendering that stands then goes through the
 target language's rules of Accept all below (`TargetValidator.suggestionRefusal`: a forbidden or Latin letter, a stress
 mark, a lost capital, a different word count under Transliterate for a name that is not a speaking name — a translated
 name may rightly have another number of words), and a refusal is asked again with its reason like the others; a review

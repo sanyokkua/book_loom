@@ -27,8 +27,7 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
 import ua.bookloom.pipeline.prompt.StyleSheet;
 
 /**
- * A suggested target is refused, and asked once more, when it loses a word of a multi-word name, opens with a letter the
- * language file's {@code translit} does not allow, holds a letter the target language does not use, or ends in a case
+ * A suggested target is refused, and asked once more, when it loses a word of a multi-word name, holds a letter the target language does not use, or ends in a case
  * form of a name that ends in a consonant (15j.J4, 15j.J10); asked a second time and refused again it leaves the entry
  * without a target. Every name here is invented.
  */
@@ -100,17 +99,6 @@ class SuggestionRefusalsTest {
         final Result<List<Suggestion>> result = asked(place("Varno City"), NamePolicy.TRANSLATE, model);
 
         assertThat(result.data()).extracting(Suggestion::target).containsExactly("Варно Сіті");
-    }
-
-    @Test
-    void suggest_renderingThatOpensWithTheWrongLetter_isRefusedAndTheRightOneKept() {
-        final ScriptedChatModel model =
-                new ScriptedChatModel().answer(says("Charrow", "Сарроу")).answer(says("Charrow", "Чарроу"));
-
-        final Result<List<Suggestion>> result = asked(place("Charrow"), NamePolicy.TRANSLITERATE, model);
-
-        assertThat(result.data()).extracting(Suggestion::target).containsExactly("Чарроу");
-        assertThat(lastUserText(model.requests().get(1))).contains("does not begin the way the name sounds");
     }
 
     @Test

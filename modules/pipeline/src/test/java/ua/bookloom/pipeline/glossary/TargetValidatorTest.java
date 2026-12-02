@@ -119,6 +119,15 @@ class TargetValidatorTest {
         assertThat(verdict.rejections()).containsExactly(Reason.STRESS_MARK);
     }
 
+    // A name with a meaning is answered in the target language; nothing refuses it for the letters it opens with.
+    @Test
+    void standing_translatedNicknameUnderTransliterate_isOpen() {
+        assertThat(UKRAINIAN.standing(name("Thorn", TermType.CHARACTER), "Шип"))
+                .isEqualTo(SuggestionReplies.Standing.OPEN);
+        assertThat(UKRAINIAN.standing(name("Stone Bridge", TermType.PLACE), "Кам\u2019яний міст"))
+                .isEqualTo(SuggestionReplies.Standing.OPEN);
+    }
+
     private static TargetValidator validator(final String target, final Map<String, String> conventions) {
         return TargetValidator.of(target, "en", NamePolicy.TRANSLITERATE, TargetContext.none(), conventions);
     }

@@ -16,7 +16,7 @@ final class Cyrillic {
 
     private static final Pattern PROTECTED =
             Pattern.compile("⟦g\\d+⟧|&(?:#(?:x|X)[0-9A-Fa-f]+|#\\d+|[A-Za-z][A-Za-z0-9]+);");
-    private static final Map<Character, String> LETTERS = Map.ofEntries(
+    private static final Map<Character, String> CYRILLIC_BY_LATIN = Map.ofEntries(
             Map.entry('A', "А"),
             Map.entry('B', "Б"),
             Map.entry('C', "Ц"),
@@ -58,6 +58,6 @@ final class Cyrillic {
     }
 
     private static void letters(final StringBuilder out, final String text) {
-        text.chars().forEach(c -> out.append(LETTERS.getOrDefault((char) c, String.valueOf((char) c))));
+        text.chars().forEach(c -> out.append(CYRILLIC_BY_LATIN.getOrDefault((char) c, String.valueOf((char) c))));
     }
 }

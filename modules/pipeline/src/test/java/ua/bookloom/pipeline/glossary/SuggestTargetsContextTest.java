@@ -1,7 +1,6 @@
 package ua.bookloom.pipeline.glossary;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.groups.Tuple.tuple;
 import static ua.bookloom.pipeline.glossary.SuggestFixtures.calls;
 import static ua.bookloom.pipeline.glossary.SuggestFixtures.entry;
 import static ua.bookloom.pipeline.glossary.SuggestFixtures.reply;
@@ -20,7 +19,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatMessage;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatRole;
-import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.ForeignPassagePolicy;
 import ua.bookloom.api.project.Gender;
@@ -57,7 +55,6 @@ class SuggestTargetsContextTest {
     private static final GlossaryEntry RIDER = entry("Rider", TermType.CHARACTER, Gender.MALE, null);
     private static final GlossaryEntry KESSEL = entry("KESSEL OPTIK", TermType.OTHER, Gender.UNKNOWN, null);
     private static final GlossaryEntry ZX = entry("ZX-81", TermType.OTHER, Gender.UNKNOWN, null);
-    private static final GlossaryEntry AMULET = entry("Amulet", TermType.TERM, Gender.UNKNOWN, null);
 
     private static final Map<String, GlossaryEntry> MEMBERS = Map.of("Venn", VENN, "Arlo", ARLO);
 
@@ -156,44 +153,7 @@ class SuggestTargetsContextTest {
                 .contains("practical transcription of foreign names");
     }
 
-    // ---- the letter table and the one re-ask -----------------------------------------------------------------
-
-    // IF a rendering does not start as its name transliterates, THEN that name alone is asked once more, told what
-    // was refused.
-    @Test
-    void suggest_renderingFailsTheLetterTable_asksThatNameOnceMore() {
-        final ScriptedChatModel model = new ScriptedChatModel()
-                .answer(says("Arlo", "Карло", "Venn", "Венн"))
-                .answer(says("Arlo", "Арло"));
-
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(ARLO, VENN), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
-
-        assertThat(suggested.data())
-                .extracting(suggestion -> suggestion.entry().term(), Suggestion::target)
-                .containsExactlyInAnyOrder(tuple("Arlo", "Арло"), tuple("Venn", "Венн"));
-        assertThat(model.requests()).hasSize(2);
-        assertThat(termLines(model.requests().get(1)))
-                .hasSize(1)
-                .first()
-                .asString()
-                .startsWith("- Arlo");
-        assertThat(userText(model.requests().get(1))).contains("Карло");
-        assertThat(model.requests().get(1).callKind()).isEqualTo(CallKind.SUGGEST_TARGETS);
-    }
-
-    @Test
-    void suggest_renderingStillFailsTheLetterTable_leavesTheNameWithoutATarget() {
-        final ScriptedChatModel model = new ScriptedChatModel()
-                .answer(says("Arlo", "Карло", "Venn", "Венн"))
-                .answer(says("Arlo", "Карло"));
-
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(ARLO, VENN), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
-
-        assertThat(suggested.data()).extracting(s -> s.entry().term()).containsExactly("Venn");
-        assertThat(model.requests()).hasSize(2);
-    }
+    // ---- the one re-ask ---------------------------------------------------------------------------------
 
     @Test
     void suggest_everyRenderingHolds_makesOneCall() {
@@ -208,52 +168,12 @@ class SuggestTargetsContextTest {
     void suggest_askedOnceMoreAndTheCallFails_returnsThatError() {
         final AppError failure = AppError.of(ErrorCode.timeout, "Too slow", "The provider did not answer in time.");
         final ScriptedChatModel model =
-                new ScriptedChatModel().answer(says("Arlo", "Карло")).answer(Result.err(failure));
+                new ScriptedChatModel().answer(says("Arlo", "Arlo")).answer(Result.err(failure));
 
         final Result<List<Suggestion>> suggested =
                 suggest.suggest(List.of(ARLO), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
 
         assertThat(suggested.error()).isEqualTo(failure);
-    }
-
-    // The letter table is for names that are transliterated: a translated name, a term and a speaking name are not
-    // held to it.
-    @Test
-    void suggest_translatePolicy_doesNotHoldANameToTheLetterTable() {
-        final ScriptedChatModel model = new ScriptedChatModel().answer(says("Rider", "Вершник"));
-
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(RIDER), BOOK, EN_UK, NamePolicy.TRANSLATE, calls(model));
-
-        assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Вершник");
-        assertThat(model.requests()).hasSize(1);
-    }
-
-    @Test
-    void suggest_termUnderTransliterate_isNotHeldToTheLetterTable() {
-        final ScriptedChatModel model = new ScriptedChatModel().answer(says("Amulet", "Талісман"));
-
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(AMULET), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
-
-        assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Талісман");
-        assertThat(model.requests()).hasSize(1);
-    }
-
-    @Test
-    void suggest_speakingNameUnderTransliterate_isNotHeldToTheLetterTable() {
-        final ScriptedChatModel model = new ScriptedChatModel().answer(says("Rider", "Вершник"));
-
-        final Result<List<Suggestion>> suggested = suggest.suggest(
-                List.of(RIDER),
-                BOOK,
-                EN_UK,
-                NamePolicy.TRANSLITERATE,
-                calls(model),
-                new TargetContext(List.of(RIDER), Map.of(RIDER.id(), new Reading("Rider", List.of(), true, false))));
-
-        assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Вершник");
-        assertThat(model.requests()).hasSize(1);
     }
 
     // ---- the identity rule -----------------------------------------------------------------------------------

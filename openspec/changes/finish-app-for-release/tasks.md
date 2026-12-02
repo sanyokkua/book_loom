@@ -255,7 +255,7 @@ move code, so find the symbol named beside the number.
 
 ## 3. prepare-rules — Prepare writes no row that a removed rule created, and keeps no list of common words (after group 2)
 
-- [ ] 3.1 Remove the refusal of a rendering by its first letters and the shared-word swap, and start the group's acceptance class with that case. These two rules turned the model's correct translated names into sounded-out hybrids that reached 7 % of the traced paragraphs. → :pipeline
+- [x] 3.1 Remove the refusal of a rendering by its first letters and the shared-word swap, and start the group's acceptance class with that case. These two rules turned the model's correct translated names into sounded-out hybrids that reached 7 % of the traced paragraphs. → :pipeline
   - **Satisfies:** `specs/glossary/spec.md` "Suggest target renderings with the model and refuse only what the code can prove"; design D8 "Names are not refused for their letters or rewritten from other names"
   - **Depends on:** 1.7 (the baseline is taken before any pipeline task), 2.8
   - **Excludes:** the refusals `COPY`, `LOST_WORD`, `ALPHABET`, `OBLIQUE`, `IDENTIFIER` and the agreement of one person's spellings (`ClusterAgreement.align`) stay

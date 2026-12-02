@@ -631,7 +631,7 @@ seeded-type rule turned seven places, spells and objects a "he" had made charact
 +7 on owner book 1); the weak evidence and the diminutives gave seven minor characters a suggested gender (and two plural group words of a junk fixture one too); the batch
 pre-filter, reading the 300 most frequent words, took owner book 1's recurring terms from 3 to 11 kept and cut 4–7 minutes per
 book on 26b; the tolerant reader recovered a heroine whose reading reply held a tab; the shared-word rule made the spellings
-1 (a person written with two first names, two anchors, had two renderings of the surname).
+1 (a person written with two first names, two anchors, had two renderings of the surname). The shared-word rule was removed in finish-app-for-release 3.1.
 
 Gates after r3. N1 met (wrong verified 4 → 0 on 26b, 4 → 0 on e4b). N5 not met: gender 84 / 88 / 90 / 95 % on 26b (95 %
 wanted), 84 / 63 / 90 / 93 % on e4b (90 % wanted); no wrong verified gender and the bartender kept, but the junk fixtures still

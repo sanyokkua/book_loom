@@ -28,7 +28,7 @@ import ua.bookloom.util.text.StressMarks;
 /**
  * The rules a target must meet in the target language (15i.N6, 15j.J1, 15j.J4, 15j.J10, design D4). {@link #standing}
  * judges a suggestion as it arrives (identity, alphabet, and for a name that is not a speaking name every capitalised
- * word kept, the letter table under Transliterate and the dictionary form), and then {@link #suggestionRefusal}; a
+ * word kept and, under Transliterate, the dictionary form), and then {@link #suggestionRefusal}; a
  * refusal of either is asked once more. {@link #validate} judges a target before anything accepts it by the language
  * file's keys (letters, Latin, stress marks, capitals, word count, the Brief's conventions, an accepted name's forms) and
  * raises the review flags, computed each time and never stored. Speaking names and brands come from the readings.
@@ -336,12 +336,11 @@ final class TargetValidator implements SuggestionReplies.Judge {
 
     private Standing nameStanding(final GlossaryEntry entry, final String rendering) {
         final String term = entry.term();
-        final Optional<Problem> problem =
-                TransliterationCheck.problem(term, rendering, table, policy == NamePolicy.TRANSLITERATE, articles);
+        final Optional<Problem> problem = TransliterationCheck.problem(term, rendering, articles);
         if (problem.isPresent()) {
             log.debug("Rendering of entry {}: {}", entry.id(), problem.get());
             log.trace("Rendering '{}' of '{}': {}", rendering, term, problem.get());
-            return problem.get() == Problem.LOST_WORD ? Standing.LOST_WORD : Standing.LETTERS;
+            return Standing.LOST_WORD;
         }
         if (policy == NamePolicy.TRANSLITERATE && isCaseForm(term, rendering)) {
             log.debug("Rendering of entry {} is a case form of a name that ends in a consonant", entry.id());

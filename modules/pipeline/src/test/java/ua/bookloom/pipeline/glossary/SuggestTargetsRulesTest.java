@@ -171,12 +171,10 @@ class SuggestTargetsRulesTest {
             "The Glass Ministry sealed the gate.",
             "Nobody argued with the Glass Ministry."));
 
-    // A one-word place the model renders twice as the same word (Земля) is an established word no letter table
-    // derives; refusing it for not opening like "Earth" would leave the entry without a target.
+    // A one-word place the model renders as an established word of the target language (Земля) is kept as answered.
     @Test
     void suggest_singleWordPlaceAnsweredWithItsEstablishedWord_isKept() {
-        final ScriptedChatModel model =
-                new ScriptedChatModel().answer(says("Earth", "Земля")).answer(says("Earth", "Земля"));
+        final ScriptedChatModel model = new ScriptedChatModel().answer(says("Earth", "Земля"));
 
         final Result<List<Suggestion>> suggested = suggest.suggest(
                 List.of(entry("Earth", TermType.PLACE, Gender.UNKNOWN, null)),
@@ -186,7 +184,7 @@ class SuggestTargetsRulesTest {
                 calls(model));
 
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Земля");
-        assertThat(model.requests()).hasSize(2);
+        assertThat(model.requests()).hasSize(1);
     }
 
     // A technical word is kept as written; sounding it out would invent a word.

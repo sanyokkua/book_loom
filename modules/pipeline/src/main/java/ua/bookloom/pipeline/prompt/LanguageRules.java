@@ -301,7 +301,8 @@ public final class LanguageRules implements LanguageSupport {
 
     /**
      * The letter table of a target language, from its {@code translit} key, rows written {@code source>letters}
-     * ({@code sh>ш}): the letters a transliteration of a source word that opens so may open with.
+     * ({@code sh>ш}): the letters a transliteration of a source word that opens so may open with. Read only by the
+     * dictionary-form (case ending) check.
      *
      * @param targetTag the non-null target language tag
      * @return the table; never null, empty when the language lists none

@@ -149,8 +149,6 @@ final class SuggestionReplies {
         OPEN(""),
         /** A copy of the source across scripts: refused and asked once more. */
         COPY("it is the source spelling, not a rendering"),
-        /** It does not open as the name transliterates: refused and asked once more. */
-        LETTERS("it does not begin the way the name sounds"),
         /** It leaves out a capitalised word of the name: refused and asked once more. */
         LOST_WORD("it leaves out a word of the name"),
         /** It holds a letter the target language does not use: refused and asked once more. */
