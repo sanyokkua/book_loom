@@ -28,15 +28,15 @@ proofread and a server can reuse the prefix. Blocks 8–13 are the last user mes
 
 | Block | Content | Source |
 |---|---|---|
-| 8 | earlier chapters' summaries (oldest first) and the recently-present card | `context/EarlierChapters`, `context/RecentlyPresentCard` |
+| 8 | earlier chapters' summaries (oldest first) | `context/EarlierChapters` |
 | 9 | map lines for entries whose forms occur in the window | `context/WindowMap`, `lexicon/TermMatch.isNamedIn`, `glossary/NameForms` |
 | 10 | previous accepted pairs and the next source | `context/WindowAssembler`, `context/Window` |
 | 11 | the kind's extra: repair defects, proofread reasons, the person's note | `context/KindExtra` |
 | 12–13 | task and schema line, the items, then the reminder | `context/Reminder` |
 
 Rules are chosen once per book from facts computed at run start (`context/BookRules`, `context/RuleFacts`: marks,
-dialogue share, numbers, gendered cast, an inflecting target). The reminder is at most three lines, each only when an
-item needs it (marks, dialogue, narrator). Examples come from the pair file (`batchExample.N`), else a target-only
+dialogue share, numbers, gendered cast, an inflecting target). The reminder is at most two lines, each only when an
+item needs it (marks, narrator). Examples come from the pair file (`batchExample.N`), else a target-only
 illustration; `context/EchoGate` re-asks once when a target copies a 4-word run from an example its source lacks.
 
 ### Window and budgets
@@ -127,7 +127,7 @@ in the book it occurs. `run/MemoryReuse` checks a context match through the chun
 stands in for a draft; a refused match is discarded. Near matches (85 % similarity) are offered as hints only. Entries
 are written from the machine's accepted masked target with the chunk commit, never from a person's edit.
 
-## Chapter summaries and the recently-present card
+## Chapter summaries
 
 - **Chapters** are found by `project/ChapterBoundaries` from the book's navigation; short chapters merge, and a book
   with no usable level is cut into pseudo-chapters.
@@ -139,8 +139,6 @@ are written from the machine's accepted masked target with the chunk commit, nev
   Stored as `project/ChapterSummary` with a source hash, so a changed chapter is summarised again.
 - **Switch**: the brief's chapter-summaries switch (set from the story shape Brief Suggest proposes) turns this off
   entirely, at every dial.
-- **Recently-present card**: up to 5 map characters and places named in the last 12 paragraphs of the chapter before
-  the window and absent from it, plus the narrator line for a first-person chapter. Code only.
 
 ## Narrator and gender
 

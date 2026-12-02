@@ -57,9 +57,6 @@ class ContextBuilderAcceptanceTest {
                 MiniGold.load(MiniBook.MINI_EN));
 
         assertThat(verdict.detail()).as("map entries were checked").doesNotContain("mapChecked=0 ");
-        assertThat(verdict.detail())
-                .as("block-8 entries were checked (the card exists)")
-                .doesNotContain("block8Checked=0");
         assertThat(verdict.ok()).as(verdict.detail()).isTrue();
     }
 

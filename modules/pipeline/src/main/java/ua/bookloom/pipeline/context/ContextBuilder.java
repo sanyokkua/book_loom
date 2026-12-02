@@ -26,7 +26,7 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
  * The one recipe every model call's context comes from (design D8): the run frame's fixed system blocks first, then
  * one last user message with the call's own blocks, the reminder last. A block with nothing to say is left out, so no
  * call carries filler. Every translate-family plan is fitted to the model tier's budgets and capped at its output
- * reserve; block 8 holds the earlier chapters' summaries and the recently-present card. The run's drafts, batches, format re-asks and repairs are all
+ * reserve; block 8 holds the earlier chapters' summaries. The run's drafts, batches, format re-asks and repairs are all
  * planned here, sized for the window the run latched, the person's own override included.
  */
 @Slf4j
@@ -335,7 +335,7 @@ public final class ContextBuilder {
     private List<Block> translateBlocks(final CallKind kind, final Planned planned, final RunFrame frame) {
         final List<Block> blocks = new ArrayList<>(frame.system());
         final CallInputs inputs = planned.call().inputs();
-        addIfAny(blocks, BlockSlots.SCENE, scene(planned, frame));
+        addIfAny(blocks, BlockSlots.SCENE, scene(planned));
         addIfAny(blocks, BlockSlots.MAP, WindowBlocks.map(planned.lines(), words));
         addIfAny(blocks, BlockSlots.WINDOW, WindowBlocks.window(planned.window(), inputs.memory(), words));
         addIfAny(
@@ -352,12 +352,8 @@ public final class ContextBuilder {
         return blocks;
     }
 
-    // Block 8: the earlier chapters' summaries, then the card after a blank line. The card is drawn from the window as
-    // fitted, so a dropped previous pair moves where the scene starts.
-    private String scene(final Planned planned, final RunFrame frame) {
-        final String earlier = EarlierChapters.block(planned.summaries(), words);
-        final String card = RecentlyPresentCard.of(planned.call().map(), planned.window(), frame);
-        return earlier.isEmpty() || card.isEmpty() ? earlier + card : earlier + "\n\n" + card;
+    private String scene(final Planned planned) {
+        return EarlierChapters.block(planned.summaries(), words);
     }
 
     private static void addIfAny(final List<Block> blocks, final String slot, final String text) {

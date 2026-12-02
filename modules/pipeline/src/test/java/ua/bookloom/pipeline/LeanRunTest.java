@@ -48,6 +48,22 @@ class LeanRunTest {
     private static final String MARE = "The mare stood in the yard.";
     // A Russian letter keeps the draft and its repair FLAGGED, so the paragraph is a proofread focus.
     private static final String MARE_FLAGGED = "Кобыла стояла у дворі.";
+    private static final String RIVER_BOOK = String.join(
+            "\n\n",
+            "The river rose slowly through the night.",
+            "A cold wind came down from the hills.",
+            "\"Who is there?\" asked the old keeper.",
+            "The keeper lit a second lamp and waited.",
+            "By morning the water had reached the gate.",
+            "Nobody spoke of it at breakfast.");
+    private static final String RIVER_TARGET = "Тиха ніч минула без жодних новин.";
+    private static final List<String> LEFT_OUT = List.of(
+            "[Recently present",
+            "Scene so far:",
+            "Recently present, not in this passage",
+            "Dialogue lines start with",
+            "Keep each dialogue line",
+            "[Established renderings");
 
     @TempDir
     private Path tempDir;
@@ -128,6 +144,28 @@ class LeanRunTest {
             assertThat(mare.status()).isEqualTo(SegmentStatus.REVISED);
             assertThat(provider.chatBodies().stream().filter(body -> body.contains(PROOFREAD_MARKER)))
                     .hasSize(1);
+        }
+    }
+
+    // Each paragraph is its own call; none carries the recently-present card, a term row or the dialogue reminder.
+    @ParameterizedTest
+    @EnumSource(ProviderKind.class)
+    void run_drafts_carryNoRecentlyPresentNoTermRowsNoDialogueReminder(final ProviderKind kind) {
+        try (WireMockProvider provider = new WireMockProvider(kind)) {
+            provider.stubResponder(body -> TestReplies.targetReply(RIVER_TARGET));
+            final WholeBookRun.Project project =
+                    WholeBookRun.project(TestBooks.markdown(tempDir.resolve("River.md"), RIVER_BOOK), QualityDial.FAST);
+            final TranslationJob job = project.job(
+                    ReviewMode.UNATTENDED, new ProfiledChatModel(provider.model(REQUEST_TIMEOUT, ignored -> {}), 1));
+
+            final JobReport ended = report(await(executor().submit(job::run)));
+
+            final List<String> drafts = provider.chatBodies().stream()
+                    .filter(body -> body.contains(ITEMS))
+                    .toList();
+            assertThat(ended.end()).isEqualTo(JobState.COMPLETED);
+            assertThat(drafts).hasSizeGreaterThanOrEqualTo(5).anyMatch(body -> body.contains("[Previous pairs"));
+            assertThat(drafts).noneMatch(body -> LEFT_OUT.stream().anyMatch(body::contains));
         }
     }
 }

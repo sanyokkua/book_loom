@@ -43,7 +43,7 @@ class LanguageFilesTest {
                     + "|nameParadigms\\.\\d+|convention\\.[A-Za-z]+\\.(choices|default)"
                     + "|prepExample\\.(termReading|prescan|reviewTerms)\\.(\\d+|reply)"
                     + "|nameExample\\.(TRANSLATE|TRANSLITERATE|KEEP_ORIGINAL)"
-                    + "|rule\\.(marks|inflect|dialogue|address|numbers|agreement)|reminder\\.(marks|dialogue|narrator)"
+                    + "|rule\\.(marks|inflect|dialogue|address|numbers|agreement)|reminder\\.(marks|narrator)"
                     + "|illustration(\\.label)?"
                     + "|proofreadInstruction(\\.noSource)?|proofreadRules|languageGenitive\\.[a-z]{2,3})");
     private static final Pattern PAIR = Pattern.compile("(⟦g\\d+⟧) (⟦g\\d+⟧)");

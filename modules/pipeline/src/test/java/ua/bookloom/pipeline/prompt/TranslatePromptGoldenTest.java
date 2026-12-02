@@ -175,7 +175,7 @@ class TranslatePromptGoldenTest {
                 .isEqualTo(reask.messages().getLast().content());
     }
 
-    // Both units are short, so they make one chapter and the card names the two paragraphs before the window.
+    // Both units are short, so they make one chapter and the request holds no recently-present card.
     private static Book ivarBook() {
         return book(
                 brief("ru", "uk"),
@@ -215,7 +215,7 @@ class TranslatePromptGoldenTest {
     }
 
     @Test
-    void render_midChapterDraft_block8HoldsTheCard() {
+    void render_midChapterDraft_holdsNoCard() {
         final String[] chapterTwo = IntStream.range(0, 20)
                 .mapToObj(index -> switch (index) {
                     case 6 -> "Глафира вошла в комнату.";
@@ -236,9 +236,7 @@ class TranslatePromptGoldenTest {
                 .draft(segment, book.context(List.of("ch2:14"), NONE), ProtectedMask.none(segment.masked()));
 
         final String user = request.messages().getLast().content();
-        assertThat(user)
-                .contains("Scene so far: Chapter 2, after paragraph 12. Recently present, not in this passage:"
-                        + " Глафира → Глафіра (female).");
+        assertThat(user).doesNotContain("Recently present", "Scene so far");
         assertThat(golden("translate-midchapter.user.txt")).isEqualTo(user);
     }
 

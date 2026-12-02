@@ -51,13 +51,6 @@ final class BlockWords {
     static final String LABEL = "label.";
     static final String EARLIER_HEADING = "earlier.heading";
     static final String EARLIER_LINE = "earlier.line";
-    static final String CARD_HEADING = "card.heading";
-    static final String CARD_SCENE = "card.scene";
-    static final String CARD_PRESENT = "card.present";
-    static final String CARD_LIKELY = "card.likely";
-    static final String CARD_TYPE = "card.type.";
-    static final String CARD_GENDER = "card.gender.";
-    static final String CARD_NARRATOR = "card.narrator.";
 
     private static final List<String> REQUIRED = List.of(
             DATA,
@@ -96,21 +89,7 @@ final class BlockWords {
             LABEL + "agreement",
             LABEL + "inflect",
             EARLIER_HEADING,
-            EARLIER_LINE,
-            CARD_HEADING,
-            CARD_SCENE,
-            CARD_PRESENT,
-            CARD_LIKELY,
-            CARD_TYPE + "CHARACTER",
-            CARD_TYPE + "PLACE",
-            CARD_GENDER + "FEMALE",
-            CARD_GENDER + "MALE",
-            CARD_GENDER + "NEUTER",
-            CARD_NARRATOR + "UNKNOWN",
-            CARD_NARRATOR + "MALE",
-            CARD_NARRATOR + "FEMALE",
-            CARD_NARRATOR + "LIKELY_MALE",
-            CARD_NARRATOR + "LIKELY_FEMALE");
+            EARLIER_LINE);
 
     private static final class Holder {
         static final BlockWords INSTANCE = load();

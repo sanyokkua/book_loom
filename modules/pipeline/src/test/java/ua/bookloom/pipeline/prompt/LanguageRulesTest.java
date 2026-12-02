@@ -40,7 +40,6 @@ class LanguageRulesTest {
             rule.numbers=i
             rule.inflect=j
             reminder.marks=k
-            reminder.dialogue=l
             reminder.narrator=m
             illustration.label=n
             """;

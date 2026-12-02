@@ -58,7 +58,7 @@ class ContextBuilderTest {
         assertThat(plan.blocks().getLast().slot()).isEqualTo(BlockSlots.ITEMS);
         assertThat(plan.blocks().getLast().text())
                 .contains("<s id=\"2\">" + MARKED + "</s>")
-                .endsWith("Keep every ⟦…⟧ mark exactly once.\nDialogue lines start with «— ».");
+                .endsWith("Keep every ⟦…⟧ mark exactly once.");
         assertThat(plan.promptTokens()).isPositive();
         assertThat(plan.maxOutputTokens()).isPositive();
         assertThat(plan.contextSize()).isEqualTo(ModelProfile.DEFAULT_HARD_CAP);
@@ -206,7 +206,7 @@ class ContextBuilderTest {
     }
 
     @Test
-    void plan_midChapterDraft_sceneBlockHoldsTheCard() {
+    void plan_draft_holdsNoRecentlyPresentCard() {
         final Document book = FrameFixtures.book("Зотов ждал у моста.", NARRATION, NARRATION, NARRATION, NARRATION);
         final RunFrame frame = FrameFixtures.frame(book);
         final Window window = new Window(
@@ -223,17 +223,9 @@ class ContextBuilderTest {
                         List.of())
                 .data());
 
+        assertThat(plan.blocks()).extracting(Block::slot).doesNotContain(BlockSlots.SCENE);
         assertThat(plan.blocks())
-                .extracting(Block::slot)
-                .containsSubsequence(BlockSlots.REPLY, BlockSlots.SCENE, BlockSlots.WINDOW, BlockSlots.TASK);
-        assertThat(plan.blocks())
-                .filteredOn(block -> block.slot().equals(BlockSlots.SCENE))
-                .singleElement()
-                .satisfies(block -> {
-                    assertThat(block.stability()).isEqualTo(Block.Stability.CHAPTER);
-                    assertThat(block.text())
-                            .endsWith("Scene so far: Chapter 1, after paragraph 2. Recently present, not in this"
-                                    + " passage: Зотов → Зотов (male).");
-                });
+                .extracting(Block::text)
+                .noneMatch(text -> text.contains("Recently present") || text.contains("Scene so far"));
     }
 }

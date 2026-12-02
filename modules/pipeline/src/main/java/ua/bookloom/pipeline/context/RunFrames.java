@@ -3,12 +3,10 @@ package ua.bookloom.pipeline.context;
 import com.google.inject.Inject;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -25,7 +23,6 @@ import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.pipeline.index.BookIndex;
-import ua.bookloom.pipeline.narrator.NarratorDetector;
 import ua.bookloom.pipeline.project.ChapterBoundaries;
 import ua.bookloom.pipeline.prompt.FrameWording;
 import ua.bookloom.pipeline.prompt.LanguageRules;
@@ -184,7 +181,6 @@ public final class RunFrames {
         final RunFrame frame = new RunFrame(
                 brief,
                 BookFacts.of(document),
-                index,
                 chapters,
                 facts,
                 sheet,
@@ -194,34 +190,9 @@ public final class RunFrames {
                 PairOutputRatio.of(rules, brief.sourceLanguage(), target).orElse(OutputReserve.DEFAULT_OUTPUT_RATIO),
                 system,
                 AnalysisFrame.of(brief.sourceLanguage()).blocks(),
-                hashOf(system),
-                firstPersonUnits(brief, index));
+                hashOf(system));
         logFrame(frame);
         return frame;
-    }
-
-    // A chapter whose own text is told as "I" gets the narrator line on its card; read once for the whole book, since a
-    // card is drawn for every call. A narrator the brief names is the style sheet's, so nothing is read then.
-    private static Set<String> firstPersonUnits(final BookBrief brief, final BookIndex index) {
-        if (brief.narrator().person() != NarratorPerson.UNSPECIFIED) {
-            return Set.of();
-        }
-        final Map<String, List<Integer>> byUnit = new LinkedHashMap<>();
-        index.story()
-                .forEach(
-                        ordinal -> byUnit.computeIfAbsent(index.segment(ordinal).unitId(), unit -> new ArrayList<>())
-                                .add(ordinal));
-        final List<String> units = List.copyOf(byUnit.keySet());
-        final List<List<String>> chapters =
-                byUnit.values().stream().map(index::visibleTexts).toList();
-        final Set<String> first = NarratorDetector.detect(chapters, brief.sourceLanguage())
-                .map(hint -> hint.chapters().stream()
-                        .filter(position -> position >= 1 && position <= units.size())
-                        .map(position -> units.get(position - 1))
-                        .collect(Collectors.toUnmodifiableSet()))
-                .orElse(Set.of());
-        log.debug("Run frame first-person units={} of {}", first, units.size());
-        return first;
     }
 
     private void logFrame(final RunFrame frame) {
@@ -293,10 +264,7 @@ public final class RunFrames {
                         .replace("{gender}", narrator.gender().name().toLowerCase(Locale.ROOT))
                 : "";
         log.debug("Run frame reminders: narrator line {}", stated ? "stated" : "none");
-        return new RunFrame.ReminderWords(
-                FrameWording.wording(rules, target, "reminder.marks"),
-                FrameWording.wording(rules, target, "reminder.dialogue"),
-                line);
+        return new RunFrame.ReminderWords(FrameWording.wording(rules, target, "reminder.marks"), line);
     }
 
     /** The {@code source} and {@code target} slots of the translate templates: the languages' English names. */

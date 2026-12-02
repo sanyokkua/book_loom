@@ -134,14 +134,14 @@ class WindowMapTest {
         assertThat(lines.isEmpty()).isTrue();
     }
 
-    // A common word of the window ("warden") gives the request no row; only the glossary's term does.
+    // A word the window repeats ("warden") adds no row of its own; only the glossary's term has one.
     @Test
-    void lines_ofAWindow_holdNoTermRows() {
+    void lines_recurringTermInWindow_addsNoRow() {
         final List<GlossaryEntry> glossary = List.of(entry("lantern", "Ліхтар", TermType.TERM, Gender.UNKNOWN));
         final BookBrief brief = FrameFixtures.brief("en", "uk");
 
         final List<MapEntry> entries = WindowMap.selectCounted(
-                window(List.of(), null, "The warden lit a lantern."),
+                window(List.of(), null, "The warden lit a lantern. The warden left."),
                 List.of(),
                 BookMap.of(glossary, brief),
                 List.of(),

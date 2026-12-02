@@ -33,7 +33,7 @@ public final class BlockSlots {
     /** 7: the reply's JSON shape. */
     public static final String REPLY = "reply";
 
-    /** 8: the earlier chapters' summaries and the recently-present card. */
+    /** 8: the earlier chapters' summaries. */
     public static final String SCENE = "scene";
 
     /** 9: the map items that occur in the window. */
