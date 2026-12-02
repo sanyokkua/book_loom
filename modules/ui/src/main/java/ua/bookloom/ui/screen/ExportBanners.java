@@ -56,7 +56,7 @@ final class ExportBanners {
         this.partialWords = figureWords(
                 figures -> messages.get(MessageKey.EXPORT_BANNER_PARTIAL, figures.translated(), figures.ofTotal()));
         this.fallbackWords = figureWords(figures -> messages.get(
-                MessageKey.EXPORT_BANNER_SOURCE_FALLBACK, figures.counts().sourceFallback()));
+                MessageKey.EXPORT_BANNER_SOURCE_FALLBACK, figures.open().untranslated()));
         this.proofreadWords = Bindings.createStringBinding(
                 () -> proofreadText(exports.proofreadLeft().get()), exports.proofreadLeft());
         this.waitingWords = figureWords(this::waitingText);
@@ -140,14 +140,15 @@ final class ExportBanners {
         return Visibility.bind(banner, partial.and(running.not()));
     }
 
-    // Marks lost in a segment make the export write its source text; saying so before Export book lets the person fix
+    // A paragraph with no usable translation makes the export write its source text; saying so before Export book lets
+    // the person fix
     // it on the desk first.
     private Banner fallbackBanner(final BooleanBinding running) {
         final Banner banner = new Banner("export-banner-source-fallback", Tone.WARN, ImportViews.WARNING_GLYPH, "", "");
         final BooleanBinding fallback = Bindings.createBooleanBinding(
                 () -> {
                     final ExportFigures figures = exports.figures().get();
-                    return figures != null && figures.counts().sourceFallback() > 0;
+                    return figures != null && figures.open().untranslated() > 0;
                 },
                 exports.figures());
         fallbackWords.addListener((observed, was, now) -> banner.setTitle(now));

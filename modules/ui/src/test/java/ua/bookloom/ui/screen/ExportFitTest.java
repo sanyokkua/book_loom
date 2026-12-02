@@ -66,8 +66,8 @@ class ExportFitTest extends ExportScreenTestBase {
             throws TimeoutException {
         useLocale(Locale.forLanguageTag(language));
         proofread.tallyIs(new ProofreadTally(1, 120, 40, 41));
-        exportService().openWorkIs(new ExportOpenWork(4, 3, List.of("Велемир", "Mara Quill")));
-        desk.willAnswerCounts(new ReviewCounts(142, 50, 0, 2, 6, 30, 2, 2, 0, 0, 2));
+        exportService().openWorkIs(new ExportOpenWork(4, 3, List.of("Велемир", "Mara Quill"), 2));
+        desk.willAnswerCounts(new ReviewCounts(142, 50, 0, 2, 6, 30, 2, 2, 0));
         openAndShowExport(EPUB);
         awaitFx(() -> exports().exportAvailable().get());
         resizeScene(width, height);

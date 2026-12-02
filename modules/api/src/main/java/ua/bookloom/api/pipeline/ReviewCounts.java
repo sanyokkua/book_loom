@@ -16,8 +16,6 @@ package ua.bookloom.api.pipeline;
  *     character) and not yet reviewed; never in {@code autoAccepted}, and never "kept as source by choice"
  * @param suspicious accepted segments no person has reviewed that the final audit doubts; they stay counted in the
  *     accepted figures too
- * @param sourceFallback the flagged segments with no target and no edit whose formatting marks were lost, so an
- *     export writes them in the source language; a part of {@code flaggedWithoutTarget}
  * @param changedByProofread the segments whose proofread rewrite was kept or waits as a proposal
  * @param waitingOnGender the segments that hold an open gender deferral
  */
@@ -32,7 +30,6 @@ public record ReviewCounts(
         int flaggedWithoutTarget,
         int keptVerbatim,
         int suspicious,
-        int sourceFallback,
         int changedByProofread,
         int waitingOnGender) {
 
@@ -47,8 +44,7 @@ public record ReviewCounts(
             final int sourceKept,
             final int flaggedWithoutTarget,
             final int keptVerbatim,
-            final int suspicious,
-            final int sourceFallback) {
+            final int suspicious) {
         this(
                 total,
                 autoAccepted,
@@ -60,7 +56,6 @@ public record ReviewCounts(
                 flaggedWithoutTarget,
                 keptVerbatim,
                 suspicious,
-                sourceFallback,
                 0,
                 0);
     }
@@ -86,12 +81,11 @@ public record ReviewCounts(
                 flaggedWithoutTarget,
                 keptVerbatim,
                 secondLook,
-                sourceFallback,
                 changed,
                 waiting);
     }
 
-    /** Counts with no suspicious segment and no source-language fallback. */
+    /** Counts with no suspicious segment. */
     public ReviewCounts(
             final int total,
             final int autoAccepted,
@@ -112,37 +106,10 @@ public record ReviewCounts(
                 sourceKept,
                 flaggedWithoutTarget,
                 keptVerbatim,
-                0,
                 0);
     }
 
-    /** Counts with no source-language fallback. */
-    public ReviewCounts(
-            final int total,
-            final int autoAccepted,
-            final int repairedAccepted,
-            final int flagged,
-            final int reviewed,
-            final int pending,
-            final int sourceKept,
-            final int flaggedWithoutTarget,
-            final int keptVerbatim,
-            final int suspicious) {
-        this(
-                total,
-                autoAccepted,
-                repairedAccepted,
-                flagged,
-                reviewed,
-                pending,
-                sourceKept,
-                flaggedWithoutTarget,
-                keptVerbatim,
-                suspicious,
-                0);
-    }
-
-    /** Rejects a negative count, a {@code flaggedWithoutTarget} above {@code flagged} and a larger fallback. */
+    /** Rejects a negative count, and a {@code flaggedWithoutTarget} above {@code flagged}. */
     public ReviewCounts {
         if (total < 0
                 || autoAccepted < 0
@@ -154,21 +121,16 @@ public record ReviewCounts(
                 || flaggedWithoutTarget < 0
                 || keptVerbatim < 0
                 || suspicious < 0
-                || sourceFallback < 0
                 || changedByProofread < 0
                 || waitingOnGender < 0) {
             throw new IllegalArgumentException("no count may be negative: " + total + ", " + autoAccepted + ", "
                     + repairedAccepted + ", " + flagged + ", " + reviewed + ", " + pending + ", " + sourceKept + ", "
-                    + flaggedWithoutTarget + ", " + keptVerbatim + ", " + suspicious + ", " + sourceFallback + ", "
+                    + flaggedWithoutTarget + ", " + keptVerbatim + ", " + suspicious + ", "
                     + changedByProofread + ", " + waitingOnGender);
         }
         if (flaggedWithoutTarget > flagged) {
             throw new IllegalArgumentException(
                     "flaggedWithoutTarget " + flaggedWithoutTarget + " exceeds flagged " + flagged);
-        }
-        if (sourceFallback > flaggedWithoutTarget) {
-            throw new IllegalArgumentException(
-                    "sourceFallback " + sourceFallback + " exceeds flaggedWithoutTarget " + flaggedWithoutTarget);
         }
     }
 }

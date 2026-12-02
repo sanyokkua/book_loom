@@ -11,10 +11,8 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.Unit;
 import ua.bookloom.api.pipeline.ReviewCounts;
 import ua.bookloom.api.project.AlsoTranslate;
-import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
-import ua.bookloom.api.project.Severity;
 
 /** The one counts rule the review desk and the export report share. */
 class ReviewCountingTest {
@@ -80,41 +78,21 @@ class ReviewCountingTest {
                 .isEqualTo(new ReviewCounts(1, 0, 0, 0, 0, 0, 1, 0, 0));
     }
 
-    private static SegmentRecord noTarget(final String id, final String raisedBy) {
-        return body(id, SegmentStatus.FLAGGED, SegmentPath.DRAFT)
+    // A person's edit is the paragraph's target, so export writes it translated and the partial-export line must not
+    // count it as a flagged paragraph with no translation.
+    @Test
+    void count_flaggedWithEditAndNoMachineTarget_isNotCountedAsWithoutTarget() {
+        final SegmentRecord edited = body("a", SegmentStatus.FLAGGED, SegmentPath.DRAFT)
                 .withMachineTarget(null, null)
-                .withFindings(List.of(new QaFinding("markup", Severity.HIGH, "marks lost", raisedBy)));
-    }
+                .withUserTarget("Моя правка.", "Моя правка.");
+        final SegmentRecord bare =
+                body("b", SegmentStatus.FLAGGED, SegmentPath.DRAFT).withMachineTarget(null, null);
 
-    @Test
-    void count_lostMarksNoTargetFlagged_countedAsSourceFallback() {
-        final List<SegmentRecord> records = List.of(noTarget("a", "placeholder"), noTarget("b", "placeholder"));
+        final ReviewCounts counts = ReviewCounting.count(
+                List.of(edited, bare), AlsoTranslate.defaults().keptKinds());
 
-        final ReviewCounts counts =
-                ReviewCounting.count(records, AlsoTranslate.defaults().keptKinds());
-
-        assertThat(counts.sourceFallback()).isEqualTo(2);
-        assertThat(counts.flaggedWithoutTarget()).isEqualTo(2);
-    }
-
-    @Test
-    void count_lostMarksEditedByPerson_notCounted() {
-        final SegmentRecord edited = noTarget("a", "placeholder").withUserTarget("Моя правка.", "Моя правка.");
-
-        assertThat(ReviewCounting.count(
-                                List.of(edited), AlsoTranslate.defaults().keptKinds())
-                        .sourceFallback())
-                .isZero();
-    }
-
-    @Test
-    void count_otherNoTargetFlag_notCounted() {
-        final SegmentRecord refused = noTarget("a", "reply");
-
-        assertThat(ReviewCounting.count(
-                                List.of(refused), AlsoTranslate.defaults().keptKinds())
-                        .sourceFallback())
-                .isZero();
+        assertThat(counts.flagged()).isEqualTo(2);
+        assertThat(counts.flaggedWithoutTarget()).isEqualTo(1);
     }
 
     private static SegmentRecord body(final String id, final SegmentStatus status, final SegmentPath path) {

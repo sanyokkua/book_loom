@@ -104,13 +104,7 @@ final class ExportJobImpl implements ExportJob {
         log.debug("export step=read-records project={} keptKinds={}", project.id(), kept);
         final List<SegmentRecord> stored = inputs.records();
         final ProofreadSummary summary = ProofreadSummaries.of(inputs.book(), stored, inputs.open());
-        final EffectiveTargets targets = EffectiveTargets.apply(
-                opened,
-                stored,
-                kept,
-                (segment, masked) -> parts.documents().unmask(opened.format(), segment, masked),
-                project.brief().sourceLanguage(),
-                Objects.requireNonNull(project.brief().targetLanguage(), "target language"));
+        final EffectiveTargets targets = EffectiveTargets.ofStored(project, opened, stored, parts.documents());
         final Fallbacks fallbacks = new Fallbacks(
                 opened,
                 stored,

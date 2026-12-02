@@ -10,19 +10,22 @@ import java.util.Objects;
  * @param openMarks the segments that hold a proofread mark no window read, or whose rewrite was refused; never negative
  * @param waitingOnFact the segments that wait on a fact the person has since given, such as a character's gender;
  *     never negative
+ * @param untranslated the paragraphs an export written now puts in the source language for want of a usable
+ *     translation, decided by the code that writes the book; never negative
  * @param facts the names of the given facts those segments wait on, in the order the deferrals were recorded, each
  *     once; never null, empty when no segment waits on one
  */
-public record ExportOpenWork(int openMarks, int waitingOnFact, List<String> facts) {
+public record ExportOpenWork(int openMarks, int waitingOnFact, List<String> facts, int untranslated) {
 
     /** Nothing open. */
-    public static final ExportOpenWork NONE = new ExportOpenWork(0, 0, List.of());
+    public static final ExportOpenWork NONE = new ExportOpenWork(0, 0, List.of(), 0);
 
     /** Rejects a negative count and copies the list. */
     public ExportOpenWork {
         facts = List.copyOf(Objects.requireNonNull(facts, "facts"));
-        if (openMarks < 0 || waitingOnFact < 0) {
-            throw new IllegalArgumentException("no count may be negative: " + openMarks + ", " + waitingOnFact);
+        if (openMarks < 0 || waitingOnFact < 0 || untranslated < 0) {
+            throw new IllegalArgumentException(
+                    "no count may be negative: " + openMarks + ", " + waitingOnFact + ", " + untranslated);
         }
     }
 }

@@ -123,7 +123,7 @@ abstract class ExportViewModelTestBase extends FxTestBase {
     /** Builds an export view model with a setup helper, or none. FX thread only. */
     ExportViewModel newExports(final ExecutorService executor, final @Nullable SetupHelper setup) {
         return new ExportViewModel(
-                new ExportBook(current, desk, projects, standing()),
+                new ExportBook(current, desk, projects, standing(), mirror),
                 new ExportEngine(exportService),
                 new ExportWork(progress, activities),
                 executor,

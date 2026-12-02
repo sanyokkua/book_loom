@@ -15,10 +15,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
+import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.Unit;
+import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.DisplayText;
 import ua.bookloom.pipeline.checks.CheckFinding;
@@ -68,6 +70,44 @@ record EffectiveTargets(
             final List<String> sourceFallbacks,
             final List<String> noTarget) {
         this(document, maskedTargets, sourceFallbacks, noTarget, List.of());
+    }
+
+    /**
+     * Decides what an export of a stored project writes, from the project's own brief: the one call the writer and the
+     * count shown before it both make, so they cannot disagree.
+     *
+     * @param project the non-null stored project, whose brief names a target language
+     * @param opened the non-null book as the project holds it open
+     * @param records the non-null stored records of the project
+     * @param documents the non-null reader of the book's format, which restores a masked target into a segment
+     * @return the book to write and the lists of segments written in their source
+     */
+    static EffectiveTargets ofStored(
+            final Project project,
+            final Document opened,
+            final List<SegmentRecord> records,
+            final DocumentPort documents) {
+        Objects.requireNonNull(project, "project");
+        Objects.requireNonNull(documents, "documents");
+        final Set<SegmentKind> kept = project.brief().alsoTranslate().keptKinds();
+        log.debug("export step=effective-targets project={} keptKinds={}", project.id(), kept);
+        return apply(
+                opened,
+                records,
+                kept,
+                (segment, masked) -> documents.unmask(opened.format(), segment, masked),
+                project.brief().sourceLanguage(),
+                Objects.requireNonNull(project.brief().targetLanguage(), "target language"));
+    }
+
+    /**
+     * The segments an export writes in the source language for want of a usable translation.
+     *
+     * @return the segments with no target and no fit refused reply plus those whose target cannot be restored; never
+     *     negative
+     */
+    int untranslated() {
+        return noTarget.size() + sourceFallbacks.size();
     }
 
     /**

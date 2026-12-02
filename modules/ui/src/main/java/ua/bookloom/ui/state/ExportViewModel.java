@@ -98,14 +98,14 @@ public final class ExportViewModel {
                 new ExportRecorder(storage.store(), clock::instant),
                 new ReplaceCheck(dialogs.confirm()));
         this.blocker = work.activities().blocker(ActivityKind.EXPORT);
-        wire();
+        wire(book.mirror());
         log.debug("export view model created, book open {}", project.book().get() != null);
         propose();
         refreshExists();
         refreshRunNote();
     }
 
-    private void wire() {
+    private void wire(final StateMirror mirror) {
         blocker.addListener(observed -> refreshRunNote());
         run.running().addListener((observed, was, now) -> recompute());
         run.outcome().addListener((observed, was, now) -> onOutcomeChanged());
@@ -114,6 +114,26 @@ public final class ExportViewModel {
         statement.figures().addListener((observed, was, now) -> onFigures(now));
         project.book().addListener((observed, was, now) -> onBookChanged(now));
         project.brief().addListener((observed, was, now) -> onBriefChanged(now));
+        // The untranslated count is export's own decision over the stored records, so what changes them reads it again.
+        mirror.runState().addListener((observed, was, now) -> onRunState(now));
+        mirror.review().decided().addListener((observed, was, now) -> onDeskAction(now));
+    }
+
+    private void onRunState(final RunState state) {
+        if (state.isSettled()) {
+            log.debug("export statement read again: the run settled as {}", state);
+            refreshStatement();
+        }
+    }
+
+    private void onDeskAction(final ReviewSection.@Nullable Decision decision) {
+        if (decision != null) {
+            log.debug(
+                    "export statement read again: desk action {} on segment {}",
+                    decision.action(),
+                    decision.segmentId());
+            refreshStatement();
+        }
     }
 
     /** Where the translation is written; empty while no book is open or no target language is chosen. */

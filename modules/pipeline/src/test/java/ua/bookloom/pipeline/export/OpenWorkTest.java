@@ -39,16 +39,17 @@ class OpenWorkTest {
         final ExportOpenWork work = OpenWork.of(
                 new MarkList.Book(BRIEF, BOOK, List.of(orrin), List.of()),
                 List.of(decided(0, "Двері були зачинені."), decided(1, "Ішов дощ.")),
-                List.of(waited));
+                List.of(waited),
+                0);
 
-        assertThat(work).isEqualTo(new ExportOpenWork(1, 1, List.of("Оррін")));
+        assertThat(work).isEqualTo(new ExportOpenWork(1, 1, List.of("Оррін"), 0));
     }
 
     // A book opened before its target language is chosen has no open work yet, and reading it is no failure.
     @Test
     void of_targetLanguageNotChosen_returnsNone() {
         final ExportOpenWork work = OpenWork.of(
-                new MarkList.Book(BookBrief.defaults("en"), BOOK, List.of(), List.of()), List.of(), List.of());
+                new MarkList.Book(BookBrief.defaults("en"), BOOK, List.of(), List.of()), List.of(), List.of(), 0);
 
         assertThat(work).isEqualTo(ExportOpenWork.NONE);
     }

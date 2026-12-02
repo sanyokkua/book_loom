@@ -116,7 +116,7 @@ class ReviewViewModelListTest extends ReviewViewModelTestBase {
     @Test
     void refreshCount_reopenedProject_publishesTheSecondLookCountFromTheDesk() {
         buildReview();
-        desk.willAnswerCounts(new ReviewCounts(100, 90, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0));
+        desk.willAnswerCounts(new ReviewCounts(100, 90, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0));
 
         press(() -> review.refreshCount());
 

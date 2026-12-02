@@ -25,15 +25,26 @@ final class OpenWork {
      * @param book the non-null book and map as they are now
      * @param records the non-null stored records
      * @param open the non-null open deferrals
+     * @param untranslated the paragraphs export writes in the source language, from {@link EffectiveTargets}; never
+     *     negative
      * @return the open work; never null
      */
-    static ExportOpenWork of(final MarkList.Book book, final List<SegmentRecord> records, final List<Deferral> open) {
+    static ExportOpenWork of(
+            final MarkList.Book book,
+            final List<SegmentRecord> records,
+            final List<Deferral> open,
+            final int untranslated) {
         Objects.requireNonNull(book, "book");
         final int marks = MarkList.openMarks(book, records, open).size();
         final Map<String, String> arrived =
                 GenderNowKnown.arrived(open, book.glossary(), book.brief().narrator());
         final List<String> facts = List.copyOf(new LinkedHashSet<>(arrived.values()));
-        log.debug("export open work openMarks={} waitingOnFact={} facts={}", marks, arrived.size(), facts.size());
-        return new ExportOpenWork(marks, arrived.size(), facts);
+        log.debug(
+                "export open work openMarks={} waitingOnFact={} facts={} untranslated={}",
+                marks,
+                arrived.size(),
+                facts.size(),
+                untranslated);
+        return new ExportOpenWork(marks, arrived.size(), facts, untranslated);
     }
 }
