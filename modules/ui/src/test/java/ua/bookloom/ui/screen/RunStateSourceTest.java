@@ -117,5 +117,6 @@ class RunStateSourceTest extends TranslatingScreenTestBase {
 
         final Messages english = new Messages((LocaleProvider) () -> Locale.ENGLISH);
         awaitFx(() -> source().view().get().title().in(english).equals("Finished · 1 not translated"));
+        assertThat(source().view().get().title().in(english)).isEqualTo("Finished · 1 not translated");
     }
 }

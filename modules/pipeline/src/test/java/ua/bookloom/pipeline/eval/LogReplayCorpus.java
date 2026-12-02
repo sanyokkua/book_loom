@@ -85,7 +85,8 @@ record LogReplayCorpus(List<LoggedCall> calls, Map<String, Decision> decisions, 
     private static final Pattern LINE = Pattern.compile("^\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d{3} \\w+\\s+"
             + "(?:" + MDC + " \\[(?<first>[^\\]]+)\\]|\\[(?<second>[^\\]]+)\\] " + MDC + ") \\S+ - (?<message>.*)$");
     private static final Pattern EXPORT = Pattern.compile(
-            "^Effective targets applied document=(.*?) writtenWithTarget=.*? noTarget=\\[(.*?)\\] candidates=\\[(.*?)\\]$");
+            "^Effective targets applied document=([^=]+) writtenWithTarget=\\d+ sourceFallbacks=\\d+ noTarget=\\[([^\\]]*)\\] "
+                    + "candidates=\\[([^\\]]*)\\]$");
     private static final Pattern GOING_OUT =
             Pattern.compile("^Model call going out kind=(\\w+) segmentIds=\\[(.*)\\]$");
     private static final Pattern DECIDED =

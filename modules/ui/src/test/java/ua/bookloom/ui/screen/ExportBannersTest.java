@@ -69,6 +69,7 @@ class ExportBannersTest extends ExportScreenTestBase {
         onFx(() -> mirror().review().publishDecided("edit", "ch12 · p02"));
 
         awaitFx(() -> textOf("export-banner-no-translation").contains("2 segments have no translation"));
+        assertThat(textOf("export-banner-no-translation")).contains("2 segments have no translation");
     }
 
     // The number is export's own decision, not the count of flagged segments with no stored target.
