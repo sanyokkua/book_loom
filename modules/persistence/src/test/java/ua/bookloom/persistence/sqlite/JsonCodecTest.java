@@ -50,7 +50,6 @@ import ua.bookloom.api.project.FootnotePolicy;
 import ua.bookloom.api.project.ForeignPassagePolicy;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.Narrator;
@@ -62,7 +61,6 @@ import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.QuoteStyle;
 import ua.bookloom.api.project.Register;
-import ua.bookloom.api.project.RenderingOrigin;
 import ua.bookloom.api.project.RunRecord;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
@@ -89,12 +87,10 @@ class JsonCodecTest {
     static Stream<Object> storedRecords() {
         return Stream.of(
                 new GlossaryDocument(List.of(glossary()), List.of("milton")),
-                new LexiconDocument(List.of(lexicon()), List.of("master")),
                 segment(true),
                 segment(false),
                 frame(),
                 glossary(),
-                lexicon(),
                 new ChapterSummary("p1", "u1:0", "u1", 0, 12, "Summary " + UK, "hash"),
                 new Deferral("d1", "p1", "s1", DeferralReason.GENDER_UNKNOWN, "Nia", "old", "new " + UK, "⟦g1⟧"),
                 new Deferral("d2", "p1", "s2", DeferralReason.TERM, null, null, null, null),
@@ -246,18 +242,6 @@ class JsonCodecTest {
                 MeaningChoice.TRANSCRIBE_GLOSS,
                 null,
                 2);
-    }
-
-    private static LexiconEntry lexicon() {
-        return new LexiconEntry(
-                "p1",
-                "magic",
-                List.of(new LexiconEntry.Rendering("магія", 3), new LexiconEntry.Rendering("чари", 1)),
-                "магія",
-                "чари",
-                new LexiconEntry.Learned("магія", 2, 4),
-                RenderingOrigin.PERSON,
-                List.of("magics"));
     }
 
     private static RunRecord running() {

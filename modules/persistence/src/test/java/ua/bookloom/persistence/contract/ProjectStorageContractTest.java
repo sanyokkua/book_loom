@@ -20,7 +20,6 @@ import ua.bookloom.api.project.ChunkCommit;
 import ua.bookloom.api.project.ContextSnapshot;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.api.project.SegmentRecord;
@@ -31,7 +30,7 @@ import ua.bookloom.api.project.TmEntry;
  * The storage rules a project and its book keep across adapters ({@code specs/local-storage/spec.md}): a name is
  * unique within one book ignoring case, one book is shared by its content, removing a project removes its work and
  * nothing else, and a person's glossary edit and a run's glossary addition never overwrite each other. Continues
- * {@link LexiconContractTest} in its own file by the project's class-length limit.
+ * {@link GlossaryIndexTest} in its own file by the project's class-length limit.
  */
 public abstract class ProjectStorageContractTest extends GlossaryIndexTest {
 
@@ -232,12 +231,10 @@ public abstract class ProjectStorageContractTest extends GlossaryIndexTest {
         assertThat(glossaryRepository().all("p1").data()).isEmpty();
         assertThat(tmRepository().exact("p1", "h1").data()).isEmpty();
         assertThat(summaryRepository().list("p1").data()).isEmpty();
-        assertThat(lexiconRepository().all("p1").data()).isEmpty();
         assertThat(segmentRepository().all("p2").data()).hasSize(1);
         assertThat(glossaryRepository().all("p2").data()).hasSize(1);
         assertThat(tmRepository().exact("p2", "h1").data()).hasSize(1);
         assertThat(summaryRepository().list("p2").data()).hasSize(1);
-        assertThat(lexiconRepository().all("p2").data()).hasSize(1);
         assertThat(repository.find("p2").data())
                 .hasValueSatisfying(p -> assertThat(p.source()).isEqualTo(Path.of("h1.epub")));
     }
@@ -304,7 +301,6 @@ public abstract class ProjectStorageContractTest extends GlossaryIndexTest {
                         "g-" + projectId, projectId, "Hale", null, TermType.CHARACTER, Gender.MALE, false));
         tmRepository().put(new TmEntry("t-" + projectId, projectId, "h1", "c1", "Hello", "Привіт"));
         summaryRepository().save(new ChapterSummary(projectId, "ch1:0", "ch1", 0, 1, "Розділ.", "h1"));
-        lexiconRepository().put(LexiconEntry.of(projectId, "master"));
         assertThat(segmentRepository()
                         .countsByStatus(projectId, Set.of())
                         .data()

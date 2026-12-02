@@ -3,7 +3,6 @@ package ua.bookloom.persistence.memory;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
@@ -26,7 +25,6 @@ class InMemoryRepositoryContractTest extends ProjectStorageContractTest {
     private final InMemorySummaryRepository summaryRepository = new InMemorySummaryRepository(store);
     private final InMemoryDeferralRepository deferralRepository = new InMemoryDeferralRepository(store);
     private final InMemoryRunRepository runRepository = new InMemoryRunRepository(store);
-    private final InMemoryLexiconRepository lexiconRepository = new InMemoryLexiconRepository(store);
     private final InMemoryCheckpoint checkpointPort = new InMemoryCheckpoint(store);
     private final InMemoryPromptFrameRepository promptFrameRepository = new InMemoryPromptFrameRepository(store);
 
@@ -68,11 +66,6 @@ class InMemoryRepositoryContractTest extends ProjectStorageContractTest {
     @Override
     protected CheckpointPort checkpointPort() {
         return checkpointPort;
-    }
-
-    @Override
-    protected LexiconRepository lexiconRepository() {
-        return lexiconRepository;
     }
 
     @Override

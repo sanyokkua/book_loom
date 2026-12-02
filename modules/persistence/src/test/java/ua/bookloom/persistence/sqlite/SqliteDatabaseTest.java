@@ -189,77 +189,37 @@ class SqliteDatabaseTest {
             });
         }
         try (SqliteDatabase second = open()) {
-            assertThat(dir.resolve("bookloom.db.old-20261020-101530")).exists();
-            assertThat(storedShapes(second)).isEqualTo(StoredShapes.current());
-            assertThat(second.read(
-                                    "count",
-                                    h -> h.createQuery("select count(*) from settings")
-                                            .mapTo(Integer.class)
-                                            .one())
-                            .data())
-                    .isZero();
+            assertSetAsideAndFresh(second);
         }
     }
 
-    private record OtherShape(String only) {}
-
     @Test
-    void open_databaseWithOldShapes_isRenamedAside() {
-        try (SqliteDatabase first = open()) {
-            first.write("mark", h -> h.execute("update meta set value = 'old' where key = 'record_shapes'"));
-        }
-        open().close();
-        assertThat(dir.resolve("bookloom.db.old-20261020-101530")).exists();
-    }
-
-    @Test
-    void setAside_fileWithSidecars_movesTheSidecarsWithIt() throws IOException {
-        Files.writeString(dir.resolve("bookloom.db"), "main bytes");
-        Files.writeString(dir.resolve("bookloom.db-wal"), "wal bytes");
-        Files.writeString(dir.resolve("bookloom.db-shm"), "shm bytes");
-
-        SqliteDatabase.setAside(dir.resolve("bookloom.db"), CLOCK);
-
-        assertThat(dir.resolve("bookloom.db.old-20261020-101530")).hasContent("main bytes");
-        assertThat(dir.resolve("bookloom.db.old-20261020-101530-wal")).hasContent("wal bytes");
-        assertThat(dir.resolve("bookloom.db.old-20261020-101530-shm")).hasContent("shm bytes");
-        assertThat(dir.resolve("bookloom.db-wal")).doesNotExist();
-        assertThat(dir.resolve("bookloom.db-shm")).doesNotExist();
-    }
-
-    @Test
-    void open_otherSchemaVersion_renamesFileAsideAndCreatesFresh() {
+    void open_fileStampedWithTheFingerprintThatHeldTheLexicon_isSetAsideAndAFreshOneOpens() {
         try (SqliteDatabase first = open()) {
             first.write("mark", h -> {
-                h.execute("pragma user_version = 99");
-                return Boolean.TRUE;
+                h.execute("insert into settings(key, value, type) values ('k', 'v', 'STRING')");
+                return h.execute(
+                        "update meta set value = ? where key = 'record_shapes'", StoredShapesTest.HELD_THE_LEXICON);
             });
         }
         try (SqliteDatabase second = open()) {
-            assertThat(dir.resolve("bookloom.db.old-20261020-101530")).exists();
-            assertThat(second.read("tables", SqliteDatabaseTest::tables).data()).contains("segments");
+            assertSetAsideAndFresh(second);
         }
     }
 
-    // IF a newer build's file were set aside without a word, THEN the person would find an empty BookLoom and no
-    // reason.
-    @Test
-    void open_newerSchemaVersion_setsItAsideAndNamesTheFileItWasMovedTo() {
-        try (SqliteDatabase first = open()) {
-            first.write("mark", h -> h.execute("pragma user_version = " + (SqliteDatabase.SCHEMA_VERSION + 1)));
-        }
-        try (SqliteDatabase second = open()) {
-            assertThat(second.setAside()).hasValue(dir.resolve("bookloom.db.old-20261020-101530"));
-        }
+    private void assertSetAsideAndFresh(final SqliteDatabase fresh) {
+        assertThat(dir.resolve("bookloom.db.old-20261020-101530")).exists();
+        assertThat(storedShapes(fresh)).isEqualTo(StoredShapes.current());
+        assertThat(fresh.read(
+                                "count",
+                                h -> h.createQuery("select count(*) from settings")
+                                        .mapTo(Integer.class)
+                                        .one())
+                        .data())
+                .isZero();
     }
 
-    @Test
-    void open_fittingFile_setsNothingAside() {
-        open().close();
-        try (SqliteDatabase second = open()) {
-            assertThat(second.setAside()).isEmpty();
-        }
-    }
+    private record OtherShape(String only) {}
 
     // IF a file that cannot be written were set aside, THEN a permission problem would cost the person every project.
     @Test

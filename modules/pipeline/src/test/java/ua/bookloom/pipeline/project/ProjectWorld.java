@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Objects;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
@@ -35,7 +34,6 @@ final class ProjectWorld {
     final ProjectRepository projects;
     final SegmentRepository segments;
     final GlossaryRepository glossary;
-    final LexiconRepository lexicon;
     final RunRepository runs;
     final TmRepository tm;
 
@@ -49,7 +47,6 @@ final class ProjectWorld {
         projects = injector.getInstance(ProjectRepository.class);
         segments = injector.getInstance(SegmentRepository.class);
         glossary = injector.getInstance(GlossaryRepository.class);
-        lexicon = injector.getInstance(LexiconRepository.class);
         runs = injector.getInstance(RunRepository.class);
         tm = injector.getInstance(TmRepository.class);
     }

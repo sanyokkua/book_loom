@@ -8,6 +8,9 @@ import org.junit.jupiter.api.Test;
 
 class StoredShapesTest {
 
+    /** The fingerprint at the 3.7 merge, the last build that stored {@code LexiconDocument}. */
+    static final String HELD_THE_LEXICON = "446b2d437d0c6c4b3542aacfe8ab493061e72ec9d1f9ad47b9484ce063d5f46a";
+
     private enum Colour {
         RED,
         BLUE
@@ -80,7 +83,7 @@ class StoredShapesTest {
         assertThat(withoutNewFields).isNotEqualTo(described);
     }
 
-    // Proves the stored glossary and lexicon shapes carry the lemma fields, so a database from before them is reset.
+    // Proves the stored glossary shape carries the lemma fields, so a database from before them is reset.
     @Test
     void fingerprint_afterLemmaEntries_differsFromTheStoredOne() {
         final String described = StoredShapes.describe(StoredShapes.ROOTS);
@@ -122,6 +125,11 @@ class StoredShapesTest {
                         + "suggested:boolean}>,reRead:int,suggestedGenderSegments:int,"
                         + "unknownGenderSegments:int,waiting:int}")
                 .doesNotContain("verifiedSegments");
+    }
+
+    @Test
+    void fingerprint_withoutTheLexiconRoot_differsFromTheRecordedOldOne() {
+        assertThat(StoredShapes.current()).isNotEqualTo(HELD_THE_LEXICON);
     }
 
     @Test

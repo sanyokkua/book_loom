@@ -16,7 +16,6 @@ import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.persistence.DeferralRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.pipeline.ExportService;
 import ua.bookloom.api.pipeline.GlossaryService;
 import ua.bookloom.api.pipeline.JobListener;
@@ -75,11 +74,6 @@ public final class SequenceJobs {
         /** The stores the run reads and writes. */
         public RunStores stores() {
             return project.stores();
-        }
-
-        /** The recurring-term store, which the run no longer reads and the lexicon service still does. */
-        public LexiconRepository lexicon() {
-            return project.lexicon();
         }
 
         /** The parsed book the run translates. */

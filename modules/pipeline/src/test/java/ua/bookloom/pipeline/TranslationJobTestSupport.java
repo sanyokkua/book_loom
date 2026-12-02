@@ -28,7 +28,6 @@ import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
@@ -66,13 +65,8 @@ final class TranslationJobTestSupport {
             Guice.createInjector(new DocumentModule()).getInstance(SentenceSplitter.class);
     private static final ConcurrentLinkedQueue<ExecutorService> EXECUTORS = new ConcurrentLinkedQueue<>();
 
-    /** A book imported through a real {@code ProjectServiceImpl}, with the deferral and the (unread) lexicon store. */
-    record TestProject(
-            String id,
-            RunStores stores,
-            DocumentPort documents,
-            DeferralRepository deferrals,
-            LexiconRepository lexicon) {}
+    /** A book imported through a real {@code ProjectServiceImpl}, with the deferral store. */
+    record TestProject(String id, RunStores stores, DocumentPort documents, DeferralRepository deferrals) {}
 
     static TestProject project(final Path book, final BookBrief brief) {
         return project(UnaryOperator.identity(), book, brief);
@@ -108,8 +102,7 @@ final class TranslationJobTestSupport {
                 Objects.requireNonNull(importResult.data(), () -> "imported book: " + importResult.error());
         final String id = Objects.requireNonNull(imported.projectId(), "project id");
         service.updateBrief(id, brief);
-        final LexiconRepository lexicon = injector.getInstance(LexiconRepository.class);
-        return new TestProject(id, stores, documents, injector.getInstance(DeferralRepository.class), lexicon);
+        return new TestProject(id, stores, documents, injector.getInstance(DeferralRepository.class));
     }
 
     /** The brief the job tests run with: the Fast dial and the given languages, everything else at its default. */

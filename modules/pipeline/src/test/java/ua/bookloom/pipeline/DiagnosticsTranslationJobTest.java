@@ -258,8 +258,7 @@ class DiagnosticsTranslationJobTest {
                         project.stores().summaries(),
                         project.stores().promptFrames()),
                 project.documents(),
-                project.deferrals(),
-                project.lexicon());
+                project.deferrals());
     }
 
     private void assertLifecycleLogs(final TestProject project) {

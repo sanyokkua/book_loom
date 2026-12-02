@@ -74,7 +74,7 @@ Consumers hold `:api` ports, never another module's concrete classes (ArchUnit `
 | `document.SentenceSplitter` | `IcuSentenceSplitter` | `:document` |
 | `llm.ChatModelFactory` | `ChatModelFactoryImpl` (builds `PseudoChatModel` or a gated, retried client) | `:llm` |
 | `llm.ProviderVerifier`, `llm.ModelCatalog` | `ProviderVerifierImpl`, `ModelCatalogService` | `:llm` |
-| `llm.ProviderConfigs`, and the repositories `SettingsRepository`, `ModelSettingsRepository`, `ProjectRepository`, `SegmentRepository`, `GlossaryRepository`, `LexiconRepository`, `TmRepository`, `SummaryRepository`, `DeferralRepository`, `RunRepository`, `PromptFrameRepository`, `StorageInfo` | `Sqlite…` and `InMemory…` adapters, one pair per port | `:persistence` |
+| `llm.ProviderConfigs`, and the repositories `SettingsRepository`, `ModelSettingsRepository`, `ProjectRepository`, `SegmentRepository`, `GlossaryRepository`, `TmRepository`, `SummaryRepository`, `DeferralRepository`, `RunRepository`, `PromptFrameRepository`, `StorageInfo` | `Sqlite…` and `InMemory…` adapters, one pair per port | `:persistence` |
 | `persistence.CheckpointPort` | `SqliteCheckpoint`, `InMemoryCheckpoint` | `:persistence` |
 | `pipeline.TranslationEngine` (returns a `TranslationJob`) | `TranslationEngineImpl` | `:pipeline` |
 | `pipeline.ProjectService`, `ExportService`, `GlossaryService`, `NamesPass`, `ReviewDesk`, `SetupAssistant` | `ProjectServiceImpl`, `ExportServiceImpl`, `GlossaryServiceImpl`, `NamesPassImpl`, `ReviewDeskImpl`, `SetupAssistantImpl` | `:pipeline` |

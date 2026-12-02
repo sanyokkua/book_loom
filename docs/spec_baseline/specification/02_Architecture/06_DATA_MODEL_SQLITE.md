@@ -37,15 +37,15 @@ migrations arrives with the first release; until then no statement here about mi
   thread, outside a transaction because SQLite refuses `VACUUM` inside one; a call from inside a write is refused. The
   destination must be a new file in an existing folder (`validation` otherwise, nothing replaced); the copy is a
   consistent snapshot, opens as a database and holds no key. A write submitted while the copy runs waits on the writer thread and runs after it; a failed copy removes the half-written file.
-- **One document, one writer:** the glossary and the lexicon are one JSON document per project; every change to them is
+- **One document, one writer:** the glossary is one JSON document per project; every change to it is
   a read-modify-write inside one write transaction, so a person's edit and a run's addition never overwrite each other.
-- **Glossary and lexicon shape (design D3):** a glossary entry is a lemma entry — the base form `term`, the `forms` the
+- **Glossary shape (design D3):** a glossary entry is a lemma entry — the base form `term`, the `forms` the
   book uses for it, `lemmaInferred` (the base form was inferred, not seen), the `target` with its `targetState`
   (`SUGGESTED`, `PINNED` or `LOCKED`) and `targetOrigin`, the `type` (character, place, term, title, organisation,
   product, material, other) with its `typeOrigin` and, for a place, its `placeKind` (city, river, country, region),
   the `gender` with its `genderOrigin`, `noGenderEvidence`, a free `meaning` note, the `meaningChoice` of a name the book plays on, the `knowledge` the model answered for the bare name (kept on every copy of the entry; a likely value, never enforced) and `unsureMentions`, the count of mentions that also fit another name and were left undecided, which the table shows as the Unsure mark. Every origin is
   one of `USER`, `BOOK`, `RULE`, `LIKELY` (highest first): an automatic update never replaces a higher origin, and only
-  `USER` and `BOOK` genders are enforced. A lexicon entry also holds its `forms`. The id stays `projectId:key(lemma)`.
+  `USER` and `BOOK` genders are enforced. The id stays `projectId:key(lemma)`.
 - **Errors:** a storage failure is `ErrorCode.internal` with the safe details `storage <operation>`; no SQL, path or
   row content is put in `details`.
 - **FX-thread check:** a read or write on a thread named "JavaFX Application Thread" logs one WARN with the stack per
@@ -69,7 +69,7 @@ migrations arrives with the first release; until then no statement here about mi
 | `model_settings` | PK (`provider_id`, `model_id`), `json` | `ModelSettings`, refusals and the measured speeds included (`secondsPerCall`: a map from call kind to `{seconds, from}` (`MeasuredSpeed`), `from` being `TEST` or `RUN`; the inference test writes `DRAFT` as `TEST`, and the end of every names pass and run writes the mean wall time of its successful calls per kind as `RUN` — `DRAFT` in seconds per drafted segment, every other kind in seconds per call), the `probeVerdicts` of the Advanced features checks (answer schema, thinking switch, extra samplers, cap field: each an outcome of honoured, ignored or refused, its source `test` and its time), and the person's overrides: `thinkingOverride` (`RECOMMENDED`, `ALLOW_PROOFREAD_AND_NAMES` or `ALWAYS`) and `samplingOverride` (`PROFILE_DEFAULT`, or `CUSTOM` with the person's temperature, `top_k`, `top_p` and `min_p`). Each refusal (`RefusedSetting`) holds its setting, day, what was done instead and a `scope`: null for the whole model, or the one call kind whose answer schema was refused. What a server says about a model (window, capabilities, quant, size, loaded state) is never stored |
 | `books` | `content_hash` PK, `source_path`, `format`, `title`, `json` | the book, stored once; `title` is the book's title (the base of an automatic project name); `source_path` is written when the book is first stored and changed only by `relocateBook`, so saving a project never moves it |
 | `projects` | `id` PK, `content_hash` → `books`, `name`, `name_key`, `name_origin`, `source_lang`, `target_lang`, `created_at`, `last_opened_at`, `brief_json`; `UNIQUE (content_hash, name_key)`; index (`content_hash`, `source_lang`, `target_lang`) | the project; a name is unique within its book, ignoring letter case. `brief_json` holds the Brief, whose policy keys are `apostrophe` (one code point), `quoteStyle` (`outerOpen`, `outerClose`, `innerOpen`, `innerClose`), `defaultAddress` (`strangers`, `family`, each `INFORMAL` or `FORMAL`), `conventions` (name to choice) and `likely` (the Brief fields the analysis filled that the person has not confirmed); a null key means the target file's default |
-| `project_docs` | PK (`project_id`, `kind`), `json` | glossary (with tombstones), lexicon (with removals), one chapter summary per finished chapter (`ChapterSummary`, kind `chapterSummary:<chapter key>`, listed in the order each chapter was first saved; removed with the project by the cascade), latest run, last export, and one fixed prompt frame per distinct frame of the project's runs (`PromptFrame`, kind `promptFrame:<hash>`: blocks 1–7 every translate-family call of a run sends; a segment's `ContextSnapshot` keeps only that hash, its call's own user-message sections and its chapter-summary keys) |
+| `project_docs` | PK (`project_id`, `kind`), `json` | glossary (with tombstones), one chapter summary per finished chapter (`ChapterSummary`, kind `chapterSummary:<chapter key>`, listed in the order each chapter was first saved; removed with the project by the cascade), latest run, last export, and one fixed prompt frame per distinct frame of the project's runs (`PromptFrame`, kind `promptFrame:<hash>`: blocks 1–7 every translate-family call of a run sends; a segment's `ContextSnapshot` keeps only that hash, its call's own user-message sections and its chapter-summary keys) |
 | `segments` | PK (`project_id`, `segment_id`), `ord`, `unit_id`, `status`, `json`; index (`project_id`, `status`) | `SegmentRecord` |
 | `tm_entries` | PK (`project_id`, `source_hash`, `context_key`), `json` | `TmEntry` |
 | `deferrals` | PK (`project_id`, `segment_id`, `reason`, `waiting_on`), `json` | `Deferral` |
@@ -146,7 +146,7 @@ A failure to create even the fresh file is an `internal` `AppError` surfaced bef
 The JSON codec reads strictly (an unknown property fails the read), so a document written before an `:api` record
 gained, lost, renamed or retyped a component cannot be read back. Before the first release the owner's decision is to
 **start fresh** rather than migrate documents: `StoredShapes` fingerprints the JSON shape of every stored type
-(`Project` with its brief, `SegmentRecord`, the glossary and lexicon documents, `ChapterSummary`, `Deferral`,
+(`Project` with its brief, `SegmentRecord`, the glossary document, `ChapterSummary`, `Deferral`,
 `RunRecord`, `TmEntry`, `ExportRecord`, `ProviderConfig`, `ModelSettings`) as the SHA-256 of a text that lists each
 record's components sorted by name with their types, nested records inline and enums by their constant names. The
 class name of a record is not part of it, so moving or renaming a record changes nothing. The schema step writes the
@@ -155,8 +155,8 @@ another `user_version`. A record change therefore needs no hand-raised number: t
 and creates an empty one. The engine fields of `ProviderConfig` and the `probeVerdicts` of `ModelSettings` (ADR-0047)
 changed the fingerprint once, so a database from before them was set aside on its first start; the
 `thinkingOverride` and `samplingOverride` of `ModelSettings` and the `scope` of `RefusedSetting` changed it again. The
-lemma glossary entry (`forms`, `lemmaInferred`, `targetState`, the origins, `placeKind`, `meaning`, `meaningChoice`, `knowledge`, `unsureMentions`) and the lexicon's
-`forms` changed it once more (group 7 of `redesign-translation-pipeline`), so a database from before them is set aside.
+lemma glossary entry (`forms`, `lemmaInferred`, `targetState`, the origins, `placeKind`, `meaning`, `meaningChoice`, `knowledge`, `unsureMentions`) changed it once more (group 7 of `redesign-translation-pipeline`), so a database from before them is set aside.
+Task 3.8 of `finish-app-for-release` removed the `LexiconDocument` root and `DocKind.LEXICON` (the recurring-term store), so a database from before it is set aside with one WARN line; `schema.sql` and its `user_version` are unchanged, as the terms never had a table.
 Group 12 replaced the earlier rolling-summary root with `ChapterSummary` and gave the brief `storyShape` and
 `chapterSummaries`, so a database from before group 12 is set aside too; the brief's `likely` set can name
 `STORY_SHAPE` since task 12.7 (a new `BriefField` constant changes the fingerprint), so a database from before it is set

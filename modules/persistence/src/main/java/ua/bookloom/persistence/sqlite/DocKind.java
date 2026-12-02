@@ -7,9 +7,6 @@ enum DocKind {
     /** The glossary with the terms removed from it ({@link GlossaryDocument}). */
     GLOSSARY("glossary"),
 
-    /** The recurring-term lexicon with the terms removed from it ({@link LexiconDocument}). */
-    LEXICON("lexicon"),
-
     /** The run started last. */
     RUN("run"),
 

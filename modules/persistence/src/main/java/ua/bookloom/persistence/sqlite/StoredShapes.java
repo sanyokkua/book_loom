@@ -52,7 +52,6 @@ final class StoredShapes {
             Project.class,
             SegmentRecord.class,
             GlossaryDocument.class,
-            LexiconDocument.class,
             ChapterSummary.class,
             Deferral.class,
             RunRecord.class,

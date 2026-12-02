@@ -4,7 +4,7 @@ import java.util.Objects;
 
 /**
  * A recurring-term rendering as a retry's context snapshot saw it — the texts, so a retry replays exactly even after
- * the lexicon's counts have moved.
+ * the term's renderings have moved.
  *
  * @param term the source term
  * @param rendering the rendering the draft was asked to keep consistent

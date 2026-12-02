@@ -335,7 +335,6 @@ class TranslationJobUnattendedRecoveryTest extends UnattendedRecoveryHarness {
                         stores.summaries(),
                         stores.promptFrames()),
                 project.documents(),
-                project.deferrals(),
-                project.lexicon());
+                project.deferrals());
     }
 }

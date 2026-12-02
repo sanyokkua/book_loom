@@ -237,21 +237,6 @@ class PrepStageTest {
                 .containsExactlyInAnyOrder(tuple("Harry", Gender.UNKNOWN, null), tuple("Ysolde", Gender.UNKNOWN, null));
     }
 
-    // IF Prepare still wrote the recurring-term list, THEN a dual-use word such as "warden" would reach every request.
-    @Test
-    void prepare_emptyLexiconAndDualUseWord_proposesNoTerm() {
-        final String text = String.join(
-                "\n\n",
-                String.join("\n\n", Collections.nCopies(3, "Then Corwin saw the Warden.")),
-                String.join("\n\n", Collections.nCopies(9, "And the warden lit a lantern.")));
-        final TestProject project = project(TestBooks.markdown(tempDir.resolve("W.md"), text), brief("en", "uk"));
-        project.stores().glossary().add(held(project, "Lantern"));
-
-        prepare(project, brief("en", "uk"));
-
-        assertThat(project.lexicon().all(project.id()).data()).isEmpty();
-    }
-
     private static GlossaryEntry held(final TestProject project, final String term) {
         return GlossaryEntry.of(
                 project.id() + ":" + term, project.id(), term, null, TermType.CHARACTER, Gender.UNKNOWN, false);

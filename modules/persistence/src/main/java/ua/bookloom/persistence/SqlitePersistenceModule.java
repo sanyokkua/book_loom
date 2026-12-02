@@ -12,7 +12,6 @@ import ua.bookloom.api.llm.ProviderConfigs;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ModelSettingsRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
@@ -26,7 +25,6 @@ import ua.bookloom.persistence.sqlite.SqliteCheckpoint;
 import ua.bookloom.persistence.sqlite.SqliteDatabase;
 import ua.bookloom.persistence.sqlite.SqliteDeferralRepository;
 import ua.bookloom.persistence.sqlite.SqliteGlossaryRepository;
-import ua.bookloom.persistence.sqlite.SqliteLexiconRepository;
 import ua.bookloom.persistence.sqlite.SqliteModelSettingsRepository;
 import ua.bookloom.persistence.sqlite.SqliteProjectRepository;
 import ua.bookloom.persistence.sqlite.SqlitePromptFrameRepository;
@@ -68,7 +66,6 @@ public final class SqlitePersistenceModule extends AbstractModule {
         bind(CheckpointPort.class).to(SqliteCheckpoint.class).in(Singleton.class);
         bind(DeferralRepository.class).to(SqliteDeferralRepository.class).in(Singleton.class);
         bind(GlossaryRepository.class).to(SqliteGlossaryRepository.class).in(Singleton.class);
-        bind(LexiconRepository.class).to(SqliteLexiconRepository.class).in(Singleton.class);
         bind(ModelSettingsRepository.class)
                 .to(SqliteModelSettingsRepository.class)
                 .in(Singleton.class);

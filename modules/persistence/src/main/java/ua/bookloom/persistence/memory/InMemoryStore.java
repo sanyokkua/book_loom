@@ -19,7 +19,6 @@ import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.ExportRecord;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.api.project.RunRecord;
@@ -53,8 +52,6 @@ final class InMemoryStore {
     private final Map<String, Map<String, Deferral>> deferralsByProject = new ConcurrentHashMap<>();
     private final Map<String, ExportRecord> exportByProject = new ConcurrentHashMap<>();
     private final Map<String, RunRecord> latestRunByProject = new ConcurrentHashMap<>();
-    private final Map<String, Map<String, LexiconEntry>> lexiconByProject = new ConcurrentHashMap<>();
-    private final Map<String, Set<String>> lexiconRemovedByProject = new ConcurrentHashMap<>();
     private final Map<String, Map<String, PromptFrame>> framesByProject = new ConcurrentHashMap<>();
 
     ReadWriteLock lock() {
@@ -130,22 +127,6 @@ final class InMemoryStore {
         return latestRunByProject.get(projectId);
     }
 
-    /**
-     * Returns the lexicon table for a project, keyed by {@link LexiconEntry#keyOf} of the term, creating an empty one
-     * on first use.
-     */
-    Map<String, LexiconEntry> lexicon(final String projectId) {
-        return lexiconByProject.computeIfAbsent(projectId, id -> new ConcurrentHashMap<>());
-    }
-
-    /**
-     * Returns the keys of the lexicon terms removed this session, so a scan does not add one back, creating an empty
-     * set on first use.
-     */
-    Set<String> lexiconRemoved(final String projectId) {
-        return lexiconRemovedByProject.computeIfAbsent(projectId, id -> ConcurrentHashMap.newKeySet());
-    }
-
     /** Returns a project's prompt frames keyed by hash, creating an empty table on first use. */
     Map<String, PromptFrame> frames(final String projectId) {
         return framesByProject.computeIfAbsent(projectId, id -> new ConcurrentHashMap<>());
@@ -163,8 +144,6 @@ final class InMemoryStore {
         deferralsByProject.remove(projectId);
         exportByProject.remove(projectId);
         latestRunByProject.remove(projectId);
-        lexiconByProject.remove(projectId);
-        lexiconRemovedByProject.remove(projectId);
         framesByProject.remove(projectId);
     }
 

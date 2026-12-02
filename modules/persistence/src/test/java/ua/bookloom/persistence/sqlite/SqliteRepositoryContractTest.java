@@ -21,7 +21,6 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
@@ -37,7 +36,6 @@ import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.ExportRecord;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.RunRecord;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.api.project.TmEntry;
@@ -67,7 +65,6 @@ class SqliteRepositoryContractTest extends ProjectStorageContractTest {
             SqliteSummaryRepository summary,
             SqliteDeferralRepository deferrals,
             SqliteRunRepository runs,
-            SqliteLexiconRepository lexicon,
             SqliteCheckpoint checkpoint,
             SqlitePromptFrameRepository frames) {
 
@@ -80,7 +77,6 @@ class SqliteRepositoryContractTest extends ProjectStorageContractTest {
                     new SqliteSummaryRepository(db, codec),
                     new SqliteDeferralRepository(db, codec),
                     new SqliteRunRepository(db, codec),
-                    new SqliteLexiconRepository(db, codec),
                     new SqliteCheckpoint(db, codec),
                     new SqlitePromptFrameRepository(db, codec));
         }
@@ -156,11 +152,6 @@ class SqliteRepositoryContractTest extends ProjectStorageContractTest {
     @Override
     protected CheckpointPort checkpointPort() {
         return adapters.checkpoint();
-    }
-
-    @Override
-    protected LexiconRepository lexiconRepository() {
-        return adapters.lexicon();
     }
 
     @Override
@@ -288,7 +279,7 @@ class SqliteRepositoryContractTest extends ProjectStorageContractTest {
     }
 
     @Test
-    void restart_keepsTheWorkTheTermListsAndTheirRemovals() {
+    void restart_keepsTheWorkTheGlossaryAndItsRemovals() {
         givenProjects("p1");
         segmentRepository().saveAll("p1", List.of(pending("p1", "ch1:0", "ch1", 0, SegmentKind.PARAGRAPH)));
         segmentRepository().update("p1", "ch1:0", r -> r.withStatus(SegmentStatus.ACCEPTED));
@@ -296,9 +287,6 @@ class SqliteRepositoryContractTest extends ProjectStorageContractTest {
         glossaryRepository().add(GlossaryEntry.of("e1", "p1", "Hale", "Гейл", TermType.CHARACTER, Gender.MALE, true));
         glossaryRepository().add(GlossaryEntry.of("e2", "p1", "Milton", null, TermType.PLACE, Gender.NEUTER, false));
         glossaryRepository().remove("p1", "e2");
-        lexiconRepository().record("p1", "warden", "наглядач");
-        lexiconRepository().put(LexiconEntry.of("p1", "master"));
-        lexiconRepository().remove("p1", "master");
 
         restart();
 
@@ -312,10 +300,6 @@ class SqliteRepositoryContractTest extends ProjectStorageContractTest {
                 .extracting(GlossaryEntry::term)
                 .containsExactly("Hale");
         assertThat(glossaryRepository().wasRemoved("p1", "milton").data()).isTrue();
-        assertThat(lexiconRepository().all("p1").data())
-                .extracting(LexiconEntry::term)
-                .containsExactly("warden");
-        assertThat(lexiconRepository().wasRemoved("p1", "Master").data()).isTrue();
     }
 
     @Test

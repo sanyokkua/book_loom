@@ -17,7 +17,6 @@ import java.util.Objects;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.project.BookBrief;
@@ -70,7 +69,6 @@ final class NamesPassFixture {
     final StepClock clock = new StepClock();
     final Injector injector;
     final GlossaryRepository glossary;
-    final LexiconRepository lexicon;
 
     NamesPassFixture() {
         this(binder -> {});
@@ -86,7 +84,6 @@ final class NamesPassFixture {
                 new ReviewModeTestModule(),
                 new CallLedgerTestModule());
         glossary = injector.getInstance(GlossaryRepository.class);
-        lexicon = injector.getInstance(LexiconRepository.class);
     }
 
     NamesPass pass() {
