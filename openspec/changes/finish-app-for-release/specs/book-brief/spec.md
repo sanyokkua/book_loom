@@ -181,6 +181,41 @@ WHEN the brief suggestion runs, from "✦ Fill in from the book" or in a run's P
 - **WHEN** the windows give no clear answer for the audience
 - **THEN** the audience is the synthesis's most probable value, for example `general`, shown as `general (likely)`
 
+### Requirement: Show the model row on the quality card
+
+The Quality vs speed card SHALL hold a model row naming the provider and the model, with a `change` link that opens Settings and no readiness badge.
+
+**Source**: `design.md#d21--defaults-instead-of-questions`. In plain words: the model is the other half of the quality question, and the link keeps the one place it is changed in Settings, so the row cannot drift from that choice. It carries no readiness badge because that would mean keeping a verification result between checks, which this build does not do.
+
+#### Scenario: The model row names the configured model and links to Settings
+
+- **WHEN** the configured provider is Ollama with the model `gemma4:26b` and the brief is shown
+- **THEN** the model row reads `gemma4:26b · Ollama` followed by a `change` link
+- **AND** pressing `change` opens the Settings screen
+- **AND** the row carries no readiness badge
+
+### Requirement: Offer no review-mode choice on the brief
+
+The book-brief screen SHALL NOT offer a review-mode choice; the review mode is decided when the application is launched.
+
+**Source**: `design.md#d21--defaults-instead-of-questions`. In plain words: when the run stops for the person is a preference about how they like to work, not a property of the book, so it does not belong on the brief.
+
+#### Scenario: No review-mode control is on the brief
+
+- **WHEN** the brief is shown
+- **THEN** no control offers `Automatic`, `Assisted` or `Manual`
+
+### Requirement: Show the dial at Balanced while the quality is still to be chosen by the model
+
+WHILE the quality of a book is still to be chosen by the AI model, the book-brief screen SHALL show the dial at `Balanced`.
+
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: the quality of a new book follows the model's size at the first start unless the person chose one, and until then the dial rests at the middle position instead of looking unset.
+
+#### Scenario: The dial rests at Balanced before the first start
+
+- **WHEN** a book is opened with the model `gemma4:e4b` and no quality has been chosen for it
+- **THEN** the dial is shown at `Balanced`
+
 ## MODIFIED Requirements
 
 ### Requirement: Carry every brief choice into the run
@@ -319,7 +354,7 @@ WHEN a book is opened, the application SHALL read its narration chapter by chapt
 
 ### Requirement: Check the narrator's pending quotes again after the names
 
-`SetupAssistant.recheckNarrator(projectId)` SHALL make no model call and write nothing, and for a first-person narrator of unknown gender SHALL return the narrator with that gender and the origin `VERIFIED` when a name in a pending quote is a glossary character of confirmed gender; otherwise it SHALL return it unchanged. WHEN the names step of a run's Prepare stage ends, or a names pass started from Names & style ends, the application SHALL run the re-check and, when it verified a gender, store it.
+`SetupAssistant.recheckNarrator(projectId)` SHALL make no model call and write nothing, and for a first-person narrator of unknown gender SHALL return the narrator with that gender and the origin `VERIFIED` when a name in a pending quote is a glossary character of confirmed gender; otherwise it SHALL return it unchanged. WHEN the names step of a run's Prepare stage ends, or a names pass from Names & style ends, the application SHALL run the re-check and store a gender it verified.
 
 **Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d21--defaults-instead-of-questions`. In plain words: the model may point at "Hold on tight, Brindle" before anybody knows Brindle is a woman; once the names pass or the person has said so, the same quote proves the narrator's gender, and nobody is asked what the book already says. The re-check now runs when the names are ready, inside the run, and nobody is asked anything.
 
@@ -502,7 +537,7 @@ WHEN the brief suggestion is run from "✦ Fill in from the book", the applicati
 
 ### Requirement: Choose the quality dial and show what it turns on
 
-The book-brief screen SHALL offer, in its Quality vs speed card, a dial of `Fast`, `Balanced` or `Max`, set as Settings › Automation's "Quality new books start at" says and shown at `Balanced` while the quality is still to be chosen by the AI model, with a one-line hint naming what the position does about fixing, proofreading and extra calls and the line "The same for every model." (WHERE the merge at Max is built, the line SHALL read "The same for every model, except that Max merges marked paragraphs only on a large model." and the Max hint SHALL name the merge), and a model row naming the provider and the model, with a `change` link that opens Settings and no readiness badge. It SHALL NOT offer a review-mode choice; that is decided when the application is launched.
+The book-brief screen SHALL offer, in its Quality vs speed card, a dial of `Fast`, `Balanced` or `Max`, set as Settings › Automation's "Quality new books start at" says, with a one-line hint naming what the position does about fixing, proofreading and extra calls and the line "The same for every model." (WHERE the merge at Max is built, the line SHALL read "The same for every model, except that Max merges marked paragraphs only on a large model." and the Max hint SHALL name the merge).
 
 **Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: the dial trades speed for care, and a person can only make that trade knowingly if the screen says what each position costs — how many fixing calls a piece gets, which passages are re-read, and how many extra calls that costs. The line under the hint says whether a position means the same on every model: it does, with the one exception the line names where the merge at Max is built. The model row is shown because the model is the other half of the quality question, and the link keeps the one place it is changed in Settings, so this row cannot drift from that choice. It carries no readiness badge because that would mean keeping a verification result between checks, which this build does not do; `app-shell`'s "Match the reference rendering" states this as a deviation from the reference rendering, alongside the sidebar's own readiness dot. The review mode — when the run stops for the person — is a preference about how they like to work, not a property of the book, so it does not belong here. The quality of a new book is no longer always Balanced: it follows the model's size at the first start unless the person chose one. The merge at Max is an experiment that is built only when it passes its gate (`design.md#d22--the-merge-at-max-is-an-experiment-first`); when it is built it is the one mechanic that depends on the model's size, so the line says so and the hint for Max names it, and when it is not built both read as before.
 

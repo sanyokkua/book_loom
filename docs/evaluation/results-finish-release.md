@@ -191,3 +191,41 @@ and sample as above; history runs `20261201-222045-*` (e4b) and `20261201-230001
 for both models (e4b +0.17, 26b +0.07, mean of readers); only the Claude reader's e4b interval clears zero. The written
 in the source language counts match the history runs (3 and 2; the same ids `index_split_000.xhtml:7` and `:11`, plus
 `:197` for e4b).
+
+## Last draft {#last-draft}
+
+Task 2.2, design D4: does one more single draft with the seed 16381 recover the paragraphs a run ends with no machine
+target? Replayed 2026-12-02 at `d5e5656` with `scripts/eval-matrix.sh --suite last-draft` (`LastDraftReplayEvalTest`),
+each case on the model it came from, Ollama, window 16,384, Balanced. History runs `20261202-032132-last-draft-*` (e4b)
+and `20261202-032210-last-draft-*` (26b).
+
+**Cases** — every segment of an export line's `noTarget` or `candidates` list (flagged with no machine target):
+
+| Source run | Model | Cases | Written by export already | Replayed as a batch of one cut from a batch |
+|---|---|---|---|---|
+| `finish-baseline-e4b` (en-uk, `d4b2234`) | e4b | 1 | 0 | 0 |
+| `finish-baseline-26b` (en-uk, `d4b2234`) | 26b | 1 | 0 | 0 |
+| `finish-baseline-e4b-0d4a5af` (ru-uk) | e4b | 1 | 0 | 1 |
+| `lastdraft-cases-e4b-sad-cypress-9bbda38` (a whole English novel, 4,382 segments, 177 minutes) | e4b | 15 | 11 | 13 |
+| **All** | | **18** | **11** | **14** |
+
+The ru-uk `26b` runs (both commits) ended with no such case. The ru-uk `d4b2234` e4b case is the same segment as the
+`0d4a5af` one and is not counted twice.
+
+**Outcome:**
+
+| Model | Cases | Accepted | Kept as a translation | Not recovered |
+|---|---|---|---|---|
+| e4b | 17 | 13 | 3 | 1 |
+| 26b | 1 | 0 | 1 | 0 |
+| **All** | **18** | **13** | **4** | **1** |
+
+Of the 7 cases export writes in the source language today (no target and no fit refused reply), 6 are recovered.
+
+**PASS** — 17 of 18 cases recovered (accepted or kept as a translation), above the half the gate asks; tasks 2.3–2.5
+are built.
+
+**Limits of the measure.** 14 cases had no logged single draft (they were only ever sent inside a batch); for them the
+replay sent the logged batch request cut down to that one item, renumbered `1` — the batch of one the last draft sends,
+with the batch's own system part, window and name rows. The project the replay rebuilds from a log has no glossary, so
+the locked-term and name checks cannot refuse a reply; "kept" may be a little generous. One run, one seed per case.

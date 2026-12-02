@@ -305,6 +305,50 @@ The system SHALL give the main window, and the window that reports a failed star
 - **WHEN** the application cannot open its database file `bookloom.db` and shows the start-failure message
 - **THEN** that message window's icon list holds the same six images
 
+### Requirement: Disable the start actions while no AI model is chosen
+
+WHILE no AI model is chosen, `Translate automatically` on Import and "Start translation" on Names & style and Translating SHALL each be disabled, with a tooltip that names the missing model.
+
+**Source**: `design.md#d21--defaults-instead-of-questions`, `design.md#d23--where-the-cannot-start-notice-shows-and-the-question-at-start`. In plain words: a start that cannot work is not offered, and the tooltip says what is missing so the person knows what to do next; this was the second half of "Move through the five workflow steps and start one run at a time".
+
+#### Scenario: Start translation with no model starts nothing
+
+- **WHEN** no AI model is chosen and a project with the languages English → Ukrainian is open
+- **THEN** `Translate automatically` on Import and `Start translation` on Names & style and on Translating are disabled with the tooltip "Choose an AI model in Settings › Providers, then start the translation.", a press does nothing, and no run exists
+
+### Requirement: Refuse other model work while hidden work runs
+
+WHILE long model work runs in the background, other model work SHALL be refused with a message that offers "Show progress".
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: two jobs writing the same glossary would lose one of the two sets of changes, so the second is refused and the message offers the way to the first.
+
+#### Scenario: A second job is refused
+
+- **WHEN** `Fill in from the book` is used while the names pass is hidden
+- **THEN** nothing starts and a warning message with `Show progress` is raised
+
+### Requirement: Make Names & style read-only while the names step of a run works
+
+WHILE the Prepare stage of a run is running its names step, Names & style SHALL be read-only in the same way, with "Show progress" leading to Translating.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: the names step of a run writes the same glossary as a hidden names pass, so the same read-only rule holds there.
+
+#### Scenario: The names step of a run makes Names & style read-only
+
+- **WHEN** a run is in its Prepare stage, its names step has answered 25 requests, and Names & style is opened
+- **THEN** Names & style is read-only under the banner `Names is running in the background`, `Show progress` opens Translating, and the screen is editable again when the step ends
+
+### Requirement: End hidden work without opening anything by itself
+
+WHEN long model work in the background ends, the chip SHALL go and a message with "Review the results" SHALL appear; nothing SHALL open by itself.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: the person decides when to look at the results; a dialog that opens by itself would interrupt whatever they are doing.
+
+#### Scenario: It ends quietly
+
+- **WHEN** the hidden names pass ends
+- **THEN** the chip is gone, a message offers `Review the results`, and no dialog opens by itself
+
 ## MODIFIED Requirements
 
 ### Requirement: Pin the run's banners above the content on every screen
@@ -422,7 +466,7 @@ The application SHALL put a project in exactly one of sixteen run states — Rea
 
 ### Requirement: Move through the five workflow steps and start one run at a time
 
-WHEN a person advances from a workflow screen, the application SHALL move to the next step, and every step SHALL remain reachable from the navigation column at any time once a project is open, except Names & style and Translating while the brief has no usable language pair. WHEN `Translate automatically` on Import, or "Start translation" on Names & style or Translating, is used while a start is offered, the application SHALL start a run and show Translating; WHILE no AI model is chosen, each of these actions SHALL be disabled with a tooltip that names the missing model.
+WHEN a person advances from a workflow screen, the application SHALL move to the next step, and every step SHALL remain reachable from the navigation column at any time once a project is open, except Names & style and Translating while the brief has no usable language pair. WHEN `Translate automatically` on Import, or "Start translation" on Names & style or Translating, is used while a start is offered, the application SHALL start a run and show Translating.
 
 **Source**: `design.md#d21--defaults-instead-of-questions`, `design.md#d23--where-the-cannot-start-notice-shows-and-the-question-at-start`, `research/ui-audit-shell-dialogs.md#defects` (D-06). In plain words: the numbering is a suggested order, not a wizard. While a run can be continued, Start translation only shows Translating, so two runs never begin side by side. A missing target language is asked for by the automatic translation on Import (see "Ask for the target language when the automatic translation is started without one"); the two other Start buttons are on screens that stay locked without one.
 
@@ -649,7 +693,7 @@ WHILE no project exists, the Projects screen SHALL show a line that advises choo
 
 ### Requirement: Make the screen that hidden work writes to read-only
 
-WHILE long model work runs in the background, the screen it writes to SHALL be read-only behind a banner reading, for example, "Names is running in the background" with the line "This screen is read-only until it ends, so its results and your edits do not overwrite each other." and a "Show progress" button, and other model work SHALL be refused with a message that offers "Show progress". WHILE the Prepare stage of a run is running its names step, Names & style SHALL be read-only in the same way, with "Show progress" leading to Translating. WHEN the work ends, the chip SHALL go and a message with "Review the results" SHALL appear; nothing SHALL open by itself.
+WHILE long model work runs in the background, the screen it writes to SHALL be read-only behind a banner reading, for example, "Names is running in the background" with the line "This screen is read-only until it ends, so its results and your edits do not overwrite each other." and a "Show progress" button.
 
 **Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: the background pass is writing into the glossary, so editing it by hand at the same time would lose one of the two sets of changes. Saying so, and offering a way back, is better than a silent lock. The names pass now also runs inside a run's Prepare stage, and it writes the same glossary, so the same rule holds there.
 

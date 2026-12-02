@@ -74,9 +74,9 @@ WHILE a job is paused, the system SHALL make no model call; on resume it SHALL m
 
 ### Requirement: Continue the stage that has work
 
-WHEN the person chooses Continue translation, the system SHALL start a new run at the first stage that has work left: Prepare while a Prepare step of the project is not finished (the step runs again from its start, "Repeat an unfinished Prepare step when a run continues"), Translate while any segment is pending or, WHERE the last draft is built (`design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`), any FLAGGED segment with no translation still waits for its one last draft, Proofread while an open deferral (a changed rendering or a fact that has arrived) exists or any planned window's focus segments do not all hold a proofread verdict with its current fingerprint.
+WHEN the person chooses Continue translation, the system SHALL start a new run at the first stage that has work left: Prepare while a Prepare step of the project is not finished, Translate while any segment is pending or any FLAGGED segment with no translation still waits for its one last draft, Proofread while an open deferral exists or any planned window's focus segments do not all hold a proofread verdict with its current fingerprint.
 
-**Source**: `design.md#d20--prepare-steps-inside-the-run`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`, `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`. In plain words: a run has three stages and may be stopped in any of them. Prepare now makes model calls (the brief suggestion and the names pass), so a run stopped there continues with the step that was not finished. Continue goes to the stage where the work stands and does no model work when nothing is left. Where the last draft is built, a run stopped while it was making the last drafts of the paragraphs that had no translation continues there: those paragraphs count as Translate work until each has had its one last draft.
+**Source**: `design.md#d20--prepare-steps-inside-the-run`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`, `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`. In plain words: a run has three stages and may be stopped in any of them. Prepare now makes model calls (the brief suggestion and the names pass), so a run stopped there continues with the step that was not finished. Continue goes to the stage where the work stands and does no model work when nothing is left. A run stopped while it was making the last drafts of the paragraphs that had no translation continues there: those paragraphs count as Translate work until each has had its one last draft. An unfinished Prepare step runs again from its start ("Repeat an unfinished Prepare step when a run continues"), and an open deferral is a changed rendering or a fact that has arrived.
 
 #### Scenario: A stopped translation continues at Translate
 
@@ -115,12 +115,12 @@ WHEN the person chooses Continue translation, the system SHALL start a new run a
 
 #### Scenario: A run stopped during the last drafts continues there
 
-- **WHEN** the last draft is built, all 1,240 segments are decided, 5 FLAGGED segments had no translation, the run was stopped after the last draft of 2 of them, and the person chooses Continue translation
+- **WHEN** all 1,240 segments are decided, 5 FLAGGED segments had no translation, the run was stopped after the last draft of 2 of them, and the person chooses Continue translation
 - **THEN** the new run starts in the Translate stage, makes the last draft of the other 3 segments and no other draft call, and goes on to Proofread
 
 #### Scenario: A segment that had its last draft is not work
 
-- **WHEN** the last draft is built, all segments are decided, the only FLAGGED segment with no translation has already had its last draft, no deferral is open and every planned window is read
+- **WHEN** all segments are decided, the only FLAGGED segment with no translation has already had its last draft, no deferral is open and every planned window is read
 - **THEN** Continue translation is not offered for it and a Continue sends no request to the provider
 
 ## REMOVED Requirements

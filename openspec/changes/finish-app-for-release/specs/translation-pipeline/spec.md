@@ -51,9 +51,9 @@ IF the reply to a segment's single draft ends cut off by length, holds text and 
 
 ### Requirement: Draft once more a segment that ended with no translation
 
-WHERE the last draft is built, WHEN the last pending segment of a run is decided, the system SHALL, before the consistency pass, make one more single draft, with a seed no earlier request for that segment used, for each FLAGGED segment that holds no machine translation, was neither edited nor reviewed by the person and had no such draft before, in reading order, and SHALL decide it by a first draft's checks and acceptance rule, with no repair call.
+WHEN the last pending segment of a run is decided, the system SHALL, before the consistency pass, make one more single draft, with a seed no earlier request for that segment used, for each FLAGGED segment that holds no machine translation, was neither edited nor reviewed by the person and had no such draft before, in reading order, and SHALL decide it by a first draft's checks and acceptance rule, with no repair call.
 
-**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `research/review-digest.md#f3b--a-paragraph-with-no-accepted-target-is-exported-in-the-source-language`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: a paragraph that ends a run with no translation is written in the source language, and a whole novel leaves 1 to 24 of them. One more draft costs 5 to 24 calls per novel. It is built only if a replay of the recorded cases shows that at least half of them end with a draft that passes the checks (the first design anchor); where it is not built, such a segment stays FLAGGED with no translation and is counted and named before export (the second anchor). Its seed is not the retry seed 8191, which the cut-off retry and the example-copy re-ask may already have used on the same request. It is made once per paragraph, so a paragraph the model cannot translate does not cost a call on every Continue. Which text is kept when the last draft is not accepted is the `quality-gates` capability's "Keep the last draft of a segment with no translation when it is a translation".
+**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `research/review-digest.md#f3b--a-paragraph-with-no-accepted-target-is-exported-in-the-source-language`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: a paragraph that ends a run with no translation is written in the source language, and a whole novel leaves 1 to 24 of them. One more draft costs 5 to 24 calls per novel. A replay of the recorded cases recovered 17 of 18 (the first design anchor); a segment still left with no translation stays FLAGGED and is counted and named before export (the second anchor). Its seed is not the retry seed 8191, which the cut-off retry and the example-copy re-ask may already have used on the same request. It is made once per paragraph, so a paragraph the model cannot translate does not cost a call on every Continue. Which text is kept when the last draft is not accepted is the `quality-gates` capability's "Keep the last draft of a segment with no translation when it is a translation".
 
 #### Scenario: The last draft is accepted
 
@@ -77,7 +77,7 @@ WHERE the last draft is built, WHEN the last pending segment of a run is decided
 
 ### Requirement: Make the last draft of a segment once and store it before the Proofread stage
 
-WHERE the last draft is built, the system SHALL record on a segment that its last draft was made, whatever the draft's outcome, SHALL never make a second one for it in any later run, and SHALL commit the decisions of a run's last drafts together before the Proofread stage starts.
+The system SHALL record on a segment that its last draft was made, whatever the draft's outcome, SHALL never make a second one for it in any later run, and SHALL commit the decisions of a run's last drafts together before the Proofread stage starts.
 
 **Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`. In plain words: a paragraph the model cannot translate must not cost one more call on every Continue, and the audit and the Proofread stage must read the text the last drafts left. A run stopped half-way through them keeps what it decided, and the next run makes only the ones still missing.
 
@@ -556,6 +556,288 @@ WHERE the merge at Max is built, WHEN a merge call answers, the application SHAL
 - **WHEN** `ch07.xhtml:41` was merged, kept or not
 - **THEN** no proofread window of that run holds it
 
+### Requirement: Examine the causes of an unusable reply in a fixed order
+
+The system SHALL examine a reply for its unusable causes in a fixed order and act on the first that applies.
+
+**Source**: `research/review-digest.md#f3--the-output-cap-cuts-replies-and-a-cut-single-draft-is-not-retried`. In plain words: a reply can show several causes at once (empty content and a cut-off finish), and a fixed order makes the reason stored with the flag the same on every run.
+
+#### Scenario: Causes are examined in a fixed order
+
+- **WHEN** a reply has more than one cause
+- **THEN** the system acts on the first that applies, in this order: an error the call answered (see also "End the run Failed on an error no pause can fix"); empty content; an abnormal finish; a reply that is not the required JSON object; markup that does not restore; a refusal; and only then the other checks
+
+#### Scenario: Empty content wins over a cut-off finish
+
+- **WHEN** the model replies to a draft with two spaces and a finish of cut off by length
+- **THEN** the segment is FLAGGED with `ErrorCode.emptyCompletion`, not `ErrorCode.validation`
+
+### Requirement: Show the Translating screen's completed state
+
+WHEN a translation completes, the Translating screen SHALL show the outcome with Review (n) and Continue to Export, and WHERE an export would write paragraphs in the source language for want of a usable translation the banner SHALL first give their number, counted by the export's own decisions, and say that an export writes them in the source language.
+
+**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: a run that ends with paragraphs that have no translation used to say only "Finished"; the finished state now gives that number first, taken from the same decisions the export makes, so it is what the file will hold.
+
+#### Scenario: Completed points to Export
+
+- **WHEN** a translation completes with 1,180 translated, 45 fixed automatically, 6 to review and 12 kept as is, leaving nothing pending
+- **THEN** the toolbar offers Review (6) and Continue to Export and no Pause or Resume
+- **AND** the banner reads "Translation finished. 6 segments need your review. You can export now and review later." with "Review 6 segments"
+
+#### Scenario: Completed with segments that have no translation
+
+- **WHEN** a translation completes with 6 segments to review, 2 of which are FLAGGED with no machine translation, no edit by the person and no refused reply that passes the export's blocking checks
+- **THEN** the banner reads "Translation finished. 2 segments have no translation and will be exported in the source language. 6 segments need your review." with "Review 6 segments"
+- **AND** the toolbar offers Review (6) and Continue to Export
+
+#### Scenario: A refused reply the export will write is not counted
+
+- **WHEN** a translation completes with 3 FLAGGED segments that hold no machine translation, and the stored refused reply of one of them, `Вона зачинила вікно і сіла.`, restores its formatting marks and passes the export's blocking checks
+- **THEN** the banner names 2 segments with no translation, and an export writes that reply for the third
+
+### Requirement: List a segment whose checks, names or gender show a defect
+
+WHEN the Proofread stage starts, the system SHALL list a segment with an audit doubt or a note-level finding of a check, a segment whose target lacks every form of a pinned or locked name its source holds (a title or form of address is not such a name), and a segment whose words disagree with an enforced gender.
+
+**Source**: `design.md#d16--titles-are-glossary-rows`, `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`. In plain words: these are defects a reader of the book would see, so the segments are read again; a title or a form of address is not a name, so a dropped one is no reason to list.
+
+#### Scenario: A negation doubt is listed
+
+- **WHEN** `ch02.md:14`'s source `Я дошла до Зотова только к ночи и никого не встретила на тропе.` has two negations and its accepted target `Я дійшла до Зотова лише під ніч і зустріла когось на стежці.` has none
+- **THEN** the list holds `ch02.md:14` as doubtful with the reason that the source has 2 negations and the translation 0
+
+#### Scenario: A missing name form is listed
+
+- **WHEN** the source of `ch04.md:8` names `Ивар`, whose pinned target is `Івар`, and its target holds none of the forms of `Івар`
+- **THEN** the list holds `ch04.md:8` as doubtful with that reason
+
+#### Scenario: A dropped title is not listed
+
+- **WHEN** the source of `ch04.md:9` reads `Mr Hale nodded.`, the title row `Mr` is pinned as `пан`, and the accepted target `Гейл кивнув.` holds a form of `Гейл` and no form of `пан`
+- **THEN** the list does not hold `ch04.md:9` for a missing name form
+
+### Requirement: List no segment for what code already changed
+
+The system SHALL NOT list a segment for a finding that only records what code already changed in the text — a typography change or a formatting mark put back — nor for a recurring term written otherwise than its usual rendering.
+
+**Source**: `design.md#d16--titles-are-glossary-rows`, `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`. In plain words: 107 of the 129 paragraphs the Proofread stage read in the traced run were sent only because code had already normalised an apostrophe or an ellipsis (59) or because a common word was not written as a list said (48); none of them was changed for the better.
+
+#### Scenario: A paragraph that only had its typography normalised is not listed
+
+- **WHEN** `ch05.md:3` is ACCEPTED and its only finding is the low `normalised` finding saying that one apostrophe and one ellipsis were changed
+- **THEN** the list does not hold `ch05.md:3` and no proofread call reads it as a focus
+
+#### Scenario: A paragraph whose formatting mark was put back is not listed
+
+- **WHEN** `ch05.md:4` is ACCEPTED and its only finding is the low `placeholder` finding "Markup auto-restored"
+- **THEN** the list does not hold `ch05.md:4`
+
+#### Scenario: A common word written another way is not listed
+
+- **WHEN** the book writes `door` as `двері` in 40 paragraphs and `ch06.md:2` writes it as `брама`
+- **THEN** the list does not hold `ch06.md:2` for that reason
+
+### Requirement: Start a run with no source language chosen
+
+A run SHALL start with no source language chosen (Auto), and its prompts SHALL then name the source as "the language of this segment (infer it from its text)" (ADR-0042).
+
+**Source**: `design.md#d23--where-the-cannot-start-notice-shows-and-the-question-at-start`. In plain words: a missing source language is not a reason to refuse a run, because the model can tell the language of a segment from its text.
+
+#### Scenario: A run starts with the source left on Auto
+
+- **WHEN** `Book.md` is open with the target language `uk` and the source language left on Auto, and the run starts
+- **THEN** the run starts without an error and each request names the source as `the language of this segment (infer it from its text)`
+
+### Requirement: Run Fast without a fixing call
+
+At the Fast position the system SHALL draft, run the free checks and mark what they find, with no fixing call but one re-draft of a piece whose formatting marks are lost.
+
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: Fast spends no repair round and no reviewer, so a finding becomes a proofread mark for the review desk instead of a call.
+
+#### Scenario: Fast makes no repair or proofread call
+
+- **WHEN** a Fast run translates a chapter of 10 short segments, one of which holds a repair-level finding
+- **THEN** no reviewer, repair or proofread call is made, and that segment is ACCEPTED with a proofread mark for the review desk
+
+### Requirement: Add one repair and a proofread at Balanced
+
+At the Balanced position the system SHALL add to Fast the one repair per failing segment and a proofread of the marked and doubtful windows.
+
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: Balanced is the middle position, which fixes what a check refuses once and then reads the paragraphs that are still marked or doubtful.
+
+#### Scenario: A failing segment gets one repair at Balanced
+
+- **WHEN** a Balanced run decides a segment whose draft fails the `sentence-count` check
+- **THEN** exactly one repair call is made for it, and if it is still marked its window is proofread
+
+### Requirement: Keep the batch size and the acceptance rule the same at every dial position
+
+The quality dial SHALL NOT change the batch size or what is accepted.
+
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: what is accepted is the acceptance rule's alone, so turning the dial never silently flags more or fewer segments; the batch size is the model profile's.
+
+#### Scenario: Balanced packs up to eight segments
+
+- **WHEN** a Balanced run on a model whose profile batch size is 8 enters a unit of 12 short segments
+- **THEN** they are drafted in batches of 8 and 4, the profile's size and not the dial's, and no reviewer call is made
+
+### Requirement: Accept the flags of the translate command
+
+The translate command SHALL accept, after the book path, `[--to <lang>] [--from <lang>] [--overwrite] [--provider pseudo|ollama|lmstudio|openai-compatible] [--model <id>] [--base-url <url>] [--timeout <seconds>] [--quality fast|balanced|max] [--names translate|transliterate|keep] [--code-prepare] [--max-outage <duration>] [--report <file>] [--no-partial]`.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: the command line is the headless proof tool; it keeps its older flags and its output name.
+
+#### Scenario: Language and overwrite flags
+
+- **WHEN** the command runs for `Book.md --to de --from en --overwrite` and `Book.de.md` already exists
+- **THEN** `Book.de.md` is replaced with the translation of the English source
+
+### Requirement: Choose the provider and model of the translate command
+
+The translate command SHALL take `--provider` as `pseudo` (the default), `ollama`, `lmstudio` or `openai-compatible`; it SHALL require `--model` for every provider but `pseudo` and `--base-url` for `openai-compatible`, let `--base-url` override the preset for `ollama` and `lmstudio`, and register for this run only a provider description built from the flags, where `--base-url` sets the base URL and `--timeout` the request timeout in seconds and no other setting exists.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: one run needs one provider, and nothing it is told on the command line is saved for the next run.
+
+#### Scenario: A custom OpenAI-compatible server by URL
+
+- **WHEN** the command runs with `Book.md --provider openai-compatible --base-url http://localhost:8080/v1 --model qwen3`
+- **THEN** every request goes to `http://localhost:8080/v1` and none carries an `Authorization` header
+
+### Requirement: Print the preflight of the translate command
+
+For a provider other than `pseudo`, the translate command SHALL run the preflight and print one line per stage that ran, in the form `<stage>: ok`, `<stage>: ok (<note>)`, `<stage>: skipped` or `<stage>: failed - <title>`.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: before an hour of translation the person sees whether the connection, the model list and a test inference work.
+
+#### Scenario: A Markdown book is translated by a local Ollama model
+
+- **WHEN** the command runs with `Book.md --provider ollama --model gemma4:e4b-mlx`, the server lists
+  `gemma4:e4b-mlx`, and it answers each segment with a JSON reply
+- **THEN** the command prints `connection: ok`, `models: ok` and `inference: ok (structured output: supported)`, then
+  the report line
+- **AND** `Book.uk.md` holds the model's translation with `*old*` restored around the translated word
+- **AND** it exits with code 0
+
+### Requirement: Save the quality dial and the name policy of the translate command
+
+The translate command SHALL save `--quality` as the brief's quality dial and `--names` as its name policy (`keep` is Keep original); without them the brief SHALL keep its defaults (the quality chosen by the model's size, Transliterate).
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: a command line run translates as a window run would, with the brief's dial and names.
+
+#### Scenario: Quality and names flags are saved in the brief
+
+- **WHEN** the command runs with `--quality max --names keep`
+- **THEN** the project's brief holds the dial `Max` and the name policy Keep original
+
+### Requirement: Run the Prepare steps in the run of the translate command
+
+The translate command SHALL run the brief step and the names step in the run's Prepare stage as the window does ("Run the Prepare steps from the command line unless told not to"); with `--code-prepare` it SHALL run neither and prepare by code scans only.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: the headless run prepares the book the way the window does, and `--code-prepare` is the way to skip the two model steps.
+
+#### Scenario: The code-only preparation sends no Prepare call
+
+- **WHEN** the command runs for `Book.md` with `--code-prepare` and `--provider ollama --model gemma4:e4b-mlx`
+- **THEN** no brief request and no names request is sent, and the first request is a draft
+
+### Requirement: Wait through an outage in the translate command
+
+The translate command SHALL wait through a provider outage by the recovery schedule and the connection-and-models probe (`resume` capability) for up to `--max-outage` (default `12h`; `90m`, `1h30m`, `45s` or ISO-8601), printing one line when an outage begins.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: a night-long run survives the model program being restarted, as a window run does.
+
+#### Scenario: An outage in the middle of a book is waited through
+
+- **WHEN** the command runs a three-paragraph book with Ollama, the second draft answers `ErrorCode.unreachable` and the
+  first probe fails
+- **THEN** it prints `Provider unreachable — waiting and retrying by itself, down since …`, waits, probes again,
+  resumes, and ends with `Completed: …` and exit code 0
+
+### Requirement: Stop the translate command at a pause only a person ends
+
+The translate command SHALL pause on an error as the window does and, since nobody can end a pause at a terminal, SHALL stop the run at a pause only a person ends (`auth`, `modelNotFound`, `missingCredential`, `validation`, or an outage past its limit), printing `Stopping the run: <reason>`.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: there is nobody at a terminal to press Continue, so a run that needs a person ends instead of waiting for ever.
+
+#### Scenario: A wrong key stops the run and keeps the first paragraph
+
+- **WHEN** the second draft answers `ErrorCode.auth`
+- **THEN** it prints `Stopping the run: auth …` and `Partial: … pending=2) …`, writes the first paragraph translated and
+  the other two in the source, and exits with code 3
+- **AND** with `--no-partial` it writes nothing and exits with code 1
+
+### Requirement: Export what the translate command translated when the run does not complete
+
+WHEN the run of the translate command ended Failed or Cancelled or was interrupted, the system SHALL still export what it translated to the destination, with the rest in the source, unless `--no-partial` is given.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: a harness run that hit a provider error ended Failed with 5 accepted and 27 flagged segments and wrote nothing; a night's work is never thrown away.
+
+#### Scenario: A wrong key stops the run and keeps the first paragraph
+
+- **WHEN** the second draft answers `ErrorCode.auth`
+- **THEN** it prints `Stopping the run: auth …` and `Partial: … pending=2) …`, writes the first paragraph translated and
+  the other two in the source, and exits with code 3
+- **AND** with `--no-partial` it writes nothing and exits with code 1
+
+### Requirement: Write the JSON report of the translate command
+
+WHEN `--report <file>` is given, the translate command SHALL write a JSON summary of the run: provider, model, dial, name policy, phase timings and model calls, how the run ended and why, every flagged segment with its reason and finding kinds, each outage with its start, wakes and how it ended, the Prepare steps with their calls, the rendering report, and what the export wrote, source fallbacks included.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: a script or a person reading the report afterwards sees what happened without opening the log.
+
+#### Scenario: A report is written beside the run
+
+- **WHEN** the command runs for `Book.md` with `--report run.json`
+- **THEN** `run.json` names the provider `pseudo`, the dial, the name policy, how the run ended, and the flagged segment `Book.md:0` with its reason
+
+### Requirement: Print one report line and keep diagnostics out of the terminal in the translate command
+
+The translate command SHALL print one report line naming the output and the accepted and flagged counts, as `Completed: <output path> (accepted=<n>, flagged=<m>)`, SHALL send diagnostics only to the log file, and SHALL open a connection only to the chosen provider.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: the terminal shows the answer and nothing else, and the book is sent nowhere but to the provider the person named.
+
+#### Scenario: A Markdown book is translated beside itself
+
+- **WHEN** the command runs for `Book.md`, whose only paragraph is `He opened the *old* door.`, with no `--provider`
+- **THEN** `Book.uk.md` appears beside it with the paragraph `HE OPENED THE *OLD* DOOR.`
+- **AND** the command prints exactly one line, `Completed: ` followed by the path of `Book.uk.md` and
+  ` (accepted=0, flagged=1)`, because the pseudo model's echo of a source of 23 characters is flagged
+- **AND** it opens no connection and exits with code 0
+
+### Requirement: Exit the translate command with a code that tells the outcome
+
+The translate command SHALL exit with code 0 when the translation completed and the export wrote the book; 3 when the run did not complete and what it translated was written, after printing `Partial: <output path> (accepted=<n>, flagged=<m>, pending=<p>) — the run ended <state>: <reason>`; 1 when nothing was written; and 2 for invalid arguments.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: partial exports get their own exit code, 3, because 2 already means a usage mistake and a script must tell the three apart.
+
+#### Scenario: A wrong key stops the run and keeps the first paragraph
+
+- **WHEN** the second draft answers `ErrorCode.auth`
+- **THEN** it prints `Stopping the run: auth …` and `Partial: … pending=2) …`, writes the first paragraph translated and
+  the other two in the source, and exits with code 3
+- **AND** with `--no-partial` it writes nothing and exits with code 1
+
+#### Scenario: An invalid argument exits with code 2
+
+- **WHEN** the command runs for `Book.md --provider ollama` with no `--model`
+- **THEN** it exits with code 2 and sends no request
+
+### Requirement: Cancel the translate command on Ctrl+C and export what it translated
+
+WHEN the translate command is interrupted (Ctrl+C) while it translates, the system SHALL cancel the running job and then export what it translated, waiting up to 5 seconds for the job and 60 seconds more for that export; WHEN it is interrupted while it exports, it SHALL cancel the export, wait up to 5 seconds for it to end, and leave no hidden temporary file beside the destination.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: a Ctrl+C no longer leaves a half-written hidden file behind and no longer throws a night's work away.
+
+#### Scenario: Ctrl+C during translation writes what was translated
+
+- **WHEN** the command is interrupted while the second of three paragraphs is drafted
+- **THEN** the destination holds the first paragraph translated and the rest in the source, and the exit code is 3
+
+#### Scenario: Ctrl+C leaves no temporary file
+
+- **WHEN** the command is interrupted while it exports `Book.uk.epub`
+- **THEN** within 5 seconds the process ends and no `.Book.uk.epub` file remains beside the book
+
 ## MODIFIED Requirements
 
 ### Requirement: Pause and stop act without waiting for the provider
@@ -659,9 +941,9 @@ WHEN a run prepares, the system SHALL derive one deterministic style sheet from 
 
 ### Requirement: Flag a segment whose reply cannot be used, and continue
 
-IF a segment's draft gets an unusable reply — empty content, an abnormal finish left after the one retry of a cut single draft ("Ask once more for a single draft that was cut off"), a reply that is not the required JSON object after its one format re-ask, or an `emptyCompletion` or `contextWindow` error — THEN the system SHALL mark the segment FLAGGED at once with that error as its reason, with no repair call, and continue with the next segment, after any pause the review mode causes; it SHALL examine a reply for these causes in a fixed order and act on the first that applies.
+IF a segment's draft gets an unusable reply — empty content, an abnormal finish left after the one retry of a cut single draft, a reply that is not the required JSON object after its one format re-ask, or an `emptyCompletion` or `contextWindow` error — THEN the system SHALL mark the segment FLAGGED at once with that error as its reason, with no repair call, and continue with the next segment, after any pause the review mode causes.
 
-**Source**: `research/review-digest.md#f3--the-output-cap-cuts-replies-and-a-cut-single-draft-is-not-retried`, `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`. In plain words: one bad reply must not stop a book. A reply that holds nothing, or that twice fails to be the one small JSON object asked for, gives a repair nothing to work on, so the segment is flagged at once. A reply the server cut off is different: it is most often a reply that ran away, so a single draft is asked once more first, and only a second cut reply flags the segment. A flagged segment with no translation then gets its one last draft at the end of the Translate stage.
+**Source**: `research/review-digest.md#f3--the-output-cap-cuts-replies-and-a-cut-single-draft-is-not-retried`, `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`. In plain words: one bad reply must not stop a book. A reply that holds nothing, or that twice fails to be the one small JSON object asked for, gives a repair nothing to work on, so the segment is flagged at once. A reply the server cut off is different: it is most often a reply that ran away, so a single draft is asked once more first, and only a second cut reply flags the segment. A flagged segment with no translation then gets its one last draft at the end of the Translate stage. The one retry of a cut single draft is the one of "Ask once more for a single draft that was cut off"; the order in which the causes are examined is stated by "Examine the causes of an unusable reply in a fixed order".
 
 #### Scenario: A missing token flags the segment and the job goes on
 
@@ -746,9 +1028,9 @@ IF a segment's draft gets an unusable reply — empty content, an abnormal finis
 
 ### Requirement: Show the Translating screen's idle, completed and failed states
 
-WHILE no translation has started for the open project, the Translating screen SHALL show the Ready state with Start translation. WHEN a translation completes, it SHALL show the outcome with Review (n) and Continue to Export, and WHERE an export would write paragraphs in the source language for want of a usable translation the banner SHALL first give their number, counted by the export's own decisions, and say that an export writes them in the source language. WHEN it ends Failed, it SHALL show "Did not finish", the banner "The translation stopped because of an error. Finished segments are saved." with Show details, and Continue translation, which starts a new run at the first pending segment.
+WHILE no translation has started for the open project, the Translating screen SHALL show the Ready state with Start translation. WHEN it ends Failed, it SHALL show "Did not finish", the banner "The translation stopped because of an error. Finished segments are saved." with Show details, and Continue translation, which starts a new run at the first pending segment.
 
-**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: the screen always says what can happen next. A run that ends with paragraphs that have no translation said only "Finished" and spoke of segments to review; the person learned that the book holds paragraphs in the source language only after the file was written. The finished state now gives that number first, before the export. The number is taken from the same decisions the export makes, so it is what the file will hold: a flagged paragraph with no translation of its own and no refused reply fit to write, and a stored translation whose formatting marks cannot be put back, are counted; a flagged paragraph whose refused reply the export will write is not, and neither is text kept in the source on purpose (kinds switched off under "Also translate", paragraphs with nothing to translate, kept foreign passages).
+**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: the screen always says what can happen next. A run that ends with paragraphs that have no translation said only "Finished" and spoke of segments to review; the person learned that the book holds paragraphs in the source language only after the file was written. The finished state now gives that number first, before the export. The number is taken from the same decisions the export makes, so it is what the file will hold: a flagged paragraph with no translation of its own and no refused reply fit to write, and a stored translation whose formatting marks cannot be put back, are counted; a flagged paragraph whose refused reply the export will write is not, and neither is text kept in the source on purpose (kinds switched off under "Also translate", paragraphs with nothing to translate, kept foreign passages). The completed state is stated by "Show the Translating screen's completed state".
 
 #### Scenario: Idle shows the ready card
 
@@ -1073,7 +1355,7 @@ The system SHALL render every prompt of a run from the prompt catalogue's files,
 
 ### Requirement: Build the proofread mark list by code
 
-WHEN the Proofread stage starts, the system SHALL read every decided story segment and list, each with its reasons named, only the segments that hold a defect a reader of the book would see: a FLAGGED segment, an ACCEPTED segment with a proofread mark, a segment holding a deferral whose fact has arrived, a segment with an audit doubt or a note-level finding of a check, a segment whose target lacks every form of a pinned or locked name its source holds (a title or form of address is not such a name), and a segment whose words disagree with an enforced gender. A finding that only records what code already changed in the text — a typography change or a formatting mark put back — SHALL NOT list a segment, and a recurring term written otherwise than its usual rendering SHALL NOT list one.
+WHEN the Proofread stage starts, the system SHALL read every decided story segment and list, each with its reasons named, only the segments that hold a defect a reader of the book would see: a FLAGGED segment, an ACCEPTED segment with a proofread mark, a segment holding a deferral whose fact has arrived, and the segments named by "List a segment whose checks, names or gender show a defect".
 
 **Source**: `design.md#d16--titles-are-glossary-rows`, `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: 107 of the 129 paragraphs the Proofread stage read in the traced run were sent only because code had already normalised an apostrophe or an ellipsis (59) or because a common word was not written as a list said (48); none of them was changed for the better, and 46 of 67 windows held nothing else (242 s of 382 s). A paragraph is read again only when something in it is wrong for a reader.
 
@@ -1141,7 +1423,7 @@ WHEN a run writes its summary line, the by-kind call totals SHALL count every mo
 
 ### Requirement: Refuse to start a run with a missing target language or model
 
-A run SHALL NOT start while no project is open, no target language is chosen or no model is chosen: the translating screen SHALL name a missing model, the window SHALL offer no start for a project without a target language except the automatic translation on Import, which asks for it in a dialog (the `app-shell` capability), and the engine SHALL answer a start without a target language with `ErrorCode.validation`; a run SHALL start with no source language chosen (Auto), and its prompts then name the source as "the language of this segment (infer it from its text)" (ADR-0042).
+A run SHALL NOT start while no project is open, no target language is chosen or no model is chosen: the translating screen SHALL name a missing model, the window SHALL offer no start for a project without a target language except the automatic translation on Import, which asks for it in a dialog (the `app-shell` capability), and the engine SHALL answer a start without a target language with `ErrorCode.validation`.
 
 **Source**: `design.md#d23--where-the-cannot-start-notice-shows-and-the-question-at-start`, `research/ui-audit-shell-dialogs.md#defects` (D-06). In plain words: a run that cannot work is refused at once with the reason, while a missing source language is not a reason to refuse.
 
@@ -1211,9 +1493,9 @@ WHEN a run decides the last segment of a body unit, the system SHALL run the cod
 
 ### Requirement: Map the quality dial to the run's mechanics
 
-The system SHALL set the run's mechanics from the Book Brief's quality dial, the same for every model except the merge named last: Fast drafts, runs the free checks and marks what they find, with no fixing call but one re-draft of a piece whose formatting marks are lost; Balanced adds the one repair per failing segment and a proofread of the marked and doubtful windows; Max adds to Balanced a re-read of the whole book and, WHERE the merge at Max is built and the run's model is of the large size class, the merge of "Draft a marked paragraph twice more and merge the three at Max on a large model". The dial SHALL NOT change the batch size or what is accepted.
+The system SHALL set the run's mechanics from the Book Brief's quality dial, the same for every model except the merge named here: Max SHALL add to Balanced a re-read of the whole book and, WHERE the merge at Max is built and the run's model is of the large size class, the merge of "Draft a marked paragraph twice more and merge the three at Max on a large model".
 
-**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `research/review-digest.md#merge-results-on-gemma426b`, `design.md#d21--defaults-instead-of-questions`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: one control trades time for care, and it means the same on a small and a large model (the owner's decisions on Fast and Max). Fast used to spend a repair round and Balanced a reviewer pass per chunk; now Fast spends no fixing call, the reviewer is off, the backward revision is gone, and the preceding-target count and chunk caps no longer depend on the dial. What is accepted is the acceptance rule's alone, so turning the dial never silently flags more or fewer segments. Two things changed: the dial's position may be chosen by the model's size at the first start ("Choose the quality by the model's size when the person chose none"), and, where the merge at Max is built (it must first pass the gate stated in the last design anchor), Max on a large model merges three drafts of a marked paragraph, while Max on a small model proofreads its marked paragraphs in windows.
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `research/review-digest.md#merge-results-on-gemma426b`, `design.md#d21--defaults-instead-of-questions`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: one control trades time for care, and it means the same on a small and a large model (the owner's decisions on Fast and Max). Fast used to spend a repair round and Balanced a reviewer pass per chunk; now Fast spends no fixing call, the reviewer is off, the backward revision is gone, and the preceding-target count and chunk caps no longer depend on the dial. What is accepted is the acceptance rule's alone, so turning the dial never silently flags more or fewer segments. Two things changed: the dial's position may be chosen by the model's size at the first start ("Choose the quality by the model's size when the person chose none"), and, where the merge at Max is built (it must first pass the gate stated in the last design anchor), Max on a large model merges three drafts of a marked paragraph, while Max on a small model proofreads its marked paragraphs in windows. What Fast and Balanced do is stated by "Run Fast without a fixing call" and "Add one repair and a proofread at Balanced"; the dial never changes the batch size or what is accepted ("Keep the batch size and the acceptance rule the same at every dial position").
 
 #### Scenario: Fast makes no repair or proofread call
 
@@ -1249,47 +1531,9 @@ WHEN a run starts, the system SHALL write to the run log, at INFO, the model pro
 
 ### Requirement: Translate one book from the command line
 
-WHEN the translate command runs as `./gradlew :app:translate --args="<book> [--to <lang>] [--from <lang>]
-[--overwrite] [--provider pseudo|ollama|lmstudio|openai-compatible] [--model <id>] [--base-url <url>]
-[--timeout <seconds>] [--quality fast|balanced|max] [--names translate|transliterate|keep] [--code-prepare]
-[--max-outage <duration>] [--report <file>] [--no-partial]"` for a supported book, the system SHALL:
+WHEN the translate command runs as `./gradlew :app:translate --args="<book> [flags]"` for a supported book, the system SHALL check the destination `<name>.<to>.<ext>` beside the book, with `--to` defaulting to `uk`, before any model call, translate the book in the Unattended review mode, ignoring any review-mode launch flag and writing one line to the log that it did, and then export the translation to that destination.
 
-- take `--provider` as `pseudo` (the default), `ollama`, `lmstudio` or `openai-compatible`; `--model` is required
-  for every provider but `pseudo`; `--base-url` is required for `openai-compatible` and overrides the preset for
-  `ollama` and `lmstudio`;
-- register, for this run only, a provider description built from the flags: `--base-url` sets the base URL and
-  `--timeout` sets the request timeout in seconds; no other setting exists;
-- check the destination `<name>.<to>.<ext>` beside the book, with `--to` defaulting to `uk`, before any model call;
-- for a provider other than `pseudo`, run the preflight and print one line per stage that ran, in the form
-  `<stage>: ok`, `<stage>: ok (<note>)`, `<stage>: skipped` or `<stage>: failed - <title>`;
-- save `--quality` as the brief's quality dial and `--names` as its name policy (`keep` is Keep original); without them
-  the brief keeps its defaults (the quality chosen by the model's size, Transliterate);
-- run the brief step and the names step in the run's Prepare stage as the window does ("Run the Prepare steps from the
-  command line unless told not to"); with `--code-prepare`, run neither and prepare by code scans only;
-- translate the book in the Unattended review mode, ignoring any review-mode launch flag and writing one line to the
-  log that it did, with the window's recovery: pause on an error, wait through an outage by the recovery schedule and
-  the connection-and-models probe (`resume` capability) for up to `--max-outage` (default `12h`; `90m`, `1h30m`,
-  `45s` or ISO-8601), printing one line when an outage begins; and, since nobody can end a pause at a terminal, stop
-  the run at a pause only a person ends (`auth`, `modelNotFound`, `missingCredential`, `validation`, or an outage past
-  its limit), printing `Stopping the run: <reason>`;
-- then export the translation to that destination — also when the run ended Failed or Cancelled or was interrupted,
-  writing what it translated with the rest in the source, unless `--no-partial` is given;
-- with `--report <file>`, write a JSON summary of the run: provider, model, dial, name policy, phase timings and model
-  calls, how the run ended and why, every flagged segment with its reason and finding kinds, each outage with its start,
-  wakes and how it ended, the Prepare steps with their calls, the rendering report, and what the export wrote, source fallbacks included;
-- print one report line naming the output and the accepted and flagged counts, as
-  `Completed: <output path> (accepted=<n>, flagged=<m>)`;
-- send diagnostics only to the log file, and open a connection only to the chosen provider;
-- exit with code 0 when the translation completed and the export wrote the book; 3 when the run did not complete and
-  what it translated was written, after printing `Partial: <output path> (accepted=<n>, flagged=<m>, pending=<p>) — the
-  run ended <state>: <reason>`; 1 when nothing was written; 2 for invalid arguments, as before.
-
-WHEN the command is interrupted (Ctrl+C) while it translates, the system SHALL cancel the running job and then export
-what it translated, waiting up to 5 seconds for the job and 60 seconds more for that export; WHEN it is interrupted
-while it exports, it SHALL cancel the export, wait up to 5 seconds for it to end, and leave no hidden temporary file
-beside the destination.
-
-**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: the command line is the headless proof tool, so it runs a book as a window run would — the brief's dial and names, the Prepare steps, the recovery from an outage — and never throws a night's work away: a harness run that hit a provider error ended Failed with 5 accepted and 27 flagged segments and wrote nothing. Partial exports get their own exit code, 3, because 2 already means a usage mistake and a script must tell the three apart. It keeps its older flags and its output name, and translates and then exports as two steps. It checks the destination first so an existing file stops it before an hour of translation. There is nobody at a terminal to review, so it never pauses, and a Ctrl+C no longer leaves a half-written hidden file behind. The pseudo model answers with the source in capitals, which the quality checks rightly call untranslated, so its paragraphs of 20 or more characters are counted as flagged — and still written, with that capitalised text.
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: the command line is the headless proof tool, so it runs a book as a window run would — the brief's dial and names, the Prepare steps, the recovery from an outage — and never throws a night's work away: a harness run that hit a provider error ended Failed with 5 accepted and 27 flagged segments and wrote nothing. Partial exports get their own exit code, 3, because 2 already means a usage mistake and a script must tell the three apart. It keeps its older flags and its output name, and translates and then exports as two steps. It checks the destination first so an existing file stops it before an hour of translation. There is nobody at a terminal to review, so it never pauses, and a Ctrl+C no longer leaves a half-written hidden file behind. The pseudo model answers with the source in capitals, which the quality checks rightly call untranslated, so its paragraphs of 20 or more characters are counted as flagged — and still written, with that capitalised text. The flags, the provider, the preflight, the brief choices, the Prepare steps, the recovery, the partial export, the report, the report line, the exit codes and the interrupt are each stated by their own requirement named "… of the translate command".
 
 #### Scenario: A Markdown book is translated beside itself
 

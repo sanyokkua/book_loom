@@ -16,11 +16,27 @@ The system SHALL build the requests of a run — their instructions, their conte
 - **WHEN** the two models' profiles differ in batch size and sampling
 - **THEN** the two runs differ in how many paragraphs one call carries and in the sampling values sent, and in nothing else of the request
 
+### Requirement: Send the person's own temperature, or none
+
+WHERE a model's temperature choice is My value, the system SHALL make every request carry that value; WHERE it is Don't send, no request SHALL carry a temperature.
+
+**Source**: `research/review-digest.md#merge-results-on-gemma426b`. In plain words: a person can fix one temperature for a model, or send none for models that refuse the setting; BookLoom's own per-kind temperatures apply only when the person lets BookLoom choose.
+
+#### Scenario: My value is sent on every request
+
+- **WHEN** the model's choice is My value `0.5` and a draft and a repair are made
+- **THEN** both request bodies carry `"temperature":0.5`
+
+#### Scenario: Don't send leaves the temperature out
+
+- **WHEN** the model's choice is Don't send and a draft call is made
+- **THEN** the request body has no `temperature` key
+
 ## MODIFIED Requirements
 
 ### Requirement: Send each call kind of the three stages at its own temperature
 
-WHERE a model's temperature choice is Let BookLoom choose, the system SHALL send each call at the temperature of its kind: draft `0.2` (`0.1` for a desk retry that asks for a lower one), repair `0.1` with a seed, proofread `0.1`, WHERE the merge at Max is built the two extra drafts of a merge `0.2` and `0.4`, each with a new seed, and the merge call `0.2`, and every names-pass, brief and file-name call `0.2`. WHERE it is My value, every request SHALL carry that value; WHERE it is Don't send, none SHALL.
+WHERE a model's temperature choice is Let BookLoom choose, the system SHALL send each call at the temperature of its kind: draft `0.2` (`0.1` for a desk retry that asks for a lower one), repair `0.1` with a seed, proofread `0.1`, WHERE the merge at Max is built the two extra drafts of a merge `0.2` and `0.4`, each with a new seed, and the merge call `0.2`, and every names-pass, brief and file-name call `0.2`.
 
 **Source**: `research/review-digest.md#merge-results-on-gemma426b`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: every call stays low and near-deterministic for fidelity; a repair and a proofread, which must change only what is wrong, are the steadiest, and a repair gets a new seed so it does not repeat the failed draft word for word. Where the merge at Max is built (it must first pass the gate stated in the design anchor), the two extra drafts of a merge get new seeds for the same reason: three copies of one text give the merge nothing to choose from, and the review found drafts written hot (0.8) merge worse than low ones. A person can instead fix one temperature for a model, or send none for models that refuse the setting.
 

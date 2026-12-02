@@ -2,6 +2,7 @@ package ua.bookloom.pipeline.eval;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,8 @@ record LoggedCall(
     private static final Pattern TEXT = Pattern.compile("<Text>\\n(.*?)\\n</Text>", Pattern.DOTALL);
     private static final Pattern LANGUAGES =
             Pattern.compile("from [^(\\n]*\\(([A-Za-z-]+)\\) (?:to|into) [^(\\n]*\\(([A-Za-z-]+)\\)");
+    private static final String ITEMS_OPEN = "<Items>";
+    private static final String ITEMS_CLOSE = "</Items>";
     private static final String DEFAULT_SOURCE = "en";
     private static final String DEFAULT_TARGET = "uk";
     private static final String NO_REASONING = "none";
@@ -73,6 +76,11 @@ record LoggedCall(
                 kind);
     }
 
+    /** The model the request was sent to, the {@code model} of its body; empty when the body names none. */
+    String model() {
+        return json(requestBody).path("model").asText("");
+    }
+
     /** The text of the model's reply, or empty when the log holds no response or no content in it. */
     Optional<String> reply() {
         if (responseBody == null) {
@@ -89,7 +97,7 @@ record LoggedCall(
     List<String> sourceTexts() {
         final String user = userMessage();
         final List<String> texts = new ArrayList<>();
-        final int items = user.indexOf("<Items>");
+        final int items = user.indexOf(ITEMS_OPEN);
         if (items >= 0) {
             final Matcher matcher = ITEM.matcher(user.substring(items));
             while (matcher.find()) {
@@ -101,9 +109,44 @@ record LoggedCall(
         return text.find() ? List.of(text.group(1)) : List.of();
     }
 
+    /**
+     * The request a last draft of one segment of this batch would send: the same body, with the user message's items
+     * reduced to that segment's item, numbered "1" as production numbers a single item. The text outside the items (the
+     * task line, the reminder) and the system part are kept as logged; the other items are dropped.
+     *
+     * @param segmentId a segment of this call
+     * @return the call for that segment alone, or empty when this is no batch, the id is not in it or the body is not
+     *     the shape production writes
+     */
+    Optional<LoggedCall> batchOfOne(final String segmentId) {
+        final int index = segmentIds.indexOf(segmentId);
+        final String user = userMessage();
+        final int open = user.indexOf(ITEMS_OPEN);
+        final int close = user.indexOf(ITEMS_CLOSE);
+        final List<String> items = sourceTexts();
+        if (index < 0 || open < 0 || close < open || items.size() != segmentIds.size()) {
+            return Optional.empty();
+        }
+        final String reduced = user.substring(0, open + ITEMS_OPEN.length())
+                + "\n<s id=\"1\">" + items.get(index) + "</s>\n"
+                + user.substring(close);
+        final JsonNode body = json(requestBody);
+        final JsonNode messages = body.path("messages");
+        if (!(body instanceof ObjectNode root) || !messages.isArray()) {
+            return Optional.empty();
+        }
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            if ("user".equals(messages.get(i).path("role").asText())) {
+                ((ObjectNode) messages.get(i)).put("content", reduced);
+                break;
+            }
+        }
+        return Optional.of(new LoggedCall(order, kind, List.of(segmentId), root.toString(), null));
+    }
+
     /** Whether the call drafts several segments in one request. */
     boolean isBatch() {
-        return userMessage().contains("<Items>");
+        return userMessage().contains(ITEMS_OPEN);
     }
 
     /** The source language tag the prompt names; English when it names none. */

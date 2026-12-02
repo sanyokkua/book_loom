@@ -237,7 +237,15 @@ for the same cases, how many hold a stored refused reply that export already wri
 as a translation, not recovered, already written by export) go to
 `docs/evaluation/results-finish-release.md#last-draft` with one line, PASS or FAIL.
 
-*If it passes (tasks 2.3–2.5).* When no segment is pending, and before the consistency pass and the final audit,
+*Result (task 2.2, 2026-12-02): PASS.* 17 of the 18 cases were recovered (13 accepted, 4 kept as a translation, 1 not
+recovered; 11 of the 18 were already written by export), above the half the gate asks
+(`docs/evaluation/results-finish-release.md#last-draft`). A case seen only inside a batch (14 of the 18, no logged
+single draft) was replayed as that batch cut to its one item, renumbered `1`, with the batch's own system part, window
+and name rows: the batch of one the last draft sends. The replay's rebuilt project has no glossary, so the locked-term
+and name checks could not refuse a reply and "kept" may be a little generous; it is one run and one seed per case.
+The step is built (tasks 2.3–2.5) and the replay arm stays as the eval for it.
+
+*What is built (tasks 2.3–2.5).* When no segment is pending, and before the consistency pass and the final audit,
 `ChunkRunner.run` makes one more single draft for each FLAGGED segment with no machine target, no edit, no review by
 the person and no last draft yet. The request is the run's own translate request for one item with the new seed
 `ChatRequests.LAST_DRAFT_SEED` (16381) — not `RETRY_SEED`, which the cut retry of D3 and the example-copy re-ask
@@ -246,19 +254,13 @@ acceptance rule, with no repair. Accepted: the segment is ACCEPTED. Not accepted
 the FLAGGED segment's machine target. Not a translation: nothing changes. In every case the segment's path becomes
 the new `SegmentPath.LAST_DRAFT`, which is the record that the draft was made.
 
-*If it fails.* Nothing of the step is built: no `LastDrafts`, no `SegmentPath.LAST_DRAFT`, no `LAST_DRAFT_SEED`, no
-`awaitingLastDraft`. Task 2.2 deletes the replay arm, removes the three last-draft requirements and the last-draft
-clauses from this change's deltas, and tasks 2.3–2.5 are closed as "not built: the replay failed". The run then keeps
-what D3 and D14 recover, export keeps writing a fit refused reply, and every paragraph that still has no translation
-is counted and named before export (D5). That honest count is the outcome of the group in this branch.
-
 **Why.** A finished novel left 24, 5 and 1 paragraphs in the source language; the blocking check on most was the
 sentence count, and the fix costs 5–24 calls per novel
 (`research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`). A flagged draft that
 fails any gate other than quote balance, script purity or the alphabet keeps no machine target today
 (`P/heal/MachineTarget.java`, `TOLERATED`), so export writes the source unless the stored refused reply passes every
 blocking check. Whether one more draft with another seed does better was never measured: of 20 single re-drafts the
-review read, about 6 were better, 9 the same and 5 worse. Hence the replay first.
+review read, about 6 were better, 9 the same and 5 worse. Hence the replay first, and it passed.
 
 **Why at the end of Translate, not in Proofread.** The Proofread stage reads only segments that hold a text
 (`MarkList.isListed` in `P/proofread/MarkList.java`), and the consistency pass, the final audit and the mark list must
@@ -279,13 +281,13 @@ prefix every call shares, and a new parser path; it scored no better (26b 3.03 a
 decision and its record, `sinks.pending().flush()` for the one commit; for the replay, the logged-request reader of
 the existing `replay` suite (`PT/eval/StageEvalTest`).
 
-**Changes (built only after a PASS).** New `P/run/LastDrafts.java`: it selects the candidates itself from the stored
+**Changes.** New `P/run/LastDrafts.java`: it selects the candidates itself from the stored
 records, so `P/run/WorkList.java` (400 lines, at the file limit) gains nothing, and runs them as one chunk;
 `P/run/ChunkRunner.java` calls it after the loop; `P/heal/MachineTarget.java` gains `ofLastDraft` with the wider rule;
 `A/project/SegmentPath.java` gains `LAST_DRAFT`; `P/prompt/ChatRequests.java` gains `LAST_DRAFT_SEED`.
 `U/control/DecisionWords.java` shows `LAST_DRAFT` with the words of `DRAFT`.
 
-**Continue (built only after a PASS).** Candidates are Translate work: `ReviewCounts` gains `awaitingLastDraft`
+**Continue.** Candidates are Translate work: `ReviewCounts` gains `awaitingLastDraft`
 (FLAGGED, no machine target, no user target, not reviewed, path other than `LAST_DRAFT`), and
 `U/state/PendingCount.java` adds it to the pending count, so a run stopped inside the pass offers Continue translation
 and the next run makes only the drafts still missing (`specs/resume/spec.md`, "Continue the stage that has work").
@@ -549,7 +551,7 @@ rows of `project_docs`, told apart by `S/sqlite/DocKind` (`LEXICON`, `CHAPTER_SU
 | settings table (not a shape) | `brief.lastTarget` added; `run.defaultDial` absent by default | D21 |
 | `Project` → `BookBrief` | `apostrophe`, `quoteStyle`, `defaultAddress`, `conventions` removed with `Address`, `AddressForm`, `QuoteStyle` | D26 |
 | `Project` → `BookBrief`, `BriefSuggestion` | `storyShape`, `chapterSummaries` removed with `StoryShape` | D13 |
-| `SegmentRecord` → `SegmentPath` | gains `LAST_DRAFT` only if the replay of D4 passes | D4 |
+| `SegmentRecord` → `SegmentPath` | gains `LAST_DRAFT` (the replay of D4 passed) | D4 |
 | `SegmentRecord` → `ContextSnapshot` | the summary lines removed | D13 |
 | `ModelSettings` (figures and refusals per `CallKind`) | the chapter-summary kind removed | D13 |
 
@@ -763,7 +765,7 @@ calls, which is built before this run (`research/review-digest.md#time-breakdown
 model seconds of the slice at Balanced at least 20 % below the baseline on both models; 0 chapter-summary calls; 0
 `length` finishes that end as a flag after a runaway shape; proofread output tokens per listed item at least 5 times
 below step 1; no window lost at the cap; the kept proofread changes of step 2 are no fewer than those of step 1 on
-the items both steps listed; where the last draft is built (D4), 0 FLAGGED segments with no translation that never had
+the items both steps listed; with the last draft built (D4), 0 FLAGGED segments with no translation that never had
 a last draft; panel `app` arm within 0.15 of the baseline `app` arm on both slices. A missed time figure is reported
 with the measured value, not tuned around. A missed quality figure for D12 is reported to the owner with the figures,
 and a follow-up change puts the removed blocks back one at a time on the panel. A missed figure for the edit reply
@@ -2052,8 +2054,8 @@ No class named `…Manager`, `…Coordinator`, `…Registry` or `…Factory` is 
   0 wrong ones as its pass rule (D6).
 - [Removing the context blocks lowers quality on books unlike the two panel slices] → task 4.9 repeats the panel and
   the name-form, narrator-gender and flag counts; a missed figure is reported to the owner with the numbers (D12, D15).
-- [The last draft is built on a guess that a second draft does better] → task 2.2 replays the recorded cases first
-  and the step is built only if it recovers at least half of them; a kept translation with a missing sentence stays
+- [The last draft is built on a guess that a second draft does better] → task 2.2 replayed the recorded cases first
+  and the step is built because it recovered 17 of 18 (more than half); a kept translation with a missing sentence stays
   FLAGGED, is counted on the Export screen and listed on the review desk (D4, D5).
 - [The equal-score rule keeps a neutral or bad proofread edit] → task 4.9 reads the edits kept at an equal score
   blind and removes the rule unless better outnumbers worse; a tie or no case removes it (D11).
@@ -2161,7 +2163,7 @@ The owner read the 36 defaults of the first draft and answered each. One line ea
     and why, as they do for every other removed piece (D13, task 11.24).
 17. The context of a translate request — stands (D12).
 18. The reply format — stands: enforced JSON, with the runaway reply recovered in the parser (D14).
-19. The last draft — stands: built only if the replay of task 2.2 recovers at least half of the recorded cases (D4).
+19. The last draft — stands: built, because the replay of task 2.2 recovered 17 of the 18 recorded cases (D4).
 20. What "no translation" counts — stands (D5).
 21. A proofread edit at an equal score — stands: kept only if task 4.9 finds more such edits better than worse (D11).
 22. The proofread reply as a list of edits — stands, kept to the minimum: one reply shape, exact find-and-replace

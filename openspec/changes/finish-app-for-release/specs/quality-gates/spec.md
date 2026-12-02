@@ -170,9 +170,9 @@ The application SHALL count the rendering report anew, by the same count, WHEN t
 
 ### Requirement: Keep the last draft of a segment with no translation when it is a translation
 
-WHERE the last draft is built, WHEN the last draft of a segment (the `translation-pipeline` capability's "Draft once more a segment that ended with no translation") is not accepted, the application SHALL keep it as the FLAGGED segment's machine target when it restores through the placeholder gate and fails none of the gates `language-identity`, `refusal`, `locked-term`, `kept-run`, `protocol-leak`, `echo`, `script` and `repetition`; otherwise the segment SHALL keep no machine target.
+WHEN the last draft of a segment (the `translation-pipeline` capability's "Draft once more a segment that ended with no translation") is not accepted, the application SHALL keep it as the FLAGGED segment's machine target when it restores through the placeholder gate and fails none of the gates `language-identity`, `refusal`, `locked-term`, `kept-run`, `protocol-leak`, `echo`, `script` and `repetition`; otherwise the segment SHALL keep no machine target.
 
-**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `research/review-digest.md#f3b--a-paragraph-with-no-accepted-target-is-exported-in-the-source-language`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: the last draft is built only if a replay of the recorded cases shows it recovers at least half of them (the first design anchor); where it is not built, a FLAGGED segment with no translation keeps none and is counted and named before export (the second anchor). Most paragraphs a finished novel leaves in the source language (24, 5 and 1 in the three measured books) are real translations that a check refused, most often the sentence count. A reader is better served by such a translation, flagged for review, than by a paragraph in the other language. A text that is not a translation — a leftover in the source language, a refusal, a loop, broken locked names — is still never written as one.
+**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `research/review-digest.md#f3b--a-paragraph-with-no-accepted-target-is-exported-in-the-source-language`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: the replay of the recorded cases recovered 17 of 18 (the first design anchor), so the last draft is built; a FLAGGED segment still left with no translation is counted and named before export (the second anchor). Most paragraphs a finished novel leaves in the source language (24, 5 and 1 in the three measured books) are real translations that a check refused, most often the sentence count. A reader is better served by such a translation, flagged for review, than by a paragraph in the other language. A text that is not a translation — a leftover in the source language, a refusal, a loop, broken locked names — is still never written as one.
 
 #### Scenario: A last draft that lost a sentence is kept and flagged
 
@@ -194,13 +194,24 @@ WHERE the last draft is built, WHEN the last draft of a segment (the `translatio
 - **WHEN** a first draft fails `sentence-count`, its one repair fails it too, and the run has not yet reached the end of the Translate stage
 - **THEN** the segment is FLAGGED with no machine target until its last draft is made
 
+### Requirement: Weigh a score by the level of its findings
+
+The application SHALL score a text by its findings so that BLOCK findings weigh most, then REPAIR findings, then notes and audit doubts.
+
+**Source**: `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `design.md#d11--a-proofread-reply-is-a-list-of-edits-each-judged-alone`. In plain words: a candidate that trades one blocking finding for a soft one is better, and the score is what says so; "Keep a candidate text only when its score is not worse and its mark is cleared" compares these scores.
+
+#### Scenario: A candidate that swaps a blocking finding for a soft one is kept
+
+- **WHEN** the current text holds a BLOCK `alphabet` finding on `кобылу`, the candidate writes `кобилу`, clearing it, but holds a REPAIR `gender` finding, and no counted check's finding count rises
+- **THEN** the candidate is kept because its score is lower
+
 ## MODIFIED Requirements
 
 ### Requirement: Keep a usable draft as the machine target when a text check still blocks
 
-A segment that ends FLAGGED SHALL keep as its machine target the last candidate that restored through the placeholder gate and whose failed hard gates are only `quote-balance`, `script-purity` or `alphabet`, or, WHERE the last draft is built, the last draft kept by "Keep the last draft of a segment with no translation when it is a translation"; a paragraph in the wrong language SHALL keep none. What export writes for a FLAGGED segment is stated by the `export` capability's "Write a flagged segment in its source when no usable translation exists".
+A segment that ends FLAGGED SHALL keep as its machine target the last candidate that restored through the placeholder gate and whose failed hard gates are only `quote-balance`, `script-purity` or `alphabet`, or the last draft kept by "Keep the last draft of a segment with no translation when it is a translation"; a paragraph in the wrong language SHALL keep none.
 
-**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`. In plain words: a usable paragraph with one stray quote mark is exported as the model wrote it and flagged for a look. Whether a flagged segment holds a machine target is decided once, when the segment is decided. Export writes that machine target when there is one, and else the model's last refused reply when that reply is fit to print, and only then the source — the `export` requirement is the one statement of that order, and the number the export screen announces before writing is counted by the same code.
+**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`. In plain words: a usable paragraph with one stray quote mark is exported as the model wrote it and flagged for a look. Whether a flagged segment holds a machine target is decided once, when the segment is decided. Export writes that machine target when there is one, and else the model's last refused reply when that reply is fit to print, and only then the source — the `export` requirement is the one statement of that order, and the number the export screen announces before writing is counted by the same code. What export writes for a FLAGGED segment is stated by the `export` capability's "Write a flagged segment in its source when no usable translation exists".
 
 #### Scenario: A quote the repair cannot clear keeps the draft
 
@@ -214,7 +225,7 @@ A segment that ends FLAGGED SHALL keep as its machine target the last candidate 
 
 ### Requirement: Keep a candidate text only when its score is not worse and its mark is cleared
 
-WHEN no veto applies, the application SHALL keep a candidate only when its score (BLOCK findings weigh most, then REPAIR findings, then notes and audit doubts) is not higher than the current text's and one of these holds: the marking finding is cleared, the score is strictly lower, the paragraph holds no mark and the candidate changes no more words than the rewrite cap allows, or — WHERE the equal-score rule is kept — the paragraph is marked and the candidate changes no more words than the rewrite cap allows; otherwise the current text and its marks stay.
+WHEN no veto applies, the application SHALL keep a candidate only when its score is not higher than the current text's and one of these holds: the marking finding is cleared, the score is strictly lower, the paragraph holds no mark and the candidate stays within the rewrite cap of changed words, or — WHERE the equal-score rule is kept — the paragraph is marked and the candidate stays within that cap; otherwise the current text and its marks stay.
 
 **Source**: `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `design.md#d11--a-proofread-reply-is-a-list-of-edits-each-judged-alone`. In plain words: the checks see only a small part of what a reader grades wrong (recall 0.13), so a correct small fix often leaves the code score equal. The "no gain" rule refused 53 of 60 proofread changes in the traced run, and 3 of the 5 compared by hand were real fixes (a meaning error, a word left in the source language, a narrator's gender). A proofread change is now an edit of a few words, so a small change that breaks no veto and makes no score worse is kept for a marked paragraph too, as it already was for an unmarked one in Max's whole-book round. The equal-score rule for a marked paragraph is kept only if, read blind on the panel, the kept equal-score edits judged better outnumber those judged worse; a tie, or no such edit, removes it and a marked paragraph is then held to "cleared or lower" (the design anchor).
 

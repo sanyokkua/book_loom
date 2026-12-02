@@ -90,6 +90,33 @@ The Automation tab's "Quality new books start at" SHALL offer "By the AI model (
 - **WHEN** the person chooses Max and imports a book
 - **THEN** the new brief's quality is Max and is not marked "by the model"
 
+### Requirement: Never run the pull command and never suggest a model larger than gemma4:26b
+
+The application SHALL never run the `ollama pull` command it shows, and SHALL suggest no model larger than `gemma4:26b`.
+
+**Source**: `design.md#d27--the-models-tab-edits-the-current-model-the-facts-move-to-the-provider-form`, `research/review-digest.md#model-table`, `design.md#d21--defaults-instead-of-questions`. In plain words: the pull command is advice shown as text, never an action BookLoom takes, and the larger 31b model is not suggested because it is too slow to be tested.
+
+#### Scenario: Nothing is pulled
+
+- **WHEN** the pull command is shown
+- **THEN** BookLoom runs nothing and starts no download
+
+#### Scenario: A 48 GB computer
+
+- **WHEN** the provider form's model picker is shown on a computer with 48 GB of memory
+- **THEN** the note is the one of a 32 GB computer: `gemma4:26b` is the suggestion and no larger model is named
+
+### Requirement: Show no model recommendation for another provider
+
+WHERE the provider is neither Ollama's own connection nor a server detected as Ollama, the application SHALL show no model recommendation note.
+
+**Source**: `design.md#d27--the-models-tab-edits-the-current-model-the-facts-move-to-the-provider-form`, `research/review-digest.md#model-table`, `design.md#d21--defaults-instead-of-questions`. In plain words: the advice and its pull command are about Ollama's models, so they are not shown for a provider that cannot use them.
+
+#### Scenario: No pull line for LM Studio
+
+- **WHEN** the model-pick card or the provider form's model picker is shown for the provider `lmstudio` on a computer with 16 GB of memory
+- **THEN** no model is suggested and no `ollama pull` text is shown
+
 ## MODIFIED Requirements
 
 ### Requirement: Edit the settings of the current provider's model on the Models tab
@@ -544,7 +571,7 @@ The application SHALL offer the models the provider being edited reports, SHALL 
 
 ### Requirement: Recommend a model by the computer's memory where models are chosen
 
-WHERE the provider is Ollama's own connection or a server detected as Ollama, the application SHALL show, in the note under the provider form's model picker and on the model-pick card, the advice to choose the largest model the computer can run, with the statement that which model is best depends on the languages, and SHALL name one model as a suggestion — `gemma4:26b` from 24 GB of memory, `gemma4:e4b` under 24 GB — with its `ollama pull` command as text; it SHALL never run the command, SHALL suggest no model larger than `gemma4:26b`, and for any other provider it SHALL show no such note.
+WHERE the provider is Ollama's own connection or a server detected as Ollama, the application SHALL show, in the note under the provider form's model picker and on the model-pick card, the advice to choose the largest model the computer can run, with the statement that which model is best depends on the languages, and SHALL name one model as a suggestion — `gemma4:26b` from 24 GB of memory, `gemma4:e4b` under 24 GB — with its `ollama pull` command as text.
 
 **Source**: `design.md#d27--the-models-tab-edits-the-current-model-the-facts-move-to-the-provider-form`, `research/review-digest.md#owner-decisions`, `research/review-digest.md#f1--the-model-sets-the-quality-ceiling`, `research/review-digest.md#model-table`, `design.md#d21--defaults-instead-of-questions`. In plain words: the model sets the quality ceiling: the same request scored about 2.2 of 5 on the small model and about 2.8 on gemma4:26b. So the advice is about size — take the largest model this computer can run. Which large model is best depends on the languages of the book: gemma4 did well for Ukrainian, and another family may do better for another language. BookLoom has measurements for Ukrainian only, so it builds no table of models by language and names gemma4:26b as a suggestion, not as the one right model. The larger 31b model is not suggested: it is too slow to be tested and was never measured. The pull command is Ollama's, so under LM Studio or another server it would tell the person to run something wrong.
 

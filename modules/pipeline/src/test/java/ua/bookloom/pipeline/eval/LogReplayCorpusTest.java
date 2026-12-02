@@ -189,4 +189,71 @@ class LogReplayCorpusTest {
         assertThat(config.limit()).isEqualTo(5);
         assertThat(config.target()).isEqualTo(ReplayConfig.DEFAULT_TARGET);
     }
+
+    private static final String STAMP = "2026-10-08 11:00:01.037 ";
+    private static final String BODY_OF_A = "{\"model\":\"m1\",\"messages\":[]}";
+
+    private static Path write(final Path dir, final String text) throws IOException {
+        return Files.writeString(dir.resolve("log.txt"), text);
+    }
+
+    private static String threadFirst(final String level, final String message) {
+        return STAMP + level + " [Test worker] [job= segment=] u.b.Logger - " + message + "\n";
+    }
+
+    @Test
+    void load_threadBeforeMdcLineOrder_findsTheCalls(@TempDir final Path dir) throws IOException {
+        final Path log = write(
+                dir,
+                threadFirst("INFO ", "Model call going out kind=DRAFT segmentIds=[a]")
+                        + threadFirst("TRACE", "HTTP request body host=h path=/api/chat body=" + BODY_OF_A)
+                        + threadFirst("TRACE", "HTTP response body host=h path=/api/chat body={}"));
+
+        final LogReplayCorpus read = LogReplayCorpus.load(log, 0);
+
+        assertThat(read.calls()).hasSize(1);
+        assertThat(read.calls().getFirst().segmentIds()).containsExactly("a");
+    }
+
+    @Test
+    void load_decidedLineWithoutRounds_readsTheDecision(@TempDir final Path dir) throws IOException {
+        final Path log =
+                write(dir, threadFirst("DEBUG", "Decided segmentId=a status=FLAGGED reason=validation path=DRAFT"));
+
+        assertThat(LogReplayCorpus.load(log, 0).decisions().get("a").outcome()).isEqualTo(Outcome.FLAGGED);
+    }
+
+    @Test
+    void load_exportLine_readsNoTargetAndCandidates(@TempDir final Path dir) throws IOException {
+        final Path log = write(
+                dir,
+                threadFirst(
+                                "DEBUG",
+                                "Effective targets applied document=d.epub writtenWithTarget=9 sourceFallbacks=2"
+                                        + " noTarget=[a, b] candidates=[c]")
+                        + threadFirst(
+                                "DEBUG",
+                                "Effective targets applied document=e.epub writtenWithTarget=9 sourceFallbacks=0"
+                                        + " noTarget=[] candidates=[]"));
+
+        assertThat(LogReplayCorpus.load(log, 0).exports())
+                .containsExactly(
+                        new LogReplayCorpus.ExportLine("d.epub", List.of("a", "b"), List.of("c")),
+                        new LogReplayCorpus.ExportLine("e.epub", List.of(), List.of()));
+    }
+
+    @Test
+    void load_withAKeepFilter_holdsOnlyTheAskedCalls(@TempDir final Path dir) throws IOException {
+        final String text = threadFirst("INFO ", "Model call going out kind=DRAFT segmentIds=[a]")
+                + threadFirst("TRACE", "HTTP request body host=h path=/api/chat body=" + BODY_OF_A)
+                + threadFirst("INFO ", "Model call going out kind=DRAFT segmentIds=[b]")
+                + threadFirst("TRACE", "HTTP request body host=h path=/api/chat body=" + BODY_OF_A)
+                + threadFirst("INFO ", "Model call going out kind=PROOFREAD segmentIds=[a]")
+                + threadFirst("TRACE", "HTTP request body host=h path=/api/chat body=" + BODY_OF_A);
+
+        final LogReplayCorpus read = LogReplayCorpus.load(
+                write(dir, text), 0, (kind, ids) -> kind == CallKind.DRAFT && ids.equals(List.of("b")));
+
+        assertThat(read.calls()).extracting(LoggedCall::segmentIds).containsExactly(List.of("b"));
+    }
 }

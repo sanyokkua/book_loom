@@ -50,17 +50,26 @@ final class ReplyJudge {
     }
 
     static Verdict judge(final EvalProject project, final int index, final String maskedReply) {
+        final Optional<DraftJudge.Judged> judged = judged(project, index, maskedReply);
+        return judged.map(each -> new Verdict(
+                        true,
+                        each.accepted(),
+                        !AcceptanceRule.decide(each.qa()).repair().isEmpty()))
+                .orElse(REFUSED);
+    }
+
+    /**
+     * The draft a masked reply makes after the placeholder gate and the production judge, with no repair call; empty when
+     * the gate refuses the reply.
+     */
+    static Optional<DraftJudge.Judged> judged(final EvalProject project, final int index, final String maskedReply) {
         Objects.requireNonNull(project, "project");
         Objects.requireNonNull(maskedReply, "maskedReply");
         final Optional<DraftOutcome> adopted =
                 project.translator().adopt(project.judged(index), project.mask(index), maskedReply);
         if (adopted.isEmpty() || !(adopted.get() instanceof DraftOutcome.Drafted drafted)) {
-            return REFUSED;
+            return Optional.empty();
         }
-        final DraftJudge.Judged judged = DraftJudge.judge(drafted, project.loop(), project.gate());
-        return new Verdict(
-                true,
-                judged.accepted(),
-                !AcceptanceRule.decide(judged.qa()).repair().isEmpty());
+        return Optional.of(DraftJudge.judge(drafted, project.loop().withoutRepair(), project.gate()));
     }
 }
