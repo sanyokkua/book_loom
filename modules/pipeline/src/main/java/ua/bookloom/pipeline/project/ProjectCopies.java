@@ -82,7 +82,6 @@ public final class ProjectCopies {
                     entry.typeOrigin(),
                     entry.gender(),
                     entry.genderOrigin(),
-                    entry.genderSeedTried(),
                     entry.noGenderEvidence(),
                     entry.meaning(),
                     entry.meaningChoice(),

@@ -87,13 +87,14 @@ class GlossaryScanAutoSourceTest {
         assertThat(added.getFirst().genderOrigin()).isNull();
     }
 
-    // A book that does declare a language the application recognises is still analysed in it under Auto.
+    // A book that does declare a language the application recognises is still analysed in it under Auto: its plural
+    // rule drops "Ikons" beside "Ikon". (The scan's pronouns set no gender in any language since design D6.)
     @Test
-    void scan_bookDeclaringEnglish_stillReadsItsPronouns() {
-        openProjects.put(PROJECT, book(repeated("We saw Hale there. She smiled.", 4), "Title"));
+    void scan_bookDeclaringEnglish_stillReadsItInEnglish() {
+        openProjects.put(PROJECT, book(repeated("We saw Ikon there. Then the Ikons came.", 4), "Title"));
 
         final List<GlossaryEntry> added = scanned();
 
-        assertThat(added.getFirst().gender()).isEqualTo(Gender.FEMALE);
+        assertThat(added).extracting(GlossaryEntry::term).containsExactly("Ikon");
     }
 }

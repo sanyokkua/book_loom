@@ -70,8 +70,8 @@ gender and, per value, an `Origin`:
 | Origin | Meaning | Enforced by checks |
 |---|---|---|
 | `USER` | the person typed, imported, confirmed or locked it | yes |
-| `BOOK` | the book proved it (the windows a review cites, or a strong past-tense or pronoun count) | yes |
-| `RULE` | a code rule or bundled list | no |
+| `BOOK` | the book proved it (the windows a review cites, or five past-tense verbs at 90 %) | yes |
+| `RULE` | a code rule or bundled list (a scan's unset kind, a rendering locked by rule; never a gender, design D6) | no |
 | `LIKELY` | an unconfirmed guess, shown as likely | no — a hint only |
 
 A lower origin never replaces a higher one automatically (`Origin.mayReplace`), and nothing automatic replaces the

@@ -35,8 +35,8 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
 import ua.bookloom.pipeline.prompt.StyleSheet;
 
 /**
- * One person, one gender in the name review (15i.N2): the pronoun tally of a person's short and full name is pooled,
- * so the evidence decides where each spelling alone would not; one gender is written to every
+ * One person, one gender in the name review (15i.N2): the past-tense verbs after a person's short and full name are
+ * pooled, so the evidence decides where each spelling alone would not; one gender is written to every
  * member of a cluster whose gender is not the person's; a gender the person set fixes the cluster for the others; an
  * ambiguous surname joins nobody.
  */
@@ -45,9 +45,11 @@ class NameClustersReviewTest {
     private static final SuggestTargets SUGGEST = new SuggestTargets(new PromptTemplates(), new ObjectMapper());
     private static final NamePolicy POLICY = NamePolicy.TRANSLITERATE;
     private static final String PROJECT = "p1";
-    private static final Pattern LISTED_TERM = Pattern.compile("^- (.+?) — ", Pattern.MULTILINE);
+    private static final Pattern LISTED_TERM = Pattern.compile("^- ([^\"\n]+?) — \\d+×", Pattern.MULTILINE);
     private static final CallFrame FRAME =
             new CallFrame("en", "uk", StyleSheet.from(BookBrief.defaults("en")), ForeignPassagePolicy.KEEP);
+    private static final CallFrame RU_FRAME =
+            new CallFrame("ru", "uk", StyleSheet.from(BookBrief.defaults("ru")), ForeignPassagePolicy.KEEP);
 
     private GlossaryRepository glossary;
     private TermReview review;
@@ -60,30 +62,29 @@ class NameClustersReviewTest {
         review = new TermReview(new PromptTemplates(), new ObjectMapper(), glossary, SUGGEST);
     }
 
-    // Three "she" after each spelling: neither is a strong case (five, nine in ten) alone, six of six pooled is.
-    // IF the tally were read per spelling, THEN the model would be asked about both and could end with two genders.
+    // Three feminine verbs after each spelling: neither is a strong case (five, nine in ten) alone, six of six pooled
+    // is. IF the verbs were read per spelling, THEN the model would be asked about both and could end with two genders.
     @Test
-    void review_shortAndFullNameEachWithThreeShe_arePooledIntoAStrongCaseDecidedByTheCode() {
-        glossary.add(character("Dax"));
-        glossary.add(character("Dax Orlo"));
-        final BookSlice book = GlossaryTestSegments.of(
-                both(repeated("Dax smiled. She left.", 3), repeated("Dax Orlo smiled. She left.", 3)));
+    void review_shortAndFullNameEachWithThreeFeminineVerbs_arePooledIntoAStrongCaseDecidedByTheCode() {
+        glossary.add(character("Дакс"));
+        glossary.add(character("Дакс Орло"));
+        final BookSlice book =
+                GlossaryTestSegments.of(both(repeated("Дакс улыбнулась.", 3), repeated("Дакс Орло улыбнулась.", 3)));
 
-        review.review(PROJECT, book, FRAME, POLICY, QualityDial.FAST, answering(Map.of()));
+        review.review(PROJECT, book, RU_FRAME, POLICY, QualityDial.FAST, answering(Map.of()));
 
         assertThat(kinds).doesNotContain(CallKind.REVIEW_TERMS);
         assertThat(glossary.all(PROJECT).data())
                 .extracting(GlossaryEntry::term, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
                 .containsExactly(
-                        tuple("Dax", Gender.FEMALE, Origin.BOOK), tuple("Dax Orlo", Gender.FEMALE, Origin.BOOK));
+                        tuple("Дакс", Gender.FEMALE, Origin.BOOK), tuple("Дакс Орло", Gender.FEMALE, Origin.BOOK));
     }
 
-    // The short name has one "he", the full name three, and the model says "female" for both: the review no longer
-    // overrules the model by a count (design D6), but the pooled pronoun seed (removed in task 3.3) gave the man "male"
-    // as a suggestion before the review, and an unverified verdict does not replace it.
+    // The short name has one "he", the full name three, and the model says "female" for both, citing windows that show
+    // "he": no count overrules the model (design D6), so its unverified answer is a suggestion, one for both spellings.
     // IF the spellings were judged apart, THEN the same person could end with two genders.
     @Test
-    void review_pooledMaleSeed_isKeptForBothSpellingsOverTheModelsUnverifiedFemale() {
+    void review_modelsUnverifiedFemale_isSuggestedForBothSpellingsDespiteTheirPronouns() {
         glossary.add(character("Dax"));
         glossary.add(character("Dax Orlo"));
         final BookSlice book = GlossaryTestSegments.of(
@@ -100,7 +101,7 @@ class NameClustersReviewTest {
         assertThat(glossary.all(PROJECT).data())
                 .extracting(GlossaryEntry::term, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
                 .containsExactly(
-                        tuple("Dax", Gender.MALE, Origin.LIKELY), tuple("Dax Orlo", Gender.MALE, Origin.LIKELY));
+                        tuple("Dax", Gender.FEMALE, Origin.LIKELY), tuple("Dax Orlo", Gender.FEMALE, Origin.LIKELY));
     }
 
     // A gender the person set on any member fixes it for the others, as the person's, whatever the book or the model
@@ -168,7 +169,8 @@ class NameClustersReviewTest {
         return Stream.concat(first.stream(), second.stream()).toList();
     }
 
-    // A model that answers a review batch with the given gender for each listed term (unknown for the rest), citing
+    // A model that answers a review batch with the given gender for each listed term (unknown for the rest; the
+    // prompt's quoted examples are no listed terms), citing
     // windows 1 and 2, and gives no target suggestions; it records the kinds of the calls it gets.
     private ModelCalls answering(final Map<String, String> genders) {
         return (kind, segmentId, request) -> {

@@ -95,7 +95,13 @@ final class NameReadings {
      */
     Result<Outcome> read(final Inputs in) {
         Objects.requireNonNull(in, "in");
-        final NamesPlan plan = NamesPlan.of(in.dial(), NamesPlan.candidates(in.open(), in.story()));
+        final NamesPlan plan = NamesPlan.of(
+                in.dial(),
+                NamesPlan.candidates(
+                        in.dial(),
+                        in.open(),
+                        in.story(),
+                        entry -> evidenceOf(entry, in).pronouns().total()));
         log.info(
                 "Names reading started dial={} read={} of {} open entries, about {} calls",
                 in.dial(),
@@ -124,8 +130,7 @@ final class NameReadings {
         final List<String> others = clusters.namesOf(entry).stream()
                 .filter(name -> !entry.names().contains(name))
                 .toList();
-        final TermReading.Subject subject = new TermReading.Subject(
-                entry.term(), candidate.mentions(), evidenceOf(entry, in).pronouns(), others);
+        final TermReading.Subject subject = new TermReading.Subject(entry.term(), candidate.mentions(), others);
         final List<ReadCall> read = new ArrayList<>();
         for (final List<Window> group : plan.calls(plan.windowsOf(entry, in.story()))) {
             final Result<Reading> answered = reading.read(subject, group, in.frame(), in.calls());

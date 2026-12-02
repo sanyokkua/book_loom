@@ -32,8 +32,8 @@ import ua.bookloom.util.text.GlossaryKeys;
 
 /**
  * The batched path of the glossary review: the open entries the reading path does not take are sent in batches of
- * numbered windows with the code's pronoun tally, and the model says whether each is a name, its type and gender. An
- * entry whose pronouns decide its gender on their own is decided by the code and not sent.
+ * numbered windows, and the model says whether each is a name, its type and gender. An entry whose past-tense verbs
+ * decide its gender on their own ({@link PronounGender.Evidence#strongGender()}) is decided by the code and not sent.
  */
 @Slf4j
 final class ReviewBatches {
@@ -65,7 +65,7 @@ final class ReviewBatches {
         open.forEach(entry -> decidedByCode(entry, evidence).ifPresentOrElse(verdicts::add, () -> asked.add(entry)));
         final List<List<GlossaryEntry>> batches = batches(asked, evidence, fixedTokens(frame), frame.sourceLanguage());
         log.info(
-                "Glossary review asks the model about {} of {} terms in {} batches; {} decided by their pronouns",
+                "Glossary review asks the model about {} of {} terms in {} batches; {} decided by their verbs",
                 asked.size(),
                 open.size(),
                 batches.size(),
@@ -80,22 +80,23 @@ final class ReviewBatches {
         return Result.ok(verdicts);
     }
 
-    // A strong pronoun case decides a person's gender alone: a character, or an untyped entry a first-name seed already
-    // marked as a person. A term, a place, a title and any other untyped entry go to the model, since "she" after a
-    // ship's or a company's name does not make it a character.
+    // Five or more agreeing past-tense verbs right after the name decide a person's gender alone (design D6): a
+    // character, or an untyped entry with a likely gender. A term, a place, a title and any other untyped entry go to
+    // the model, since a verb after a ship's or a company's name does not make it a character.
     static Optional<Verdict> decidedByCode(final GlossaryEntry entry, final Map<String, Evidence> evidence) {
         final PronounGender.Evidence pronouns =
                 evidence.getOrDefault(entry.term(), Evidence.NONE).pronouns();
         final boolean person = entry.type() == TermType.CHARACTER
                 || (entry.type() == TermType.OTHER && entry.genderOrigin() == Origin.LIKELY);
         log.debug(
-                "Glossary review code decision for entry {}: type={} genderOrigin={} person={} strong={}",
+                "Glossary review code decision for entry {}: type={} genderOrigin={} person={} verbs {} female {} male",
                 entry.id(),
                 entry.type(),
                 entry.genderOrigin(),
                 person,
-                pronouns.isStrong());
-        final Optional<Gender> decided = person && pronouns.isStrong() ? pronouns.dominant() : Optional.empty();
+                pronouns.femaleVerbs().size(),
+                pronouns.maleVerbs().size());
+        final Optional<Gender> decided = person ? pronouns.strongGender() : Optional.empty();
         decided.ifPresent(gender -> log.debug(
                 "Glossary review decides entry {} without the model: {} ({})", entry.id(), gender, pronouns.compact()));
         return decided.map(gender -> Verdict.decided(entry, gender));
@@ -181,17 +182,16 @@ final class ReviewBatches {
         return tokens;
     }
 
-    // One term: its count and the code's pronoun tally on the line, then its numbered windows.
+    // One term: its count on the line, then its numbered windows. No pronoun tally: it reads a neighbour's pronoun as
+    // the name's (design D6).
     private static String block(final GlossaryEntry entry, final Map<String, Evidence> evidence) {
         final Evidence used = evidence.getOrDefault(entry.term(), Evidence.NONE);
-        final String tally = used.pronouns().compact();
         final StringBuilder block = new StringBuilder()
                 .append("- ")
                 .append(entry.term())
                 .append(" — ")
                 .append(used.count())
-                .append("× — pronouns: ")
-                .append(tally.isEmpty() ? "none" : tally);
+                .append('×');
         for (int number = 1; number <= used.windows().size(); number++) {
             block.append("\n  [")
                     .append(number)

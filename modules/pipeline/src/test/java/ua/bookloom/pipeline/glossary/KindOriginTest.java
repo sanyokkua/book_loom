@@ -18,20 +18,12 @@ import ua.bookloom.pipeline.glossary.TermReviewReplies.Kind;
 import ua.bookloom.pipeline.glossary.TermReviewReplies.Verdict;
 
 /**
- * Where an entry's kind came from (design D3): the scan's unset kind is a rule's, a pronoun count is the book's (or
- * likely when weak), the model's bare-name answer and a review reading are likely, and nothing automatic retypes a kind
- * the person chose other than the unset kind, other.
+ * Where an entry's kind came from (design D3): the scan's unset kind is a rule's, the model's bare-name answer and a
+ * review reading are likely, and nothing automatic retypes a kind the person chose other than the unset kind, other.
  */
 class KindOriginTest {
 
     private static final String PROJECT = "p1";
-    private static final List<String> STRONG_FEMALE = List.of(
-            "Wren poured the tea. She smiled.",
-            "Wren stopped at the door. She looked back.",
-            "Wren was tired; she sat.",
-            "Wren laughed. She waved.",
-            "Wren ran home. She was late.");
-    private static final List<String> WEAK_FEMALE = STRONG_FEMALE.subList(0, 3);
 
     private static GlossaryEntry scanned() {
         final GlossaryRepository glossary = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule())
@@ -93,37 +85,5 @@ class KindOriginTest {
 
         assertThat(guessed.type()).isEqualTo(TermType.CHARACTER);
         assertThat(guessed.typeOrigin()).isEqualTo(Origin.USER);
-    }
-
-    @Test
-    void pronounCount_strong_makesACharacterFromTheBook() {
-        final GlossaryEntry seeded = PronounGender.seeded(scanned(), STRONG_FEMALE, "en");
-
-        assertThat(seeded.type()).isEqualTo(TermType.CHARACTER);
-        assertThat(seeded.typeOrigin()).isEqualTo(Origin.BOOK);
-    }
-
-    @Test
-    void pronounCount_weak_makesALikelyCharacter() {
-        final GlossaryEntry seeded = PronounGender.seeded(scanned(), WEAK_FEMALE, "en");
-
-        assertThat(seeded.type()).isEqualTo(TermType.CHARACTER);
-        assertThat(seeded.typeOrigin()).isEqualTo(Origin.LIKELY);
-    }
-
-    @Test
-    void pronounCount_termThePersonChose_staysTheirTerm() {
-        final GlossaryEntry seeded = PronounGender.seeded(personTyped(TermType.TERM), STRONG_FEMALE, "en");
-
-        assertThat(seeded.type()).isEqualTo(TermType.TERM);
-        assertThat(seeded.typeOrigin()).isEqualTo(Origin.USER);
-    }
-
-    @Test
-    void pronounCount_characterThePersonChose_keepsTheirOrigin() {
-        final GlossaryEntry seeded = PronounGender.seeded(personTyped(TermType.CHARACTER), STRONG_FEMALE, "en");
-
-        assertThat(seeded.gender()).isEqualTo(Gender.FEMALE);
-        assertThat(seeded.typeOrigin()).isEqualTo(Origin.USER);
     }
 }

@@ -18,20 +18,15 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.Result;
-import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.project.Gender;
-import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.Origin;
-import ua.bookloom.api.project.TermType;
 import ua.bookloom.util.lang.LanguageTags;
 
 /**
- * The bundled, deliberately small first-name lists ({@code given-names-<language>.txt}, "seed, not exhaustive") and
- * what they are used for: a glossary entry for a person whose first word is a listed name and whose gender is not
- * known gets that name's gender by rule ({@link Origin#RULE}: shown, never enforced), so the character gender sheet and the later agreement fixes have
- * something to act on. A name that either gender uses is not listed, so the list never guesses; a language with no list
- * suggests nothing, and nothing is fetched.
+ * The bundled, deliberately small first-name lists ({@code given-names-<language>.txt}, not exhaustive). They tell a
+ * first name from other words — {@link NameClusters} joins {@code Mrs Venn} to a full name, {@link StopWords} keeps a
+ * listed name out of the common words, and the narrator evidence reads them — and never set a glossary entry's gender,
+ * since a name proves no gender (design D6). A name that either gender uses is not listed; a language with no list
+ * answers nothing, and nothing is fetched.
  */
 @Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
@@ -68,78 +63,6 @@ public final class GivenNames {
                 .get(words.getFirst().toLowerCase(Locale.ROOT));
         log.trace("Given-name lookup first word of '{}' language={} gender={}", term, language.get(), gender);
         return Optional.ofNullable(gender).filter(listed -> listed != Gender.UNKNOWN);
-    }
-
-    /**
-     * Suggests a gender for a person's entry that has none: a character whose first word is a listed first name gets
-     * that gender with the origin rule, and is marked as tried. It never types an entry — a place or an untyped entry
-     * named like a person (Victoria Station, Florence) stays what it is — and it never touches a gender somebody set, a
-     * locked entry, or an entry the list was already tried on, so a gender the person reset to unknown stays unknown.
-     *
-     * @param entry the non-null entry
-     * @param languageTag the source language's tag, or null when it is not known
-     * @return the entry with a suggested gender, or {@code entry} itself when nothing is to be suggested
-     */
-    public static GlossaryEntry seeded(final GlossaryEntry entry, @Nullable final String languageTag) {
-        Objects.requireNonNull(entry, "entry");
-        final boolean eligible = entry.gender() == Gender.UNKNOWN
-                && !entry.locked()
-                && !entry.genderSeedTried()
-                && entry.type() == TermType.CHARACTER;
-        if (!eligible) {
-            return entry;
-        }
-        final Optional<Gender> listed = genderOf(entry.term(), languageTag);
-        if (listed.isEmpty()) {
-            return entry;
-        }
-        log.debug("Given-name list sets the gender {} by rule", listed.get());
-        log.trace("Glossary entry {} gets the gender {} by rule from the given-name list", entry.id(), listed.get());
-        return entry.withSuggestedGender(listed.get()).withGenderFrom(listed.get(), Origin.RULE);
-    }
-
-    /**
-     * The entries as {@link #seeded(GlossaryEntry, String)} would leave them, in order.
-     *
-     * @param entries the non-null entries
-     * @param languageTag the source language's tag, or null when it is not known
-     * @return a list of the same size; never null
-     */
-    public static List<GlossaryEntry> seeded(final List<GlossaryEntry> entries, @Nullable final String languageTag) {
-        Objects.requireNonNull(entries, "entries");
-        return entries.stream().map(entry -> seeded(entry, languageTag)).toList();
-    }
-
-    /**
-     * Writes a suggested gender to every held character that has none, was never tried and whose first word is a
-     * listed first name. Each entry is changed in one atomic step against its current state, so a person's edit made
-     * meanwhile is not overwritten.
-     *
-     * @param glossary the non-null glossary to read and update
-     * @param projectId the non-null project whose entries are read
-     * @param languageTag the source language's tag, or null when it is not known
-     * @return how many entries were changed, or the repository's error
-     */
-    public static Result<Integer> seedHeld(
-            final GlossaryRepository glossary, final String projectId, @Nullable final String languageTag) {
-        Objects.requireNonNull(glossary, "glossary");
-        Objects.requireNonNull(projectId, "projectId");
-        return glossary.all(projectId).flatMap(held -> {
-            int changed = 0;
-            for (final GlossaryEntry entry : held) {
-                if (seeded(entry, languageTag).equals(entry)) {
-                    continue;
-                }
-                final Result<Optional<GlossaryEntry>> stored =
-                        glossary.update(projectId, entry.term(), current -> seeded(current, languageTag));
-                if (stored.isErr()) {
-                    return Result.err(Objects.requireNonNull(stored.error(), "error"));
-                }
-                changed++;
-            }
-            log.info("Given-name seeding project={} language={} entriesSeeded={}", projectId, languageTag, changed);
-            return Result.ok(changed);
-        });
     }
 
     private static Map<String, Gender> load(final String language) {

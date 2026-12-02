@@ -28,7 +28,9 @@ import ua.bookloom.pipeline.prompt.LanguageRules;
 final class CharacterGuard {
 
     private static final Pattern WORD_BREAK = Pattern.compile("[\\s-]+");
-    private static final int MIN_PRONOUNS = 2;
+    /** The fewest pronouns after a name that show it is somebody; {@link NamesPlan} reads such a name at Fast. */
+    static final int MIN_PRONOUNS = 2;
+
     private static final int MIN_CAPITALISED_USES = 3;
     private static final String OFFICE_TITLES = "officeTitles";
 

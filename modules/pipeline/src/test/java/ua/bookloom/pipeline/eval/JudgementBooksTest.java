@@ -99,13 +99,20 @@ class JudgementBooksTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("pronounNames")
-    void pronounGender_name_decidesTheExpectedGender(final String id, final String term, final Gender expected) {
+    void pronounGender_name_leansToTheExpectedGender(final String id, final String term, final Gender expected) {
         final PronounGender.Evidence evidence =
                 PronounGender.of(term, JudgementBook.byId(id).paragraphs(), SOURCE);
 
-        assertThat(evidence.dominant().orElse(Gender.UNKNOWN))
-                .as(evidence.compact())
-                .isEqualTo(expected);
+        assertThat(lean(evidence)).as(evidence.compact()).isEqualTo(expected);
+    }
+
+    // The side with more votes; the code no longer sets a gender from pronouns (design D6), so the gold checks only
+    // what the reader counts.
+    private static Gender lean(final PronounGender.Evidence evidence) {
+        if (evidence.female() == evidence.male()) {
+            return Gender.UNKNOWN;
+        }
+        return evidence.female() > evidence.male() ? Gender.FEMALE : Gender.MALE;
     }
 
     @ParameterizedTest(name = "{0}")

@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Objects;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.project.Gender;
-import ua.bookloom.pipeline.glossary.PronounGender;
 import ua.bookloom.pipeline.glossary.TermReading;
 import ua.bookloom.pipeline.glossary.TermReading.Reading;
 import ua.bookloom.pipeline.index.Mention;
@@ -25,15 +24,13 @@ import ua.bookloom.pipeline.prompt.ModelCalls;
  */
 record TermReadingCorefReader(TermReading reading, CallFrame frame, ModelCalls calls) implements CorefReader {
 
-    private static final PronounGender.Evidence NO_TALLY = new PronounGender.Evidence(List.of(), List.of());
-
     @Override
     public List<CorefClaim> read(final String term, final String windowText) {
         final int start = Math.max(0, windowText.indexOf(term));
         final int end = windowText.contains(term) ? start + term.length() : start;
         final Window window = new Window(new Mention(term, 0, start, end, 0, true), 0, 0, windowText, start, end);
         final Result<Reading> read =
-                reading.read(new TermReading.Subject(term, 1, NO_TALLY, List.of()), List.of(window), frame, calls);
+                reading.read(new TermReading.Subject(term, 1, List.of()), List.of(window), frame, calls);
         if (read.isErr()) {
             return List.of();
         }

@@ -17,11 +17,8 @@ import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NarratorHint;
 import ua.bookloom.pipeline.SourceLanguage;
-import ua.bookloom.pipeline.glossary.DeclensionGender;
 import ua.bookloom.pipeline.glossary.FrequencyScan;
-import ua.bookloom.pipeline.glossary.GivenNames;
 import ua.bookloom.pipeline.glossary.KeyTermScan;
-import ua.bookloom.pipeline.glossary.PronounGender;
 import ua.bookloom.pipeline.glossary.UnsureMarks;
 import ua.bookloom.pipeline.index.BookIndex;
 import ua.bookloom.pipeline.narrator.NarratorDetector;
@@ -134,16 +131,10 @@ public final class PrepStage {
             final StyleSheet styleSheet) {
         if (!held.isEmpty()) {
             log.debug("Name scan skipped project={}: the glossary holds {} entries", projectId, held.size());
-            return GivenNames.seedHeld(glossary, projectId, sourceLanguage)
-                    .flatMap(seeded -> PronounGender.seedHeld(
-                            glossary, projectId, index.visibleTexts(index.story()), sourceLanguage))
-                    .map(seeded -> new Prepared(styleSheet, false, 0, held.size()));
+            return Result.ok(new Prepared(styleSheet, false, 0, held.size()));
         }
         log.debug("Name scan runs project={}: the glossary is empty", projectId);
         return FrequencyScan.newTerms(projectId, index, index.story(), sourceLanguage, glossary)
-                .map(proposals -> GivenNames.seeded(proposals, sourceLanguage))
-                .map(proposals -> PronounGender.seeded(proposals, index.visibleTexts(index.story()), sourceLanguage))
-                .map(proposals -> DeclensionGender.seeded(proposals, index.visibleTexts(index.story()), sourceLanguage))
                 .map(proposals -> UnsureMarks.marked(proposals, index.visibleTexts(index.story()), sourceLanguage))
                 .flatMap(proposals -> addAll(glossary, proposals))
                 .map(added -> new Prepared(styleSheet, true, added, added));

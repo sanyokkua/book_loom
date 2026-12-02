@@ -27,7 +27,8 @@ class NamesPlanMinutesTest {
                 .mapToObj(index -> new Candidate(
                         GlossaryEntry.of(
                                 "p1:c" + index, "p1", "Name" + index, null, TermType.CHARACTER, Gender.MALE, false),
-                        mentions))
+                        mentions,
+                        0))
                 .toList();
     }
 

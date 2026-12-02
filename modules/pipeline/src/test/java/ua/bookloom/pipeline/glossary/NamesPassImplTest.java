@@ -42,10 +42,8 @@ class NamesPassImplTest extends NamesPassTestBase {
         assertThat(fixture.lexiconNow()).isNotEqualTo(lexiconBefore);
     }
 
-    // Names are typed, gendered by the book's pronouns and given a suggested target; a word that is no name is gone.
-    // The pseudo model quotes no pronoun and votes nothing, but the book's evidence is strong (five or more at 90 %),
-    // so
-    // the code decides the gender, verified (15j.J2).
+    // Names are typed and given a suggested target; a word that is no name is gone. The pseudo model quotes no pronoun
+    // and votes nothing, and the book's pronouns decide no gender (design D6), so Brann's stays open.
     @Test
     void run_seededBook_typesGendersAndTargetsTheNamesAndRemovesWhatIsNoName() {
         seeded("uk", NamePolicy.TRANSLITERATE);
@@ -64,7 +62,7 @@ class NamesPassImplTest extends NamesPassTestBase {
                         GlossaryEntry::target,
                         GlossaryEntry::targetOrigin,
                         GlossaryEntry::locked)
-                .containsExactly(TermType.CHARACTER, Gender.MALE, Origin.BOOK, "Бранн", Origin.LIKELY, false);
+                .containsExactly(TermType.CHARACTER, Gender.UNKNOWN, null, "Бранн", Origin.LIKELY, false);
         assertThat(held("Harrowgate"))
                 .extracting(GlossaryEntry::type, GlossaryEntry::gender, GlossaryEntry::target, GlossaryEntry::locked)
                 .containsExactly(TermType.PLACE, Gender.UNKNOWN, "Гарроугейт", false);
@@ -259,8 +257,8 @@ class NamesPassImplTest extends NamesPassTestBase {
                 .doesNotContain("anvil");
     }
 
-    // 15i.N5: a person the book gives no pronoun, form of address or verified vote for stays "not specified", and the
-    // entry says the scan found no evidence; a person with a pronoun case is gendered and not marked.
+    // 15i.N5: a person the book gives no verified vote or verb evidence for stays "not specified", and the entry says
+    // the scan found no evidence; pronouns after a name are no evidence (design D6), so Brann is marked too.
     @Test
     void run_personWithNoPronounInTheBook_staysUnknownAndIsMarkedAsNoEvidence() {
         fixture.open(NamesPassFixture.brief("uk", NamePolicy.TRANSLITERATE), odoLines());
@@ -272,7 +270,7 @@ class NamesPassImplTest extends NamesPassTestBase {
         assertThat(held("Odo"))
                 .extracting(GlossaryEntry::type, GlossaryEntry::gender, GlossaryEntry::noGenderEvidence)
                 .containsExactly(TermType.CHARACTER, Gender.UNKNOWN, true);
-        assertThat(held("Brann").noGenderEvidence()).isFalse();
+        assertThat(held("Brann").noGenderEvidence()).isTrue();
     }
 
     // The person's edit of the unmarked-by-scan gender wins over the mark: setting a gender clears it.

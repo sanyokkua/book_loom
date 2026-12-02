@@ -22,7 +22,7 @@ class PrepareRulesAcceptanceTest extends NamesPassTestBase {
     private static List<String> inventedBook() {
         final List<String> lines = new ArrayList<>();
         for (int i = 0; i < 3; i++) {
-            lines.add("Mirabel waited beside Corwin. She smiled.");
+            lines.add("Clementine waited beside Corwin. She smiled.");
             lines.add("The Warden nodded at the gate.");
             lines.add("Then Thorn laughed at the door.");
             lines.add("They met at Stone Bridge at dusk.");
@@ -41,12 +41,12 @@ class PrepareRulesAcceptanceTest extends NamesPassTestBase {
         fixture.glossary.add(NamesPassFixture.untyped("Stone Bridge"));
         fixture.glossary.add(NamesPassFixture.untyped("Warden"));
         fixture.glossary.add(GlossaryEntry.of(
-                GlossaryIds.of(PROJECT, "Mirabel"),
+                GlossaryIds.of(PROJECT, "Clementine"),
                 PROJECT,
-                "Mirabel",
-                "Мірабель",
+                "Clementine",
+                "Клементина",
                 TermType.CHARACTER,
-                Gender.FEMALE,
+                Gender.UNKNOWN,
                 false));
     }
 
@@ -55,7 +55,7 @@ class PrepareRulesAcceptanceTest extends NamesPassTestBase {
                 .reads("Corwin", "person", false, false)
                 .reads("Thorn", "person", false, false)
                 .reads("Stone Bridge", "place", false, false)
-                .reads("Mirabel", "person", false, false)
+                .reads("Clementine", "person", false, false)
                 .suggests("Corwin", "Корвін")
                 .suggests("Thorn", "Шип")
                 .suggests("Stone Bridge", "Кам’яний міст");
@@ -92,5 +92,18 @@ class PrepareRulesAcceptanceTest extends NamesPassTestBase {
         assertThat(held("Corwin"))
                 .extracting(GlossaryEntry::type, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
                 .containsExactly(TermType.CHARACTER, Gender.UNKNOWN, null);
+    }
+
+    // Clementine is on the English first-name list and followed by "she" three times, and the model votes nothing: a
+    // first-name list and a pronoun count set no gender, so the held character stays without one.
+    @Test
+    void prepare_firstName_setsNoGender() {
+        prepared();
+
+        succeeded(run(invented()));
+
+        assertThat(held("Clementine"))
+                .extracting(GlossaryEntry::gender, GlossaryEntry::genderOrigin)
+                .containsExactly(Gender.UNKNOWN, null);
     }
 }

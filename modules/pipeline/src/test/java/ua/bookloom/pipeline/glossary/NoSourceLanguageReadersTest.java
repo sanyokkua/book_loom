@@ -118,13 +118,6 @@ class NoSourceLanguageReadersTest {
         assertThat(PronounGender.of("Chisel", FEMALE_TEXTS, "en").female()).isEqualTo(3);
     }
 
-    @Test
-    void seeded_noLanguage_suggestsNoGender() {
-        final GlossaryEntry chisel = entry("Chisel", TermType.CHARACTER);
-
-        assertThat(PronounGender.seeded(chisel, FEMALE_TEXTS, null)).isEqualTo(chisel);
-    }
-
     // IF the windows still carried an English pronoun, THEN the reviewer would be shown proof the code does not have.
     @Test
     void of_nameWindowsWithNoLanguage_carryNoPronounAndNoEvidence() {
@@ -137,17 +130,6 @@ class NoSourceLanguageReadersTest {
         assertThat(evidence.count()).isEqualTo(6);
         assertThat(evidence.windows()).isNotEmpty().extracting(Window::pronoun).containsOnlyNulls();
         assertThat(evidence.pronouns().total()).isZero();
-    }
-
-    // --- first-name seeding -----------------------------------------------------------------------------------
-
-    // IF a first-name list were chosen for an unknown language, THEN "Rosalind" would be a woman in any book.
-    @Test
-    void seeded_noLanguage_suggestsNoGenderFromAFirstName() {
-        final GlossaryEntry rosalind = entry("Rosalind", TermType.CHARACTER);
-
-        assertThat(GivenNames.seeded(rosalind, null)).isEqualTo(rosalind);
-        assertThat(GivenNames.seeded(List.of(rosalind), null)).containsExactly(rosalind);
     }
 
     // --- name hygiene -----------------------------------------------------------------------------------------

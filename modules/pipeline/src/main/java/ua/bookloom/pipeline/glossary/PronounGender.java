@@ -10,42 +10,35 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.Result;
-import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.Origin;
-import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.glossary.PronounReader.Mention;
 import ua.bookloom.pipeline.index.BookIndex;
 
 /**
- * A character's gender read from the book itself: the first third-person pronoun after each mention of the name, in
- * the same or the next sentence and outside quoted speech, is that gender's evidence. A pronoun behind another name
+ * What the book shows of a name's gender: the first third-person pronoun after each mention of the name, in the same
+ * or the next sentence and outside quoted speech, is counted. A pronoun behind another name
  * is skipped, since it may belong to that name; the narrator's own first-person pronoun ({@code I}) is no such name.
  * Speech in straight quotes is blanked too when the paragraph's straight quotes pair up, since a speaker's {@code he}
  * is about somebody else. The pronouns come from the language file ({@code femalePronouns}, {@code malePronouns}, and
  * the weaker object and possessive forms {@code femaleObjectPronouns}, {@code maleObjectPronouns}); a language with no
  * subject pronouns is never read, silently. The first past-tense verb after a mention written as the term
- * ({@link PastTenseReader}) is a vote too. A suggestion needs {@link #MIN_EVIDENCE} votes of which {@link #MIN_SHARE}
- * agree, and it is marked as likely, so the person's confirmation or edit always wins; a strong case
- * ({@link Evidence#isStrong()}) needs no model at all and is the book's.
+ * ({@link PastTenseReader}) is counted too. The counts set no gender on an entry: they verify a reading's cited window,
+ * tell a name from a common word and choose what the names reading reads; only the verbs decide a gender, and only when
+ * they are strong ({@link Evidence#strongGender()}), since a pronoun is often a neighbour's (design D6).
  */
 @Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PronounGender {
 
-    /** The fewest pronouns a suggestion rests on; with fewer subject pronouns the object forms are read too. */
+    /** Below this many subject pronouns and verbs the object and possessive forms are counted too. */
     static final int MIN_EVIDENCE = 3;
 
-    /** The share of the pronouns that must name one gender. */
-    static final double MIN_SHARE = 0.8;
-
-    /** The fewest pronouns a gender is decided on without asking the model (15h.A2). */
+    /** The fewest past-tense verbs a gender is decided on without asking the model (15h.A2, design D6). */
     static final int STRONG_EVIDENCE = 5;
 
-    /** The share of the pronouns that must agree for a gender decided without the model. */
+    /** The share of the verbs that must agree for a gender decided without the model. */
     static final double STRONG_SHARE = 0.9;
 
     /**
@@ -157,32 +150,21 @@ public final class PronounGender {
         }
 
         /**
-         * The gender one side carries by enough evidence.
+         * The gender the past-tense verbs right after the name decide: {@link #STRONG_EVIDENCE} or more verbs of which
+         * {@link #STRONG_SHARE} agree. Pronouns never decide, since the first pronoun after a name is often a
+         * neighbour's (design D6).
          *
-         * @return the dominant gender, or empty when there is too little evidence or the sides are too mixed
+         * @return the verbs' gender, or empty when there are too few verbs or they are too mixed
          */
-        public Optional<Gender> dominant() {
-            return dominantBy(MIN_EVIDENCE, MIN_SHARE);
-        }
-
-        /**
-         * Whether the evidence decides the gender with no model: {@link #STRONG_EVIDENCE} or more pronouns of which
-         * {@link #STRONG_SHARE} agree.
-         *
-         * @return {@code true} if the dominant gender needs no model's judgement, {@code false} otherwise
-         */
-        public boolean isStrong() {
-            return dominantBy(STRONG_EVIDENCE, STRONG_SHARE).isPresent();
-        }
-
-        private Optional<Gender> dominantBy(final int fewest, final double share) {
-            if (total() < fewest) {
+        public Optional<Gender> strongGender() {
+            final int verbs = femaleVerbs.size() + maleVerbs.size();
+            if (verbs < STRONG_EVIDENCE) {
                 return Optional.empty();
             }
-            if ((double) female() / total() >= share) {
+            if (femaleVerbs.size() >= STRONG_SHARE * verbs) {
                 return Optional.of(Gender.FEMALE);
             }
-            return (double) male() / total() >= share ? Optional.of(Gender.MALE) : Optional.empty();
+            return maleVerbs.size() >= STRONG_SHARE * verbs ? Optional.of(Gender.MALE) : Optional.empty();
         }
 
         /**
@@ -286,115 +268,5 @@ public final class PronounGender {
             @Nullable final String languageTag,
             final BiPredicate<String, Mention> keep) {
         return NameEvidence.read(term, lemma, texts, languageTag, keep);
-    }
-
-    /**
-     * The entry as the book's pronouns and verbs leave it. A person's entry, or a term or untyped entry, that has no
-     * gender and was never tried gets the dominant gender: from the book ({@link Origin#BOOK}) when the evidence is
-     * strong ({@link Evidence#isStrong()}), else as likely; a term entry becomes a character. A gender a rule or a guess
-     * set is replaced only by strong evidence, which makes it the book's. Nothing a person or the book set, nothing
-     * locked and no place or title is touched.
-     *
-     * @param entry the non-null entry
-     * @param texts the non-null visible texts of the book
-     * @param languageTag the source language's tag, or null when it is not known (no pronoun table, no evidence)
-     * @return the entry with a gender from the evidence, or {@code entry} itself when nothing is to be set
-     */
-    public static GlossaryEntry seeded(
-            final GlossaryEntry entry, final List<String> texts, @Nullable final String languageTag) {
-        Objects.requireNonNull(entry, "entry");
-        final boolean open = entry.gender() == Gender.UNKNOWN && !entry.genderSeedTried();
-        final boolean guessed = entry.gender() != Gender.UNKNOWN && entry.isGenderSuggested();
-        if (entry.locked() || !isPersonLike(entry.type()) || (!open && !guessed)) {
-            return entry;
-        }
-        final Evidence evidence = of(entry, texts, languageTag);
-        final Optional<Gender> dominant = TitledGender.dominant(entry.term(), texts, evidence);
-        final boolean sets = dominant.isPresent() && (open || evidence.isStrong());
-        final Origin origin = evidence.isStrong() ? Origin.BOOK : Origin.LIKELY;
-        log.debug(
-                "Gender evidence {} female, {} male, strong {}, held {}: sets {} as {}",
-                evidence.female(),
-                evidence.male(),
-                evidence.isStrong(),
-                entry.genderOrigin(),
-                sets,
-                origin);
-        if (dominant.isEmpty() || !sets) {
-            return entry;
-        }
-        log.trace(
-                "Glossary entry {} gets the gender {} from the book's pronouns and verbs", entry.id(), dominant.get());
-        final GlossaryEntry character = retypes(entry) ? entry.withType(TermType.CHARACTER, origin) : entry;
-        return origin == Origin.BOOK
-                ? character.withGenderFrom(dominant.get(), Origin.BOOK)
-                : character.withSuggestedGender(dominant.get());
-    }
-
-    /**
-     * The entries as {@link #seeded(GlossaryEntry, List, String)} would leave them, in order.
-     *
-     * @param entries the non-null entries
-     * @param texts the non-null visible texts of the book
-     * @param languageTag the source language's tag, or null when it is not known (no pronoun table, no evidence)
-     * @return a list of the same size; never null
-     */
-    public static List<GlossaryEntry> seeded(
-            final List<GlossaryEntry> entries, final List<String> texts, @Nullable final String languageTag) {
-        Objects.requireNonNull(entries, "entries");
-        return entries.stream().map(entry -> seeded(entry, texts, languageTag)).toList();
-    }
-
-    /**
-     * Writes the suggestions to the held entries, each in one atomic step against its current state so a person's edit
-     * made meanwhile is not overwritten.
-     *
-     * @param glossary the non-null glossary to read and update
-     * @param projectId the non-null project
-     * @param texts the non-null visible texts of the book
-     * @param languageTag the source language's tag, or null when it is not known (no pronoun table, no evidence)
-     * @return how many entries changed, or the repository's error
-     */
-    public static Result<Integer> seedHeld(
-            final GlossaryRepository glossary,
-            final String projectId,
-            final List<String> texts,
-            @Nullable final String languageTag) {
-        Objects.requireNonNull(glossary, "glossary");
-        Objects.requireNonNull(projectId, "projectId");
-        return glossary.all(projectId).flatMap(held -> {
-            int changed = 0;
-            for (final GlossaryEntry entry : held) {
-                if (seeded(entry, texts, languageTag).equals(entry)) {
-                    continue;
-                }
-                final Result<Optional<GlossaryEntry>> stored =
-                        glossary.update(projectId, entry.term(), current -> seeded(current, texts, languageTag));
-                if (stored.isErr()) {
-                    return Result.err(Objects.requireNonNull(stored.error(), "error"));
-                }
-                changed++;
-            }
-            log.info("Pronoun gender seeding project={} language={} entriesSeeded={}", projectId, languageTag, changed);
-            return Result.ok(changed);
-        });
-    }
-
-    // The count makes a character of the unset kind or of an automatic one, as the book's or a likely kind like the
-    // gender it sets; a kind the person chose stays theirs (design D3).
-    private static boolean retypes(final GlossaryEntry entry) {
-        final boolean retypes = entry.type() == TermType.OTHER
-                || (entry.type() != TermType.CHARACTER && entry.typeOrigin() != Origin.USER);
-        log.debug(
-                "Glossary entry {} kind {} from {}: made a character {}",
-                entry.id(),
-                entry.type(),
-                entry.typeOrigin(),
-                retypes);
-        return retypes;
-    }
-
-    private static boolean isPersonLike(final TermType type) {
-        return type == TermType.CHARACTER || type == TermType.TERM || type == TermType.OTHER;
     }
 }

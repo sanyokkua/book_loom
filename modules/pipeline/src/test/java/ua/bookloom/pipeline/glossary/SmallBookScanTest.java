@@ -15,14 +15,13 @@ import org.junit.jupiter.api.Test;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.Origin;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 
 /**
- * A small book of six invented paragraphs ({@code small-book-ru.txt}) through the name scan and the code-only gender
- * evidence: a few paragraphs are enough for entries and genders where the book's verbs, pronouns or declension show
- * them, and a name the book gives no evidence for keeps its gender unknown.
+ * A small book of six invented paragraphs ({@code small-book-ru.txt}) through the name scan: a few paragraphs are
+ * enough for entries and their forms, and the scan sets no gender — the names reading and the review decide it (design
+ * D6).
  */
 class SmallBookScanTest {
 
@@ -49,19 +48,18 @@ class SmallBookScanTest {
         }
     }
 
-    // Five feminine votes after Ведана are strong evidence (the book's); three masculine verbs after Остромир decide
-    // a likely gender.
+    // Five feminine votes follow Ведана and three masculine verbs Остромир, yet the scan writes no gender: a gender is
+    // the review's to decide.
     @Test
-    void scan_smallBook_givesEntriesAndGendersWhereEvidenceHolds() {
+    void scan_smallBook_givesEntriesWithNoGender() {
         assertThat(scanned())
                 .filteredOn(entry -> List.of("Ведана", "Остромир").contains(entry.term()))
                 .extracting(GlossaryEntry::term, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
                 .containsExactlyInAnyOrder(
-                        tuple("Ведана", Gender.FEMALE, Origin.BOOK), tuple("Остромир", Gender.MALE, Origin.LIKELY));
+                        tuple("Ведана", Gender.UNKNOWN, null), tuple("Остромир", Gender.UNKNOWN, null));
     }
 
-    // Горята is named four times but no verb or pronoun follows the name, and its -а row is one both genders decline
-    // by, so nothing is guessed.
+    // Горята is named four times and its declined forms join the one entry.
     @Test
     void scan_nameWithTooLittleEvidence_staysUnknown() {
         assertThat(scanned())

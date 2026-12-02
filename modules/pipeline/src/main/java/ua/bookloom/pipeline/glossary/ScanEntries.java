@@ -195,7 +195,6 @@ public final class ScanEntries {
                     Origin.RULE,
                     base.gender(),
                     base.genderOrigin(),
-                    base.genderSeedTried(),
                     base.noGenderEvidence(),
                     base.meaning(),
                     base.meaningChoice(),

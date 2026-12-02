@@ -418,11 +418,11 @@ WHEN the person presses Review with model, the application SHALL decide by code 
 
 ### Requirement: Decide a read name from its verified readings by code
 
-The review and the names pass SHALL share one path: the open entries the quality dial's names plan reads (Fast: a
-likely character written five times or more; Balanced and Max: any entry written three times or more; at most 80) SHALL
-be read in context, one term per call, and the code — not the model — SHALL decide each from its readings, counting
-for a gender only the readings' verified quotes, which give a likely gender, and the past-tense verb evidence, by the
-rules of the scenarios below.
+The review and the names pass SHALL share one path: the open entries the dial's names plan reads (Fast: a likely
+character, typed or followed by gendered pronouns that pick it and set no gender, written five times or more; Balanced
+and Max: any entry written three times or more; at most 80) SHALL be read in context, one term per call, and the code,
+not the model, SHALL decide each from its readings, a gender only from their verified quotes (likely) and the
+past-tense verbs.
 
 **Source**: `research/review-digest.md#f5--wrong-facts-from-prepare-go-into-every-later-call`, `design.md#d6--one-gender-rule-the-person-or-evidence-the-code-verifies`. In plain words: the model reads, the code decides. A small model's pronoun answers were wrong one time in ten or more, so the readings' quotes, even when the code finds each in the narration of its window, give only a likely gender, as before: it is shown to the person, and no request carries it and no check enforces it. The gender is the book's when five verbs after the name agree. The code's own count of pronouns near the name decides nothing any more, because it takes a neighbour's pronoun for the name's (a man was marked female on a count of three to one). Where nothing is found the entry stays without a gender and the model's guess for the bare name is shown as likely.
 

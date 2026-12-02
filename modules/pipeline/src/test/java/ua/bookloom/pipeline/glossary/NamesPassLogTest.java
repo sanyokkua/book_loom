@@ -45,8 +45,7 @@ class NamesPassLogTest {
     void endOfPass_logsCountsOnly() {
         final List<GlossaryEntry> entries = List.of(
                 entry("Ivar", TermType.CHARACTER, List.of("Ivars")).withGenderFrom(Gender.MALE, Origin.LIKELY),
-                entry("Велемир", TermType.CHARACTER, List.of("Велемира", "Велемиру"))
-                        .withGenderFrom(Gender.MALE, Origin.RULE),
+                entry("Велемир", TermType.CHARACTER, List.of("Велемира", "Велемиру")),
                 entry("Mara Quill", TermType.CHARACTER, List.of()).withGenderFrom(Gender.FEMALE, Origin.BOOK),
                 entry("Harrowgate", TermType.PLACE, List.of()));
 
@@ -57,7 +56,7 @@ class NamesPassLogTest {
                 .toList();
         assertThat(info)
                 .extracting(ILoggingEvent::getFormattedMessage)
-                .containsExactly("names pass entries=4 forms=3 book=1 rule=1 likely=1 noGender=1 rejected=3");
+                .containsExactly("names pass entries=4 forms=3 book=1 likely=1 noGender=2 rejected=3");
         assertThat(logged.list)
                 .extracting(ILoggingEvent::getFormattedMessage)
                 .noneMatch(line -> line.contains("Ivar") || line.contains("Велемир") || line.contains("Mara"));

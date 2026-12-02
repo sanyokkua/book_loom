@@ -174,7 +174,7 @@ class NamesStyleConfirmGendersTest extends FxTestBase {
                         "e6", PROJECT, "Ember", "Ембер", TermType.CHARACTER, Gender.UNKNOWN, false)
                 .withSuggestedGender(Gender.FEMALE);
         final GlossaryEntry embers =
-                GlossaryEntry.of("e7", PROJECT, "Embers", "Ембер", TermType.CHARACTER, Gender.FEMALE, false);
+                GlossaryEntry.of("e7", PROJECT, "Embers", "Ембер", TermType.CHARACTER, Gender.UNKNOWN, false);
         glossary.willAnswer(Result.ok(List.of(ember, embers)));
         run(() -> vm.show(PROJECT));
         glossary.willAnswer(Result.ok(ember.withGender(Gender.FEMALE)));

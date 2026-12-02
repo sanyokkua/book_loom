@@ -33,10 +33,10 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
  * The model's review of the glossary, run only when the person asks, one path for Review and the names pass (15i.N5):
  * the unlocked terms with no target that the quality dial's {@link NamesPlan} reads are read in context, one term per
  * call, and decided by the code from the readings ({@link NameReadings}); every other such term is sent in a batch with
- * how often the book uses it, the pronouns the code read after it and numbered windows from across the book
- * ({@link NameWindows}), and the model says whether it is a name, a term or not a name, its type and gender, and which
- * windows it relied on. A batched name whose pronouns decide its gender on their own
- * ({@link PronounGender.Evidence#isStrong()}) is decided by the code and not sent. Nothing is changed until every call
+ * how often the book uses it and numbered windows from across the book ({@link NameWindows}), and the model says
+ * whether it is a name, a term or not a name, its type and gender, and which windows it relied on. A batched name whose
+ * past-tense verbs decide its gender on their own ({@link PronounGender.Evidence#strongGender()}) is decided by the
+ * code and not sent. Nothing is changed until every call
  * has answered, so a failed or cancelled call leaves the glossary as it was.
  *
  * <p>Once every verdict is in, the terms that remain and whose gender neither the person nor the book gave are asked
@@ -255,7 +255,7 @@ public final class TermReview {
                 new TargetContext(held, decided.readings(), decided.verified()));
     }
 
-    // A strong pronoun case is decided by the code with no call; of the rest, the entries the plan reads are decided
+    // A strong verb case is decided by the code with no call; of the rest, the entries the plan reads are decided
     // from their readings and the others by the batch. All three give verdicts of one shape.
     private Result<Decided> verdictsOn(
             final List<GlossaryEntry> open, final List<GlossaryEntry> held, final Inputs in) {
@@ -264,7 +264,7 @@ public final class TermReview {
         final List<GlossaryEntry> rest = new ArrayList<>();
         open.forEach(
                 entry -> ReviewBatches.decidedByCode(entry, evidence).ifPresentOrElse(all::add, () -> rest.add(entry)));
-        log.debug("Glossary review: {} of {} open entries decided by their pronouns", all.size(), open.size());
+        log.debug("Glossary review: {} of {} open entries decided by their verbs", all.size(), open.size());
         final Set<String> byCode = idsOf(all);
         return readings.read(
                         new NameReadings.Inputs(rest, held, evidence, in.story(), in.frame(), in.dial(), in.calls()))
@@ -276,7 +276,7 @@ public final class TermReview {
                         }));
     }
 
-    // The one definition of a verified name, for a review and for the names pass alike: a person the pronouns decided
+    // The one definition of a verified name, for a review and for the names pass alike: a person the verbs decided
     // without a call (a verified verdict), or a name the readings decided.
     private static Set<String> verifiedNames(final Set<String> byCode, final NameReadings.Outcome outcome) {
         final Set<String> verified = new HashSet<>(byCode);
@@ -303,12 +303,7 @@ public final class TermReview {
 
     private Result<GlossaryReviewReport> commit(
             final String projectId, final ReviewCommit.Answers answers, final Inputs in) {
-        return ReviewCommit.apply(
-                glossary,
-                projectId,
-                answers,
-                in.frame().analysisLanguage(),
-                in.story().visibleTexts());
+        return ReviewCommit.apply(glossary, projectId, answers, in.frame().analysisLanguage());
     }
 
     /**

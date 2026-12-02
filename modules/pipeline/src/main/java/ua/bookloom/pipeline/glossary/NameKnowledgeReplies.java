@@ -138,7 +138,6 @@ final class NameKnowledgeReplies {
                 typeOrigin,
                 entry.gender(),
                 entry.genderOrigin(),
-                entry.genderSeedTried(),
                 entry.noGenderEvidence(),
                 entry.meaning(),
                 entry.meaningChoice(),

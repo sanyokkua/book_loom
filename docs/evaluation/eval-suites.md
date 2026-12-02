@@ -389,7 +389,8 @@ in the owner's directory.
 <a id="judgement-evals"></a>**The model's judgement of the book: stability and gold (15h.E3).** Most people accept the Book Brief and
 the glossary's genders as suggested, so two suites measure them, both through the production `SetupAssistantImpl.suggestBrief`
 and `TermReview.review` (`JudgementRunner`: the book imported with nothing stated, the gold's main characters held as a scan
-leaves them — untyped, gender unknown — then the review with the code's pronoun and first-name seeding). Scored per field:
+leaves them — untyped, gender unknown — then the review; the code's pronoun and first-name seeding was removed in task
+3.3 of `finish-app-for-release`, 2026-12, so every gender comes from the review). Scored per field:
 the brief's genre (by the gold's genre class), register, narrator and narrator gender, and each main character's type and
 gender; voice and audience are free phrases and are not scored. *Agreement* is the share of a field's answers across seeds
 that are the most common one (target 0.8 or more); *accuracy* is the share that match the gold.
@@ -546,8 +547,9 @@ they differ from the gold, and `knownFailure`/`fixedBy` when today's Scan, Revie
 a marked one must still end wrong, so the test fails the day a task fixes it and the flag is dropped. `NamesScoreTest` holds every
 scoring rule to numbers written out by hand.
 
-*How Review decides a read name* (15i.N5): Review and the names pass share one path. A strong pronoun case
-(`PronounGender.Evidence.isStrong`) of a person is decided by the code with no call; of the other open entries, those the
+*How Review decides a read name* (15i.N5): Review and the names pass share one path. A strong verb case
+(`PronounGender.Evidence.strongGender`: five past-tense verbs after the name, 90 % agreeing; pronouns left the count in
+task 3.3, 2026-12) of a person is decided by the code with no call; of the other open entries, those the
 dial's `NamesPlan` reads go through `term-reading` and `ReadingVerdict`, and the rest through the batched `review-terms`
 call. `ReadingVerdict` turns the readings into a change by rule: a name needs two windows read as `name` (one window of one
 at Fast) and takes the kind most name windows give (person → character, place → place, organisation or thing → term); a
@@ -558,13 +560,14 @@ verified gender, because the coref round (15i.N4, 2026-10-13) found 10 % wrong v
 two or more verified votes all one gender's give the same suggestion; anything else gives no gender, and no tiebreak call is
 made. The pronoun tally takes no part: it reads the first pronoun after a name, which is often a neighbour's, and a count of
 3 "she" to 1 "he" marked a man female. The review's `review-terms` gender is verified by its cited windows alone; a tally no
-longer overrules it. The tally (still read for the strong-evidence rule and the cited windows) reads a name's own
+longer overrules it, and since task 3.3 (2026-12) no request carries it. The pronoun reading (still read for the cited
+windows, and at Fast to choose which names are read) reads a name's own
 uses (15i.N names gate): a use that ends a longer name (`Corin Vale` for `Vale`; a capitalised word opening the sentence
 counts only when the book also writes it with a capital inside a sentence) is not read, a use after a gendered form of address
 (`Mrs.`, `Miss`, `Aunt`, `Widow`; language file `femaleTitles`/`maleTitles`) counts that form instead of a pronoun unless the
-surname is written after both genders' forms (a family name), and a name that opens with one has its gender. A mode in
-which a model's votes decide, with a `term-tiebreak` call against a dominant tally, returns with the first model that passes
-the coref gate; until then it is not built (removed as dead code in the 15i review). Removal needs two `word` uses whose quote stands in its own window, no `name`
+surname is written after both genders' forms (a family name), and a name that opens with one has its gender. A
+`term-tiebreak` call against a dominant tally was removed as dead code in the 15i review and is not coming back (design
+D6 rejects the tally as a tie-breaker). Removal needs two `word` uses whose quote stands in its own window, no `name`
 use, a lower-case share of 0.2 or more in the scan text and an entry nobody typed or gave a gender. At Max a term read in
 two or more calls (or mentioned 30 times) whose calls read it differently gets one `term-summary` call; its reading replaces
 the windows' majority only when its quote stands in a window shown and it is one of the calls' readings. The Scan button

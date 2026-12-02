@@ -39,17 +39,14 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
 import ua.bookloom.pipeline.prompt.StyleSheet;
 
 /**
- * The term reading's call (15i.N4): one term per call, its numbered windows with the term marked in each, the code's
- * pronoun tally and the person's other spellings on the term's line, sampled at zero with an output cap that grows with
+ * The term reading's call (15i.N4): one term per call, its numbered windows with the term marked in each, the count
+ * and the person's other spellings on the term's line (no pronoun tally, design D6), sampled at zero with an output cap that grows with
  * the windows, and the reply read against the windows shown.
  */
 class TermReadingTest {
 
     private static final CallFrame FRAME =
             new CallFrame("en", "uk", StyleSheet.from(BookBrief.defaults("en")), ForeignPassagePolicy.KEEP);
-    private static final PronounGender.Evidence HE_FOUR =
-            new PronounGender.Evidence(List.of(), List.of("he", "he", "he", "he"));
-    private static final PronounGender.Evidence NONE = new PronounGender.Evidence(List.of(), List.of());
     private static final String EMPTY_READING = "{\"windows\":[],\"speaking\":false,\"brand\":false}";
 
     private final TermReading reading = new TermReading(new PromptTemplates(), new ObjectMapper());
@@ -103,7 +100,7 @@ class TermReadingTest {
         final ScriptedChatModel model = new ScriptedChatModel().answer(reply(EMPTY_READING));
         final List<CallKind> kinds = new ArrayList<>();
 
-        reading.read(new Subject("Mark", 3, HE_FOUR, List.of()), markWindows(), FRAME, calls(model, kinds));
+        reading.read(new Subject("Mark", 3, List.of()), markWindows(), FRAME, calls(model, kinds));
 
         assertThat(kinds).containsExactly(CallKind.TERM_READING);
         assertThat(model.requests()).hasSize(1);
@@ -121,7 +118,7 @@ class TermReadingTest {
     void read_windows_areNumberedWithTheTermMarked() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(reply(EMPTY_READING));
 
-        read(new Subject("Mark", 2, HE_FOUR, List.of()), markWindows(), model);
+        read(new Subject("Mark", 2, List.of()), markWindows(), model);
 
         assertThat(user(model.requests().getFirst()))
                 .contains("[1] [[Mark]] poured the beer.\nLorna watched him.")
@@ -129,25 +126,27 @@ class TermReadingTest {
                 .doesNotContain("[3]");
     }
 
-    // The term's line carries what the code knows: how often the story writes it, the pronouns the code counted after
-    // it, and the person's other spellings, so the model reads the windows against them.
+    // The term's line carries what the code knows: how often the story writes it and the person's other spellings,
+    // so the model reads the windows against them. No pronoun tally: it reads a neighbour's pronoun as the name's.
     @Test
-    void read_termLine_carriesTheCountTheTallyAndTheCluster() {
+    void read_termLine_carriesTheCountAndTheCluster() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(reply(EMPTY_READING));
 
-        read(new Subject("Mark", 12, HE_FOUR, List.of("Mark Ellery", "Ellery")), markWindows(), model);
+        read(new Subject("Mark", 12, List.of("Mark Ellery", "Ellery")), markWindows(), model);
 
-        assertThat(user(model.requests().getFirst())).contains("Mark", "12", "he ×4", "Mark Ellery", "Ellery");
+        assertThat(user(model.requests().getFirst()))
+                .contains("Mark — 12 mentions — also written: Mark Ellery, Ellery")
+                .doesNotContain("pronouns after it", "×");
     }
 
     @Test
-    void read_termWithNoTallyAndNoCluster_showsNeitherCountNorOtherSpellings() {
+    void read_termWithNoCluster_showsNoOtherSpellings() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(reply(EMPTY_READING));
 
-        read(new Subject("Mark", 2, NONE, List.of()), markWindows(), model);
+        read(new Subject("Mark", 2, List.of()), markWindows(), model);
 
         assertThat(user(model.requests().getFirst()))
-                .doesNotContain("×", "Ellery")
+                .doesNotContain("also written", "Ellery")
                 .doesNotContain("{{", "}}");
     }
 
@@ -158,7 +157,7 @@ class TermReadingTest {
     void read_outputLimit_growsWithTheWindows(final int count, final int expected, final int cap) {
         final ScriptedChatModel model = new ScriptedChatModel().answer(reply(EMPTY_READING));
 
-        read(new Subject("Ivo", count, NONE, List.of()), windows(count), model);
+        read(new Subject("Ivo", count, List.of()), windows(count), model);
 
         assertThat(model.requests().getFirst())
                 .extracting(ChatRequest::expectedOutputTokens, ChatRequest::maxOutputTokens)
@@ -171,7 +170,7 @@ class TermReadingTest {
                         {"windows":[{"window":2,"quote":"Lorna watched him","usage":"name","kind":"person",\
                         "gender":"male"}],"speaking":false,"brand":false}"""));
 
-        final Result<Reading> result = read(new Subject("Mark", 2, HE_FOUR, List.of()), markWindows(), model);
+        final Result<Reading> result = read(new Subject("Mark", 2, List.of()), markWindows(), model);
 
         assertThat(result.isOk()).isTrue();
         assertThat(Objects.requireNonNull(result.data()).windows())
@@ -184,7 +183,7 @@ class TermReadingTest {
         final AppError refused = AppError.of(ErrorCode.unreachable, "Down", "The model is not running.");
         final ScriptedChatModel model = new ScriptedChatModel().answer(Result.err(refused));
 
-        final Result<Reading> result = read(new Subject("Mark", 2, HE_FOUR, List.of()), markWindows(), model);
+        final Result<Reading> result = read(new Subject("Mark", 2, List.of()), markWindows(), model);
 
         assertThat(result.isErr()).isTrue();
         assertThat(Objects.requireNonNull(result.error()).code()).isEqualTo(ErrorCode.unreachable);
@@ -194,7 +193,7 @@ class TermReadingTest {
     void read_unreadableReply_isNoReading() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(reply("I think Mark is a bartender."));
 
-        final Result<Reading> result = read(new Subject("Mark", 2, HE_FOUR, List.of()), markWindows(), model);
+        final Result<Reading> result = read(new Subject("Mark", 2, List.of()), markWindows(), model);
 
         assertThat(result.data()).isEqualTo(Reading.none("Mark"));
     }
@@ -204,7 +203,7 @@ class TermReadingTest {
     void read_noWindows_makesNoCallAndReadsNothing() {
         final ScriptedChatModel model = new ScriptedChatModel();
 
-        final Result<Reading> result = read(new Subject("Quill", 0, NONE, List.of()), List.of(), model);
+        final Result<Reading> result = read(new Subject("Quill", 0, List.of()), List.of(), model);
 
         assertThat(model.requests()).isEmpty();
         assertThat(result.data()).isEqualTo(Reading.none("Quill"));

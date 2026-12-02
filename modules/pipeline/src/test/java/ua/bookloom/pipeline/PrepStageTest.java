@@ -1,6 +1,7 @@
 package ua.bookloom.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static ua.bookloom.pipeline.ChunkRunFixtures.formats;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.brief;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.job;
@@ -9,6 +10,7 @@ import static ua.bookloom.pipeline.TranslationJobTestSupport.replies;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.report;
 
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
@@ -21,7 +23,6 @@ import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorHint;
-import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
 import ua.bookloom.pipeline.run.PrepStage;
@@ -162,54 +163,6 @@ class PrepStageTest {
                 .containsExactly("Rosalind", TermType.OTHER, Gender.UNKNOWN, null, false);
     }
 
-    @Test
-    void run_heldCharacterWithUnknownGender_getsASuggestedGenderAtPreparation() {
-        final TestProject project = project(book(), brief("en", "uk"));
-        project.stores()
-                .glossary()
-                .add(GlossaryEntry.of(
-                        project.id() + ":harry",
-                        project.id(),
-                        "Harry",
-                        null,
-                        TermType.CHARACTER,
-                        Gender.UNKNOWN,
-                        false));
-
-        report(job(project, replies(HALE_REPLIES)).run());
-
-        assertThat(glossary(project))
-                .filteredOn(entry -> entry.term().equals("Harry"))
-                .singleElement()
-                .extracting(GlossaryEntry::gender, GlossaryEntry::genderOrigin)
-                .containsExactly(Gender.MALE, Origin.RULE);
-    }
-
-    // A person set Harry back to unknown on purpose; a run start must not suggest the list's gender again.
-    @Test
-    void run_genderResetToUnknownByThePerson_staysUnknownAtPreparation() {
-        final TestProject project = project(book(), brief("en", "uk"));
-        project.stores()
-                .glossary()
-                .add(GlossaryEntry.of(
-                                project.id() + ":harry",
-                                project.id(),
-                                "Harry",
-                                null,
-                                TermType.CHARACTER,
-                                Gender.MALE,
-                                false)
-                        .withGender(Gender.UNKNOWN));
-
-        report(job(project, replies(HALE_REPLIES)).run());
-
-        assertThat(glossary(project))
-                .filteredOn(entry -> entry.term().equals("Harry"))
-                .singleElement()
-                .extracting(GlossaryEntry::gender, GlossaryEntry::genderOrigin)
-                .containsExactly(Gender.UNKNOWN, null);
-    }
-
     // --- the source language is Auto -------------------------------------------------------------------------
 
     private static final String FRENCH_BOOK = String.join(
@@ -268,5 +221,27 @@ class PrepStageTest {
         prepare(project, brief(null, "uk"));
 
         assertThat(glossary(project)).extracting(GlossaryEntry::term).containsExactly("Rouge");
+    }
+
+    // IF a held character got a gender from a first-name list or a pronoun count at a run's start, THEN a neighbour's
+    // pronoun would be sent with every later request that names it.
+    @Test
+    void prepare_heldCharactersAndClearPronouns_writesNoGender() {
+        final String text = String.join("\n\n", Collections.nCopies(5, "Ysolde came in. She sat down."));
+        final TestProject project =
+                project(TestBooks.markdown(tempDir.resolve("Y.md"), text + "\n\nHarry waved."), brief("en", "uk"));
+        project.stores().glossary().add(held(project, "Ysolde"));
+        project.stores().glossary().add(held(project, "Harry"));
+
+        prepare(project, brief("en", "uk"));
+
+        assertThat(glossary(project))
+                .extracting(GlossaryEntry::term, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
+                .containsExactlyInAnyOrder(tuple("Harry", Gender.UNKNOWN, null), tuple("Ysolde", Gender.UNKNOWN, null));
+    }
+
+    private static GlossaryEntry held(final TestProject project, final String term) {
+        return GlossaryEntry.of(
+                project.id() + ":" + term, project.id(), term, null, TermType.CHARACTER, Gender.UNKNOWN, false);
     }
 }

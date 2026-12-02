@@ -39,7 +39,7 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
 import ua.bookloom.pipeline.prompt.StyleSheet;
 
 /**
- * A character's type and gender decided from evidence across the book (15h.A2): a strong pronoun case needs no model, a
+ * A character's type and gender decided from evidence across the book (15h.A2): a strong verb case needs no model, a
  * model's gender stands only on a window it cites that shows it, the calls are cut by a token budget, and the name
  * scan's first-sentence guess never overrides the review.
  */
@@ -50,6 +50,8 @@ class ReviewGenderEvidenceTest {
     private static final String PROJECT = "p1";
     private static final CallFrame FRAME =
             new CallFrame("en", "uk", StyleSheet.from(BookBrief.defaults("en")), ForeignPassagePolicy.KEEP);
+    private static final CallFrame RU_FRAME =
+            new CallFrame("ru", "uk", StyleSheet.from(BookBrief.defaults("ru")), ForeignPassagePolicy.KEEP);
 
     private GlossaryRepository glossary;
     private TermReview review;
@@ -63,19 +65,19 @@ class ReviewGenderEvidenceTest {
         preScan = new PreScan(new PromptTemplates(), new ObjectMapper(), glossary, review, SUGGEST);
     }
 
-    // IF a character's clear pronoun case still went to the model, THEN a small model could overrule five "she"s.
+    // IF a character's five agreeing verbs still went to the model, THEN a small model could overrule them.
     @Test
-    void review_strongPronounCase_isDecidedWithoutAskingTheModel() {
-        glossary.add(entry("p1:wren", "Wren", null, TermType.CHARACTER, Gender.UNKNOWN, false));
+    void review_fiveAgreeingVerbs_isDecidedWithoutAskingTheModel() {
+        glossary.add(entry("p1:wren", "Рен", null, TermType.CHARACTER, Gender.UNKNOWN, false));
         final BookSlice book = GlossaryTestSegments.of(List.of(
-                "Wren sat. She ate.",
-                "Wren ran. She fell.",
-                "Wren woke. She yawned.",
-                "Wren hid. She waited.",
-                "Wren sang. She smiled."));
+                "Рен села у окна.",
+                "Рен упала в траву.",
+                "Рен проснулась рано.",
+                "Рен спряталась за дверью.",
+                "Рен улыбнулась брату."));
         final ScriptedChatModel model = ReviewModels.scripted().answer(reply(NO_SUGGESTIONS));
 
-        review.review(PROJECT, book, FRAME, POLICY, QualityDial.FAST, calls(model));
+        review.review(PROJECT, book, RU_FRAME, POLICY, QualityDial.FAST, calls(model));
 
         assertThat(model.requests()).extracting(ChatRequest::callKind).containsExactly(CallKind.SUGGEST_TARGETS);
         assertThat(glossary.all(PROJECT).data())
@@ -170,20 +172,19 @@ class ReviewGenderEvidenceTest {
                 .containsExactly(tuple(expected, expectedOrigin));
     }
 
-    // Five "she"s after Wren: a strong pronoun case.
+    // Five "she"s after Wren: no strong case, since pronouns decide no gender (design D6).
     private static final BookSlice STRONG_BOOK = GlossaryTestSegments.of(IntStream.range(0, 5)
             .mapToObj(index -> "Day " + index + ". Wren smiled. She left.")
             .toList());
 
-    // IF a term or an untyped candidate were decided by its pronouns, THEN a ship called "she" became a character.
+    // IF a term or an untyped candidate were decided by its pronouns, THEN a ship called "she" became a character. At
+    // Fast the pronouns pick it for a reading in context, which decides.
     @ParameterizedTest
     @EnumSource(
             value = TermType.class,
             names = {"TERM", "OTHER"})
-    void review_strongPronounsOnATermOrUntypedEntry_stillAskTheModelAndForceNoCharacter(final TermType type) {
-        // Seeding already tried (as after the scan), so only the review itself could retype the entry here.
-        glossary.add(GlossaryEntry.of("p1:wren", PROJECT, "Wren", null, type, Gender.UNKNOWN, false)
-                .withSuggestedGender(Gender.UNKNOWN));
+    void review_fivePronounsOnATermOrUntypedEntry_askTheModelAndForceNoCharacter(final TermType type) {
+        glossary.add(GlossaryEntry.of("p1:wren", PROJECT, "Wren", null, type, Gender.UNKNOWN, false));
         final String verdicts = "{\"verdicts\":["
                 + "{\"term\":\"Wren\",\"verdict\":\"name\",\"type\":\"term\",\"gender\":\"unknown\"}]}";
         final List<CallKind> kinds = new ArrayList<>();
@@ -194,14 +195,15 @@ class ReviewGenderEvidenceTest {
 
         review.review(PROJECT, STRONG_BOOK, FRAME, POLICY, QualityDial.FAST, calls);
 
-        assertThat(kinds).contains(CallKind.REVIEW_TERMS);
+        assertThat(kinds).contains(CallKind.TERM_READING);
         assertThat(glossary.all(PROJECT).data())
                 .extracting(GlossaryEntry::type, GlossaryEntry::gender)
-                .containsExactly(tuple(TermType.TERM, Gender.UNKNOWN));
+                .containsExactly(tuple(type, Gender.UNKNOWN));
     }
 
+    // IF five "she"s decided a character's gender, THEN a neighbour's pronoun would; the model reads it instead.
     @Test
-    void review_strongPronounsOnACharacter_decideTheGenderWithoutTheModel() {
+    void review_fivePronounsOnACharacter_areSentToTheModel() {
         glossary.add(entry("p1:wren", "Wren", null, TermType.CHARACTER, Gender.UNKNOWN, false));
         final List<CallKind> kinds = new ArrayList<>();
         final ModelCalls calls = (kind, segmentId, request) -> {
@@ -211,10 +213,10 @@ class ReviewGenderEvidenceTest {
 
         review.review(PROJECT, STRONG_BOOK, FRAME, POLICY, QualityDial.FAST, calls);
 
-        assertThat(kinds).doesNotContain(CallKind.REVIEW_TERMS);
+        assertThat(kinds).contains(CallKind.TERM_READING);
         assertThat(glossary.all(PROJECT).data())
                 .extracting(GlossaryEntry::gender, GlossaryEntry::genderOrigin)
-                .containsExactly(tuple(Gender.FEMALE, Origin.BOOK));
+                .containsExactly(tuple(Gender.UNKNOWN, null));
     }
 
     // IF a first-name seed outranked a verdict the book's own window proves, THEN Hale stayed a man.

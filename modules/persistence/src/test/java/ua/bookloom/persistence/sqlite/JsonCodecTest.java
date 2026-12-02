@@ -241,7 +241,6 @@ class JsonCodecTest {
                 Origin.RULE,
                 Gender.FEMALE,
                 Origin.BOOK,
-                true,
                 false,
                 "a note " + UK,
                 MeaningChoice.TRANSCRIBE_GLOSS,

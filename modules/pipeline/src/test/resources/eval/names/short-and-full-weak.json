@@ -1,6 +1,6 @@
 {
   "id": "short-and-full-weak",
-  "about": "A woman is written 'Zephra Quillon' with three 'she' and 'Zephra' alone with two: neither spelling is a strong pronoun case, five of five pooled is. A model that is unsure of the short form leaves one person with two genders unless the spellings share their evidence.",
+  "about": "A woman is written 'Zephra Quillon' with three 'she' and 'Zephra' alone with two: five of five pooled, but pronouns decide no gender since task 3.3 (design D6), so the code decides nothing. A model that is unsure of the short form leaves one person with two genders unless the spellings share their evidence.",
   "title": "The Net Loft",
   "author": "Ada Pell",
   "chapters": [

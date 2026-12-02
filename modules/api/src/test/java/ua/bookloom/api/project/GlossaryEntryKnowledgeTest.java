@@ -35,7 +35,6 @@ class GlossaryEntryKnowledgeTest {
                 Gender.UNKNOWN,
                 null,
                 false,
-                false,
                 null,
                 null,
                 known,

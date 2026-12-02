@@ -98,7 +98,7 @@ final class NamesFakeModel implements ChatModel {
         return "{\"windows\":[" + String.join(",", answers) + "],\"speaking\":false,\"brand\":false}";
     }
 
-    private static int indexOfPrefix(final List<String> lines, final String prefix) {
+    static int indexOfPrefix(final List<String> lines, final String prefix) {
         for (int index = 0; index < lines.size(); index++) {
             if (lines.get(index).startsWith(prefix)) {
                 return index;
@@ -107,12 +107,12 @@ final class NamesFakeModel implements ChatModel {
         return -1;
     }
 
-    private static String termOf(final String line) {
+    static String termOf(final String line) {
         final int dash = line.indexOf(" — ");
         return (dash < 0 ? line : line.substring(0, dash)).strip();
     }
 
-    private static Map<Integer, String> windowsOf(final List<String> lines) {
+    static Map<Integer, String> windowsOf(final List<String> lines) {
         final Map<Integer, String> windows = new LinkedHashMap<>();
         Integer open = null;
         for (final String line : lines) {
@@ -149,13 +149,13 @@ final class NamesFakeModel implements ChatModel {
                 quote.equals(NONE) ? NONE : gender);
     }
 
-    private static String windowJson(
+    static String windowJson(
             final int number, final String quote, final String usage, final String kind, final String gender) {
         return "{\"window\":%d,\"quote\":\"%s\",\"usage\":\"%s\",\"kind\":\"%s\",\"gender\":\"%s\"}"
                 .formatted(number, escaped(quote), usage, kind, gender);
     }
 
-    private static String kindWord(final String type) {
+    static String kindWord(final String type) {
         return switch (type) {
             case "person" -> "person";
             case "place" -> "place";
@@ -165,7 +165,7 @@ final class NamesFakeModel implements ChatModel {
     }
 
     // The first pronoun of the gender that stands in the narration of the text, quoted alone; "none" when none does.
-    private static String pronounIn(final String text, final String gender) {
+    static String pronounIn(final String text, final String gender) {
         final List<String> words =
                 switch (gender) {
                     case "male" -> MALE_WORDS;
@@ -210,7 +210,7 @@ final class NamesFakeModel implements ChatModel {
         return wanted.getOrDefault(term.toLowerCase(Locale.ROOT), false);
     }
 
-    // The review prompt lists "- term — N× — pronouns: …" and its numbered windows beneath, so a phrase can be copied.
+    // The review prompt lists "- term — N×" and its numbered windows beneath, so a phrase can be copied.
     private List<String> verdicts(final String user) {
         final Map<String, String> firstWindow = new LinkedHashMap<>();
         String term = null;

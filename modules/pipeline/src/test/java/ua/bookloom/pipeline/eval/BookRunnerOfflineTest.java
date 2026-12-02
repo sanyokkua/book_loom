@@ -60,9 +60,9 @@ class BookRunnerOfflineTest {
         assertThat(outDir.resolve("mini-book.uk.report.md")).isRegularFile();
     }
 
-    // Counts of dataset version 2: the scan gives Ilsabet, Dorrin and Tobin Reed a likely gender from the book, so the
-    // names pass reads them and the segments naming them wait on a confirmed gender. The pseudo model answers no bare
-    // name, so the name-knowledge stage asks its batch once and once more (two of the six names-pass calls).
+    // Counts of dataset version 2: the scan sets no gender (design D6) and the pseudo model answers none, so no
+    // character has one. The pseudo model answers no bare name, so the name-knowledge stage asks its batch once and
+    // once more (two of the six names-pass calls).
     @ParameterizedTest
     @CsvSource({
         "/dial,FAST",
@@ -75,7 +75,7 @@ class BookRunnerOfflineTest {
         "/calls/briefSuggestion,2",
         "/calls/names,6",
         "/characters/verified,0",
-        "/characters/suggested,3",
+        "/characters/suggested,0",
         "/characters/none,0",
         "/written/aligned,39",
         "/written/unaligned,0",

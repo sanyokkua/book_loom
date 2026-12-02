@@ -123,7 +123,7 @@ class TermReviewTest {
     }
 
     @Test
-    void review_request_listsOnlyOpenTermsWithCountPronounsAndNumberedWindows() {
+    void review_request_listsOnlyOpenTermsWithCountAndNumberedWindows() {
         heldGlossary();
         final ScriptedChatModel model = ReviewModels.scripted().answer(reply("{\"verdicts\":[]}"));
 
@@ -132,13 +132,13 @@ class TermReviewTest {
         final ChatRequest request = model.requests().getFirst();
         assertThat(blockLines(request))
                 .containsExactly(
-                        "- Well — 2× — pronouns: none",
+                        "- Well — 2×",
                         "  [1] Well, Hale said.",
                         "  [2] He knew it well.",
-                        "- Hale — 2× — pronouns: none",
+                        "- Hale — 2×",
                         "  [1] Well, Hale said.",
                         "  [2] We met Hale today.",
-                        "- Moreau — 1× — pronouns: none",
+                        "- Moreau — 1×",
                         "  [1] Moreau smiled.");
         assertThat(request.callKind()).isEqualTo(CallKind.REVIEW_TERMS);
         assertThat(request.temperature()).isEqualTo(0.1);

@@ -90,7 +90,7 @@ class PromptHygieneLintTest {
             Map.entry("existingTerms", "Milton"),
             Map.entry("names", "- Hale\n- Moreau"),
             Map.entry("terms", "Hale (3 uses) — Hale and Moreau opened the old door."),
-            Map.entry("term", "Hale — 7 mentions — pronouns after it: he ×4"),
+            Map.entry("term", "Hale — 7 mentions"),
             Map.entry("windows", "[1] [[Hale]] and Moreau opened the old door.\nHe went in first."),
             Map.entry("calls", """
                     Call 1 — name, person in 6 of 6 windows

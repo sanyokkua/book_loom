@@ -69,11 +69,7 @@ final class NamesTranslation {
             final String language = book.frame().analysisLanguage();
             return scans.suggestFor(open, context, book, calls, rejected)
                     .flatMap(suggestions -> ReviewCommit.apply(
-                            glossary,
-                            projectId,
-                            new ReviewCommit.Answers(List.of(), List.of(), suggestions),
-                            language,
-                            book.story().visibleTexts()))
+                            glossary, projectId, new ReviewCommit.Answers(List.of(), List.of(), suggestions), language))
                     .flatMap(report -> afterSuggestions(glossary, projectId, book, reviewed)
                             .map(marked -> report));
         });

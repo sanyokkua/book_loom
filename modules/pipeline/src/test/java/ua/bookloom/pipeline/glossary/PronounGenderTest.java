@@ -2,15 +2,14 @@ package ua.bookloom.pipeline.glossary;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import ua.bookloom.api.project.Gender;
-import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.Origin;
-import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.glossary.PronounGender.Evidence;
 
 class PronounGenderTest {
@@ -20,10 +19,6 @@ class PronounGenderTest {
             "Chisel stopped at the door. She looked back at her friends.",
             "Chisel was tired; she sat.",
             "Chisel sat down.");
-
-    private static GlossaryEntry entry(final String term, final TermType type) {
-        return GlossaryEntry.of("id-" + term, "p1", term, null, type, Gender.UNKNOWN, false);
-    }
 
     @Test
     void of_pronounsAfterTheName_countsEachOccurrenceOnce() {
@@ -65,66 +60,6 @@ class PronounGenderTest {
     }
 
     @Test
-    void seeded_dominantFemaleEvidence_suggestsTheGender() {
-        final GlossaryEntry seeded = PronounGender.seeded(entry("Chisel", TermType.CHARACTER), FEMALE_TEXTS, "en");
-
-        assertThat(seeded.gender()).isEqualTo(Gender.FEMALE);
-        assertThat(seeded.genderOrigin()).isEqualTo(Origin.LIKELY);
-    }
-
-    @Test
-    void seeded_aTermWithPersonPronouns_becomesACharacterSuggestion() {
-        final GlossaryEntry seeded = PronounGender.seeded(
-                entry("Chisel", TermType.TERM).withType(TermType.TERM, Origin.LIKELY), FEMALE_TEXTS, "en");
-
-        assertThat(seeded.type()).isEqualTo(TermType.CHARACTER);
-        assertThat(seeded.gender()).isEqualTo(Gender.FEMALE);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"PLACE", "TITLE"})
-    void seeded_placeOrTitle_staysAsItIs(final String type) {
-        final GlossaryEntry placed = entry("Chisel", TermType.valueOf(type));
-
-        assertThat(PronounGender.seeded(placed, FEMALE_TEXTS, "en")).isEqualTo(placed);
-    }
-
-    @Test
-    void seeded_mixedEvidence_suggestsNothing() {
-        final List<String> mixed = List.of(
-                "Corvin sat. He slept.",
-                "Corvin rose. He left.",
-                "Corvin ate. She watched.",
-                "Corvin ran. She followed.");
-
-        final GlossaryEntry corvin = entry("Corvin", TermType.CHARACTER);
-
-        assertThat(PronounGender.seeded(corvin, mixed, "en")).isEqualTo(corvin);
-    }
-
-    @Test
-    void seeded_twoOccurrencesOnly_isTooLittleEvidence() {
-        final GlossaryEntry chisel = entry("Chisel", TermType.CHARACTER);
-
-        assertThat(PronounGender.seeded(chisel, FEMALE_TEXTS.subList(0, 2), "en"))
-                .isEqualTo(chisel);
-    }
-
-    @Test
-    void seeded_genderThePersonSet_isNeverTouched() {
-        final GlossaryEntry set = entry("Chisel", TermType.CHARACTER).withGender(Gender.UNKNOWN);
-
-        assertThat(PronounGender.seeded(set, FEMALE_TEXTS, "en")).isEqualTo(set);
-    }
-
-    @Test
-    void seeded_knownGender_isNeverOverwritten() {
-        final GlossaryEntry known = entry("Chisel", TermType.CHARACTER).withGender(Gender.MALE);
-
-        assertThat(PronounGender.seeded(known, FEMALE_TEXTS, "en")).isEqualTo(known);
-    }
-
-    @Test
     void compact_evidence_namesThePronounsSeen() {
         assertThat(PronounGender.of("Chisel", FEMALE_TEXTS, "en").compact()).isEqualTo("she ×3");
         assertThat(new Evidence(List.of(), List.of()).compact()).isEmpty();
@@ -147,7 +82,7 @@ class PronounGenderTest {
         final Evidence evidence = PronounGender.of("Wren", texts, "en");
 
         assertThat(evidence.female()).isEqualTo(3);
-        assertThat(evidence.dominant()).contains(Gender.FEMALE);
+        assertThat(evidence.male()).isZero();
         assertThat(evidence.compact()).isEqualTo("her ×3");
     }
 
@@ -159,7 +94,6 @@ class PronounGenderTest {
 
         assertThat(evidence.female()).isZero();
         assertThat(evidence.male()).isEqualTo(1);
-        assertThat(evidence.dominant()).isEmpty();
     }
 
     @Test
@@ -174,12 +108,36 @@ class PronounGenderTest {
         assertThat(evidence.femaleWords()).containsExactly("she");
     }
 
+    // Only the past-tense verbs decide: five or more, nine in ten agreeing.
     @ParameterizedTest
-    @CsvSource({"5,0,true", "4,0,false", "9,1,true", "8,2,false", "0,6,true"})
-    void isStrong_countsAndAgreement_decideWithoutTheModel(final int female, final int male, final boolean strong) {
-        final Evidence evidence =
-                new Evidence(java.util.Collections.nCopies(female, "she"), java.util.Collections.nCopies(male, "he"));
+    @CsvSource({"5,0,FEMALE", "4,0,", "9,1,FEMALE", "8,2,", "0,6,MALE"})
+    void strongGender_verbCountsAndAgreement_decideWithoutTheModel(
+            final int female, final int male, @Nullable final Gender expected) {
+        final Evidence evidence = new Evidence(
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(),
+                Collections.nCopies(female, "сказала"),
+                Collections.nCopies(male, "сказал"));
 
-        assertThat(evidence.isStrong()).isEqualTo(strong);
+        assertThat(evidence.strongGender()).isEqualTo(Optional.ofNullable(expected));
+    }
+
+    // IF five pronouns made a gender the book's, THEN a neighbour's "she" would be enforced on a man.
+    @Test
+    void isStrong_fivePronounsAndNoVerb_isNotStrong() {
+        final Evidence evidence = new Evidence(Collections.nCopies(5, "she"), List.of());
+
+        assertThat(evidence.strongGender()).isEmpty();
+    }
+
+    // Five agreeing verbs right after the name decide, whatever pronoun a neighbour left after it.
+    @Test
+    void isStrong_fiveAgreeingVerbs_isStrong() {
+        final Evidence evidence = new Evidence(
+                List.of(), List.of("he"), List.of(), List.of(), Collections.nCopies(5, "сказала"), List.of());
+
+        assertThat(evidence.strongGender()).contains(Gender.FEMALE);
     }
 }

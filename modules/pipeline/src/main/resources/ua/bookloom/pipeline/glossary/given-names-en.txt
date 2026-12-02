@@ -1,5 +1,6 @@
-# Seed, not exhaustive: common English given names that are almost always one gender, for suggesting a glossary entry's
-# gender (15e.14). A name used by both genders (Alex, Sam, Chris, Jamie, Robin, Taylor, Jordan, Morgan, Kelly, Casey,
+# Not exhaustive: common English given names that are almost always one gender, for telling a first name from other
+# words (joining a short name to a full one, the common-word lists, the narrator evidence); never a glossary entry's
+# gender (design D6). A name used by both genders (Alex, Sam, Chris, Jamie, Robin, Taylor, Jordan, Morgan, Kelly, Casey,
 # Charlie, Terry, Lee, Pat, Andrea) and a name that is also a common word or a surname (Mark, Will, Bill, Rose, Grace,
 # Joy, Hope, Faith, Dawn, Jack, Page, Sky) is left out on purpose, so the list never guesses. One line per gender:
 # the gender, a colon, then the names separated by spaces. Lines starting with # are comments.

@@ -64,7 +64,7 @@ final class TermReviewReplies {
      * @param genderVerified whether a window the model cited shows the gender by a pronoun the code gives the name;
      *     false for {@link Gender#UNKNOWN}
      * @param read whether the type comes from the in-context readings' majority (15i.N5), which may correct a type a
-     *     pronoun seed gave, rather than from one batched guess
+     *     likely answer gave, rather than from one batched guess
      * @param noGenderEvidence whether the readings found no evidence of a gender for a person (15i.N5): a 0/0 pronoun
      *     tally and no verified vote
      */
@@ -102,10 +102,11 @@ final class TermReviewReplies {
         }
 
         /**
-         * The verdict the code reaches with no model, from a strong pronoun case: a name, a person, the gender shown.
+         * The verdict the code reaches with no model, from a strong verb case
+         * ({@link PronounGender.Evidence#strongGender()}): a name, a person, the gender shown.
          *
          * @param entry the entry decided
-         * @param gender the gender the pronouns show
+         * @param gender the gender the past-tense verbs show
          * @return a verified verdict
          */
         static Verdict decided(final GlossaryEntry entry, final Gender gender) {

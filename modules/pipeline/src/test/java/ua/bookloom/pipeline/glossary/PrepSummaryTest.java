@@ -48,10 +48,11 @@ class PrepSummaryTest extends NamesPassTestBase {
         appender.stop();
     }
 
-    // On the invented book the pass makes ten term-reading calls, one batched name review and two target-suggestion
+    // On the invented book the pass makes eleven term-reading calls, one batched name review, two name-knowledge calls
+    // (the person the pronouns no longer decide, design D6, is read and asked about) and two target-suggestion
     // batches; the call recorded before the pass began is not its own.
     @Test
-    void namesPass_tenReadingsOneReviewAndTwoSuggestCalls_endsWithOnePrepSummaryLine() {
+    void namesPass_elevenReadingsOneReviewTwoKnowledgeAndTwoSuggestCalls_endsWithOnePrepSummaryLine() {
         seeded("uk", NamePolicy.TRANSLITERATE);
         final CallLedger ledger = fixture.injector.getInstance(CallLedger.class);
         ledger.record(new CallRecord(CallKind.DRAFT, null, Duration.ofSeconds(1), null, null));
@@ -64,9 +65,10 @@ class PrepSummaryTest extends NamesPassTestBase {
                 .startsWith(LINE_START)
                 .contains("REVIEW_TERMS=1/0 ")
                 .contains("SUGGEST_TARGETS=2/0 ")
-                .contains("TERM_READING=10/0 ")
+                .contains("TERM_READING=11/0 ")
+                .contains("NAME_KNOWLEDGE=2/0 ")
                 .doesNotContain("DRAFT=")
-                .contains(" secondsPerCall[REVIEW_TERMS=2.0 SUGGEST_TARGETS=2.0 TERM_READING=2.0]")
+                .contains(" secondsPerCall[REVIEW_TERMS=2.0 SUGGEST_TARGETS=2.0 TERM_READING=2.0 NAME_KNOWLEDGE=2.0]")
                 .endsWith("] stage=names project=" + PROJECT);
     }
 

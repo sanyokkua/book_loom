@@ -43,7 +43,7 @@ migrations arrives with the first release; until then no statement here about mi
   book uses for it, `lemmaInferred` (the base form was inferred, not seen), the `target` with its `targetState`
   (`SUGGESTED`, `PINNED` or `LOCKED`) and `targetOrigin`, the `type` (character, place, term, title, organisation,
   product, material, other) with its `typeOrigin` and, for a place, its `placeKind` (city, river, country, region),
-  the `gender` with its `genderOrigin`, `genderSeedTried`, `noGenderEvidence`, a free `meaning` note, the `meaningChoice` of a name the book plays on, the `knowledge` the model answered for the bare name (kept on every copy of the entry; a likely value, never enforced) and `unsureMentions`, the count of mentions that also fit another name and were left undecided, which the table shows as the Unsure mark. Every origin is
+  the `gender` with its `genderOrigin`, `noGenderEvidence`, a free `meaning` note, the `meaningChoice` of a name the book plays on, the `knowledge` the model answered for the bare name (kept on every copy of the entry; a likely value, never enforced) and `unsureMentions`, the count of mentions that also fit another name and were left undecided, which the table shows as the Unsure mark. Every origin is
   one of `USER`, `BOOK`, `RULE`, `LIKELY` (highest first): an automatic update never replaces a higher origin, and only
   `USER` and `BOOK` genders are enforced. A lexicon entry also holds its `forms`. The id stays `projectId:key(lemma)`.
 - **Errors:** a storage failure is `ErrorCode.internal` with the safe details `storage <operation>`; no SQL, path or

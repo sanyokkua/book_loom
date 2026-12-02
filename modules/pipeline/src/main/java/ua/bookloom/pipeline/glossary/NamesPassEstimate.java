@@ -64,7 +64,8 @@ final class NamesPassEstimate {
             final Map<CallKind, MeasuredSpeed> stored) {
         Objects.requireNonNull(open, "open");
         Objects.requireNonNull(stored, "stored");
-        final NamesPlan plan = NamesPlan.of(dial, NamesPlan.candidates(open, story));
+        final NamesPlan plan = NamesPlan.of(
+                dial, NamesPlan.candidates(dial, open, story, NamesPlan.pooledPronouns(dial, open, story, language)));
         final Set<String> read = new HashSet<>();
         plan.read().forEach(candidate -> read.add(candidate.entry().id()));
         final int unread =

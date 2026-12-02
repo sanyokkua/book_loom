@@ -17,7 +17,6 @@ import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.glossary.NameKnowledgeCalls;
-import ua.bookloom.pipeline.glossary.PronounGender;
 import ua.bookloom.pipeline.glossary.TermReading;
 import ua.bookloom.pipeline.index.Mention;
 import ua.bookloom.pipeline.index.Window;
@@ -52,8 +51,7 @@ enum AnalysisCalls {
                 new ScriptedChatModel().answer(reply("{\"windows\":[],\"speaking\":false,\"brand\":false}"));
         new TermReading(new PromptTemplates(), new ObjectMapper())
                 .read(
-                        new TermReading.Subject(
-                                Fixture.NAME, 1, new PronounGender.Evidence(List.of(), List.of()), List.of()),
+                        new TermReading.Subject(Fixture.NAME, 1, List.of()),
                         List.of(new Window(
                                 new Mention(Fixture.NAME, 0, 0, 7, 0, true), 0, 0, Fixture.NAME + " ушёл.", 0, 7)),
                         Fixture.RU_UK,

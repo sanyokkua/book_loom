@@ -32,8 +32,6 @@ import org.jspecify.annotations.Nullable;
  * @param gender the term's grammatical gender
  * @param genderOrigin where the known gender came from; null exactly when the gender is {@link Gender#UNKNOWN}, the
  *     person's when not stated. Only {@link Origin#isEnforced() enforced} origins are held to the text
- * @param genderSeedTried whether the first-name list was already consulted for this entry, or the person set its
- *     gender (even back to {@link Gender#UNKNOWN}); an entry with this flag is never seeded again
  * @param noGenderEvidence whether the names pass read this person and found no evidence for a gender, so the table
  *     can say "not specified — no evidence in the book" (15i.N5); {@code false} whenever the gender is known
  * @param meaning a note on what the term means, or null
@@ -58,7 +56,6 @@ public record GlossaryEntry(
         Origin typeOrigin,
         Gender gender,
         @Nullable Origin genderOrigin,
-        boolean genderSeedTried,
         boolean noGenderEvidence,
         @Nullable String meaning,
         @Nullable MeaningChoice meaningChoice,
@@ -124,7 +121,6 @@ public record GlossaryEntry(
                 Origin.USER,
                 gender,
                 Origin.USER,
-                false,
                 false,
                 null,
                 null,
@@ -219,20 +215,20 @@ public record GlossaryEntry(
 
     /**
      * This entry with the gender the person chose, which confirms it, even when it is the one already held or one the
-     * book proved, and keeps the first-name list from proposing another later.
+     * book proved.
      *
      * @param changed the non-null gender
-     * @return a copy with the gender set as the person's and marked as tried; without an origin when it is unknown
+     * @return a copy with the gender set as the person's; without an origin when it is unknown
      */
     public GlossaryEntry withGender(final Gender changed) {
         Objects.requireNonNull(changed, CHANGED);
-        return copyGender(changed, Origin.USER, true, false);
+        return copyGender(changed, Origin.USER, false);
     }
 
     /**
-     * This entry with a gender the book proved (a model answer a window shows, or a pronoun count): an unchanged gender
-     * leaves the entry as it is, so a suggested gender stays suggested and a person's stays the person's, and a new one
-     * is not marked as tried.
+     * This entry with a gender the book proved (a model answer its cited windows show, or the past-tense verbs after the
+     * name): an unchanged gender leaves the entry as it is, so a suggested gender stays suggested and a person's stays
+     * the person's.
      *
      * @param inferred the non-null gender
      * @return this entry when the gender is the held one, else a copy with the gender set from {@link Origin#BOOK}
@@ -242,23 +238,23 @@ public record GlossaryEntry(
         if (inferred == gender) {
             return this;
         }
-        return copyGender(inferred, Origin.BOOK, genderSeedTried, false);
+        return copyGender(inferred, Origin.BOOK, false);
     }
 
     /**
-     * This entry with a gender nobody has verified (the bundled first-name list's, a pronoun count too weak to decide,
-     * an unverified model answer); the person can change it, and a lock or an edit confirms it.
+     * This entry with a gender nobody has verified (the readings' verified votes, the model's answer for the bare name);
+     * the person can change it, and a lock or an edit confirms it.
      *
      * @param proposed the non-null gender proposed for the term
      * @return a copy whose gender is {@link Origin#LIKELY}
      */
     public GlossaryEntry withSuggestedGender(final Gender proposed) {
         Objects.requireNonNull(proposed, "proposed");
-        return copyGender(proposed, Origin.LIKELY, true, false);
+        return copyGender(proposed, Origin.LIKELY, false);
     }
 
     /**
-     * This entry with a gender of the stated origin; the seed flag is kept.
+     * This entry with a gender of the stated origin.
      *
      * @param changed the non-null gender
      * @param origin where the gender came from; ignored for an unknown gender
@@ -267,7 +263,7 @@ public record GlossaryEntry(
     public GlossaryEntry withGenderFrom(final Gender changed, final Origin origin) {
         Objects.requireNonNull(changed, CHANGED);
         Objects.requireNonNull(origin, "origin");
-        return copyGender(changed, origin, genderSeedTried, false);
+        return copyGender(changed, origin, false);
     }
 
     /**
@@ -280,7 +276,7 @@ public record GlossaryEntry(
         if (gender != Gender.UNKNOWN || noGenderEvidence) {
             return this;
         }
-        return copyGender(gender, null, genderSeedTried, true);
+        return copyGender(gender, null, true);
     }
 
     /** This entry with the other spellings the book uses for its term; never null. */
@@ -340,7 +336,6 @@ public record GlossaryEntry(
                 newTypeOrigin,
                 gender,
                 genderOrigin,
-                genderSeedTried,
                 noGenderEvidence,
                 newMeaning,
                 newChoice,
@@ -353,15 +348,12 @@ public record GlossaryEntry(
             final TargetState newState,
             @Nullable final Origin newOrigin,
             @Nullable final Origin newGenderOrigin) {
-        return copy(newTarget, newState, newOrigin, gender, newGenderOrigin, genderSeedTried, noGenderEvidence);
+        return copy(newTarget, newState, newOrigin, gender, newGenderOrigin, noGenderEvidence);
     }
 
     private GlossaryEntry copyGender(
-            final Gender newGender,
-            @Nullable final Origin newOrigin,
-            final boolean newSeedTried,
-            final boolean newNoEvidence) {
-        return copy(target, targetState, targetOrigin, newGender, newOrigin, newSeedTried, newNoEvidence);
+            final Gender newGender, @Nullable final Origin newOrigin, final boolean newNoEvidence) {
+        return copy(target, targetState, targetOrigin, newGender, newOrigin, newNoEvidence);
     }
 
     private GlossaryEntry copy(
@@ -370,7 +362,6 @@ public record GlossaryEntry(
             @Nullable final Origin newTargetOrigin,
             final Gender newGender,
             @Nullable final Origin newGenderOrigin,
-            final boolean newSeedTried,
             final boolean newNoEvidence) {
         return new GlossaryEntry(
                 id,
@@ -386,7 +377,6 @@ public record GlossaryEntry(
                 typeOrigin,
                 newGender,
                 newGenderOrigin,
-                newSeedTried,
                 newNoEvidence,
                 meaning,
                 meaningChoice,

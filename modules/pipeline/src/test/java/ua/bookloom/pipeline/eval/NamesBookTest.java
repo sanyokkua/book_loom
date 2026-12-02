@@ -139,8 +139,7 @@ class NamesBookTest {
 
         assertThat(corin.femaleWords()).hasSize(5);
         assertThat(corin.maleWords()).hasSize(9);
-        assertThat(corin.dominant()).isEmpty();
-        assertThat(corin.isStrong()).isFalse();
+        assertThat(corin.strongGender()).isEmpty();
     }
 
     @Test
@@ -158,9 +157,10 @@ class NamesBookTest {
                 .containsExactly("misattributed-she");
     }
 
-    // IF either spelling alone were already a strong case, THEN the book would not show why the tallies must be pooled.
+    // The spellings' tallies pool to five "she", but pronouns decide no gender (design D6): no pronoun case is strong,
+    // alone or pooled.
     @Test
-    void shortAndFullWeak_pronounTallies_areThreeAndTwoSheAndNeitherIsStrongAlone() {
+    void shortAndFullWeak_pronounTallies_areThreeAndTwoSheAndNoPronounCaseIsStrong() {
         final List<String> paragraphs = NamesBook.byId("short-and-full-weak").paragraphs();
 
         final PronounGender.Evidence full = PronounGender.of("Zephra Quillon", paragraphs, SOURCE);
@@ -168,9 +168,10 @@ class NamesBookTest {
 
         assertThat(full.femaleWords()).hasSize(3);
         assertThat(shortName.femaleWords()).hasSize(2);
-        assertThat(full.isStrong()).isFalse();
-        assertThat(shortName.isStrong()).isFalse();
-        assertThat(full.and(shortName).isStrong()).isTrue();
+        assertThat(full.strongGender()).isEmpty();
+        assertThat(shortName.strongGender()).isEmpty();
+        assertThat(full.and(shortName).femaleWords()).hasSize(5);
+        assertThat(full.and(shortName).strongGender()).isEmpty();
     }
 
     @Test
@@ -185,13 +186,12 @@ class NamesBookTest {
     }
 
     @Test
-    void strayHe_perpetuasPronouns_areSevenSheAndOneHeAndDecideFemale() {
+    void strayHe_perpetuasPronouns_areSevenSheAndOneHe() {
         final PronounGender.Evidence perpetua =
                 PronounGender.of("Perpetua", NamesBook.byId("stray-he").paragraphs(), SOURCE);
 
         assertThat(perpetua.femaleWords()).hasSize(7);
         assertThat(perpetua.maleWords()).hasSize(1);
-        assertThat(perpetua.dominant()).contains(Gender.FEMALE);
     }
 
     @Test

@@ -87,8 +87,7 @@ final class ReviewCommit {
             final GlossaryRepository glossary,
             final String projectId,
             final Answers answers,
-            @Nullable final String sourceLanguage,
-            final List<String> bookTexts) {
+            @Nullable final String sourceLanguage) {
         final List<Verdict> verdicts = answers.verdicts();
         final List<Suggestion> suggestions = answers.suggestions();
         final Result<List<GlossaryEntry>> current = glossary.all(projectId);
@@ -99,10 +98,8 @@ final class ReviewCommit {
                 .collect(Collectors.toMap(GlossaryEntry::id, Function.identity())));
         final Tally tally = Tally.empty();
         final Result<Boolean> applied = applyAll(glossary, byId, answers, tally)
-                .flatMap(done -> GivenNames.seedHeld(glossary, projectId, sourceLanguage)
-                        .flatMap(seeded -> PronounGender.seedHeld(glossary, projectId, bookTexts, sourceLanguage))
-                        .flatMap(seeded -> ClusterGender.reconcile(glossary, projectId, sourceLanguage))
-                        .map(seeded -> done));
+                .flatMap(done -> ClusterGender.reconcile(glossary, projectId, sourceLanguage)
+                        .map(reconciled -> done));
         if (applied.isErr()) {
             return Result.err(Objects.requireNonNull(applied.error(), "error"));
         }
@@ -276,9 +273,9 @@ final class ReviewCommit {
      * or a thing takes no gender from the review.
      */
     static GlossaryEntry guessed(final GlossaryEntry now, final Verdict verdict) {
-        if (isSeededPersonReadOtherwise(now, verdict)) {
+        if (isLikelyPersonReadOtherwise(now, verdict)) {
             log.debug(
-                    "Glossary review: entry {} was a character by its pronouns only, the readings make it {}",
+                    "Glossary review: entry {} was a likely character only, the readings make it {}",
                     now.id(),
                     verdict.type());
             return now.withType(verdict.type(), Origin.LIKELY).withGender(Gender.UNKNOWN);
@@ -316,10 +313,10 @@ final class ReviewCommit {
         return typed.withNoGenderEvidence();
     }
 
-    // A pronoun seed types a word a character from the "he" that follows it, often a neighbour's; the in-context
-    // readings' majority is the stronger evidence, so their place, term or title replaces that type and the seeded
-    // gender goes (15i.N gate). A type and gender anybody confirmed stay.
-    private static boolean isSeededPersonReadOtherwise(final GlossaryEntry now, final Verdict verdict) {
+    // A character with a likely gender (the model's bare-name answer, or a database written before design D6) that the
+    // in-context readings make a place, term or title takes their type and loses the gender (15i.N gate). A type and
+    // gender anybody confirmed stay.
+    private static boolean isLikelyPersonReadOtherwise(final GlossaryEntry now, final Verdict verdict) {
         return verdict.read()
                 && !now.locked()
                 && now.type() == TermType.CHARACTER

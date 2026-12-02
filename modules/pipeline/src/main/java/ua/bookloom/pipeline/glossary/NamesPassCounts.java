@@ -27,11 +27,10 @@ final class NamesPassCounts {
      */
     static void write(final List<GlossaryEntry> entries, final int rejected) {
         log.info(
-                "names pass entries={} forms={} book={} rule={} likely={} noGender={} rejected={}",
+                "names pass entries={} forms={} book={} likely={} noGender={} rejected={}",
                 entries.size(),
                 entries.stream().mapToInt(entry -> entry.forms().size()).sum(),
                 withOrigin(entries, Origin.BOOK),
-                withOrigin(entries, Origin.RULE),
                 withOrigin(entries, Origin.LIKELY),
                 entries.stream()
                         .filter(entry -> entry.gender() == Gender.UNKNOWN)

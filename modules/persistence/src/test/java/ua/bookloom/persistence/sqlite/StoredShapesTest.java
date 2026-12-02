@@ -171,4 +171,13 @@ class StoredShapesTest {
     void describe_afterLastDraft_listsItAmongTheSegmentPaths() {
         assertThat(StoredShapes.describe(StoredShapes.ROOTS)).contains("LAST_DRAFT");
     }
+
+    // A glossary entry no longer marks that a first-name list was tried for its gender, so a database that stored the
+    // mark is set aside (design D9).
+    @Test
+    void describe_afterGenderRulesGone_holdsNoGenderSeedTried() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS))
+                .contains("noGenderEvidence:boolean")
+                .doesNotContain("genderSeedTried");
+    }
 }

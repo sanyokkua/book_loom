@@ -400,7 +400,7 @@ genders" button of Names & style (`U/screen/AutoNamesBar`), which is how a likel
 - `P/glossary/TermReviewReplies.genderCall`: the `favouredBy` overrule goes; `favouredBy`, `FAVOURED_MIN`,
   `FAVOURED_PERCENT` are deleted.
 - `P/glossary/PronounGender`: `seedHeld` and `seeded` are deleted with `retypes` and `isPersonLike`;
-  `Evidence.isStrong` counts `femaleVerbs` and `maleVerbs` only and is read where it is read today, by the review
+  `Evidence.strongGender` (it replaces `isStrong`) counts `femaleVerbs` and `maleVerbs` only and is read where `isStrong` was read, by the review
   (`TermReview` decides such an entry by code and `ReviewCommit` writes `Origin.BOOK`); what `CharacterSheet`, `NameWindows`, `LemmaMentions`,
   `NameClusters` read stays.
 - Class verdicts, decided by reading the callers on 2026-11-14: `P/glossary/DeclensionGender` is deleted (its readers

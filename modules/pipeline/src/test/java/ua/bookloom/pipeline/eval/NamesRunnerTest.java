@@ -89,9 +89,9 @@ class NamesRunnerTest {
         assertThat(score.recurringJunkKept()).isZero();
     }
 
-    // IF the short and the full spelling kept their pronouns apart, THEN three "she" and two "she" would each be too
-    // little to decide, and a model unsure of the short form would leave one woman with two genders; pooled, five of
-    // five decide both with no model (15i.N2).
+    // IF the short and the full spelling were judged apart, THEN a model unsure of the short form would leave one woman
+    // with two genders; the cluster gets one gender (15i.N2). Pronouns decide no gender since design D6, so the
+    // readings do.
     @Test
     void run_shortAndFullNameWithWeakEvidenceEach_endAsOneFemalePerson() {
         final NamesScore score = run(NamesBook.byId("short-and-full-weak")).score();

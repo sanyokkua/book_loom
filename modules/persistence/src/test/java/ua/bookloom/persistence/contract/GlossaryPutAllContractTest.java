@@ -93,7 +93,6 @@ public abstract class GlossaryPutAllContractTest extends ProjectFindersContractT
                 Origin.RULE,
                 Gender.MALE,
                 Origin.LIKELY,
-                true,
                 false,
                 "a note",
                 MeaningChoice.PENDING,
