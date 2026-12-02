@@ -12,7 +12,6 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.pipeline.context.BookMap;
-import ua.bookloom.pipeline.context.LexiconFilter;
 import ua.bookloom.pipeline.context.MapLines;
 import ua.bookloom.pipeline.context.WindowMap;
 import ua.bookloom.util.hash.HashUtil;
@@ -122,19 +121,13 @@ final class WindowFingerprint {
     private static String mapLines(
             final ProofreadWindow window, final ProofreadCall.Texts texts, final BookMap map, final BookBrief brief) {
         final @Nullable String target = brief.targetLanguage();
-        final MapLines lines = WindowMap.select(
-                ProofreadCall.contextWindow(window, texts),
-                List.of(),
-                map,
-                List.of(),
-                LexiconFilter.of(brief.sourceLanguage(), target),
-                target);
+        final MapLines lines =
+                WindowMap.select(ProofreadCall.contextWindow(window, texts), List.of(), map, List.of(), target);
         return String.join(
                 String.valueOf(SEPARATOR),
                 String.join(LIST_SEPARATOR, lines.glossary()),
                 String.join(LIST_SEPARATOR, lines.locked()),
-                String.join(LIST_SEPARATOR, lines.suggested()),
-                String.join(LIST_SEPARATOR, lines.lexicon()));
+                String.join(LIST_SEPARATOR, lines.suggested()));
     }
 
     private static String neighbour(final @Nullable String id, final ProofreadCall.Texts texts) {

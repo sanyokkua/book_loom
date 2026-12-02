@@ -157,7 +157,7 @@ the **last user message**, with the load-bearing task and items at the end.
 | 6     | The pair's examples, or the target's illustration (`12_PROMPT_CATALOG.md#few-shot-examples`).       |
 | 7     | The reply's JSON shape.                                                                             |
 | 8     | The scene card: the earlier chapters' summaries, then the recently-present card.                    |
-| 9     | Map lines: glossary and recurring-term entries whose forms occur in the window's source; locked names by token. |
+| 9     | Map lines: glossary entries whose forms occur in the window's source; locked names by token.                   |
 | 10    | The window: the previous accepted pairs and the next source; TM exact and fuzzy hints.              |
 | 11    | What only this kind of call adds (a repair's defects).                                              |
 | 12    | The task and the schema line.                                                                       |
@@ -168,8 +168,8 @@ segments before the focus. The window crosses chapter and unit boundaries; front
 unit are never in it. A neighbour with no accepted target is shown as source only, and the next segment is shown as
 source only. The dial sets no count.
 
-**Map lines** (`WindowMap`). Only the glossary and recurring-term entries whose forms occur in the window's source
-are listed, never the whole dictionary; a locked name is listed by its token.
+**Map lines** (`WindowMap`). Only the glossary entries whose forms occur in the window's source are listed, never the
+whole dictionary; a locked name is listed by its token. No recurring common word is listed.
 
 **Rules once per book** (`BookRules.choose`, decided once per run and kept per book): `marks` when a story segment holds
 a formatting mark, `dialogue` and `address` when the dialogue share is at least 0.05, `numbers` when the story holds a
@@ -268,7 +268,7 @@ D-18). In order:
    as a mark with the reason `gender now known: Івар — female`.
 5. **Mark list** (code, story segments only): tier 1 = FLAGGED segments, a REPAIR-level finding left after the one
    repair, and deferrals whose fact arrived; tier 2 = NOTE findings, audit doubts and the detectors (a map name in the
-   source with none of its target forms, one source with different targets, a recurring term off its rendering, gender
+   source with none of its target forms, one source with different targets, gender
    endings against a person's or the book's gender). A mark is a finding or an open deferral on a segment, never a
    record of its own, so the review desk computes the same list. A machine text the person reviewed (accepted, reverted
    to, or undid a proofread rewrite of) is never marked or rewritten again; a window shows it only as a read-only

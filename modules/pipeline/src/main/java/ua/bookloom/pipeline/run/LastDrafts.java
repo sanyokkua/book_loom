@@ -161,7 +161,6 @@ final class LastDrafts {
         final ChunkPlanner.Next next = planner.walk(List.of(item)).next();
         final Result<PromptRequests> read = PromptRequests.read(
                 stores.glossary(),
-                stores.lexicon(),
                 planner.settings(),
                 next.chunk(),
                 steps.gate(),

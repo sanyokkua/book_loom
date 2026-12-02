@@ -64,8 +64,8 @@ class NoSourceLanguageReadersTest {
 
     @Test
     void isTitle_noLanguage_readsTheBundledTitleLists() {
-        assertThat(KeyTermScan.isTitle("Captain", null)).isTrue();
-        assertThat(KeyTermScan.isTitle("Gravel", null)).isFalse();
+        assertThat(StopWords.isTitle("Captain", null)).isTrue();
+        assertThat(StopWords.isTitle("Gravel", null)).isFalse();
     }
 
     // --- the name scan ----------------------------------------------------------------------------------------

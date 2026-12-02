@@ -5,7 +5,6 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -15,7 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.Tokens;
@@ -39,7 +37,6 @@ import ua.bookloom.pipeline.qa.LockedRendering;
 public final class WindowMap {
 
     // Texts are joined with a blank line, so no name runs from one segment into the next.
-    private static final String FILTER = "filter";
     private static final String TARGET = "target";
     private static final String JOIN = "\n\n";
     private static final String GLOSS = "; gloss once: ";
@@ -68,7 +65,6 @@ public final class WindowMap {
      *     repair
      * @param map the non-null book map
      * @param masks the non-null masks of the focus items, whose tokens a locked entry is listed by
-     * @param filter the non-null filter that keeps function words and declined forms out of the recurring terms
      * @param targetLanguage the target language tag the target forms are generated in, or null when unknown
      * @return the lines; never null, {@link MapLines#NONE}-equal when the window names nothing on the map
      */
@@ -77,9 +73,8 @@ public final class WindowMap {
             final List<String> targets,
             final BookMap map,
             final List<ProtectedMask> masks,
-            final LexiconFilter filter,
             @Nullable final String targetLanguage) {
-        return MapLines.of(selectCounted(window, targets, map, masks, filter, targetLanguage));
+        return MapLines.of(selectCounted(window, targets, map, masks, targetLanguage));
     }
 
     /**
@@ -90,23 +85,20 @@ public final class WindowMap {
      * @param targets the non-null current translations of the focus a proofread also reads; empty otherwise
      * @param map the non-null book map
      * @param masks the non-null masks of the focus items, whose tokens a locked entry is listed by
-     * @param filter the non-null filter that keeps function words and declined forms out of the recurring terms
      * @param targetLanguage the target language tag the target forms are generated in, or null when unknown
-     * @return the entries, the glossary's first, then the locked, the suggested and the recurring terms', each in the
-     *     order the window names them; never null, empty when the window names nothing on the map
+     * @return the entries, the glossary's first, then the locked and the suggested, each in the order the window names
+     *     them; never null, empty when the window names nothing on the map
      */
     public static List<MapEntry> selectCounted(
             final Window window,
             final List<String> targets,
             final BookMap map,
             final List<ProtectedMask> masks,
-            final LexiconFilter filter,
             @Nullable final String targetLanguage) {
         Objects.requireNonNull(window, "window");
         Objects.requireNonNull(targets, "targets");
         Objects.requireNonNull(map, "map");
         Objects.requireNonNull(masks, "masks");
-        Objects.requireNonNull(filter, FILTER);
         final Texts texts = new Texts(
                 String.join(JOIN, window.visibleSources()),
                 String.join(
@@ -117,26 +109,21 @@ public final class WindowMap {
         final List<MapEntry> entries = new ArrayList<>(ordered(MapEntry.Section.GLOSSARY, glossary.lines()));
         glossary.locked().forEach(line -> entries.add(new MapEntry(MapEntry.Section.LOCKED, line, 1, true)));
         entries.addAll(ordered(MapEntry.Section.SUGGESTED, glossary.suggested()));
-        entries.addAll(ordered(MapEntry.Section.LEXICON, lexicon(map, texts.sources(), filter)));
         logLines(MapLines.of(entries), map, glossary.glossed());
         return List.copyOf(entries);
     }
 
     /**
      * The map lines of a chapter-summary call (design D10): one {@code term → target} line per glossary entry with a
-     * target that the texts name, locked or not, and the recurring terms' established renderings as a window's lines
-     * carry them; the most often named first, then in the order the texts name them.
+     * target that the texts name, locked or not; the most often named first, then in the order the texts name them.
      *
      * @param sources the non-null source texts, tokens already removed, in reading order
      * @param map the non-null book map
-     * @param filter the non-null filter that keeps function words and declined forms out of the recurring terms
      * @return the lines; never null, empty when the texts name nothing on the map
      */
-    public static List<String> chapterCounted(
-            final List<String> sources, final BookMap map, final LexiconFilter filter) {
+    public static List<String> chapterCounted(final List<String> sources, final BookMap map) {
         Objects.requireNonNull(sources, "sources");
         Objects.requireNonNull(map, "map");
-        Objects.requireNonNull(filter, FILTER);
         final String text = String.join(JOIN, sources);
         final List<Placed> placed = new ArrayList<>();
         for (final GlossaryEntry entry : map.entries()) {
@@ -147,16 +134,14 @@ public final class WindowMap {
                 placed.add(new Placed(earliest(entry.names(), text), line, false, occurrences, true));
             }
         }
-        placed.addAll(lexicon(map, text, filter));
         final List<String> lines = placed.stream()
                 .sorted(Comparator.comparingInt(Placed::occurrences).reversed().thenComparingInt(Placed::at))
                 .map(Placed::line)
                 .toList();
         log.debug(
-                "Chapter map texts={} entries={} terms={} lines={}",
+                "Chapter map texts={} entries={} lines={}",
                 sources.size(),
                 map.entries().size(),
-                map.terms().size(),
                 lines.size());
         return lines;
     }
@@ -270,83 +255,6 @@ public final class WindowMap {
         return MapLines.line(entry.term(), entry.target(), gloss ? facts + GLOSS + entry.meaning() : facts);
     }
 
-    private static boolean isShown(final LexiconEntry entry, final int at, final BookMap map) {
-        if (at < 0) {
-            log.trace("Window map left out term {}: not named in the window", entry.term());
-            return false;
-        }
-        if (heldByGlossary(entry, map.entries())) {
-            log.trace("Window map left out term {}: the glossary holds it", entry.term());
-            return false;
-        }
-        return true;
-    }
-
-    private static List<Placed> lexicon(final BookMap map, final String sources, final LexiconFilter filter) {
-        final List<Placed> placed = new ArrayList<>();
-        for (final LexiconEntry entry : map.terms()) {
-            final List<String> forms = formsOf(entry);
-            final int at = earliest(forms, sources);
-            if (isShown(entry, at, map)) {
-                final int occurrences = Math.max(1, TermMatch.namedCount(forms, sources));
-                renderingOf(entry, filter)
-                        .ifPresent(line -> placed.add(new Placed(at, line, false, occurrences, false)));
-            }
-        }
-        return placed;
-    }
-
-    /**
-     * The established renderings of the recurring terms some texts name, for a call that reads no window (the check
-     * against the neighbours): the same rule as a window's recurring-term lines, in lexicon order.
-     *
-     * @param texts the non-null texts, tokens already removed, whose words decide which terms are present
-     * @param terms the non-null lexicon entries
-     * @param glossary the non-null glossary entries, whose terms the lexicon never overrides
-     * @param filter the non-null filter that keeps function words and declined forms out
-     * @return the {@code term → rendering} lines; never null, empty when the texts name none
-     */
-    public static List<String> lexiconLines(
-            final List<String> texts,
-            final List<LexiconEntry> terms,
-            final List<GlossaryEntry> glossary,
-            final LexiconFilter filter) {
-        Objects.requireNonNull(texts, "texts");
-        Objects.requireNonNull(terms, "terms");
-        Objects.requireNonNull(glossary, "glossary");
-        Objects.requireNonNull(filter, FILTER);
-        final List<String> lines = terms.stream()
-                .filter(entry -> texts.stream().anyMatch(text -> earliest(formsOf(entry), text) >= 0))
-                .filter(entry -> !heldByGlossary(entry, glossary))
-                .flatMap(entry -> renderingOf(entry, filter).stream())
-                .toList();
-        log.debug("Recurring-term lines texts={} terms={} lines={}", texts.size(), terms.size(), lines.size());
-        return lines;
-    }
-
-    private static List<String> formsOf(final LexiconEntry entry) {
-        return Stream.concat(Stream.of(entry.term()), entry.forms().stream()).toList();
-    }
-
-    // A glossary entry is the person's word; the lexicon only keeps the book consistent where nobody chose.
-    private static boolean heldByGlossary(final LexiconEntry entry, final List<GlossaryEntry> glossary) {
-        final String key = LexiconEntry.keyOf(entry.term());
-        return glossary.stream()
-                .anyMatch(held -> LexiconEntry.keyOf(held.term()).equals(key));
-    }
-
-    private static Optional<String> renderingOf(final LexiconEntry entry, final LexiconFilter filter) {
-        final Optional<String> rendering = entry.established();
-        if (rendering.isPresent() && !filter.admits(entry.term(), rendering.get())) {
-            log.trace(
-                    "Lexicon entry {} -> {} is a function word or a declined form; left out",
-                    entry.term(),
-                    rendering.get());
-            return Optional.empty();
-        }
-        return rendering.map(text -> entry.term() + " → " + text);
-    }
-
     private static List<MapEntry> ordered(final MapEntry.Section section, final List<Placed> placed) {
         return placed.stream()
                 .sorted(Comparator.comparingInt(Placed::at))
@@ -356,16 +264,14 @@ public final class WindowMap {
 
     private static void logLines(final MapLines lines, final BookMap map, final long glossed) {
         log.debug(
-                "Window map glossary={}/{} suggested={} lexicon={}/{} locked={} gloss={}",
+                "Window map glossary={}/{} suggested={} locked={} gloss={}",
                 lines.glossary().size(),
                 map.entries().size(),
                 lines.suggested().size(),
-                lines.lexicon().size(),
-                map.terms().size(),
                 lines.locked().size(),
                 glossed);
         if (log.isTraceEnabled()) {
-            Stream.of(lines.glossary(), lines.locked(), lines.suggested(), lines.lexicon())
+            Stream.of(lines.glossary(), lines.locked(), lines.suggested())
                     .flatMap(List::stream)
                     .forEach(line -> log.trace("Window map line {}", line));
         }

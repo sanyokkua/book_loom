@@ -190,18 +190,6 @@ public final class KeyTermScan {
     }
 
     /**
-     * Whether a term is a title of the source language's bundled list, which a book may write with a capital only.
-     *
-     * @param term the non-null term
-     * @param sourceLanguage the book's BCP 47 tag, or null when the language is not known
-     * @return {@code true} if the list holds the term, {@code false} otherwise
-     */
-    public static boolean isTitle(final String term, @Nullable final String sourceLanguage) {
-        Objects.requireNonNull(term, "term");
-        return StopWords.titles(sourceLanguage).contains(Occurrences.keyOf(term));
-    }
-
-    /**
      * Every form of a candidate: its term and the forms grouped with it.
      *
      * @param candidate the non-null candidate

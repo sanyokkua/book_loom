@@ -292,13 +292,8 @@ making them glossary entries. The model is never asked which rendering it used: 
 batch's lexicon terms and an optional `terms` object per reply item) were measured by arm 5b and deleted by task 12.9,
 since they kept terms no more consistent than the learner alone (`docs/evaluation/results-redesign-arms.md#redesign-arms`). Three parts:
 
-- **Established renderings** (draft, batch draft). The block above the earlier decisions, `term → rendering` lines for the
-  lexicon terms the chunk names, under `[Established renderings of recurring terms — keep consistent]` and the line `Write
-  each term as shown, inflected as the sentence needs, unless the glossary says otherwise.` The block is a soft hint: a
-  term the glossary holds is never in it. It has its own share of the dynamic context (`ContextSection.LEXICON`: a fifth of
-  what the glossary leaves, taken before the memory, the window and the summary); the lines a call sent are kept
-  with the segment as part of its stored sections (`ContextSnapshot.sections`), and a retry builds them anew from the
-  terms as they stand.
+- **Established renderings** — removed (change `finish-app-for-release`, design D7): no request carries a recurring
+  term's row, no Proofread mark holds a text to a stored rendering, and a chapter summary's map lines are the glossary's.
 - **Which rendering is established** (`LexiconEntry.established`, the conflict policy): the person's rendering; else the
   rendering learned by co-occurrence (below); else the most used verified rendering, the one first seen when two are used
   equally often; else the model's suggestion from the suggestion call; else none and no line.
@@ -1463,7 +1458,7 @@ Return one JSON object: {"summary":"…"}
 |---|---|---|
 | `{{targetLanguage}}` | Required | Filled by the call frame, as `Ukrainian (uk)`. |
 | `{{chapterSource}}` | Required | The chapter's (or the part's) masked source with its tokens removed, one segment per line. |
-| `{{mapLines}}` | Optional | One `term → target` line per glossary entry with a target the part names (locked ones as plain lines) and the recurring terms' established renderings, most often named first (`WindowMap.chapterCounted`). |
+| `{{mapLines}}` | Optional | One `term → target` line per glossary entry with a target the part names (locked ones as plain lines), most often named first (`WindowMap.chapterCounted`). |
 | `{{previousPart}}` | Optional | The kept summary of the part before, for a long chapter's second and later parts. |
 | `{{correction}}` | Optional | The one re-ask: `Your last answer held words that are not in the target language: что. Write the summary again with every word in the target language.` |
 

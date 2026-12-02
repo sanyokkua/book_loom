@@ -179,7 +179,6 @@ class ProofreadResumeTest {
                 stores.projects(),
                 stores.segments(),
                 stores.glossary(),
-                stores.lexicon(),
                 project.deferrals(),
                 new DialParameterProfiles());
     }

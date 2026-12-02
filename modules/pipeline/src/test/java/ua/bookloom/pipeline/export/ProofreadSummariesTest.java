@@ -72,7 +72,7 @@ class ProofreadSummariesTest {
     }
 
     private static MarkList.Book book() {
-        return new MarkList.Book(BRIEF, BOOK, List.of(ORRIN), List.of());
+        return new MarkList.Book(BRIEF, BOOK, List.of(ORRIN));
     }
 
     private static Deferral waitingOnOrrin(final String id, final int position) {

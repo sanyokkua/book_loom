@@ -112,7 +112,7 @@ public final class PlannedPrompts {
         final Focus focus =
                 new Focus(List.of(new FocusItem(SEGMENT, masked, masked)), Map.of(SEGMENT, List.of("flagged: echo")));
         return Objects.requireNonNull(
-                        planner.planProofread(Window.of(focus), BookMap.of(List.of(), List.of(), brief))
+                        planner.planProofread(Window.of(focus), BookMap.of(List.of(), brief))
                                 .data(),
                         "plan")
                 .plan();

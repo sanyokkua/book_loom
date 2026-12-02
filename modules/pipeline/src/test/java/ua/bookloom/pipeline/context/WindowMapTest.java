@@ -14,7 +14,6 @@ import ua.bookloom.api.document.UnitRole;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.index.IndexTestBooks;
@@ -42,19 +41,17 @@ class WindowMapTest {
 
     private static MapLines select(
             final Window window, final List<GlossaryEntry> entries, final String source, final String target) {
-        return select(window, entries, List.of(), source, target, List.of());
+        return select(window, entries, source, target, List.of());
     }
 
     private static MapLines select(
             final Window window,
             final List<GlossaryEntry> entries,
-            final List<LexiconEntry> terms,
             final String source,
             final String target,
             final List<ProtectedMask> masks) {
         final BookBrief brief = FrameFixtures.brief(source, target);
-        return WindowMap.select(
-                window, List.of(), BookMap.of(entries, terms, brief), masks, LexiconFilter.of(source, target), target);
+        return WindowMap.select(window, List.of(), BookMap.of(entries, brief), masks, target);
     }
 
     @Test
@@ -105,7 +102,7 @@ class WindowMapTest {
         final Window window =
                 window(List.of(new WindowPair("ch0:0", "Hale waited outside.", null)), null, "⟦g0⟧ opened the door.");
 
-        final MapLines lines = select(window, List.of(hale), List.of(), "en", "uk", List.of(mask));
+        final MapLines lines = select(window, List.of(hale), "en", "uk", List.of(mask));
 
         assertThat(lines.locked()).containsExactly("⟦g0⟧ → Гейл, character, male");
         assertThat(lines.glossary()).isEmpty();
@@ -119,7 +116,7 @@ class WindowMapTest {
                 window(List.of(new WindowPair("ch0:0", "Hale waited outside.", null)), null, "The door opened.");
 
         final MapLines lines =
-                select(window, List.of(hale), List.of(), "en", "uk", List.of(ProtectedMask.none("The door opened.")));
+                select(window, List.of(hale), "en", "uk", List.of(ProtectedMask.none("The door opened.")));
 
         assertThat(lines.isEmpty()).isTrue();
     }
@@ -127,30 +124,30 @@ class WindowMapTest {
     @Test
     void inject_termOnlyInOtherBatch_notInjected() {
         final List<GlossaryEntry> glossary = List.of(entry("Moreau", null, TermType.CHARACTER, Gender.MALE));
-        final List<LexiconEntry> terms =
-                List.of(LexiconEntry.of(PROJECT, "warden").withChosen("наглядач"));
         final Window window = window(
                 List.of(new WindowPair("ch1:0", "The bell rang twice.", "Дзвін пролунав двічі.")),
                 "Rain fell on the roofs.",
                 "The gate was shut.");
 
-        final MapLines lines = select(window, glossary, terms, "en", "uk", List.of());
+        final MapLines lines = select(window, glossary, "en", "uk", List.of());
 
         assertThat(lines.isEmpty()).isTrue();
     }
 
+    // A common word of the window ("warden") gives the request no row; only the glossary's term does.
     @Test
-    void inject_recurringTerm_establishedRenderingUnlessGlossaryHoldsIt() {
-        final List<LexiconEntry> terms = List.of(
-                LexiconEntry.of(PROJECT, "warden").withChosen("наглядач"),
-                LexiconEntry.of(PROJECT, "lantern").withChosen("ліхтар"));
+    void lines_ofAWindow_holdNoTermRows() {
         final List<GlossaryEntry> glossary = List.of(entry("lantern", "Ліхтар", TermType.TERM, Gender.UNKNOWN));
+        final BookBrief brief = FrameFixtures.brief("en", "uk");
 
-        final MapLines lines = select(
-                window(List.of(), "The warden lit a lantern.", "Nobody came."), glossary, terms, "en", "uk", List.of());
+        final List<MapEntry> entries = WindowMap.selectCounted(
+                window(List.of(), null, "The warden lit a lantern."),
+                List.of(),
+                BookMap.of(glossary, brief),
+                List.of(),
+                "uk");
 
-        assertThat(lines.lexicon()).containsExactly("warden → наглядач");
-        assertThat(lines.glossary()).containsExactly("lantern → Ліхтар (term)");
+        assertThat(entries).extracting(MapEntry::line).containsExactly("lantern → Ліхтар (term)");
     }
 
     @Test
@@ -175,9 +172,8 @@ class WindowMapTest {
         final MapLines lines = WindowMap.select(
                 window(List.of(), null, "Никто не пришёл."),
                 List.of("Глафіру ніхто не чекав."),
-                BookMap.of(glossary, List.of(), brief),
+                BookMap.of(glossary, brief),
                 List.of(),
-                LexiconFilter.of("ru", "uk"),
                 "uk");
 
         assertThat(lines.glossary()).containsExactly("Глафира → Глафіра (character, female)");
@@ -193,7 +189,7 @@ class WindowMapTest {
                 IndexTestBooks.unit(
                         "ch1", UnitRole.BODY, "Brightwater lay below the hill.", "They walked on to Brightwater."));
         final BookBrief brief = FrameFixtures.brief("en", "uk");
-        final BookMap map = BookMap.of(List.of(brightwater), List.of(), brief, units);
+        final BookMap map = BookMap.of(List.of(brightwater), brief, units);
         final Window first = new Window(
                 List.of(),
                 new Focus(List.of(new FocusItem("ch1:0", "Brightwater lay below the hill.")), Map.of()),
@@ -203,8 +199,8 @@ class WindowMapTest {
                 new Focus(List.of(new FocusItem("ch1:1", "They walked on to Brightwater.")), Map.of()),
                 null);
 
-        final MapLines atFirst = WindowMap.select(first, List.of(), map, List.of(), LexiconFilter.NONE, "uk");
-        final MapLines afterIt = WindowMap.select(later, List.of(), map, List.of(), LexiconFilter.NONE, "uk");
+        final MapLines atFirst = WindowMap.select(first, List.of(), map, List.of(), "uk");
+        final MapLines afterIt = WindowMap.select(later, List.of(), map, List.of(), "uk");
 
         assertThat(map.glossFirstUse()).containsExactly(Map.entry("Brightwater", "ch1:0"));
         assertThat(atFirst.glossary()).containsExactly("Brightwater → Брайтвотер (place; gloss once: bright water)");
@@ -256,45 +252,5 @@ class WindowMapTest {
         final MapLines lines = select(window(List.of(), null, "Hale⟦g0⟧1⟦g1⟧ opened the door."), glossary, "en", "uk");
 
         assertThat(lines.glossary()).containsExactly("Hale → Гейл (character, male)");
-    }
-
-    // A function word of the source and a one-word rendering in an oblique case are no renderings to keep.
-    @ParameterizedTest(name = "[{index}] {0} -> {1}")
-    @CsvSource({
-        "like,подобатися,false",
-        "just,просто,false",
-        "program,програму,false",
-        "program,програма,true",
-        "console,консоль,true",
-        "programs,програми,true"
-    })
-    void inject_recurringTerm_leavesOutFunctionWordsAndDeclinedForms(
-            final String term, final String rendering, final boolean shown) {
-        final List<LexiconEntry> terms = List.of(LexiconEntry.of(PROJECT, term).seen(rendering));
-
-        final MapLines lines = select(
-                window(List.of(), null, "The " + term + " was like that, just so."),
-                List.of(),
-                terms,
-                "en",
-                "uk",
-                List.of());
-
-        assertThat(lines.lexicon()).hasSize(shown ? 1 : 0);
-    }
-
-    @Test
-    void lexiconLines_textsAndFormsOfTheTerm_listTheRenderingsTheGlossaryDoesNotHold() {
-        final List<LexiconEntry> terms = List.of(
-                new LexiconEntry(PROJECT, "warden", List.of(), "наглядач", null, null, null, List.of("wardens")),
-                LexiconEntry.of(PROJECT, "lantern").withChosen("ліхтар"),
-                LexiconEntry.of(PROJECT, "black").withChosen("чорний"),
-                LexiconEntry.of(PROJECT, "bell"));
-        final List<GlossaryEntry> glossary = List.of(entry("lantern", "Ліхтар", TermType.TERM, Gender.UNKNOWN));
-
-        final List<String> lines = WindowMap.lexiconLines(
-                List.of("Two wardens lit a lantern.", "A jet-black bell rang."), terms, glossary, LexiconFilter.NONE);
-
-        assertThat(lines).containsExactly("warden → наглядач");
     }
 }

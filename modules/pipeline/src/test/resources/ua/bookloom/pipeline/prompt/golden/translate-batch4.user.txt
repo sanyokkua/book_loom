@@ -1,9 +1,6 @@
 [Glossary — the book's renderings of the names and terms in this passage; write each name out as plain text in the target language]
 Hale → Гейл (character, male)
 
-[Established renderings of recurring terms — keep consistent]
-master → господар
-
 [Previous pairs — context only; do NOT translate or answer them]
 Source: Hale lived by the sea.
 Translation: Гейл жив біля моря.

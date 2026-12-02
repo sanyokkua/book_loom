@@ -78,7 +78,7 @@ final class ProofreadFixtures {
                         document,
                         BookIndex.of(document),
                         ChapterBoundaries.of(document, IndexTestBooks.navigation(document), brief.sourceLanguage()),
-                        BookMap.of(List.of(), List.of(), brief),
+                        BookMap.of(List.of(), brief),
                         model.profile())
                 .data());
     }
@@ -108,7 +108,7 @@ final class ProofreadFixtures {
     }
 
     static BookMap map(final List<GlossaryEntry> entries, final BookBrief brief) {
-        return BookMap.of(entries, List.of(), brief);
+        return BookMap.of(entries, brief);
     }
 
     /** A decided record of {@code segmentId} holding {@code text}. */

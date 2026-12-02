@@ -11,7 +11,6 @@ import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import ua.bookloom.api.project.LexiconEntry;
 
 /**
  * Checks claimed renderings of terms against one translated text, so only what the text proves holds (the name checks
@@ -98,9 +97,9 @@ public final class TermMappingVerifier {
     }
 
     private static Optional<String> listed(final List<String> keyTerms, final String claimedTerm) {
-        final String key = LexiconEntry.keyOf(claimedTerm);
+        final String key = TermMatch.keyOf(claimedTerm);
         return keyTerms.stream()
-                .filter(term -> LexiconEntry.keyOf(term).equals(key))
+                .filter(term -> TermMatch.keyOf(term).equals(key))
                 .findFirst();
     }
 

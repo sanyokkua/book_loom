@@ -53,7 +53,7 @@ class FlatBatchSchemaWireMockTest {
     private String firstBatchBody(final ProviderKind kind) {
         final Path book = TestBooks.markdown(tempDir.resolve("Book.md"), String.join("\n\n", SOURCES) + "\n");
         final TestProject project = project(book, brief("en", "uk"));
-        project.stores().lexicon().put(LexiconEntry.of(project.id(), "master"));
+        project.lexicon().put(LexiconEntry.of(project.id(), "master"));
         try (WireMockProvider provider = new WireMockProvider(kind)) {
             provider.stubAlways(provider.reply(
                     items(

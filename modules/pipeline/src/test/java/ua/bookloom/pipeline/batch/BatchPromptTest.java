@@ -16,7 +16,6 @@ import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.TestPlanners;
 import ua.bookloom.pipeline.chunk.TokenEstimator;
@@ -44,7 +43,6 @@ class BatchPromptTest {
     private static final List<String> IDS = List.of("x:1", "x:2", "x:3");
     private static final GlossaryEntry HALE =
             GlossaryEntry.of("h", "p1", "Hale", "Гейл", TermType.CHARACTER, Gender.MALE, false);
-    private static final LexiconEntry MASTER = new LexiconEntry("p1", "master", List.of(), "господар", null, null);
 
     private static BookBrief brief(final String source, final String target) {
         return BookBrief.defaults(source).withLanguages(source, target);
@@ -60,18 +58,17 @@ class BatchPromptTest {
             final List<WindowPair> previous,
             @Nullable final String next,
             final List<GlossaryEntry> glossary,
-            final List<LexiconEntry> terms,
             final List<String> memory) {
         return new TranslateContext(
                 new Window(previous, new Focus(List.of(), Map.of()), next),
-                BookMap.of(glossary, terms, brief),
+                BookMap.of(glossary, brief),
                 memory,
                 Map.of(),
                 List.of());
     }
 
     private static TranslateContext empty() {
-        return context(brief("en", "uk"), List.of(), null, List.of(), List.of(), List.of());
+        return context(brief("en", "uk"), List.of(), null, List.of(), List.of());
     }
 
     private static TranslateContext full() {
@@ -80,7 +77,6 @@ class BatchPromptTest {
                 List.of(new WindowPair("x:0", "He left.", "Він пішов.")),
                 "She smiled.",
                 List.of(HALE),
-                List.of(),
                 List.of("He left. → Він пішов."));
     }
 
@@ -121,23 +117,6 @@ class BatchPromptTest {
     }
 
     @Test
-    void plan_lexicon_carriesTheRenderingsAndNoKeyTermsBlock() {
-        final TranslateContext context =
-                context(brief("en", "uk"), List.of(), null, List.of(), List.of(MASTER), List.of());
-
-        final String user = plan(context, ITEMS).userText();
-
-        assertThat(user)
-                .contains("[Established renderings of recurring terms", "master → господар")
-                .doesNotContain("[Key terms", "\"terms\"", "{{", "}}");
-    }
-
-    @Test
-    void plan_noLexicon_leavesTheRenderingsBlockOut() {
-        assertThat(plan(empty(), ITEMS).userText()).doesNotContain("[Established renderings", "[Key terms");
-    }
-
-    @Test
     void plan_emptyContext_leavesEveryOptionalBlockOut() {
         final String user = plan(empty(), List.of(new BatchItem("1", "1881"))).userText();
 
@@ -175,8 +154,7 @@ class BatchPromptTest {
     void plan_pairWithoutExamples_showsNoBatchExample() {
         final TranslatePlanner german = planner("en", "de");
 
-        final String system = plan(
-                        german, context(brief("en", "de"), List.of(), null, List.of(), List.of(), List.of()), ITEMS)
+        final String system = plan(german, context(brief("en", "de"), List.of(), null, List.of(), List.of()), ITEMS)
                 .systemText();
 
         assertThat(system).doesNotContain(ITEMS_OPEN);

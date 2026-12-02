@@ -1,7 +1,6 @@
 package ua.bookloom.pipeline.memory;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static ua.bookloom.pipeline.memory.ChapterSummaryCalls.FILTER;
 import static ua.bookloom.pipeline.memory.ChapterSummaryCalls.FORMAT;
 import static ua.bookloom.pipeline.memory.ChapterSummaryCalls.SOURCE;
 import static ua.bookloom.pipeline.memory.ChapterSummaryCalls.call;
@@ -77,7 +76,7 @@ class ChapterSummaryLogTest {
     private static boolean summarize() {
         return java.util.Objects.requireNonNull(
                         call(new ScriptedChatModel().answerTo(FORMAT, reply(SUMMARY)), event -> {})
-                                .summarize(chapter(1, 2), SOURCE, List.of(), map(List.of()), FILTER)
+                                .summarize(chapter(1, 2), SOURCE, List.of(), map(List.of()))
                                 .data(),
                         "kept")
                 .isPresent();

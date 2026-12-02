@@ -74,7 +74,7 @@ class PromptEvalRunnerTest {
     }
 
     @Test
-    void runAll_draftWithContext_showsEarlierPairsRecurringTermsAndNarratorButNoSummary() {
+    void runAll_draftWithContext_showsEarlierPairsAndNarratorButNoSummaryOrTermRow() {
         final Draft draft = new Draft(
                 "ctx",
                 "I told the master the door was open.",
@@ -88,8 +88,8 @@ class PromptEvalRunnerTest {
 
         final Sent sent = run(draft).getFirst();
 
-        // The rolling summary no longer reaches a draft (design D10); the recently-present card takes its place.
-        assertThat(user(sent)).contains("Він постукав.", "master → господар").doesNotContain("Раніше: хлопчик чекав.");
+        // The rolling summary no longer reaches a draft (design D10), and no recurring term gives a row (design D7).
+        assertThat(user(sent)).contains("Він постукав.").doesNotContain("Раніше: хлопчик чекав.", "master → господар");
         assertThat(sent.request().messages().getFirst().content()).contains("Narrator: first person, male");
     }
 

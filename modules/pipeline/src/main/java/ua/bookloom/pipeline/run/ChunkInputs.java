@@ -8,7 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.pipeline.Tokens;
 import ua.bookloom.pipeline.chunk.Chunk;
@@ -17,7 +16,6 @@ import ua.bookloom.pipeline.context.CharacterSheet;
 import ua.bookloom.pipeline.context.ContextBudget;
 import ua.bookloom.pipeline.glossary.GlossaryNames;
 import ua.bookloom.pipeline.heal.GateFunction;
-import ua.bookloom.pipeline.lexicon.Lexicon;
 import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.memory.ProtectedSpan;
 import ua.bookloom.pipeline.memory.ProtectedSpans;
@@ -40,28 +38,24 @@ final class ChunkInputs {
     private final List<GlossaryEntry> glossary;
     private final Map<String, ProtectedMask> masks;
     private final GateFunction gate;
-    private final Lexicon lexicon;
 
     private ChunkInputs(
             final Chunk chunk,
             final RunSettings settings,
             final List<GlossaryEntry> glossary,
             final Map<String, ProtectedMask> masks,
-            final GateFunction gate,
-            final Lexicon lexicon) {
+            final GateFunction gate) {
         this.chunk = chunk;
         this.settings = settings;
         this.glossary = List.copyOf(glossary);
         this.masks = Map.copyOf(masks);
         this.gate = gate;
-        this.lexicon = lexicon;
     }
 
     /**
      * Reads the glossary for one chunk and hides each of its segments' protected spans.
      *
      * @param glossary the non-null glossary store
-     * @param lexicon the non-null lexicon store, read live because a batch of this chunk may add to it
      * @param settings the non-null run settings, whose languages and foreign-passage policy decide what is hidden
      * @param chunk the non-null chunk about to be drafted
      * @param documentGate the non-null gate that checks the document's own markup once the spans are back
@@ -69,7 +63,6 @@ final class ChunkInputs {
      */
     static Result<ChunkInputs> read(
             final GlossaryRepository glossary,
-            final LexiconRepository lexicon,
             final RunSettings settings,
             final Chunk chunk,
             final GateFunction documentGate) {
@@ -81,7 +74,7 @@ final class ChunkInputs {
                     ProtectedSpans.gate(masks, documentGate),
                     settings.frame().targetLanguage(),
                     settings.frame().typography());
-            return new ChunkInputs(chunk, settings, entries, masks, gate, new Lexicon(lexicon));
+            return new ChunkInputs(chunk, settings, entries, masks, gate);
         });
     }
 
@@ -136,11 +129,6 @@ final class ChunkInputs {
                 ContextBudget.characterAllowance(ChunkBudget.dynamicAllowance(settings.frame(), settings.window())));
         log.debug("Character sheet lines={}", lines.size());
         return lines;
-    }
-
-    /** The run's lexicon, whose entries the book map reads as they stand. */
-    Lexicon lexicon() {
-        return lexicon;
     }
 
     private static List<String> textsOf(final List<Segment> segments) {

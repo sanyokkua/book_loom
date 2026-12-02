@@ -10,19 +10,17 @@ import ua.bookloom.api.document.Unit;
 import ua.bookloom.api.project.Address;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.QuoteStyle;
 import ua.bookloom.pipeline.Tokens;
 import ua.bookloom.pipeline.glossary.GlossaryNames;
 
 /**
- * The book map as one call reads it (design D8): the glossary's lemma entries with their forms, the recurring terms
- * with the forms the book writes them in, and the Book Brief's policy keys. Built at run start and again after a
+ * The book map as one call reads it (design D8): the glossary's lemma entries with their forms and the Book Brief's
+ * policy keys. Built at run start and again after a
  * glossary or brief change; the window's map lines (task 11.3) are chosen from it.
  *
  * @param entries the glossary's lemma entries; copied
- * @param terms the recurring terms; copied
  * @param apostrophe the brief's apostrophe, or null for the target file's default
  * @param quoteStyle the brief's quotation marks, or null for the target file's default
  * @param defaultAddress the brief's default address, or null when not declared
@@ -32,7 +30,6 @@ import ua.bookloom.pipeline.glossary.GlossaryNames;
  */
 public record BookMap(
         List<GlossaryEntry> entries,
-        List<LexiconEntry> terms,
         @Nullable String apostrophe,
         @Nullable QuoteStyle quoteStyle,
         @Nullable Address defaultAddress,
@@ -42,7 +39,6 @@ public record BookMap(
     /** Copies the parts. */
     public BookMap {
         entries = List.copyOf(Objects.requireNonNull(entries, "entries"));
-        terms = List.copyOf(Objects.requireNonNull(terms, "terms"));
         conventions = Map.copyOf(Objects.requireNonNull(conventions, "conventions"));
         glossFirstUse = Map.copyOf(Objects.requireNonNull(glossFirstUse, "glossFirstUse"));
     }
@@ -51,42 +47,32 @@ public record BookMap(
      * The map of a project now.
      *
      * @param entries the non-null glossary entries
-     * @param terms the non-null recurring terms
      * @param brief the non-null Book Brief whose policy keys the map carries
      * @return the map; never null
      */
-    public static BookMap of(final List<GlossaryEntry> entries, final List<LexiconEntry> terms, final BookBrief brief) {
-        return withFirstUse(entries, terms, brief, Map.of());
+    public static BookMap of(final List<GlossaryEntry> entries, final BookBrief brief) {
+        return withFirstUse(entries, brief, Map.of());
     }
 
     /**
      * The map of a project now, with the first use of each glossed name read from the book.
      *
      * @param entries the non-null glossary entries
-     * @param terms the non-null recurring terms
      * @param brief the non-null Book Brief whose policy keys the map carries
      * @param units the non-null units of the book in reading order
      * @return the map; never null
      */
-    public static BookMap of(
-            final List<GlossaryEntry> entries,
-            final List<LexiconEntry> terms,
-            final BookBrief brief,
-            final List<Unit> units) {
+    public static BookMap of(final List<GlossaryEntry> entries, final BookBrief brief, final List<Unit> units) {
         Objects.requireNonNull(entries, "entries");
         Objects.requireNonNull(units, "units");
-        return withFirstUse(entries, terms, brief, glossFirstUse(entries, WindowAssembler.readingOrder(units)));
+        return withFirstUse(entries, brief, glossFirstUse(entries, WindowAssembler.readingOrder(units)));
     }
 
     private static BookMap withFirstUse(
-            final List<GlossaryEntry> entries,
-            final List<LexiconEntry> terms,
-            final BookBrief brief,
-            final Map<String, String> glossFirstUse) {
+            final List<GlossaryEntry> entries, final BookBrief brief, final Map<String, String> glossFirstUse) {
         Objects.requireNonNull(brief, "brief");
         return new BookMap(
                 entries,
-                terms,
                 brief.apostrophe(),
                 brief.quoteStyle(),
                 brief.defaultAddress(),

@@ -9,8 +9,7 @@ unless stated.
 
 ## The book map
 
-`context/BookMap` is the map as one call reads it: the glossary's entries with their forms, the recurring terms with the
-forms the book writes them in, and the brief's policy keys (apostrophe, quotation marks, default address, declared
+`context/BookMap` is the map as one call reads it: the glossary's entries with their forms and the brief's policy keys (apostrophe, quotation marks, default address, declared
 conventions, first-use glosses). It is built at run start and rebuilt after a glossary or brief change. Nothing outside
 the map and the window reaches a call.
 
@@ -115,10 +114,12 @@ ending, and a term under three letters takes no ending.
 
 ## Recurring terms (lexicon)
 
-`lexicon/LexiconServiceImpl` and `project/LexiconEntry` hold the recurring non-name terms ("Recurring terms" card).
-During a run `lexicon/CooccurrenceLearner` counts which target stem keeps company with a name from decided pairs using
-the Dice coefficient, with no model call; `run/TermLearning` feeds it and teaches name spellings only (a suggested
-target for a name without one), and `lexicon/Lexicon` logs one INFO line on how consistently the run kept its terms. A lexicon read failure is never fatal: the lexicon is a hint.
+A run neither writes nor reads the list of recurring common words: no request carries a term row, no check or
+Proofread mark holds a text to a stored rendering, and copying a project into another language copies no terms. The
+"Recurring terms" card and `lexicon/LexiconServiceImpl` over `project/LexiconEntry` remain until the window stops
+offering them. During a run `lexicon/CooccurrenceLearner` counts which target stem keeps company with a name from decided
+pairs using the Dice coefficient, with no model call; `run/TermLearning` feeds it and teaches name spellings only (a
+suggested target for a name without one).
 
 ## Translation memory
 

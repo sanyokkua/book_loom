@@ -18,7 +18,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
@@ -71,21 +70,19 @@ public final class RunFrames {
      * The stores a frame's book map is read from and the frame is kept in.
      *
      * @param glossary the glossary store
-     * @param lexicon the recurring terms' store
      * @param frames the store that keeps each distinct frame once per project
      */
-    public record FrameStores(GlossaryRepository glossary, LexiconRepository lexicon, PromptFrameRepository frames) {
+    public record FrameStores(GlossaryRepository glossary, PromptFrameRepository frames) {
 
         /** Rejects a missing store. */
         public FrameStores {
             Objects.requireNonNull(glossary, "glossary");
-            Objects.requireNonNull(lexicon, "lexicon");
             Objects.requireNonNull(frames, "frames");
         }
     }
 
     /**
-     * Builds the frame over the project's glossary and recurring terms as they stand now and keeps it once per project
+     * Builds the frame over the project's glossary as it stands now and keeps it once per project
      * for its hash, so a stored snapshot holds only the key and its call's own sections and a restarted desk joins the
      * two again. A run builds its frame here at Start, and a review retry at the moment it is asked.
      *
@@ -111,15 +108,8 @@ public final class RunFrames {
         Objects.requireNonNull(document, "document");
         return stores.glossary()
                 .all(projectId)
-                .flatMap(entries -> stores.lexicon()
-                        .all(projectId)
-                        .flatMap(terms -> build(
-                                brief,
-                                document,
-                                index,
-                                chapters,
-                                BookMap.of(entries, terms, brief, document.units()),
-                                profile)))
+                .flatMap(entries ->
+                        build(brief, document, index, chapters, BookMap.of(entries, brief, document.units()), profile))
                 .flatMap(frame -> stored(stores.frames(), projectId, frame));
     }
 

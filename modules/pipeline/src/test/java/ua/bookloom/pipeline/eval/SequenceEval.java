@@ -146,7 +146,7 @@ final class SequenceEval {
             final SequenceFinishRecorder recorder) {
         final Set<String> ids = outcome.segments().stream().map(Decided::id).collect(Collectors.toSet());
         final List<LexiconEntry> lexicon = Objects.requireNonNull(
-                prepared.stores().lexicon().all(prepared.projectId()).data());
+                prepared.lexicon().all(prepared.projectId()).data());
         logSpellings(prepared);
         final Set<String> failedFirst = capture.hardGateFailuresRound0(ids);
         return new SequenceRun(

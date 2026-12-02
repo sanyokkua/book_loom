@@ -37,7 +37,7 @@ class OpenWorkTest {
                 new Deferral("d1", PROJECT, "body:1", DeferralReason.GENDER_UNKNOWN, "Orrin", null, null, null);
 
         final ExportOpenWork work = OpenWork.of(
-                new MarkList.Book(BRIEF, BOOK, List.of(orrin), List.of()),
+                new MarkList.Book(BRIEF, BOOK, List.of(orrin)),
                 List.of(decided(0, "Двері були зачинені."), decided(1, "Ішов дощ.")),
                 List.of(waited),
                 0);
@@ -48,8 +48,8 @@ class OpenWorkTest {
     // A book opened before its target language is chosen has no open work yet, and reading it is no failure.
     @Test
     void of_targetLanguageNotChosen_returnsNone() {
-        final ExportOpenWork work = OpenWork.of(
-                new MarkList.Book(BookBrief.defaults("en"), BOOK, List.of(), List.of()), List.of(), List.of(), 0);
+        final ExportOpenWork work =
+                OpenWork.of(new MarkList.Book(BookBrief.defaults("en"), BOOK, List.of()), List.of(), List.of(), 0);
 
         assertThat(work).isEqualTo(ExportOpenWork.NONE);
     }

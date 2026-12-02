@@ -13,8 +13,8 @@ import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.TermType;
-import ua.bookloom.pipeline.glossary.KeyTermScan;
 import ua.bookloom.pipeline.glossary.NameForms;
+import ua.bookloom.pipeline.glossary.StopWords;
 import ua.bookloom.pipeline.prompt.LanguageRules;
 import ua.bookloom.pipeline.qa.CheckLevel;
 
@@ -117,7 +117,7 @@ final class NameLossCheck {
             if (!term.isEmpty()
                     && Character.isUpperCase(term.codePointAt(0))
                     && !rendering.isEmpty()
-                    && !KeyTermScan.isTitle(term, sourceLanguage)) {
+                    && !StopWords.isTitle(term, sourceLanguage)) {
                 entries.add(GlossaryEntry.of(NO_ID, NO_ID, term, rendering, TermType.CHARACTER, Gender.UNKNOWN, false));
             }
         }

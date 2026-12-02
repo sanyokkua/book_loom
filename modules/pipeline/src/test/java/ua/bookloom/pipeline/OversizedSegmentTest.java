@@ -243,7 +243,7 @@ class OversizedSegmentTest {
                         List.of(new WindowPair("Book.md:0", "First short paragraph.", "Попередній абзац.")),
                         TranslatePlanner.focusOf(huge.id(), huge.masked()),
                         null),
-                BookMap.of(List.of(), List.of(), BookBrief.defaults("en").withLanguages("en", "uk")),
+                BookMap.of(List.of(), BookBrief.defaults("en").withLanguages("en", "uk")),
                 List.of(),
                 Map.of(),
                 List.of());

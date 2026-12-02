@@ -69,7 +69,7 @@ class RecentlyPresentCardTest {
             final Window window,
             final List<GlossaryEntry> entries) {
         final RunFrame frame = FrameFixtures.frame(document, structure, BRIEF, ModelProfile.defaults());
-        return RecentlyPresentCard.of(BookMap.of(entries, List.of(), BRIEF), window, frame);
+        return RecentlyPresentCard.of(BookMap.of(entries, BRIEF), window, frame);
     }
 
     @Test

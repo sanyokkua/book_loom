@@ -249,7 +249,7 @@ class PrepStageTest {
 
         prepare(project, brief("en", "uk"));
 
-        assertThat(project.stores().lexicon().all(project.id()).data()).isEmpty();
+        assertThat(project.lexicon().all(project.id()).data()).isEmpty();
     }
 
     private static GlossaryEntry held(final TestProject project, final String term) {

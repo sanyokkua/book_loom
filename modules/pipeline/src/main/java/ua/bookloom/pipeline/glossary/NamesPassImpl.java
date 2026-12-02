@@ -264,7 +264,7 @@ public final class NamesPassImpl implements NamesPass {
         final EntryChanges<GlossaryEntry> names = EntryChanges.between(
                 stage.namesBefore(), stage.names().entries(), GlossaryEntry::id, entry -> reasons.get(entry.id()));
         final EntryChanges<LexiconEntry> terms = EntryChanges.none();
-        return store(stage.projectId(), names, terms).map(stored -> {
+        return store(stage.projectId(), names).map(stored -> {
             final Duration elapsed = Duration.between(run.started(), clock.instant());
             log.info(
                     "Names pass finished project={} names added={} removed={} changed={} calls={} elapsed={}",
@@ -296,16 +296,14 @@ public final class NamesPassImpl implements NamesPass {
         return reasons;
     }
 
-    private Result<Boolean> store(
-            final String projectId, final EntryChanges<GlossaryEntry> names, final EntryChanges<LexiconEntry> terms) {
+    private Result<Boolean> store(final String projectId, final EntryChanges<GlossaryEntry> names) {
         return new NamesPassStore(
                         stores.glossary(),
-                        stores.lexicon(),
                         stores.segments(),
                         deferrals,
                         stores.openProjects(),
                         TargetText.targetLanguageOf(stores.projects(), projectId))
-                .store(projectId, names, terms);
+                .store(projectId, names);
     }
 
     // Stop interrupts the calling thread: a step does not start once it has, and a call in a step is refused.

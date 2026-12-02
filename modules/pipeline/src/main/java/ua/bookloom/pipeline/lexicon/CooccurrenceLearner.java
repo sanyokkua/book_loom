@@ -16,7 +16,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.pipeline.glossary.IdentityRule;
 import ua.bookloom.pipeline.glossary.IdentityRule.Kept;
 
@@ -183,7 +182,7 @@ public final class CooccurrenceLearner {
     }
 
     private void trackAs(final String term, final TrackedTerm counts) {
-        if (tracked.putIfAbsent(LexiconEntry.keyOf(term), counts) == null) {
+        if (tracked.putIfAbsent(TermMatch.keyOf(term), counts) == null) {
             log.debug("Learner tracks a term; {} terms tracked", tracked.size());
             log.trace("Learner tracks term {}", term);
         }
@@ -231,9 +230,9 @@ public final class CooccurrenceLearner {
     // another tracked term owns (Mrs) is that term's, so the
     // two titles never count the same segment.
     private boolean namesTerm(final TrackedTerm counts, final String source) {
-        final Set<String> own = counts.forms.stream().map(LexiconEntry::keyOf).collect(Collectors.toSet());
+        final Set<String> own = counts.forms.stream().map(TermMatch::keyOf).collect(Collectors.toSet());
         return TermMatch.matches(counts.forms, source).stream()
-                .map(LexiconEntry::keyOf)
+                .map(TermMatch::keyOf)
                 .anyMatch(match -> own.contains(match) || !tracked.containsKey(match));
     }
 
@@ -247,7 +246,7 @@ public final class CooccurrenceLearner {
     public Optional<Learned> established(final String term, final Collection<String> excludedWords) {
         Objects.requireNonNull(term, "term");
         Objects.requireNonNull(excludedWords, "excludedWords");
-        final TrackedTerm counts = tracked.get(LexiconEntry.keyOf(term));
+        final TrackedTerm counts = tracked.get(TermMatch.keyOf(term));
         if (counts == null || counts.occurrences < MIN_SUPPORT) {
             return Optional.empty();
         }
@@ -282,7 +281,7 @@ public final class CooccurrenceLearner {
         Objects.requireNonNull(term, "term");
         Objects.requireNonNull(rendering, "rendering");
         Objects.requireNonNull(excludedWords, "excludedWords");
-        final TrackedTerm counts = tracked.get(LexiconEntry.keyOf(term));
+        final TrackedTerm counts = tracked.get(TermMatch.keyOf(term));
         final String stem = stemOf(rendering);
         if (counts == null || excludedStems(excludedWords).contains(stem)) {
             return Optional.empty();

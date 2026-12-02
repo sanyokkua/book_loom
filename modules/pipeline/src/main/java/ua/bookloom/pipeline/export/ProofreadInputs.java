@@ -14,7 +14,7 @@ import ua.bookloom.pipeline.proofread.MarkList;
  * What the export reads from the stores once, before anything is written: the records it writes and the book, map and
  * open deferrals the proofread summary and the banners are counted from.
  *
- * @param book the brief, the opened book, the glossary and the recurring terms as they are now
+ * @param book the brief, the opened book, and the glossary as they are now
  * @param records the stored records
  * @param open the open deferrals
  */
@@ -45,11 +45,7 @@ record ProofreadInputs(MarkList.Book book, List<SegmentRecord> records, List<Def
                         .open(id)
                         .flatMap(open -> parts.glossary()
                                 .all(id)
-                                .flatMap(glossary -> parts.lexicon()
-                                        .all(id)
-                                        .map(lexicon -> new ProofreadInputs(
-                                                new MarkList.Book(project.brief(), opened, glossary, lexicon),
-                                                records,
-                                                open)))));
+                                .map(glossary -> new ProofreadInputs(
+                                        new MarkList.Book(project.brief(), opened, glossary), records, open))));
     }
 }

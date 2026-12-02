@@ -27,7 +27,6 @@ import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.project.Gender;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.QaFinding;
@@ -94,14 +93,11 @@ class PromptRequestsEquivalenceTest {
         TranslationJobTestSupport.shutdownAll();
     }
 
-    private TestProject book(final boolean withLexicon) {
+    private TestProject book() {
         final TestProject project = project(
                 TestBooks.markdown(tempDir.resolve("Book.md"), String.join("\n\n", SOURCES), "en"),
                 brief("en", "uk", QualityDial.BALANCED).withNarrator(FIRST_PERSON_MALE));
         GLOSSARY.forEach(term -> project.stores().glossary().add(term.entry(project.id())));
-        if (withLexicon) {
-            project.stores().lexicon().put(new LexiconEntry(project.id(), "master", List.of(), "господар", null, null));
-        }
         return project;
     }
 
@@ -145,7 +141,7 @@ class PromptRequestsEquivalenceTest {
                         .mapToObj(i -> new Pair(SOURCES.get(i), decidedTarget(i)))
                         .toList(),
                 SUMMARY_TEXT,
-                List.of(new EvalContext.Rendering("master", "господар")),
+                List.of(),
                 FIRST_PERSON_MALE);
         return EvalProject.of(
                 new EvalProject.Setup(
@@ -163,11 +159,11 @@ class PromptRequestsEquivalenceTest {
         return recording.requests().get(index);
     }
 
-    private ScriptedChatModel runBatchedJob(final boolean withLexicon) {
+    private ScriptedChatModel runBatchedJob() {
         final ScriptedChatModel model = new ScriptedChatModel()
                 .answerTo(BATCH, reply(items(TARGETS.subList(0, 4))))
                 .answerTo(BATCH, reply(items(TARGETS.subList(4, 8))));
-        final TestProject project = book(withLexicon);
+        final TestProject project = book();
 
         report(batchedJob(project, model, new RunRequest(project.id(), ReviewMode.UNATTENDED), 4)
                 .run());
@@ -178,7 +174,7 @@ class PromptRequestsEquivalenceTest {
         final ScriptedChatModel model = new ScriptedChatModel();
         TARGETS.subList(0, PARAGRAPHS - 1).forEach(target -> model.answerTo(DRAFT, draftReply(target)));
         model.answerTo(DRAFT, draftReply(ECHO_OF_LAST)).answerTo(REPAIR, draftReply(TARGETS.getLast()));
-        final TestProject project = book(true);
+        final TestProject project = book();
 
         report(batchedJob(project, model, new RunRequest(project.id(), ReviewMode.UNATTENDED), 1)
                 .run());
@@ -190,7 +186,7 @@ class PromptRequestsEquivalenceTest {
         final ScriptedChatModel model = new ScriptedChatModel().answerTo(DRAFT, reply(PROSE));
         model.answerTo(REASK, draftReply(TARGETS.getFirst()));
         TARGETS.subList(1, PARAGRAPHS).forEach(target -> model.answerTo(DRAFT, draftReply(target)));
-        final TestProject project = book(true);
+        final TestProject project = book();
 
         report(batchedJob(project, model, new RunRequest(project.id(), ReviewMode.UNATTENDED), 1)
                 .run());
@@ -201,11 +197,11 @@ class PromptRequestsEquivalenceTest {
     // The functions are stateless method references and lambdas; Error Prone cannot see that without @Immutable.
     @SuppressWarnings("ImmutableEnumChecker")
     private enum Kind {
-        BATCH(test -> test.runBatchedJob(true), 0, recording -> {
+        BATCH(PromptRequestsEquivalenceTest::runBatchedJob, 0, recording -> {
             final EvalProject project = eval(0, 4, recording);
             return project.batchRequest(project.batch(0, 4).orElseThrow());
         }),
-        LATER_BATCH(test -> test.runBatchedJob(true), 1, recording -> {
+        LATER_BATCH(PromptRequestsEquivalenceTest::runBatchedJob, 1, recording -> {
             final EvalProject project = eval(4, PARAGRAPHS, recording);
             return project.batchRequest(project.batch(0, 4).orElseThrow());
         }),
@@ -268,16 +264,15 @@ class PromptRequestsEquivalenceTest {
     }
 
     @Test
-    void batchRequest_recurringTerm_reachesTheMapAndNoBookSoFar() {
-        final ScriptedChatModel job = runBatchedJob(true);
+    void batchRequest_laterBatch_carriesNoBookSoFar() {
+        final ScriptedChatModel job = runBatchedJob();
 
-        assertThat(job.requests().getFirst().messages().get(1).content()).contains("master → господар");
         assertThat(sent(job, 1).messages().get(1).content()).doesNotContain(SUMMARY_TEXT, "[Book so far");
     }
 
     @Test
-    void batchRequest_noRecurringTerms_asksForNoTerms() {
-        final ScriptedChatModel job = runBatchedJob(false);
+    void batchRequest_ofARun_asksForNoTerms() {
+        final ScriptedChatModel job = runBatchedJob();
 
         assertThat(sent(job, 0).messages().get(1).content()).doesNotContain("\"terms\"");
     }
@@ -290,7 +285,7 @@ class PromptRequestsEquivalenceTest {
 
     @Test
     void narratorLine_batchedRunWithAFirstPersonMaleNarrator_isInTheBatchPrompts() {
-        final ScriptedChatModel job = runBatchedJob(false);
+        final ScriptedChatModel job = runBatchedJob();
 
         assertThat(system(sent(job, 0))).contains(NARRATOR_LINE);
         assertThat(system(sent(job, 1))).contains(NARRATOR_LINE);

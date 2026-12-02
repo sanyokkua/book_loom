@@ -62,7 +62,7 @@ class BatchPromptHygieneTest {
                                 new WindowPair("x:1", "It was late.", null)),
                         new Focus(List.of(), Map.of()),
                         "She smiled."),
-                BookMap.of(List.of(HALE), List.of(), BRIEF),
+                BookMap.of(List.of(HALE), BRIEF),
                 List.of("He left. → Він пішов.", "He left. → Він пішов."),
                 Map.of(),
                 List.of());

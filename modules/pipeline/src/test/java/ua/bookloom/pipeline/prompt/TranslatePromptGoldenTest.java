@@ -24,7 +24,6 @@ import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.Severity;
 import ua.bookloom.api.project.TermType;
@@ -108,19 +107,15 @@ class TranslatePromptGoldenTest {
         }
     }
 
-    private static Book book(
-            final BookBrief brief,
-            final Document document,
-            final List<GlossaryEntry> entries,
-            final List<LexiconEntry> terms) {
+    private static Book book(final BookBrief brief, final Document document, final List<GlossaryEntry> entries) {
         return new Book(
                 TestPlanners.planner(brief, document, ModelProfile.defaults()),
                 document,
-                BookMap.of(entries, terms, brief, document.units()));
+                BookMap.of(entries, brief, document.units()));
     }
 
     private static Book single() {
-        return book(brief("en", "uk"), IndexTestBooks.oneUnit(MASKED), List.of(), List.of());
+        return book(brief("en", "uk"), IndexTestBooks.oneUnit(MASKED), List.of());
     }
 
     @Test
@@ -135,8 +130,7 @@ class TranslatePromptGoldenTest {
                         "She smiled at him.",
                         "The master nodded.",
                         "Night fell."),
-                List.of(character("Hale", "Гейл", Gender.MALE)),
-                List.of(new LexiconEntry("p1", "master", List.of(), "господар", null, null)));
+                List.of(character("Hale", "Гейл", Gender.MALE)));
         final Map<String, String> kept = Map.of("body:0", "Гейл жив біля моря.", "body:1", "Щоранку він лагодив сіті.");
         final List<String> ids = List.of("body:2", "body:3", "body:4", "body:5");
         final TranslateContext context = book.context(ids, id -> Result.ok(Optional.ofNullable(kept.get(id))));
@@ -193,8 +187,7 @@ class TranslatePromptGoldenTest {
                                 FILLER,
                                 "Ивар ушёл рано.",
                                 "Внизу сказали, что ключ оставит ⟦g0⟧Ивар⟦g1⟧, когда вернётся.")),
-                List.of(character("Ивар", "Івар", Gender.MALE)),
-                List.of());
+                List.of(character("Ивар", "Івар", Gender.MALE)));
     }
 
     @Test
@@ -236,8 +229,7 @@ class TranslatePromptGoldenTest {
                 IndexTestBooks.document(
                         IndexTestBooks.unit("ch1", UnitRole.BODY, chapterOfFillers()),
                         IndexTestBooks.unit("ch2", UnitRole.BODY, chapterTwo)),
-                List.of(character("Глафира", "Глафіра", Gender.FEMALE)),
-                List.of());
+                List.of(character("Глафира", "Глафіра", Gender.FEMALE)));
         final Segment segment = book.segment("ch2:14");
 
         final ChatRequest request = book.requests()

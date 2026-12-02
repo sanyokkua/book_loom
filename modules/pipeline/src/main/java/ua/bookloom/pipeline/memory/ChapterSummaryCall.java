@@ -19,7 +19,6 @@ import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.pipeline.chunk.TokenEstimator;
 import ua.bookloom.pipeline.context.BookMap;
 import ua.bookloom.pipeline.context.ContextBuilder;
-import ua.bookloom.pipeline.context.LexiconFilter;
 import ua.bookloom.pipeline.context.WindowBudgets;
 import ua.bookloom.pipeline.context.WindowMap;
 import ua.bookloom.pipeline.project.ChapterBoundaries.Chapter;
@@ -114,21 +113,15 @@ public final class ChapterSummaryCall {
      * @param decidedLines the non-null decided target text of its segments, one per decided segment in reading order;
      *     the words of a summary sentence are checked against it, and with none the check is off
      * @param map the non-null book map, read only
-     * @param filter the non-null filter of the recurring terms' renderings
      * @return the kept summary, or empty when a part's call failed or its reply kept nothing; an error only when a
      *     pause or a stop aborted a part's call ({@code cancelled}), so the caller makes the whole call again or ends
      */
     public Result<Optional<Kept>> summarize(
-            final Chapter chapter,
-            final List<String> sourceLines,
-            final List<String> decidedLines,
-            final BookMap map,
-            final LexiconFilter filter) {
+            final Chapter chapter, final List<String> sourceLines, final List<String> decidedLines, final BookMap map) {
         Objects.requireNonNull(chapter, "chapter");
         Objects.requireNonNull(sourceLines, "sourceLines");
         Objects.requireNonNull(decidedLines, "decidedLines");
         Objects.requireNonNull(map, "map");
-        Objects.requireNonNull(filter, "filter");
         final List<List<String>> parts = parts(sourceLines);
         final SummaryGate gate = SummaryGate.of(
                 mapper, readingLanguage(), frame.targetLanguage(), map, String.join("\n\n", sourceLines), decidedLines);
@@ -139,8 +132,8 @@ public final class ChapterSummaryCall {
                 sourceLines.size(),
                 chapter.tokens(),
                 parts.size(),
-                WindowMap.chapterCounted(sourceLines, map, filter).size());
-        return outcome(chapter, askParts(chapter, parts, map, filter, gate));
+                WindowMap.chapterCounted(sourceLines, map).size());
+        return outcome(chapter, askParts(chapter, parts, map, gate));
     }
 
     private Result<Optional<Kept>> outcome(final Chapter chapter, final Part part) {
@@ -168,17 +161,13 @@ public final class ChapterSummaryCall {
     // Each part after the first carries the kept summary of the one before; the first failed or aborted part ends the
     // chapter.
     private Part askParts(
-            final Chapter chapter,
-            final List<List<String>> parts,
-            final BookMap map,
-            final LexiconFilter filter,
-            final SummaryGate gate) {
+            final Chapter chapter, final List<List<String>> parts, final BookMap map, final SummaryGate gate) {
         String previous = "";
         Part outcome = new Failed(UNREADABLE);
         for (int index = 0; index < parts.size(); index++) {
             final List<String> lines = parts.get(index);
-            final Asked asked = new Asked(
-                    index + 1, parts.size(), text(lines), WindowMap.chapterCounted(lines, map, filter), previous);
+            final Asked asked =
+                    new Asked(index + 1, parts.size(), text(lines), WindowMap.chapterCounted(lines, map), previous);
             outcome = askPart(chapter, asked, gate);
             switch (outcome) {
                 case Failed failed -> {

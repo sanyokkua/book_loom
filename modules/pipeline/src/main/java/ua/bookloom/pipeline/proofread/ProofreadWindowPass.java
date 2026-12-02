@@ -135,7 +135,7 @@ final class ProofreadWindowPass {
                 records,
                 segments,
                 verdicts(state),
-                tools.planner().map(state.book().glossary(), state.book().lexicon()),
+                tools.planner().map(state.book().glossary()),
                 SegmentLocators.of(state.book().document()));
     }
 

@@ -17,7 +17,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.EntryChanges;
@@ -26,7 +25,6 @@ import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.document.DocumentModule;
@@ -114,12 +112,11 @@ class GlossaryGenderDeferralsTest {
 
         final var stored = new NamesPassStore(
                         glossary,
-                        injector.getInstance(LexiconRepository.class),
                         injector.getInstance(SegmentRepository.class),
                         injector.getInstance(DeferralRepository.class),
                         injector.getInstance(OpenProjects.class),
                         "uk")
-                .store(PROJECT, names, new EntryChanges<LexiconEntry>(List.of(), List.of(), List.of()));
+                .store(PROJECT, names);
 
         assertThat(stored.isOk()).as("%s", stored.error()).isTrue();
         assertFourGenderChanged();

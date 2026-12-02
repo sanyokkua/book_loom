@@ -67,7 +67,7 @@ public final class TestPlanners {
     public static TranslateContext empty(final TranslatePlanner planner) {
         return new TranslateContext(
                 Window.of(new Focus(List.of(), Map.of())),
-                BookMap.of(List.of(), List.of(), planner.frame().brief()),
+                BookMap.of(List.of(), planner.frame().brief()),
                 List.of(),
                 Map.of(),
                 List.of());
@@ -87,7 +87,7 @@ public final class TestPlanners {
                                 BookIndex.of(document),
                                 ChapterBoundaries.of(
                                         document, IndexTestBooks.navigation(document), brief.sourceLanguage()),
-                                BookMap.of(List.of(), List.of(), brief),
+                                BookMap.of(List.of(), brief),
                                 profile)
                         .data(),
                 "run frame");

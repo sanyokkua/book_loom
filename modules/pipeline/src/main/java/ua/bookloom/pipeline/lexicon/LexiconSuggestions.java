@@ -21,7 +21,7 @@ import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.glossary.GlossaryIds;
 import ua.bookloom.pipeline.glossary.GlossaryModelScans;
-import ua.bookloom.pipeline.glossary.KeyTermScan;
+import ua.bookloom.pipeline.glossary.StopWords;
 
 /**
  * The model's suggested renderings of recurring terms, asked through the glossary's suggestion call: the terms go out
@@ -97,7 +97,7 @@ final class LexiconSuggestions {
                         projectId,
                         entry.term(),
                         null,
-                        KeyTermScan.isTitle(entry.term(), sourceLanguage) ? TermType.TITLE : TermType.TERM,
+                        StopWords.isTitle(entry.term(), sourceLanguage) ? TermType.TITLE : TermType.TERM,
                         Gender.UNKNOWN,
                         false))
                 .toList();

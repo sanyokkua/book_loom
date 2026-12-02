@@ -8,7 +8,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.pipeline.glossary.KeyTermScan;
+import ua.bookloom.pipeline.glossary.StopWords;
 import ua.bookloom.pipeline.lexicon.AlternationGuard;
 import ua.bookloom.pipeline.lexicon.TermMatch;
 
@@ -68,7 +68,7 @@ final class NameSwapCheck {
             if (!term.isEmpty()
                     && Character.isUpperCase(term.codePointAt(0))
                     && !rendering.isEmpty()
-                    && !KeyTermScan.isTitle(term, sourceLanguage)) {
+                    && !StopWords.isTitle(term, sourceLanguage)) {
                 names.add(new Named(term, rendering));
             }
         }

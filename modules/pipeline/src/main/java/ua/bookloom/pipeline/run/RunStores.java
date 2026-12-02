@@ -4,7 +4,6 @@ import com.google.inject.Inject;
 import java.util.Objects;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
@@ -24,7 +23,6 @@ import ua.bookloom.pipeline.project.OpenProjects;
  * @param glossary the project's glossary, which preparation scans into when it is empty and each chunk reads
  * @param tm the translation memory each segment is looked up in before it is drafted; the checkpoint writes it
  * @param summaries the project's chapter summaries, one per finished chapter
- * @param lexicon the project's recurring-term lexicon, which drafts read and batch replies add verified renderings to
  * @param promptFrames where the run's fixed frame is stored once, which each segment's snapshot names by hash
  */
 public record RunStores(
@@ -36,7 +34,6 @@ public record RunStores(
         GlossaryRepository glossary,
         TmRepository tm,
         SummaryRepository summaries,
-        LexiconRepository lexicon,
         PromptFrameRepository promptFrames) {
 
     /** Rejects a missing store. */
@@ -50,7 +47,6 @@ public record RunStores(
         Objects.requireNonNull(glossary, "glossary");
         Objects.requireNonNull(tm, "tm");
         Objects.requireNonNull(summaries, "summaries");
-        Objects.requireNonNull(lexicon, "lexicon");
         Objects.requireNonNull(promptFrames, "promptFrames");
     }
 }

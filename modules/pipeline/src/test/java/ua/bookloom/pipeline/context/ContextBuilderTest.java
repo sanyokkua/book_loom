@@ -102,7 +102,7 @@ class ContextBuilderTest {
     @Test
     void plan_windowAndMap_mapThenWindowBlocks_declineSentenceOnce() {
         final RunFrame frame = FrameFixtures.frame(BOOK);
-        final BookMap map = BookMap.of(List.of(ZOTOV), List.of(), frame.brief());
+        final BookMap map = BookMap.of(List.of(ZOTOV), frame.brief());
 
         final PromptPlan plan = Objects.requireNonNull(
                 BUILDER.plan(CallKind.DRAFT, windowOfThree(), map, frame, ModelProfile.defaults(), List.of())
@@ -217,7 +217,7 @@ class ContextBuilderTest {
         final PromptPlan plan = Objects.requireNonNull(BUILDER.plan(
                         CallKind.DRAFT,
                         window,
-                        BookMap.of(List.of(ZOTOV), List.of(), frame.brief()),
+                        BookMap.of(List.of(ZOTOV), frame.brief()),
                         frame,
                         ModelProfile.defaults(),
                         List.of())

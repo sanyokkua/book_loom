@@ -57,4 +57,10 @@ class TermMatchTest {
         assertThat(TermMatch.occursIn(term, text)).isEqualTo(expected);
         assertThat(TermMatch.isNamedIn(term, text)).isEqualTo(expected);
     }
+
+    // A decomposed É (E + combining acute), padded and in mixed case, keys as the composed lower-case word.
+    @Test
+    void keyOf_composedPaddedMixedCase_isStrippedLowerCaseNfc() {
+        assertThat(TermMatch.keyOf(" E\u0301e ")).isEqualTo("\u00e9e");
+    }
 }

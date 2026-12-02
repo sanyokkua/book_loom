@@ -21,7 +21,6 @@ import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.pipeline.DialProfiles;
@@ -55,7 +54,6 @@ public final class ProofreadTallies implements ProofreadProgress {
     private final ProjectRepository projects;
     private final SegmentRepository segments;
     private final GlossaryRepository glossary;
-    private final LexiconRepository lexicon;
     private final DeferralRepository deferrals;
     private final DialProfiles profiles;
 
@@ -149,18 +147,17 @@ public final class ProofreadTallies implements ProofreadProgress {
         }
         final String projectId = project.id();
         return glossary.all(projectId)
-                .flatMap(entries -> lexicon.all(projectId)
-                        .flatMap(terms -> deferrals.open(projectId).map(waiting -> {
-                            final Map<String, SegmentRecord> byId = byId(records);
-                            final List<Deferral> left = unsettled(waiting, byId, entries, project, target);
-                            final Story story = new Story(
-                                    new MarkList.Book(brief, document, entries, terms),
-                                    byId,
-                                    segmentsOf(document),
-                                    BookMap.of(entries, terms, brief, document.units()),
-                                    batchSize);
-                            return rounds(story, MarkList.of(story.book(), records, left), coverage);
-                        })));
+                .flatMap(entries -> deferrals.open(projectId).map(waiting -> {
+                    final Map<String, SegmentRecord> byId = byId(records);
+                    final List<Deferral> left = unsettled(waiting, byId, entries, project, target);
+                    final Story story = new Story(
+                            new MarkList.Book(brief, document, entries),
+                            byId,
+                            segmentsOf(document),
+                            BookMap.of(entries, brief, document.units()),
+                            batchSize);
+                    return rounds(story, MarkList.of(story.book(), records, left), coverage);
+                }));
     }
 
     // The run settles these before it lists the marks, so the tally lists the marks without them too.

@@ -19,10 +19,8 @@ import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.project.BookBrief;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.SegmentTranslator;
@@ -49,7 +47,7 @@ import ua.bookloom.pipeline.run.PromptRequests.PreparedBatch;
 import ua.bookloom.pipeline.run.RunSettings;
 
 /**
- * The project a prompt eval case stands for, held in the places a run holds its own: the glossary and lexicon in the
+ * The project a prompt eval case stands for, held in the places a run holds its own: the glossary in the
  * in-memory stores, the segments of one unit, the brief's style sheet and narrator, the quality dial's counts and the
  * window — and every request is built by the run's own {@link PromptRequests}. An eval therefore sends what the app
  * sends; the only inputs it makes up are the ones the case file states.
@@ -159,8 +157,8 @@ public final class EvalProject {
                 setup.bookLanguage(),
                 brief.narrator());
         final RunSettings settings = settingsOf(brief, frame, window);
-        final Stores stores = stores(setup);
-        final EvalBook book = EvalBook.of(setup, brief, stores.glossary(), stores.lexicon(), window, TEMPLATES);
+        final GlossaryRepository glossary = glossaryOf(setup);
+        final EvalBook book = EvalBook.of(setup, brief, glossary, window, TEMPLATES);
         final TranslatePlanner planner = book.planner();
         final List<Segment> chunk = book.chunk();
         final BatchDrafter drafter = new BatchDrafter(
@@ -170,24 +168,20 @@ public final class EvalProject {
                 frame.sourceLanguage(),
                 frame.targetLanguage(),
                 BatchDrafter.DEFAULT_INITIAL_SIZE);
-        final PromptRequests requests = requestsOf(stores, settings, chunk, calls, drafter, planner);
+        final PromptRequests requests = requestsOf(glossary, settings, chunk, calls, drafter, planner);
         return new EvalProject(settings, requests, drafter, chunk, book.accepted(), planner);
     }
 
-    /** The glossary and the lexicon in the in-memory stores a run reads them from. */
-    private record Stores(GlossaryRepository glossary, LexiconRepository lexicon) {}
-
-    private static Stores stores(final Setup setup) {
+    /** The glossary in the in-memory store a run reads it from. */
+    private static GlossaryRepository glossaryOf(final Setup setup) {
         final var injector = Guice.createInjector(new InMemoryPersistenceModule());
         final GlossaryRepository glossary = injector.getInstance(GlossaryRepository.class);
-        final LexiconRepository lexicon = injector.getInstance(LexiconRepository.class);
         setup.glossary().forEach(term -> glossary.add(term.entry(PROJECT)));
-        setup.context().lexicon().forEach(entry -> lexicon.put(lexiconEntry(entry)));
-        return new Stores(glossary, lexicon);
+        return glossary;
     }
 
     private static PromptRequests requestsOf(
-            final Stores stores,
+            final GlossaryRepository glossary,
             final RunSettings settings,
             final List<Segment> chunk,
             final ModelCalls calls,
@@ -197,8 +191,7 @@ public final class EvalProject {
         final SegmentTranslator translator =
                 new SegmentTranslator(documentGate, calls, BookFormat.TXT, planner, MAPPER);
         final Result<PromptRequests> read = PromptRequests.read(
-                stores.glossary(),
-                stores.lexicon(),
+                glossary,
                 settings,
                 new Chunk(UNIT, chunk, false),
                 documentGate,
@@ -210,10 +203,6 @@ public final class EvalProject {
         return setup.context().narrator() == null
                 ? brief
                 : brief.withNarrator(setup.context().narrator());
-    }
-
-    private static LexiconEntry lexiconEntry(final EvalContext.Rendering rendering) {
-        return new LexiconEntry(PROJECT, rendering.term(), List.of(), rendering.rendering(), null, null);
     }
 
     static List<Segment> segments(final List<String> texts, final int offset) {

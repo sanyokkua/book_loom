@@ -21,7 +21,6 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.ScriptedChatModel;
 import ua.bookloom.pipeline.context.BookMap;
 import ua.bookloom.pipeline.context.ContextBuilder;
-import ua.bookloom.pipeline.context.LexiconFilter;
 import ua.bookloom.pipeline.project.ChapterBoundaries.Chapter;
 import ua.bookloom.pipeline.prompt.CallFrame;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
@@ -36,7 +35,6 @@ final class ChapterSummaryCalls {
     static final String FORMAT = "chapter_summary";
     static final BookBrief BRIEF = BookBrief.defaults("ru").withLanguages("ru", "uk");
     static final CallFrame FRAME = new CallFrame("ru", "uk", StyleSheet.from(BRIEF), ForeignPassagePolicy.KEEP);
-    static final LexiconFilter FILTER = LexiconFilter.of("ru", "uk");
     static final List<String> SOURCE =
             List.of("Мирта вышла из мельницы и пошла к городу.", "В городе она нашла брата у старого моста.");
 
@@ -59,7 +57,7 @@ final class ChapterSummaryCalls {
     }
 
     static BookMap map(final List<GlossaryEntry> entries) {
-        return BookMap.of(entries, List.of(), BRIEF);
+        return BookMap.of(entries, BRIEF);
     }
 
     static Result<ChatResponse> reply(final String summary) {

@@ -11,7 +11,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.PromptSection;
 import ua.bookloom.api.project.QaFinding;
@@ -100,10 +99,9 @@ public final class PromptRequests {
     }
 
     /**
-     * Reads the glossary and lexicon for one chunk, hides each of its segments' protected spans and reads the book map.
+     * Reads the glossary for one chunk, hides each of its segments' protected spans and reads the book map.
      *
      * @param glossary the non-null glossary store
-     * @param lexicon the non-null lexicon store, read live because a batch of this chunk may add to it
      * @param settings the non-null run settings
      * @param chunk the non-null chunk about to be drafted
      * @param documentGate the non-null gate that checks the document's own markup once the spans are back
@@ -112,13 +110,12 @@ public final class PromptRequests {
      */
     public static Result<PromptRequests> read(
             final GlossaryRepository glossary,
-            final LexiconRepository lexicon,
             final RunSettings settings,
             final Chunk chunk,
             final GateFunction documentGate,
             final Steps steps) {
         Objects.requireNonNull(steps, "steps");
-        return ChunkInputs.read(glossary, lexicon, settings, chunk, documentGate)
+        return ChunkInputs.read(glossary, settings, chunk, documentGate)
                 .map(read -> new PromptRequests(
                         read, settings, steps.translator().gatedBy(read.gate()), steps.drafter(), steps.planner()));
     }
@@ -159,16 +156,12 @@ public final class PromptRequests {
         return WindowBudgets.currentPart(planner.profile().tier());
     }
 
-    /**
-     * The book map now: the glossary as it stood when the chunk started, and the recurring terms as they stand, since
-     * a batch of this chunk may have established a rendering a later draft must keep.
-     */
+    /** The book map now: the glossary as it stood when the chunk started. */
     public BookMap map() {
-        final BookMap map = planner.map(inputs.glossary(), inputs.lexicon().entries(settings.projectId()));
+        final BookMap map = planner.map(inputs.glossary());
         log.debug(
-                "Book map entries={} terms={} glossed={}",
+                "Book map entries={} glossed={}",
                 map.entries().size(),
-                map.terms().size(),
                 map.glossFirstUse().size());
         return map;
     }

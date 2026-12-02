@@ -66,8 +66,13 @@ final class TranslationJobTestSupport {
             Guice.createInjector(new DocumentModule()).getInstance(SentenceSplitter.class);
     private static final ConcurrentLinkedQueue<ExecutorService> EXECUTORS = new ConcurrentLinkedQueue<>();
 
-    /** A book imported through a real {@code ProjectServiceImpl} over in-memory repositories, with the deferral store. */
-    record TestProject(String id, RunStores stores, DocumentPort documents, DeferralRepository deferrals) {}
+    /** A book imported through a real {@code ProjectServiceImpl}, with the deferral and the (unread) lexicon store. */
+    record TestProject(
+            String id,
+            RunStores stores,
+            DocumentPort documents,
+            DeferralRepository deferrals,
+            LexiconRepository lexicon) {}
 
     static TestProject project(final Path book, final BookBrief brief) {
         return project(UnaryOperator.identity(), book, brief);
@@ -95,7 +100,6 @@ final class TranslationJobTestSupport {
                 injector.getInstance(GlossaryRepository.class),
                 injector.getInstance(TmRepository.class),
                 injector.getInstance(SummaryRepository.class),
-                injector.getInstance(LexiconRepository.class),
                 injector.getInstance(PromptFrameRepository.class));
         final ProjectServiceImpl service = ProjectServices.service(
                 injector, documents, stores.projects(), stores.segments(), stores.openProjects());
@@ -104,7 +108,8 @@ final class TranslationJobTestSupport {
                 Objects.requireNonNull(importResult.data(), () -> "imported book: " + importResult.error());
         final String id = Objects.requireNonNull(imported.projectId(), "project id");
         service.updateBrief(id, brief);
-        return new TestProject(id, stores, documents, injector.getInstance(DeferralRepository.class));
+        final LexiconRepository lexicon = injector.getInstance(LexiconRepository.class);
+        return new TestProject(id, stores, documents, injector.getInstance(DeferralRepository.class), lexicon);
     }
 
     /** The brief the job tests run with: the Fast dial and the given languages, everything else at its default. */

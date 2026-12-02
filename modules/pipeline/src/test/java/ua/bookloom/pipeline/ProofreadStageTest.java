@@ -46,7 +46,6 @@ import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.Narrator.GenderOrigin;
 import ua.bookloom.api.project.NarratorPerson;
@@ -118,10 +117,10 @@ class ProofreadStageTest {
         assertThat(model.requests()).as("the draft only").hasSize(1);
     }
 
-    // At Fast the stage makes no model call and leaves six segments for the desk, each with its reasons.
+    // At Fast the stage makes no model call and leaves five segments for the desk, each with its reasons.
     @Test
-    void run_fast_noModelCallAndDeskListsSix() {
-        final TestProject project = sixMarkBook();
+    void run_fast_noModelCallAndDeskListsFive() {
+        final TestProject project = fiveMarkBook();
         final ScriptedChatModel model = new ScriptedChatModel().answer(target(T3));
 
         assertThat(report(job(project, model).run()).end()).isEqualTo(JobState.COMPLETED);
@@ -134,12 +133,10 @@ class ProofreadStageTest {
                 .containsExactly(
                         tuple("Book.md:0", Mark.Tier.MARKED),
                         tuple("Book.md:1", Mark.Tier.MARKED),
-                        tuple("Book.md:2", Mark.Tier.DOUBTFUL),
                         tuple("Book.md:3", Mark.Tier.DOUBTFUL),
                         tuple("Book.md:4", Mark.Tier.DOUBTFUL),
                         tuple("Book.md:5", Mark.Tier.MARKED));
-        assertThat(marks(project).get(2).reasons()).containsExactly("recurring term off its rendering: door → двері");
-        assertThat(marks(project).get(3).reasons()).containsExactly("name form missing: Ivar → Івар");
+        assertThat(marks(project).get(2).reasons()).containsExactly("name form missing: Ivar → Івар");
     }
 
     // Continue at Fast runs the code part again: a gender set after the run is settled or left as a mark.
@@ -321,11 +318,11 @@ class ProofreadStageTest {
     }
 
     /**
-     * Seven paragraphs, six decided before the run so that each gives the list one entry: flagged, a gender now known
-     * that the text contradicts, a recurring term written otherwise, a map name missing, a note, a repair-level
-     * finding; the seventh is drafted clean.
+     * Seven paragraphs, six decided before the run: five give the list one entry each — flagged, a gender now known
+     * that the text contradicts, a map name missing, a note, a repair-level finding — the third gives none, and the
+     * seventh is drafted clean.
      */
-    private TestProject sixMarkBook() {
+    private TestProject fiveMarkBook() {
         final TestProject project = project(
                 TestBooks.markdown(
                         tempDir.resolve("Book.md"),
@@ -341,7 +338,6 @@ class ProofreadStageTest {
                 brief("en", "uk", QualityDial.FAST));
         final GlossaryEntry sam = ok(project.stores().glossary().add(character(project, "Sam", "Сем", Gender.UNKNOWN)));
         ok(project.stores().glossary().add(character(project, "Ivar", "Івар", Gender.MALE)));
-        ok(project.stores().lexicon().put(LexiconEntry.of(project.id(), "door").withChosen("двері")));
         decideSix(project);
         recordUnknownGender(project, SAM_LEFT, List.of(sam));
         ok(project.stores().glossary().update(sam.withGender(Gender.FEMALE)));

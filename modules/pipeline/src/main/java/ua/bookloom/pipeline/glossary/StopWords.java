@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -112,6 +113,18 @@ public final class StopWords {
             return listFor(TITLES_DIRECTORY, null);
         }
         return hasList(TITLES_DIRECTORY, language.get()) ? listFor(TITLES_DIRECTORY, languageTag) : Set.of();
+    }
+
+    /**
+     * Whether a term is a title of the source language's bundled list, which a book may write with a capital only.
+     *
+     * @param term the non-null term
+     * @param sourceLanguage the book's BCP 47 tag, or null when the language is not known
+     * @return {@code true} if the list holds the term, {@code false} otherwise
+     */
+    public static boolean isTitle(final String term, @Nullable final String sourceLanguage) {
+        Objects.requireNonNull(term, "term");
+        return StopWords.titles(sourceLanguage).contains(Occurrences.keyOf(term));
     }
 
     /**

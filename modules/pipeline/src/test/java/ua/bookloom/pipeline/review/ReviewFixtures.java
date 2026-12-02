@@ -18,7 +18,6 @@ import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
@@ -81,14 +80,13 @@ public final class ReviewFixtures {
             RunRepository runs,
             GlossaryRepository glossary,
             SentenceSplitter splitter,
-            LexiconRepository lexicon,
             SummaryRepository summaries,
             PromptFrameRepository frames,
             CheckpointPort checkpoint) {
 
         /** Queries over the same stores whose opened books are forgotten. */
         ReviewQueries queriesWithoutOpenBook() {
-            return new ReviewQueries(new OpenProjects(), projects, segments, deferrals, frames, glossary, lexicon);
+            return new ReviewQueries(new OpenProjects(), projects, segments, deferrals, frames, glossary);
         }
 
         /** The retry over the same stores, deciding with {@code mode}'s threshold. */
@@ -104,7 +102,6 @@ public final class ReviewFixtures {
                     projects,
                     segments,
                     glossary,
-                    lexicon,
                     frames,
                     runs,
                     summaries,
@@ -306,12 +303,11 @@ public final class ReviewFixtures {
         final DeferralRepository deferrals = injector.getInstance(DeferralRepository.class);
         final PromptFrameRepository frames = injector.getInstance(PromptFrameRepository.class);
         final GlossaryRepository glossary = injector.getInstance(GlossaryRepository.class);
-        final LexiconRepository lexicon = injector.getInstance(LexiconRepository.class);
         final String id = imported(service(injector, documents, projects, segments, openProjects), book, brief);
         return new Desk(
                 id,
                 new SegmentActions(documents, openProjects, segments, deferrals),
-                new ReviewQueries(openProjects, projects, segments, deferrals, frames, glossary, lexicon),
+                new ReviewQueries(openProjects, projects, segments, deferrals, frames, glossary),
                 segments,
                 deferrals,
                 projects,
@@ -320,7 +316,6 @@ public final class ReviewFixtures {
                 injector.getInstance(RunRepository.class),
                 glossary,
                 injector.getInstance(SentenceSplitter.class),
-                lexicon,
                 injector.getInstance(SummaryRepository.class),
                 frames,
                 injector.getInstance(CheckpointPort.class));

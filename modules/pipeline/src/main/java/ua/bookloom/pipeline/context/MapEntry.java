@@ -20,9 +20,7 @@ public record MapEntry(Section section, String line, int occurrences, boolean ke
         /** The locked names behind their tokens. */
         LOCKED,
         /** The entries whose target the model suggested. */
-        SUGGESTED,
-        /** The recurring terms' established renderings. */
-        LEXICON
+        SUGGESTED
     }
 
     /** Rejects a missing part or a negative count. */

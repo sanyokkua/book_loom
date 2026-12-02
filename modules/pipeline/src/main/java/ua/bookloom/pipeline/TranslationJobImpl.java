@@ -25,7 +25,6 @@ import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.pipeline.StageStarted;
 import ua.bookloom.api.pipeline.Subscription;
 import ua.bookloom.api.pipeline.TranslationJob;
-import ua.bookloom.pipeline.lexicon.Lexicon;
 import ua.bookloom.pipeline.run.MemoryEvents;
 import ua.bookloom.pipeline.run.PendingCommit;
 import ua.bookloom.pipeline.run.PrepStage;
@@ -207,7 +206,6 @@ final class TranslationJobImpl implements TranslationJob {
             return finish(JobState.FAILED, run, errorOf(stages));
         }
         final RunEnd end = dataOf(stages).run(work);
-        new Lexicon(stores.lexicon()).logConsistency(request.projectId());
         return finish(end.state(), run, end.error());
     }
 

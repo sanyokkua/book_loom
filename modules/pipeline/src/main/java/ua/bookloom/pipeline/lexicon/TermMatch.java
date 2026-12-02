@@ -1,8 +1,10 @@
 package ua.bookloom.pipeline.lexicon;
 
+import java.text.Normalizer;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,6 +41,19 @@ public final class TermMatch {
     private static final Pattern LATIN_END = Pattern.compile("\\p{IsLatin}[\\p{M}\\p{Punct}]*$");
     private static final Map<String, Pattern> LOOSE = new ConcurrentHashMap<>();
     private static final Map<String, Pattern> STRICT = new ConcurrentHashMap<>();
+
+    /**
+     * The comparison key of a term or rendering: composed, stripped and case-folded, so two spellings that differ
+     * only in Unicode composition, padding or case count as one word.
+     *
+     * @param text the non-null text to key
+     * @return the key; empty for a blank text
+     */
+    public static String keyOf(final String text) {
+        return Normalizer.normalize(Objects.requireNonNull(text, "text"), Normalizer.Form.NFC)
+                .strip()
+                .toLowerCase(Locale.ROOT);
+    }
 
     /**
      * Whether a text names the term, a hyphen separating words.

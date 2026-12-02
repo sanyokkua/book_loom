@@ -37,8 +37,7 @@ final class ProofreadProjects {
                 new MarkList.Book(
                         brief,
                         Objects.requireNonNull(project.stores().openProjects().get(project.id()), "open book"),
-                        ok(project.stores().glossary().all(project.id())),
-                        ok(project.stores().lexicon().all(project.id()))),
+                        ok(project.stores().glossary().all(project.id()))),
                 ok(project.stores().segments().all(project.id())),
                 openDeferrals(project));
     }

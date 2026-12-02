@@ -13,7 +13,6 @@ import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.project.ChapterSummary;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.pipeline.memory.ProtectedMask;
 
 /**
@@ -80,14 +79,13 @@ public final class TranslatePlanner {
     }
 
     /**
-     * The book map now, read from the project's glossary and recurring terms and the run's brief.
+     * The book map now, read from the project's glossary and the run's brief.
      *
      * @param entries the non-null glossary entries
-     * @param terms the non-null recurring terms
      * @return the map; never null
      */
-    public BookMap map(final List<GlossaryEntry> entries, final List<LexiconEntry> terms) {
-        return BookMap.of(entries, terms, frame.brief(), units);
+    public BookMap map(final List<GlossaryEntry> entries) {
+        return BookMap.of(entries, frame.brief(), units);
     }
 
     /**
@@ -141,7 +139,7 @@ public final class TranslatePlanner {
         Objects.requireNonNull(mask, "mask");
         return new TranslateContext(
                 Window.of(focusOf(segmentId, mask.maskedText())),
-                BookMap.of(List.of(), List.of(), frame.brief()),
+                BookMap.of(List.of(), frame.brief()),
                 List.of(),
                 Map.of(segmentId, mask),
                 List.of());

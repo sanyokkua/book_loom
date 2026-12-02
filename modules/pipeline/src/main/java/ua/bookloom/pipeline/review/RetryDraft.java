@@ -24,7 +24,6 @@ import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
@@ -66,8 +65,8 @@ import ua.bookloom.pipeline.run.RunSettings;
 
 /**
  * Retry and Retry with note: one fair second attempt at a FLAGGED or ACCEPTED segment (design D8). It builds the draft's
- * context the moment it is asked, the way a run builds one: the run frame over the current glossary, recurring terms
- * and brief, stored once per project; the window of the stored targets the person and the run kept before the segment
+ * context the moment it is asked, the way a run builds one: the run frame over the current glossary and brief,
+ * stored once per project; the window of the stored targets the person and the run kept before the segment
  * and the next source; and the map as it stands — never replaying the first draft's snapshot. The draft is a batch of
  * one through the run's own prompts, in the same pieces when the segment is alone above the budget, each carrying the
  * note, and it is decided by the run's draft step, deterministic checks and acceptance rule — the quality loop with
@@ -84,7 +83,6 @@ public final class RetryDraft {
     private final ProjectRepository projects;
     private final SegmentRepository segments;
     private final GlossaryRepository glossary;
-    private final LexiconRepository lexicon;
     private final PromptFrameRepository frames;
     private final RunRepository runs;
     private final SummaryRepository summaries;
@@ -222,7 +220,7 @@ public final class RetryDraft {
                 .map(runFrame -> new RetryPlan(record, brief, document, segment.get(), callFrame, runFrame, target));
     }
 
-    // The frame a run would start with now, over today's glossary, recurring terms and brief, stored like a run's; the
+    // The frame a run would start with now, over today's glossary and brief, stored like a run's; the
     // chapters are found by the run's own rule, so the retry's card reads the same chapter as the run's did.
     private Result<RunFrame> runFrameOf(
             final String projectId,
@@ -234,7 +232,7 @@ public final class RetryDraft {
                 Objects.requireNonNull(openProjects.chapters(projectId, brief), "chapters of an open book");
         return new RunFrames(templates, new BookRules(templates.languageRules()))
                 .buildStored(
-                        new RunFrames.FrameStores(glossary, lexicon, frames),
+                        new RunFrames.FrameStores(glossary, frames),
                         projectId,
                         brief,
                         document,
@@ -260,7 +258,6 @@ public final class RetryDraft {
                 plan.runFrame().frameHash());
         return PromptRequests.read(
                         glossary,
-                        lexicon,
                         settings,
                         new Chunk(plan.record().unitId(), List.of(plan.segment()), false),
                         documentGate,

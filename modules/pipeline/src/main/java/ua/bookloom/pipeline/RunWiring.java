@@ -111,7 +111,7 @@ final class RunWiring {
     private Result<RunFrame> frameOf(final RunStart.Started run, final BookBrief brief) {
         return new RunFrames(templates, new BookRules(templates.languageRules()))
                 .buildStored(
-                        new RunFrames.FrameStores(stores.glossary(), stores.lexicon(), stores.promptFrames()),
+                        new RunFrames.FrameStores(stores.glossary(), stores.promptFrames()),
                         request.projectId(),
                         brief,
                         run.document(),

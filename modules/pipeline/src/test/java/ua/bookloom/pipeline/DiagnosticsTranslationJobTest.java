@@ -256,10 +256,10 @@ class DiagnosticsTranslationJobTest {
                         project.stores().glossary(),
                         project.stores().tm(),
                         project.stores().summaries(),
-                        project.stores().lexicon(),
                         project.stores().promptFrames()),
                 project.documents(),
-                project.deferrals());
+                project.deferrals(),
+                project.lexicon());
     }
 
     private void assertLifecycleLogs(final TestProject project) {

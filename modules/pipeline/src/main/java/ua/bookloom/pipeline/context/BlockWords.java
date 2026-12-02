@@ -38,7 +38,6 @@ final class BlockWords {
     static final String MAP_LOCKED = "map.locked";
     static final String MAP_SUGGESTED = "map.suggested";
     static final String MAP_SUGGESTED_NOTE = "map.suggestedNote";
-    static final String MAP_LEXICON = "map.lexicon";
     static final String WINDOW_PREVIOUS = "window.previous";
     static final String WINDOW_SOURCE = "window.source";
     static final String WINDOW_TARGET = "window.target";
@@ -80,7 +79,6 @@ final class BlockWords {
             MAP_LOCKED,
             MAP_SUGGESTED,
             MAP_SUGGESTED_NOTE,
-            MAP_LEXICON,
             WINDOW_PREVIOUS,
             WINDOW_SOURCE,
             WINDOW_TARGET,

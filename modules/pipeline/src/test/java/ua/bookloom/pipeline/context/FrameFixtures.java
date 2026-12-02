@@ -43,7 +43,7 @@ final class FrameFixtures {
     }
 
     static BookMap emptyMap(final BookBrief brief) {
-        return BookMap.of(List.of(), List.of(), brief);
+        return BookMap.of(List.of(), brief);
     }
 
     static RunFrame frame(final Document document, final BookBrief brief, final ModelProfile profile) {

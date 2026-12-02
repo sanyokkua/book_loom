@@ -18,7 +18,6 @@ import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.llm.CallLedger;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
@@ -207,7 +206,6 @@ final class SoakRun {
                 injector.getInstance(GlossaryRepository.class),
                 injector.getInstance(TmRepository.class),
                 injector.getInstance(SummaryRepository.class),
-                injector.getInstance(LexiconRepository.class),
                 injector.getInstance(PromptFrameRepository.class));
     }
 

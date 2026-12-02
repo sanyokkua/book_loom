@@ -28,7 +28,6 @@ import ua.bookloom.api.document.BookInspector;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
@@ -172,7 +171,6 @@ class RoundTripCheckTest {
                 injector.getInstance(RunRepository.class),
                 new ProjectCopies(
                         injector.getInstance(GlossaryRepository.class),
-                        injector.getInstance(LexiconRepository.class),
                         injector.getInstance(SegmentRepository.class),
                         new UuidIdSource()),
                 injector.getInstance(SettingsRepository.class),

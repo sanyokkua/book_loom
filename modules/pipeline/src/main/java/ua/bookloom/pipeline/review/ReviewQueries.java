@@ -22,7 +22,6 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.Unit;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
@@ -35,7 +34,6 @@ import ua.bookloom.api.project.ContextSnapshot;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.api.project.ProofreadVerdict;
@@ -75,7 +73,6 @@ public final class ReviewQueries {
     private final DeferralRepository deferrals;
     private final PromptFrameRepository frames;
     private final GlossaryRepository glossary;
-    private final LexiconRepository lexicon;
 
     /**
      * Lists the segments behind a filter chip.
@@ -157,8 +154,7 @@ public final class ReviewQueries {
         }
         final Stored held =
                 new Stored(found.get().brief(), document, stored, Objects.requireNonNull(open.data()), joined.data());
-        return glossary.all(projectId)
-                .flatMap(entries -> lexicon.all(projectId).map(terms -> reading(projectId, held, entries, terms)));
+        return glossary.all(projectId).map(entries -> reading(projectId, held, entries));
     }
 
     /** What a read found stored, before the glossary is read. */
@@ -169,11 +165,7 @@ public final class ReviewQueries {
             List<Deferral> open,
             @Nullable Map<String, List<PromptSection>> frames) {}
 
-    private Reading reading(
-            final String projectId,
-            final Stored held,
-            final List<GlossaryEntry> entries,
-            final List<LexiconEntry> terms) {
+    private Reading reading(final String projectId, final Stored held, final List<GlossaryEntry> entries) {
         final BookIndex index = openProjects.index(projectId);
         return new Reading(
                 held.brief(),
@@ -181,7 +173,7 @@ public final class ReviewQueries {
                 held.open(),
                 genderKnown(held.brief(), held.records(), held.open(), entries),
                 MarkList.openMarks(
-                        new MarkList.Book(held.brief(), held.document(), entries, terms), held.records(), held.open()),
+                        new MarkList.Book(held.brief(), held.document(), entries), held.records(), held.open()),
                 sourcesOf(held.document()),
                 SegmentLocators.of(held.document()),
                 index == null ? null : index.majorityScript().orElse(null),

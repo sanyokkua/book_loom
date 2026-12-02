@@ -25,9 +25,7 @@ import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.Tokens;
 import ua.bookloom.pipeline.context.BookMap;
-import ua.bookloom.pipeline.context.LexiconFilter;
 import ua.bookloom.pipeline.context.TranslatePlanner;
-import ua.bookloom.pipeline.lexicon.Lexicon;
 import ua.bookloom.pipeline.memory.ChapterSummaryCall;
 import ua.bookloom.pipeline.project.ChapterBoundaries.Chapter;
 import ua.bookloom.pipeline.project.ChapterStandings;
@@ -60,7 +58,6 @@ final class ChapterSummaries {
     private final RunStores stores;
     private final String projectId;
     private final Consumer<JobEvent> emit;
-    private final LexiconFilter filter;
     private final Map<String, Segment> segments;
     private final RoutedCalls routed;
     private final StepAnnouncer steps;
@@ -94,8 +91,6 @@ final class ChapterSummaries {
         this.stores = Objects.requireNonNull(stores, "stores");
         this.projectId = settings.projectId();
         this.emit = Objects.requireNonNull(emit, "emit");
-        this.filter = LexiconFilter.of(
-                settings.frame().analysisLanguage(), settings.frame().targetLanguage());
         this.segments = Objects.requireNonNull(document, "document").units().stream()
                 .flatMap(unit -> unit.segments().stream())
                 .collect(Collectors.toUnmodifiableMap(Segment::id, Function.identity(), (first, second) -> first));
@@ -295,14 +290,11 @@ final class ChapterSummaries {
             steps.ended(StepKind.SUMMARY, chapter.key(), StepResult.FAILED);
             return Optional.empty();
         }
-        final BookMap map = planner.map(
-                Objects.requireNonNull(glossary.data(), "glossary"), new Lexicon(stores.lexicon()).entries(projectId));
+        final BookMap map = planner.map(Objects.requireNonNull(glossary.data(), "glossary"));
         final List<String> lines = Tokens.visibleTexts(held);
         final List<String> decided = decidedTexts(chapter);
         return answered(
-                chapter,
-                held,
-                routed.untilAnswered(work, null, () -> call.summarize(chapter, lines, decided, map, filter)));
+                chapter, held, routed.untilAnswered(work, null, () -> call.summarize(chapter, lines, decided, map)));
     }
 
     // The chapter's decided target text in reading order, which the summary's words are checked against; a store that

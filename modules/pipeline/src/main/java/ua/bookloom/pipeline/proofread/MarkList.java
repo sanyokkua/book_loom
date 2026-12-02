@@ -23,7 +23,6 @@ import ua.bookloom.api.document.UnitRole;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.ProofreadOutcome;
 import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.api.project.QaFinding;
@@ -53,16 +52,14 @@ public final class MarkList {
      * @param brief the non-null Book Brief, whose target language, narrator and kept kinds the list reads
      * @param document the non-null opened book, whose body units are the story
      * @param glossary the non-null glossary entries as they are now
-     * @param lexicon the non-null recurring terms as they are now
      */
-    public record Book(BookBrief brief, Document document, List<GlossaryEntry> glossary, List<LexiconEntry> lexicon) {
+    public record Book(BookBrief brief, Document document, List<GlossaryEntry> glossary) {
 
         /** Rejects a missing part and copies the lists. */
         public Book {
             Objects.requireNonNull(brief, "brief");
             Objects.requireNonNull(document, "document");
             glossary = List.copyOf(Objects.requireNonNull(glossary, "glossary"));
-            lexicon = List.copyOf(Objects.requireNonNull(lexicon, "lexicon"));
         }
     }
 
@@ -82,7 +79,6 @@ public final class MarkList {
         records.forEach(record -> byId.put(record.segmentId(), record));
         final Map<String, List<ArrivedGender>> arrived = arrivedFacts(book, open);
         final Set<SegmentKind> kept = book.brief().alsoTranslate().keptKinds();
-        final MarkDetectors.MapNow map = new MarkDetectors.MapNow(book.glossary(), book.lexicon());
         final String language = Objects.requireNonNull(book.brief().targetLanguage(), "target language");
         final List<Mark> marks = new ArrayList<>();
         for (final Segment segment : storySegments(book.document())) {
@@ -90,7 +86,7 @@ public final class MarkList {
             if (record != null && isFocusable(record, kept)) {
                 final List<ArrivedGender> facts = arrived.getOrDefault(segment.id(), List.of());
                 final List<String> marked = marked(record, facts);
-                final List<String> doubtful = doubtful(record, segment, map, language);
+                final List<String> doubtful = doubtful(record, segment, book.glossary(), language);
                 facts.forEach(fact -> doubtful.remove(MarkDetectors.genderEndingReason(fact.name(), fact.gender())));
                 markOf(segment.id(), marked, doubtful).ifPresent(marks::add);
             }
@@ -193,13 +189,16 @@ public final class MarkList {
     }
 
     private static List<String> doubtful(
-            final SegmentRecord record, final Segment segment, final MarkDetectors.MapNow map, final String language) {
+            final SegmentRecord record,
+            final Segment segment,
+            final List<GlossaryEntry> glossary,
+            final String language) {
         final List<String> reasons = new ArrayList<>();
         record.findings().stream()
                 .filter(finding -> CheckLevels.of(finding) == CheckLevel.NOTE)
                 .forEach(finding -> reasons.add(noteReason(finding)));
         final String target = DisplayText.of(Objects.requireNonNull(maskedTarget(record), "masked target"));
-        reasons.addAll(MarkDetectors.find(map, DisplayText.of(segment.masked()), target, language));
+        reasons.addAll(MarkDetectors.find(glossary, DisplayText.of(segment.masked()), target, language));
         return reasons;
     }
 

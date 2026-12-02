@@ -57,8 +57,7 @@ final class BookRunMeasures {
         final MarkList.Book book = new MarkList.Book(
                 SequenceJobs.storedBrief(prepared),
                 prepared.document(),
-                Objects.requireNonNull(prepared.stores().glossary().all(id).data(), "glossary"),
-                Objects.requireNonNull(prepared.stores().lexicon().all(id).data(), "lexicon"));
+                Objects.requireNonNull(prepared.stores().glossary().all(id).data(), "glossary"));
         final List<Mark> marks = MarkList.of(
                 book,
                 Objects.requireNonNull(prepared.stores().segments().all(id).data(), "segments"),

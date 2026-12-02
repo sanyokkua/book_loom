@@ -296,12 +296,7 @@ public final class ContextBuilder {
         public List<MapEntry> map(final Window window) {
             final @Nullable String target = frame.brief().targetLanguage();
             return WindowMap.selectCounted(
-                    window,
-                    List.of(),
-                    call.map(),
-                    masksOf(window, call.inputs().masks()),
-                    LexiconFilter.of(frame.brief().sourceLanguage(), target),
-                    target);
+                    window, List.of(), call.map(), masksOf(window, call.inputs().masks()), target);
         }
 
         @Override

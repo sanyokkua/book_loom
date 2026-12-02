@@ -194,7 +194,7 @@ class RealRunCorpusTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("batchCases")
-    void batch_requestedByTheRun_asksForTermsAndCarriesItsContext(final String id, final BatchCase batchCase) {
+    void batch_requestedByTheRun_carriesItsContextAndNoTermRow(final String id, final BatchCase batchCase) {
         final EvalProject project = EvalProject.of(batchCase.setup("en", "uk"), (kind, segment, request) -> {
             throw new IllegalStateException("no call");
         });
@@ -203,9 +203,10 @@ class RealRunCorpusTest {
 
         assertThat(prepared.items()).hasSize(batchCase.chunk().size());
         assertThat(user)
-                .contains("master", "master → господар", "Нелл")
+                .contains("master", "Нелл")
                 .contains("Source: "
-                        + batchCase.surroundings().preceding().getFirst().source());
+                        + batchCase.surroundings().preceding().getFirst().source())
+                .doesNotContain("master → господар");
     }
 
     @Test

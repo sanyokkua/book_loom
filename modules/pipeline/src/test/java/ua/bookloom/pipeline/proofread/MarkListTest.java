@@ -72,6 +72,15 @@ class MarkListTest {
                 .isEmpty();
     }
 
+    // A common word the decided paragraph renders in another word ("Страж" as "Сторож") raises no mark.
+    @Test
+    void marks_recurringTermOffItsRendering_isNoMark() {
+        final Book book = book("Страж открыл дверь.", "Сторож відчинив двері.");
+
+        assertThat(MarkList.of(book.marks(List.of()), book.records(), List.of()))
+                .isEmpty();
+    }
+
     private static GlossaryEntry ivar() {
         return GlossaryEntry.of("p:ивар", "p", "Ивар", "Івар", TermType.CHARACTER, Gender.MALE, false);
     }
@@ -95,7 +104,7 @@ class MarkListTest {
     private record Book(Document document, List<SegmentRecord> records) {
 
         MarkList.Book marks(final List<GlossaryEntry> glossary) {
-            return new MarkList.Book(BRIEF, document, glossary, List.of());
+            return new MarkList.Book(BRIEF, document, glossary);
         }
     }
 }

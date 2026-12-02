@@ -167,7 +167,6 @@ public final class ChunkRunner {
             final WorkList work, final Chunk chunk, final List<WorkItem> items, final int index, final int budget) {
         final Result<PromptRequests> read = PromptRequests.read(
                 stores.glossary(),
-                stores.lexicon(),
                 planner.settings(),
                 chunk,
                 steps.gate(),

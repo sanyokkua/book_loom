@@ -140,7 +140,6 @@ public final class ExportServiceImpl implements ExportService {
                 moves,
                 deferrals,
                 stores.glossary(),
-                stores.runs(),
-                stores.lexicon());
+                stores.runs());
     }
 }

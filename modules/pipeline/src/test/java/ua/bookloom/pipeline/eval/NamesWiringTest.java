@@ -47,6 +47,6 @@ class NamesWiringTest {
         assertThat(names.lexicon().scan(prepared.projectId()).isOk()).isTrue();
 
         assertThat(names.lexicon().entries(prepared.projectId()).data())
-                .isEqualTo(prepared.stores().lexicon().all(prepared.projectId()).data());
+                .isEqualTo(prepared.lexicon().all(prepared.projectId()).data());
     }
 }

@@ -223,12 +223,9 @@ public final class ProofreadStage {
         final BookBrief brief = project.get().brief();
         return stores.glossary()
                 .all(projectId)
-                .flatMap(glossary -> stores.lexicon()
+                .flatMap(glossary -> stores.segments()
                         .all(projectId)
-                        .flatMap(lexicon -> stores.segments()
-                                .all(projectId)
-                                .map(records ->
-                                        new Stored(new MarkList.Book(brief, document, glossary, lexicon), records))));
+                        .map(records -> new Stored(new MarkList.Book(brief, document, glossary), records)));
     }
 
     private boolean isStopped(final String before) {
