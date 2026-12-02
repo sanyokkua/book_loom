@@ -140,8 +140,8 @@ marks for the Proofread mark list. It is not rerun after Proofread; the desk can
 Export (`export/ExportJobImpl`) makes no model call and adds no new quality judgement. It:
 
 - copies each decided target onto a freshly opened source (`export/ExportDecisions`); a FLAGGED segment with no usable
-  target is written in the source language (`export/Fallbacks`, `export/EffectiveTargets`), and the export banner says
-  so;
+  target is written in the source language (`export/Fallbacks`, `export/EffectiveTargets`), and the Finished state and the
+  Export screen say so before the file is written, with the number export itself decides (`ExportOpenWork.untranslated`);
 - reassembles through the placeholder gate, then re-opens the written book and compares each body segment's placeholder
   markup with what was written (`export/SegmentVerification`);
 - writes a quality report side file (`export/QualityReport`) with the stored Proofread summary.

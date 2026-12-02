@@ -15,10 +15,10 @@ import ua.bookloom.ui.i18n.MessageKey;
  */
 class ToastOccasionsTest extends ToastsTestBase {
 
-    // IF a fourteenth occasion crept in, THEN a message with no named caller would be raised from wherever a screen
+    // IF a fifteenth occasion crept in, THEN a message with no named caller would be raised from wherever a screen
     // likes.
     @Test
-    void occasions_listed_areExactlyTheThirteenTheSpecNames() {
+    void occasions_listed_areExactlyTheFourteenTheSpecNames() {
         assertThat(ToastOccasion.values())
                 .containsExactlyInAnyOrder(
                         ToastOccasion.BOOK_OPENED,
@@ -29,6 +29,7 @@ class ToastOccasionsTest extends ToastsTestBase {
                         ToastOccasion.MODEL_LOADS_OWN_SETTINGS,
                         ToastOccasion.RUN_FINISHED,
                         ToastOccasion.RUN_FINISHED_FLAGGED,
+                        ToastOccasion.RUN_FINISHED_UNTRANSLATED,
                         ToastOccasion.PROJECT_NAME_CHANGED,
                         ToastOccasion.RETRY_REFUSED,
                         ToastOccasion.MODEL_LIST_UNREADABLE,

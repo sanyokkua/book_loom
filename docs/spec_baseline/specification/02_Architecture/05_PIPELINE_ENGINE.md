@@ -521,8 +521,9 @@ segment it would still change gets the finding `audit:normalised` (listed under 
 address or declared convention has no check that reads stored text yet, so it re-checks nothing. The count of segments
 carrying the finding reaches the Book Brief as `ProjectChange.Saved.rechecked`, which shows a banner; a failed re-check
 is a warning in the log and the brief is saved all the same. The Export screen separately states, before Export book,
-how many segments will be written in the source language because their formatting marks were lost (flagged, no target,
-no edit, a `placeholder` finding).
+how many segments have no translation and will be written in the source language: the number
+`ExportOpenWork.untranslated`, which `EffectiveTargets.apply` decides (a flagged segment with no usable target, a stored
+target whose formatting marks cannot be restored). The Finished state gives the same number.
 
 ## generation-parameters {#generation-parameters}
 

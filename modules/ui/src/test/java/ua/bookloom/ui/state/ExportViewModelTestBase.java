@@ -54,6 +54,7 @@ abstract class ExportViewModelTestBase extends FxTestBase {
     ActivityTracker activities;
     ScriptedReviewDesk desk;
     Messages messages;
+    final RecordingToasts toasts = new RecordingToasts();
     ScriptedExportService exportService;
     ScriptedChatModelFactory models;
     SettingsViewModel settings;
@@ -129,7 +130,7 @@ abstract class ExportViewModelTestBase extends FxTestBase {
                 executor,
                 setup,
                 new ExportStorage(storedSettings, store, Clock.fixed(UiTestInjector.NOW, ZoneOffset.UTC)),
-                new ExportDialogs(messages, new RecordingConfirmPrompt(), (ExportOutcome outcome) -> {}));
+                new ExportDialogs(messages, new RecordingConfirmPrompt(), (ExportOutcome outcome) -> {}, toasts));
     }
 
     private ProofreadStanding standing() {

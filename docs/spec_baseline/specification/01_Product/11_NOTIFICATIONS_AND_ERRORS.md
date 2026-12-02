@@ -47,7 +47,7 @@ Placement and behaviour (`mockups/README.md`, G2):
   when no dialog is open.
 - **The list of occasions is closed** (`ToastOccasion`): a book opens; a translation starts ("Translation started" /
   "Progress is saved as you go.") or finishes ("Translation finished", warning "3 segments need your review" when some
-  do); a project's automatic name changes; a retry is refused; a model list cannot be read outside a dialog; a chosen book cannot be compared with the stored projects (it opens anyway); a folder is dropped on the import screen instead of a book file ("That is a folder"); the stored work was set aside at launch (naming the renamed file); hidden
+  do, or "2 segments have no translation" when export would write paragraphs in the source language); a project's automatic name changes; a retry is refused; a model list cannot be read outside a dialog; a chosen book cannot be compared with the stored projects (it opens anyway); a folder is dropped on the import screen instead of a book file ("That is a folder"); the stored work was set aside at launch (naming the renamed file); hidden
   work finishes ("Review the results"); other model work is refused while work is hidden ("Show progress"). A provider
   test, a locked step, an accepted review segment, a copied log path and a saved diagnostic bundle report in their own
   place and raise none.
@@ -90,6 +90,7 @@ below is the user-facing text; the program name ("Ollama") is the configured pro
 | Stuck call | "The model is taking longer than usual (3:40). BookLoom tries again by itself at 6:00. You do not need to do anything." |
 | Finished, to review | "Translation finished. 6 segments need your review. You can export now and review later." [Review 6 segments] (Translating only) |
 | Finished, nothing to review | "Translation finished. Nothing needs your review." |
+| Finished, with segments that have no translation | "Translation finished. 2 segments have no translation and will be exported in the source language. 6 segments need your review." (the review sentence is left out when nothing needs review); the title reads "Finished · 2 not translated" |
 | Failed | "The translation stopped because of an error. Finished segments are saved." [Show details] |
 
 The other states (Ready, Translating, Pausing, Paused, Stopping, Stopped) have no banner. Counts are ICU plurals, and the

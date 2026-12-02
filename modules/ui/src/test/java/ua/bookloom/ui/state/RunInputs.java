@@ -25,6 +25,7 @@ final class RunInputs {
     private @Nullable WaitingCall waiting;
     private int decided = 74;
     private int toReview = 6;
+    private int untranslated;
     private int inFlight = 4;
     private ModelChoice model = OLLAMA;
     private @Nullable Controls controls;
@@ -46,6 +47,11 @@ final class RunInputs {
 
     RunInputs toReview(final int count) {
         toReview = count;
+        return this;
+    }
+
+    RunInputs untranslated(final int count) {
+        untranslated = count;
         return this;
     }
 
@@ -133,6 +139,7 @@ final class RunInputs {
                 decided,
                 142,
                 toReview,
+                untranslated,
                 inFlight,
                 model,
                 offered,

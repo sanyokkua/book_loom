@@ -27,6 +27,8 @@ public enum ToastOccasion {
     RUN_FINISHED(Severity.SUCCESS, MessageKey.TOAST_RUN_FINISHED),
     /** A translation ended with segments to review; the arguments are the accepted and the flagged counts. */
     RUN_FINISHED_FLAGGED(Severity.WARNING, MessageKey.TOAST_RUN_FINISHED_FLAGGED),
+    /** A translation ended with paragraphs export writes in the source language; the argument is their count. */
+    RUN_FINISHED_UNTRANSLATED(Severity.WARNING, MessageKey.TOAST_RUN_FINISHED_UNTRANSLATED),
     /** A project's automatic name followed a language change; the argument is the new name. */
     PROJECT_NAME_CHANGED(Severity.INFO, MessageKey.TOAST_PROJECT_NAME_CHANGED),
     /** A review retry was refused because a translation is running. */

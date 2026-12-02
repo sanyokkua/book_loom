@@ -116,9 +116,16 @@ public record RunStateView(
                 Text.of(MessageKey.RUN_TITLE_PAUSED, in.percent());
             case STOPPING -> Text.of(MessageKey.RUN_TITLE_STOPPING);
             case STOPPED -> stopped(in);
-            case FINISHED_TO_REVIEW, FINISHED_NONE -> Text.of(MessageKey.RUN_TITLE_FINISHED);
+            case FINISHED_TO_REVIEW, FINISHED_NONE -> finished(in);
             case FAILED -> Text.of(MessageKey.RUN_TITLE_FAILED);
         };
+    }
+
+    // The number is export's own decision, so the title names what the file will hold before it is written.
+    private static Text finished(final RunStateInputs in) {
+        return in.untranslated() > 0
+                ? Text.of(MessageKey.RUN_TITLE_FINISHED_UNTRANSLATED, in.untranslated())
+                : Text.of(MessageKey.RUN_TITLE_FINISHED);
     }
 
     // Stopped during Proofread, every segment is decided: the window Continue reads first says how far it is.

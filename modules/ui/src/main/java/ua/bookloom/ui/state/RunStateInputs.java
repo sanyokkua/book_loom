@@ -18,6 +18,8 @@ import ua.bookloom.api.pipeline.ProofreadTally;
  * @param decided the segments decided so far; at least zero
  * @param total the book's segments; at least zero
  * @param toReview the segments that need the person's review; at least zero
+ * @param untranslated the segments export would write in the source language for want of a translation; at least
+ *     zero
  * @param inFlight the segments of the call in flight, which Skip and Stop name; at least zero
  * @param model the AI program and model chosen
  * @param controls which run controls the view model offers, the one command gate
@@ -39,6 +41,7 @@ public record RunStateInputs(
         int decided,
         int total,
         int toReview,
+        int untranslated,
         int inFlight,
         ModelChoice model,
         Controls controls,
@@ -53,7 +56,7 @@ public record RunStateInputs(
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(model, "model");
         Objects.requireNonNull(controls, "controls");
-        if (decided < 0 || total < 0 || toReview < 0 || inFlight < 0) {
+        if (decided < 0 || total < 0 || toReview < 0 || untranslated < 0 || inFlight < 0) {
             throw new IllegalArgumentException("counts must not be negative");
         }
     }

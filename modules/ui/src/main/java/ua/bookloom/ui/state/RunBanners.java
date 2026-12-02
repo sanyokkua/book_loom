@@ -38,14 +38,16 @@ final class RunBanners {
             case MODEL_MISSING -> modelMissing(in);
             case STUCK -> stuck(in);
             case FINISHED_TO_REVIEW -> finishedToReview(in);
-            case FINISHED_NONE -> finishedNone();
+            case FINISHED_NONE -> finishedNone(in);
             case FAILED -> failed();
         };
     }
 
-    private static BannerView finishedNone() {
-        return new BannerView(
-                "finishedNone", Tone.OK, "✓", Text.of(MessageKey.RUN_BANNER_FINISHED_NONE), null, List.of(), true);
+    private static BannerView finishedNone(final RunStateInputs in) {
+        final Text words = in.untranslated() > 0
+                ? Text.of(MessageKey.RUN_BANNER_FINISHED_UNTRANSLATED, in.untranslated(), 0)
+                : Text.of(MessageKey.RUN_BANNER_FINISHED_NONE);
+        return new BannerView("finishedNone", Tone.OK, "✓", words, null, List.of(), true);
     }
 
     private static BannerView failed() {
@@ -215,7 +217,9 @@ final class RunBanners {
                 "finishedReview",
                 Tone.OK,
                 "✓",
-                Text.of(MessageKey.RUN_BANNER_FINISHED_REVIEW, in.toReview()),
+                in.untranslated() > 0
+                        ? Text.of(MessageKey.RUN_BANNER_FINISHED_UNTRANSLATED, in.untranslated(), in.toReview())
+                        : Text.of(MessageKey.RUN_BANNER_FINISHED_REVIEW, in.toReview()),
                 null,
                 List.of(review),
                 true);

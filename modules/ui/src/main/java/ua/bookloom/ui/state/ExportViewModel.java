@@ -27,6 +27,7 @@ import ua.bookloom.api.pipeline.SideFile;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.ui.BackgroundExecutor;
 import ua.bookloom.ui.i18n.Messages;
+import ua.bookloom.ui.notify.Toasts;
 import ua.bookloom.util.paths.DestinationPath;
 
 /**
@@ -48,6 +49,8 @@ public final class ExportViewModel {
     private final Messages messages;
     private final Clock clock;
     private final ExportAnnouncer announcer;
+    private final StateMirror mirror;
+    private final Toasts toasts;
     private final ObservableSet<SideFile> sideFiles =
             FXCollections.observableSet(EnumSet.of(SideFile.GLOSSARY_CSV, SideFile.QUALITY_REPORT));
     private final ReadOnlyStringWrapper refusal = new ReadOnlyStringWrapper("");
@@ -85,6 +88,8 @@ public final class ExportViewModel {
         this.messages = Objects.requireNonNull(dialogs, "dialogs").messages();
         this.clock = Objects.requireNonNull(storage, "storage").clock();
         this.announcer = dialogs.announcer();
+        this.toasts = dialogs.toasts();
+        this.mirror = book.mirror();
         this.proposals = new ExportProposals(book.projects(), executor, project.book()::get);
         this.nameSuggestion = new NameSuggestion(project, messages, setup, this);
         this.statement = new ExportStatement(book.desk(), storage.store(), engine.exports(), messages, executor);
@@ -120,7 +125,10 @@ public final class ExportViewModel {
     }
 
     private void onRunState(final RunState state) {
-        if (state.isSettled()) {
+        if (state == RunState.COMPLETED) {
+            log.debug("export statement read again: the run completed, announced once its count is read");
+            statement.refresh(projectId(), untranslated -> RunEnding.announce(mirror, toasts, untranslated));
+        } else if (state.isSettled()) {
             log.debug("export statement read again: the run settled as {}", state);
             refreshStatement();
         }
@@ -238,8 +246,12 @@ public final class ExportViewModel {
 
     /** Reads the counts and the last export off the FX thread; they arrive later on the FX thread. */
     public void refreshStatement() {
+        statement.refresh(projectId());
+    }
+
+    private @Nullable String projectId() {
         final OpenedBook book = project.book().get();
-        statement.refresh(book == null ? null : book.projectId());
+        return book == null ? null : book.projectId();
     }
 
     /** Looks again for files at the destination, because one can appear or vanish while nothing here changes. */

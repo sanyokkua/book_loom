@@ -52,6 +52,7 @@ public final class RunStateSource {
     private final Messages messages;
     private final BriefProject briefProject;
     private final ProofreadStanding standing;
+    private final ExportViewModel exports;
     private final ReadOnlyObjectWrapper<RunStateView> view = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyBooleanWrapper projectOpen = new ReadOnlyBooleanWrapper();
     private final ReadOnlyObjectWrapper<ModelChoice> model = new ReadOnlyObjectWrapper<>(ModelChoice.NONE);
@@ -69,6 +70,7 @@ public final class RunStateSource {
      * @param current the open project
      * @param review the count of flagged segments
      * @param messages the catalogue the time left and the program's name are worded from
+     * @param exports the figures the Finished state reads the segments with no translation from
      * @param project the open project's stored name, which the title bar shows as the Brief does, and where its
      *     Proofread stage stands, which a Continue line names
      */
@@ -80,6 +82,7 @@ public final class RunStateSource {
             final CurrentProject current,
             final ReviewViewModel review,
             final Messages messages,
+            final ExportViewModel exports,
             final ProjectStanding project) {
         Objects.requireNonNull(project, "project");
         this.standing = project.proofread();
@@ -90,6 +93,7 @@ public final class RunStateSource {
         this.current = Objects.requireNonNull(current, "current");
         this.review = Objects.requireNonNull(review, "review");
         this.messages = Objects.requireNonNull(messages, "messages");
+        this.exports = Objects.requireNonNull(exports, "exports");
         follow();
         current.book().addListener((observed, was, now) -> translating.refreshPending());
         refresh();
@@ -120,7 +124,8 @@ public final class RunStateSource {
                 current.brief(),
                 briefProject.name(),
                 standing.tally(),
-                review.flaggedCount());
+                review.flaggedCount(),
+                exports.figures());
         inputs.forEach(input -> input.addListener(refresh));
     }
 
@@ -259,6 +264,7 @@ public final class RunStateSource {
                 counts.decided(),
                 counts.total(),
                 toReview(state) + mirror.live().suspicious().get(),
+                untranslated(),
                 inFlight(call, waiting),
                 choice,
                 translating.controls().get(),
@@ -267,6 +273,12 @@ public final class RunStateSource {
                 null,
                 standing.tally().get(),
                 mirror.live().stage().get());
+    }
+
+    // Export's own count of the paragraphs it would write in the source language; none while it is not read yet.
+    private int untranslated() {
+        final @Nullable ExportFigures figures = exports.figures().get();
+        return figures == null ? 0 : figures.open().untranslated();
     }
 
     // The desk reads the stored count, which lags the run's last flush; while the run decides, its own figure counts

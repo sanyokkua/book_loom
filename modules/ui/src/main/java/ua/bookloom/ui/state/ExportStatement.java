@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.IntConsumer;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -65,19 +66,31 @@ final class ExportStatement {
 
     /** Asks the desk and the store about {@code projectId}; a null project clears the statement at once. */
     void refresh(final @Nullable String projectId) {
+        refresh(projectId, untranslated -> {});
+    }
+
+    /**
+     * As {@link #refresh(String)}, then tells {@code afterRead} the segments export would write in the source
+     * language. It runs exactly once, on the FX thread, after the figures are published; with 0 when nothing could be
+     * read (no project, a refused read, an unavailable count). An answer a later question has overtaken is not
+     * published but still told, since it is what export decided when it was read.
+     */
+    void refresh(final @Nullable String projectId, final IntConsumer afterRead) {
         epoch++;
         if (projectId == null) {
             log.debug("statement cleared: no book is open");
             lines.clear();
             figures.set(null);
+            afterRead.accept(0);
             return;
         }
         final long asked = epoch;
         log.debug("export counts asked for project {} as question {}", projectId, asked);
         try {
-            executor.execute(() -> read(projectId, asked));
+            executor.execute(() -> read(projectId, asked, afterRead));
         } catch (RejectedExecutionException rejected) {
             log.warn("the export counts could not be asked; the statement keeps its last lines", rejected);
+            afterRead.accept(0);
         }
     }
 
@@ -90,11 +103,12 @@ final class ExportStatement {
         }
     }
 
-    private void read(final String projectId, final long asked) {
+    private void read(final String projectId, final long asked, final IntConsumer afterRead) {
         final ReviewCounts counts = desk.counts(projectId).data();
         final ExportRecord last = lastExport(projectId);
         if (counts == null) {
             log.debug("export counts unavailable for project {}", projectId);
+            Platform.runLater(() -> afterRead.accept(0));
             return;
         }
         log.debug(
@@ -104,7 +118,10 @@ final class ExportStatement {
                 last != null);
         final List<String> worded = PartialExportStatement.lines(counts, messages);
         final ExportFigures read = new ExportFigures(counts, last, openWork(projectId));
-        Platform.runLater(() -> publish(asked, worded, read));
+        Platform.runLater(() -> {
+            publish(asked, worded, read);
+            afterRead.accept(read.open().untranslated());
+        });
     }
 
     // A read that failed names no open work; the service logged its cause.

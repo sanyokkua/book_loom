@@ -2,12 +2,21 @@ package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
+import ua.bookloom.api.pipeline.ExportOpenWork;
+import ua.bookloom.api.pipeline.ExportService;
+import ua.bookloom.api.pipeline.ReviewCounts;
+import ua.bookloom.ui.ScriptedExportService;
 import ua.bookloom.ui.ThemeTestSupport;
+import ua.bookloom.ui.i18n.LocaleProvider;
+import ua.bookloom.ui.i18n.Messages;
+import ua.bookloom.ui.state.ExportViewModel;
 import ua.bookloom.ui.state.ModelChoice;
 import ua.bookloom.ui.state.RunRow;
 import ua.bookloom.ui.state.RunState;
@@ -90,5 +99,23 @@ class RunStateSourceTest extends TranslatingScreenTestBase {
         onFx(() -> injector.getInstance(SettingsViewModel.class).model().set(""));
 
         assertThat(row()).isEqualTo(RunRow.CANNOT_START);
+    }
+
+    // IF the title counted the stored statuses, THEN a flagged segment whose refused reply export writes translated
+    // would be named as untranslated; the number is the open work's, which is export's own decision.
+    @Test
+    void finished_flaggedSegmentWhoseRefusedReplyIsWritten_isNotNamed() throws TimeoutException {
+        readyToStart();
+        desk.willAnswerCounts(new ReviewCounts(142, 140, 0, 2, 0, 0, 0, 2, 0));
+        ((ScriptedExportService) injector.getInstance(ExportService.class))
+                .openWorkIs(new ExportOpenWork(0, 0, List.of(), 1));
+        onFx(() -> injector.getInstance(ExportViewModel.class).refreshStatement());
+        awaitFx(() -> injector.getInstance(ExportViewModel.class).figures().get() != null);
+
+        publishProgress(140, 2, 0);
+        publish(RunState.COMPLETED);
+
+        final Messages english = new Messages((LocaleProvider) () -> Locale.ENGLISH);
+        awaitFx(() -> source().view().get().title().in(english).equals("Finished · 1 not translated"));
     }
 }

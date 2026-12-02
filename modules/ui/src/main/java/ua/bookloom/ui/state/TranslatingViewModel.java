@@ -387,7 +387,7 @@ public final class TranslatingViewModel {
                     notice.set(refused);
                 }
             }
-            case COMPLETED -> RunEnding.announce(mirror, toasts);
+            case COMPLETED -> log.debug("run completed; the Export view model announces it once its count is read");
             default -> log.debug("run state is now {}; nothing to route or announce", now);
         }
     }

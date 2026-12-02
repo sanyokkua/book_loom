@@ -541,6 +541,8 @@ public enum MessageKey {
     TOAST_RUN_FINISHED("toast.runFinished"),
     /** Transient message raised when a run finished with flagged segments; argument 0 is accepted, argument 1 flagged. */
     TOAST_RUN_FINISHED_FLAGGED("toast.runFinishedFlagged"),
+    /** Transient message raised when a run finished with paragraphs export writes in the source language; argument 0 is their count. */
+    TOAST_RUN_FINISHED_UNTRANSLATED("toast.runFinishedUntranslated"),
     /** Transient message raised when a run has begun: a title and a line saying progress is saved as it goes. */
     TOAST_RUN_STARTED("toast.runStarted"),
     /** Transient message raised when a chosen file could not be compared with the stored projects; argument 0 is its name. */
@@ -3129,6 +3131,8 @@ public enum MessageKey {
     RUN_TITLE_STOPPED_PROOFREAD("run.title.stoppedProofread"),
     /** Title-bar state text once every segment is decided. */
     RUN_TITLE_FINISHED("run.title.finished"),
+    /** Title-bar state text once every segment is decided and some have no translation: argument 0 is their count. */
+    RUN_TITLE_FINISHED_UNTRANSLATED("run.title.finishedUntranslated"),
     /** Title-bar state text of a run that ended on an error. */
     RUN_TITLE_FAILED("run.title.failed"),
     /** AI-model chip while a model is chosen and no run is at work. */
@@ -3225,6 +3229,11 @@ public enum MessageKey {
     RUN_BANNER_FINISHED_REVIEW("run.banner.finishedReview"),
     /** Banner of a finished run with nothing to review. */
     RUN_BANNER_FINISHED_NONE("run.banner.finishedNone"),
+    /**
+     * Banner of a finished run with segments that have no translation: argument 0 is their count, argument 1 the
+     * segments to review (0 leaves that sentence out).
+     */
+    RUN_BANNER_FINISHED_UNTRANSLATED("run.banner.finishedUntranslated"),
     /** Banner of a run that ended on an error. */
     RUN_BANNER_FAILED("run.banner.failed"),
     /** A banner line that is a failure's own message, passed through as it is. */
