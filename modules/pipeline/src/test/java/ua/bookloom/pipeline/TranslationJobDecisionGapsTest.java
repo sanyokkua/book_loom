@@ -91,8 +91,8 @@ class TranslationJobDecisionGapsTest {
 
     // A reply missing its tokens that no deterministic repair can place (one word cannot hold the pair and keep text
     // outside it) is flagged only after the draft and its one repair (the last draft makes none); a draft cut by length
-    // after the draft and its one
-    // more ask; the other replies flag the segment at once, after its one call.
+    // that gives no complete entry after the draft and its one more ask; the other replies flag the segment at once,
+    // after its one call.
     private static Stream<Arguments> flaggingReplies() {
         return Stream.of(
                 Arguments.of("missing token", reply("ВІДЧИНИВ", FinishReason.STOP), 2, 1, ErrorCode.validation),
@@ -102,7 +102,13 @@ class TranslationJobDecisionGapsTest {
                         1,
                         1,
                         ErrorCode.emptyCompletion),
-                Arguments.of("cut off by length", reply("HE OPENED", FinishReason.LENGTH), 2, 2, ErrorCode.validation),
+                Arguments.of(
+                        "cut off by length",
+                        Result.ok(
+                                new ChatResponse("{\"items\":[{\"id\":\"1\",\"target\":\"HE OPE", FinishReason.LENGTH)),
+                        2,
+                        2,
+                        ErrorCode.validation),
                 Arguments.of(
                         "model emptyCompletion", refusal(ErrorCode.emptyCompletion), 1, 1, ErrorCode.emptyCompletion),
                 Arguments.of("model contextWindow", refusal(ErrorCode.contextWindow), 1, 1, ErrorCode.contextWindow));

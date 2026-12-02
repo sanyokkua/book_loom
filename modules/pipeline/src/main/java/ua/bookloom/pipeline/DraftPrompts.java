@@ -42,6 +42,16 @@ interface DraftPrompts {
      */
     ParsedReply parse(String reply, DraftAttempt attempt);
 
+    /**
+     * Reads a reply cut off by length: as {@link #parse} does, and a reply that is no whole JSON object but starts with
+     * one is read entry by entry, so a last entry that ran away after its closing quote still counts.
+     *
+     * @param reply the non-null raw reply
+     * @param attempt the non-null draft it answers
+     * @return the translation, or the diagnostic of a reply that holds none
+     */
+    ParsedReply parseCut(String reply, DraftAttempt attempt);
+
     /** Reads a repair reply, as {@link #parse} does with the repair's tolerance of edge control codes. */
     ParsedReply parseRepair(String reply, DraftAttempt attempt);
 

@@ -10,7 +10,6 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.document.PlaceholderRepair;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.llm.ChatResponse;
-import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.pipeline.CallItem;
 import ua.bookloom.api.pipeline.CallItemStatus;
 import ua.bookloom.api.pipeline.StepKind;
@@ -27,8 +26,9 @@ import ua.bookloom.pipeline.run.PauseDecider;
 /**
  * How the draft step reads a reply, by design D3's precedence: a call's error, a blank or cut reply, a reply in the
  * wrong shape (one format re-ask), a reply that copies a shown example (one re-ask, then flagged), and then the
- * placeholder gate with the code repairs of what a reply lost. A reply cut off by length that holds text is the one
- * case of a cut reply that is asked again (once, with a larger cap) before it is flagged.
+ * placeholder gate with the code repairs of what a reply lost. A reply cut off by length is read first (a runaway
+ * one that closed its last text is taken as it is); one that holds no target but holds text is the one case of a cut
+ * reply that is asked again (once, with a larger cap) before it is flagged.
  */
 @Slf4j
 final class DraftReplies {
@@ -90,15 +90,42 @@ final class DraftReplies {
     }
 
     // Design D3 rules 2-4, in their order: blank content, then an abnormal finish, then a reply that is not the JSON
-    // object — so a cut-off reply is flagged at once rather than sent to a format re-ask.
+    // object — so a cut-off reply is flagged at once rather than sent to a format re-ask. A reply cut off by length is
+    // read first: a runaway one that closed its last text is taken as it is (design D14).
     Result<DraftOutcome> decideResponse(final DraftAttempt attempt, final ChatResponse response, final Sent sent) {
-        if (isCutRetryDue(response, sent)) {
-            return cutRetried(attempt, response, sent);
-        }
-        if (response.content().isBlank() || response.finishReason() != FinishReason.STOP) {
+        if (response.content().isBlank()) {
             return DraftOutcomes.unfinished(attempt, response);
         }
-        final ParsedReply parsed = prompts.parse(response.content(), attempt);
+        return switch (response.finishReason()) {
+            case STOP -> read(attempt, response, sent, prompts.parse(response.content(), attempt));
+            case LENGTH -> decideCut(attempt, response, sent);
+            case OTHER -> DraftOutcomes.unfinished(attempt, response);
+        };
+    }
+
+    // A cut reply that holds a target is read as a whole one; otherwise it is asked once more, and then flagged.
+    private Result<DraftOutcome> decideCut(final DraftAttempt attempt, final ChatResponse response, final Sent sent) {
+        final ParsedReply parsed = prompts.parseCut(response.content(), attempt);
+        if (parsed.kind() == ReplyKind.STRUCTURED && !parsed.translation().isBlank()) {
+            log.debug(
+                    "Model reply segmentId={} finish=LENGTH branch=runaway-recovered",
+                    attempt.segment().id());
+            return read(attempt, response, sent, parsed);
+        }
+        if (isCutRetryDue(sent)) {
+            return cutRetried(attempt, response, sent);
+        }
+        log.debug(
+                "Model reply segmentId={} finish=LENGTH branch=unfinished reasked={} echoAsked={} cutRetried={}",
+                attempt.segment().id(),
+                sent.reasked(),
+                sent.echoAsked(),
+                sent.cutRetried());
+        return DraftOutcomes.unfinished(attempt, response);
+    }
+
+    private Result<DraftOutcome> read(
+            final DraftAttempt attempt, final ChatResponse response, final Sent sent, final ParsedReply parsed) {
         if (parsed.kind() == ReplyKind.INVALID_STRUCTURED) {
             return sent.reasked()
                     ? DraftOutcomes.invalidStructuredReply(attempt, response)
@@ -120,12 +147,8 @@ final class DraftReplies {
         return prompts.copiesExample(trimmed, attempt) ? echoed(attempt, response, sent) : restore(attempt, trimmed);
     }
 
-    private static boolean isCutRetryDue(final ChatResponse response, final Sent sent) {
-        return !response.content().isBlank()
-                && response.finishReason() == FinishReason.LENGTH
-                && !sent.reasked()
-                && !sent.echoAsked()
-                && !sent.cutRetried();
+    private static boolean isCutRetryDue(final Sent sent) {
+        return !sent.reasked() && !sent.echoAsked() && !sent.cutRetried();
     }
 
     // A draft cut off by length that holds text is sent once more with the retry seed and twice the output cap (the

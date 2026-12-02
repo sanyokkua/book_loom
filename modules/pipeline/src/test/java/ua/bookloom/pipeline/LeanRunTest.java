@@ -1,0 +1,74 @@
+package ua.bookloom.pipeline;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static ua.bookloom.pipeline.TranslationJobTestSupport.await;
+import static ua.bookloom.pipeline.TranslationJobTestSupport.executor;
+import static ua.bookloom.pipeline.TranslationJobTestSupport.report;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import ua.bookloom.api.llm.ProviderKind;
+import ua.bookloom.api.pipeline.JobReport;
+import ua.bookloom.api.pipeline.JobState;
+import ua.bookloom.api.pipeline.QualityDial;
+import ua.bookloom.api.pipeline.ReviewMode;
+import ua.bookloom.api.pipeline.SegmentView;
+import ua.bookloom.api.pipeline.TranslationJob;
+
+/**
+ * The acceptance cases of the group "lean-run": no call that changes nothing in the book. The invented book holds
+ * dialogue and one name (Aldren), and a paragraph whose draft needs an apostrophe normalised; later tasks of the group
+ * grow it and add their cases here.
+ */
+// `slow`: a whole run over the real HTTP seam; `test` and the gate run it, the `fastTest` inner loop leaves it out.
+@Tag("slow")
+class LeanRunTest {
+
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(60);
+    private static final String ITEMS = "<Items>";
+    private static final int BATCH_SIZE = 8;
+    private static final String LANTERN = "Aldren's lantern burned low on the table.";
+    private static final String LANTERN_TARGET = "Ліхтар Алдрена тьмяно горів на столі.";
+    private static final String KNOCK = "\"Who is there?\" asked Aldren.";
+    private static final String KNOCK_TARGET = "«Хто там?» — запитав Алдрен.";
+    private static final String BOOK = String.join("\n\n", LANTERN, KNOCK);
+    private static final String RUNAWAY_TAIL = "\n".repeat(70);
+
+    @TempDir
+    private Path tempDir;
+
+    @AfterEach
+    void cleanUpWorkers() {
+        TranslationJobTestSupport.shutdownAll();
+    }
+
+    // The batch reply runs away after item 2's closing quote: the last entry is read without its brackets, so
+    // there is no single draft for it.
+    @ParameterizedTest
+    @EnumSource(ProviderKind.class)
+    void run_runawayBatchReply_keepsItsLastItemWithNoSingleDraft(final ProviderKind kind) {
+        try (WireMockProvider provider = new WireMockProvider(kind)) {
+            provider.stubSequence(List.of(provider.replyCut("{\"items\":[{\"id\":\"1\",\"target\":\"" + LANTERN_TARGET
+                    + "\"},{\"id\":\"2\",\"target\":\"" + KNOCK_TARGET + "}]}\"" + RUNAWAY_TAIL)));
+            final WholeBookRun.Project project =
+                    WholeBookRun.project(TestBooks.markdown(tempDir.resolve("Book.md"), BOOK), QualityDial.FAST);
+            final TranslationJob job = project.job(
+                    ReviewMode.UNATTENDED,
+                    new ProfiledChatModel(provider.model(REQUEST_TIMEOUT, ignored -> {}), BATCH_SIZE));
+
+            final JobReport ended = report(await(executor().submit(job::run)));
+
+            final SegmentView second = WholeBookRun.dataOf(project.desk().segment(project.id(), "Book.md:1"));
+            assertThat(ended.end()).isEqualTo(JobState.COMPLETED);
+            assertThat(second.maskedMachineTarget()).isEqualTo(KNOCK_TARGET);
+            assertThat(provider.chatBodies().stream().filter(body -> body.contains(ITEMS)))
+                    .hasSize(1);
+        }
+    }
+}

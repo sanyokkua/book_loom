@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import ua.bookloom.pipeline.checks.ReplyClosers;
 
 /** One scenario table: what each failure of a batch reply is named, per id. */
 class BatchReplyParserTest {
@@ -368,5 +369,21 @@ class BatchReplyParserTest {
 
         assertThat(parsed.outcome("2"))
                 .hasValueSatisfying(outcome -> assertThat(outcome.target()).isEqualTo(T2));
+    }
+
+    @Test
+    void parse_runawayTail_readsLastItemWithoutItsBrackets() {
+        final String reply = "{\"items\":[{\"id\":\"1\",\"target\":\"Він пішов.\"},"
+                + "{\"id\":\"2\",\"target\":\"«Хто там?»}]}\"" + "\n".repeat(70);
+
+        final BatchReply parsed = PARSER.parse(
+                reply, List.of(new BatchItem("1", "He left."), new BatchItem("2", "\"Who is there?\"")), "en", "uk");
+
+        // the parser keeps the closers it read inside the string; the gate cuts them with ReplyClosers.strip
+        assertThat(parsed.outcome("2")).hasValueSatisfying(outcome -> {
+            assertThat(outcome.problems()).isEmpty();
+            assertThat(ReplyClosers.strip("\"Who is there?\"", outcome.target()))
+                    .contains("«Хто там?»");
+        });
     }
 }

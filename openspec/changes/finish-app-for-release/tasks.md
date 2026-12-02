@@ -344,7 +344,7 @@ move code, so find the symbol named beside the number.
 
 ## 4. lean-run — no call that changes nothing in the book (after group 3)
 
-- [ ] 4.1 Read the last entry of a reply that closed its text and then ran into white space, in a batch and in a single draft, and start the group's acceptance class with that case. It saves the paragraph and the call that drafted it again; every runaway reply of the traced run had this shape. → :pipeline
+- [x] 4.1 Read the last entry of a reply that closed its text and then ran into white space, in a batch and in a single draft, and start the group's acceptance class with that case. It saves the paragraph and the call that drafted it again; every runaway reply of the traced run had this shape. → :pipeline
   - **Satisfies:** `specs/translation-pipeline/spec.md` "Take the last entry of a batch reply that ends inside white space", "Ask once more for a single draft that was cut off" (its scenario about a runaway single draft that needs no retry); design D14 "The runaway reply is recovered in the parser", design D3
   - **Depends on:** 2.8, 3.8
   - **Excludes:** a stop sequence or a stream guard in `:llm`; any change of the reply format

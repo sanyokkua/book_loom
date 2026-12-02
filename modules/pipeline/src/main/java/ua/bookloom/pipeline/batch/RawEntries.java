@@ -11,7 +11,8 @@ import ua.bookloom.util.text.LineBreaks;
 /**
  * Finds the complete {@code {"id": …, ["notes": "…",] "target": "…"}} objects in a reply that is not valid JSON as a
  * whole. The string bodies are read by a loop, one pass with no recursion, so a target of any length is safe; each
- * fixed part is a small pattern.
+ * fixed part is a small pattern. An entry ends at its closing brace, or at its closing quote when only white space
+ * follows up to the end of the text (a reply that ran away after the last string).
  */
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs (ADR-0024).
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
@@ -22,7 +23,8 @@ final class RawEntries {
     private static final Pattern NOTES_KEY = Pattern.compile("\"notes\"\\s*:\\s*\"");
     private static final Pattern TARGET_KEY = Pattern.compile("\"target\"\\s*:\\s*\"");
     private static final Pattern COMMA = Pattern.compile("\\s*,\\s*");
-    private static final Pattern CLOSE = Pattern.compile("\"\\s*[,}]");
+    // The target is the schema's last key, so a comma after it is no end; a quote and then white space to the end is.
+    private static final Pattern CLOSE = Pattern.compile("\"\\s*(?:\\}|\\z)");
 
     /**
      * One object found.

@@ -90,6 +90,21 @@ class SegmentTranslatorRetryTest {
     }
 
     @Test
+    void translate_runawaySingleDraft_takesTheTargetWithNoSecondCall() {
+        final String runaway = "{\"items\":[{\"id\":\"1\",\"target\":\"«Хто там?»}]}\"" + "\n".repeat(60);
+        final ScriptedChatModel model =
+                new ScriptedChatModel().answer(Result.ok(new ChatResponse(runaway, FinishReason.LENGTH)));
+        final Segment segment = doorSegment();
+
+        final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
+                        documents(), model, BookFormat.MARKDOWN, "uk", "en")
+                .translate(segment, null, ProtectedMask.none(segment.masked()));
+
+        assertThat(model.requests()).hasSize(1);
+        assertThat(result.data()).isInstanceOf(DraftOutcome.Drafted.class);
+    }
+
+    @Test
     void translate_replyCutTwice_flagsWithValidationAfterTwoCalls() {
         final ScriptedChatModel model = new ScriptedChatModel()
                 .answer(Result.ok(new ChatResponse(CUT_REPLY, FinishReason.LENGTH)))

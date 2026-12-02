@@ -115,11 +115,21 @@ final class TranslateDraftPrompts implements DraftPrompts {
 
     @Override
     public ParsedReply parse(final String reply, final DraftAttempt attempt) {
-        final Optional<String> envelope = envelopeOf(reply);
+        return read(reply, attempt, false);
+    }
+
+    @Override
+    public ParsedReply parseCut(final String reply, final DraftAttempt attempt) {
+        return read(reply, attempt, true);
+    }
+
+    private ParsedReply read(final String reply, final DraftAttempt attempt, final boolean cut) {
+        final Optional<String> envelope = envelopeOf(reply, cut);
         if (envelope.isEmpty()) {
             log.debug(
-                    "Batch-of-one reply segmentId={} is no JSON object",
-                    attempt.segment().id());
+                    "Batch-of-one reply segmentId={} cut={} is no JSON object",
+                    attempt.segment().id(),
+                    cut);
             return invalid(NOT_JSON);
         }
         final BatchReply read = parser.parse(
@@ -128,8 +138,9 @@ final class TranslateDraftPrompts implements DraftPrompts {
         final ParsedReply parsed =
                 item.map(found -> parsedOf(found, attempt.shownText())).orElseGet(() -> invalid(UNREADABLE));
         log.debug(
-                "Batch-of-one reply segmentId={} readable={} kind={}",
+                "Batch-of-one reply segmentId={} cut={} readable={} kind={}",
                 attempt.segment().id(),
+                cut,
                 read.readable(),
                 parsed.kind());
         return parsed;
@@ -143,7 +154,7 @@ final class TranslateDraftPrompts implements DraftPrompts {
         if (!DraftReplyParser.CONTROL_CHARACTERS_DIAGNOSTIC.equals(parsed.diagnostic())) {
             return parsed;
         }
-        final Optional<String> envelope = envelopeOf(reply);
+        final Optional<String> envelope = envelopeOf(reply, false);
         final BatchReply read = parser.parse(
                 envelope.orElse(reply),
                 List.of(new BatchItem(ONE, attempt.shownText())),
@@ -179,8 +190,9 @@ final class TranslateDraftPrompts implements DraftPrompts {
                 maskedTarget, attempt.shownText(), planner.frame().examples());
     }
 
-    // The whole reply is the one object holding an items array: prose before it or a bare target is no reply.
-    private Optional<String> envelopeOf(final String reply) {
+    // The whole reply is the one object holding an items array: prose before it or a bare target is no reply. A reply
+    // cut off by length that starts with the object is left to the batch reader, which takes the entries it can read.
+    private Optional<String> envelopeOf(final String reply, final boolean cut) {
         final String text = reply.strip();
         if (!text.startsWith("{")) {
             return Optional.empty();
@@ -192,7 +204,8 @@ final class TranslateDraftPrompts implements DraftPrompts {
         final OptionalInt end = JsonReplies.firstObjectEnd(text);
         if (end.isEmpty()
                 || !TRAILING_CLOSERS.matcher(text.substring(end.getAsInt())).matches()) {
-            return Optional.empty();
+            log.debug("Reply is no whole JSON object cut={}", cut);
+            return cut ? Optional.of(text) : Optional.empty();
         }
         final String object = text.substring(0, end.getAsInt());
         return tree(object).filter(node -> node.path(ITEMS).isArray()).map(node -> object);
