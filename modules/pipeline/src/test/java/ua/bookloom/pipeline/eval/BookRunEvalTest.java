@@ -16,11 +16,11 @@ import ua.bookloom.api.pipeline.QualityDial;
  * One whole owner book through everything the window decides for a typical user (15j.J16): the predicted Book Brief
  * accepted, the names pass, the translation job at the dial, and the export. Local-only, and it must be selected by class, since {@code PromptEvalTest} also runs whenever
  * {@code BOOKLOOM_EVAL_URL} is set:
- * {@code BOOKLOOM_EVAL_URL=… BOOKLOOM_EVAL_BOOK_FILE=<book> BOOKLOOM_EVAL_OUT_DIR=<dir under .temporary_context/ or outside the repository>
+ * {@code BOOKLOOM_EVAL_URL=… BOOKLOOM_EVAL_BOOK_FILE=<book> BOOKLOOM_EVAL_OUT_DIR=<dir under .temporary_context/>
  * ./gradlew :pipeline:promptEval --tests '*BookRunEvalTest'}. {@code BOOKLOOM_EVAL_DIAL} (default {@code BALANCED}),
  * {@code BOOKLOOM_EVAL_MODEL}, {@code BOOKLOOM_EVAL_PROVIDER}, {@code BOOKLOOM_EVAL_WINDOW},
  * {@code BOOKLOOM_EVAL_SOURCE} (default {@code en}) and {@code BOOKLOOM_EVAL_TARGET} (default {@code uk}) pass
- * through. The output directory holds book text, so a directory inside the checkout is refused unless it lies under the git-ignored {@code .temporary_context/}.
+ * through. The output directory holds book text, so any directory that is not under the git-ignored {@code .temporary_context/} is refused.
  */
 @Slf4j
 @Tag("promptEval")
@@ -36,7 +36,7 @@ class BookRunEvalTest {
                 Path.of(required("BOOKLOOM_EVAL_OUT_DIR")).toAbsolutePath().normalize();
         assertThat(EvalOutput.isSafeForBookText(outDir, EvalProvenance.repoRoot()))
                 .as(
-                        "BOOKLOOM_EVAL_OUT_DIR must lie outside the repository or under its .temporary_context/: the exports hold book text")
+                        "BOOKLOOM_EVAL_OUT_DIR must lie under the repository's .temporary_context/: the exports hold book text")
                 .isTrue();
         assertThat(book).as("BOOKLOOM_EVAL_BOOK_FILE").isRegularFile();
         Files.createDirectories(outDir);

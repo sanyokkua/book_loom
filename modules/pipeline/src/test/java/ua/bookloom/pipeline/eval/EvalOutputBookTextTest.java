@@ -27,11 +27,11 @@ class EvalOutputBookTextTest {
     }
 
     @Test
-    void isSafeForBookText_outsideTheCheckout_isAllowed() {
+    void isSafeForBookText_outsideTheCheckout_isRefused() {
         assertThat(EvalOutput.isSafeForBookText(Path.of("/work/other/out"), REPO))
-                .isTrue();
-        assertThat(EvalOutput.isSafeForBookText(Path.of("/work/repo-two/out"), REPO))
-                .isTrue();
+                .isFalse();
+        assertThat(EvalOutput.isSafeForBookText(Path.of("/work/repo-two/.temporary_context/out"), REPO))
+                .isFalse();
     }
 
     // Proves a link under the ignored folder that points back into the checkout is refused, whether or not the target

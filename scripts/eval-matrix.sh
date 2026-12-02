@@ -7,8 +7,8 @@
 # this script in scripts/gradle-lock.sh, or it waits for itself.
 # --suite book --book-file <path> --out-dir <dir> (BookRunEvalTest) translates one whole book and writes its outputs to <dir>
 # (BOOKLOOM_EVAL_SUITE=book, BOOKLOOM_EVAL_BOOK_FILE, BOOKLOOM_EVAL_OUT_DIR); it prints no table. Default timeout 24 h.
-# <dir> holds book text, so it must lie outside the repository or under the git-ignored .temporary_context/ (the script and
-# the Java tests refuse any other place in the checkout); keep every output inside the repository, as AGENTS.md says.
+# <dir> holds book text, so it must lie under the git-ignored .temporary_context/ (the script and the Java tests refuse
+# any other place, inside the checkout or outside it: every output stays inside the repository, as AGENTS.md says).
 # --suite panel --panel panel-en-uk|panel-ru-uk --out-dir <dir> (PanelEvalTest) runs both arms of the fixed real-book blind
 # panel, the app's production chain and a bare ask by the same model, and writes them to the eval history as the runs
 # panel-app and panel-plain (label = the panel id). It needs BOOKLOOM_PANEL_DIR (the owner folder holding
@@ -156,15 +156,15 @@ BOOK_FILE=""
 OUT_DIR=""
 PANEL=""
 
-# The exports of a book run hold book text: the out dir is made, made absolute and exported, and it must lie outside the
-# repository or under its git-ignored .temporary_context/ (the Java tests refuse any other place in the checkout).
+# The exports of a book run hold book text: the out dir is made, made absolute and exported, and it must lie under the
+# repository's git-ignored .temporary_context/ (the Java tests refuse any other place).
 check_out_dir() {
   local repo abs
   repo=$(pwd -P)
   abs=$(python3 -I -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' "$OUT_DIR") || exit 2
   case "$abs/" in
     "$repo/.temporary_context/"*) ;;
-    "$repo/"*) echo "--out-dir $OUT_DIR is inside the repository; use a folder under $repo/.temporary_context/ (the exports hold book text)" >&2; exit 2 ;;
+    *) echo "--out-dir $OUT_DIR is not under $repo/.temporary_context/; use a folder there (the exports hold book text)" >&2; exit 2 ;;
   esac
   mkdir -p "$abs" || exit 2
   BOOKLOOM_EVAL_OUT_DIR=$(cd "$abs" && pwd -P) || exit 2

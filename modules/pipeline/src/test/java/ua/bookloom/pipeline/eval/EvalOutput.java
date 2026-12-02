@@ -131,13 +131,14 @@ final class EvalOutput {
     }
 
     /**
-     * Whether a directory that will hold exported book text may be used: outside the checkout, or under its git-ignored
-     * {@code .temporary_context/}, never anywhere else inside it where a commit could pick the text up.
+     * Whether a directory that will hold exported book text may be used: only under the checkout's git-ignored
+     * {@code .temporary_context/}, never elsewhere inside it where a commit could pick the text up, and never outside
+     * it, since all work output stays inside the repository.
      */
     static boolean isSafeForBookText(final Path dir, final Path repoRoot) {
         final Path root = real(repoRoot);
         final Path target = real(dir);
-        final boolean safe = !target.startsWith(root) || target.startsWith(root.resolve(".temporary_context"));
+        final boolean safe = target.startsWith(root.resolve(".temporary_context"));
         log.debug("Book-text folder {} resolved to {} against {}: safe={}", dir, target, root, safe);
         return safe;
     }

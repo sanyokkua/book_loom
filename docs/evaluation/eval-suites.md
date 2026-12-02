@@ -523,7 +523,7 @@ BOOKLOOM_EVAL_BOOK_FILE=/path/book.epub BOOKLOOM_EVAL_OUT_DIR=$PWD/.temporary_co
   ./gradlew :pipeline:promptEval --tests '*BookRunEvalTest'
 ```
 
-`BOOKLOOM_EVAL_OUT_DIR` is required and must lie outside the checkout or under its git-ignored `.temporary_context/` (the test refuses any other place in the checkout: the exports hold book text). It receives
+`BOOKLOOM_EVAL_OUT_DIR` is required and must lie under the checkout's git-ignored `.temporary_context/` (the test and `scripts/eval-matrix.sh` refuse any other place, inside the checkout or outside it: the exports hold book text). It receives
 `<name>.<target>.<ext>`, its `.glossary.csv` and `.report.md`, and `book-run.json`: calls per stage, calls, seconds and tokens per call
 kind (`byKind`), minutes, flagged segments, characters by gender (verified, suggested, none), and for the export (`written`) the Latin words
 left, words with a letter the target does not use, segments waiting on a gender, and the segments each detector fires on; the count and ids of

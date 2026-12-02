@@ -28,9 +28,9 @@ import ua.bookloom.pipeline.DisplayText;
  * The fixed real-book blind panel's two arms on the owner's pinned book (design D1): the app's own chain and a bare
  * ask by the same model, written as the history runs {@code panel-app} and {@code panel-plain}. Local-only:
  * {@code BOOKLOOM_EVAL_SUITE=panel BOOKLOOM_EVAL_URL=… BOOKLOOM_PANEL_DIR=<owner folder> BOOKLOOM_EVAL_PANEL=panel-en-uk
- * BOOKLOOM_EVAL_OUT_DIR=<dir under .temporary_context/ or outside the repository> ./gradlew :pipeline:promptEval --tests '*PanelEvalTest'}.
+ * BOOKLOOM_EVAL_OUT_DIR=<dir under .temporary_context/> ./gradlew :pipeline:promptEval --tests '*PanelEvalTest'}.
  * {@code BOOKLOOM_EVAL_MODEL}, {@code BOOKLOOM_EVAL_DIAL} (default {@code BALANCED}) and the provider settings pass
- * through. The output directory holds book text, so a directory inside the checkout is refused unless it lies under the git-ignored {@code .temporary_context/}, and so is a pinned file
+ * through. The output directory holds book text, so any directory that is not under the git-ignored {@code .temporary_context/} is refused, and so is a pinned file
  * whose hash differs from its manifest.
  *
  * <p>The one-off draw of a panel's {@code sample.json} (design D1, "Sample rule") runs instead of the arms with
@@ -86,7 +86,7 @@ class PanelEvalTest {
                 Path.of(required("BOOKLOOM_EVAL_OUT_DIR")).toAbsolutePath().normalize();
         assertThat(EvalOutput.isSafeForBookText(outDir, EvalProvenance.repoRoot()))
                 .as(
-                        "BOOKLOOM_EVAL_OUT_DIR must lie outside the repository or under its .temporary_context/: the exports hold book text")
+                        "BOOKLOOM_EVAL_OUT_DIR must lie under the repository's .temporary_context/: the exports hold book text")
                 .isTrue();
         final DatasetManifest stored = pinnedManifest(panel, panelDir);
         Files.createDirectories(outDir);
