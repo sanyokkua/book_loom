@@ -86,12 +86,14 @@ class CharacterGuardTest {
         assertThat(decision.type()).isNotEqualTo(TermType.CHARACTER);
     }
 
+    // The pronouns after it show a name, but they give it no gender (design D6: a count is no evidence of whose they
+    // are).
     @Test
     void decide_commonWordWithAClearPronounTally_staysACharacter() {
         final Decision decision = readAsPerson("Rose", 0.5, 6);
 
         assertThat(decision.type()).isEqualTo(TermType.CHARACTER);
-        assertThat(decision.gender()).isEqualTo(Gender.FEMALE);
+        assertThat(decision.gender()).isEqualTo(Gender.UNKNOWN);
     }
 
     @Test

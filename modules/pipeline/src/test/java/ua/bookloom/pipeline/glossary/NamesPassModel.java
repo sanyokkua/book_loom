@@ -166,7 +166,7 @@ final class NamesPassModel implements ChatModel {
         return "{\"verdicts\":[" + String.join(",", verdicts) + "]}";
     }
 
-    // Every window is a use of the name the model knows, with no pronoun quoted: the code's own tally decides gender.
+    // Every window is a use of the name the model knows, with no pronoun quoted: it votes no gender.
     private String readingReply(final String user) {
         final Reading reading = readings.getOrDefault(termOf(user), new Reading("other", false, false));
         final Matcher matcher = READING_WINDOW.matcher(user);

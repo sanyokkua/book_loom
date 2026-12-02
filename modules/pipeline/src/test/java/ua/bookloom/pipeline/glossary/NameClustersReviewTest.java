@@ -36,7 +36,7 @@ import ua.bookloom.pipeline.prompt.StyleSheet;
 
 /**
  * One person, one gender in the name review (15i.N2): the pronoun tally of a person's short and full name is pooled,
- * so the evidence decides (or vetoes a model) where each spelling alone would not; one gender is written to every
+ * so the evidence decides where each spelling alone would not; one gender is written to every
  * member of a cluster whose gender is not the person's; a gender the person set fixes the cluster for the others; an
  * ambiguous surname joins nobody.
  */
@@ -78,11 +78,12 @@ class NameClustersReviewTest {
                         tuple("Dax", Gender.FEMALE, Origin.BOOK), tuple("Dax Orlo", Gender.FEMALE, Origin.BOOK));
     }
 
-    // The short name has one "he", the full name three: alone the short name's tally is too thin to veto the model's
-    // "female", pooled four of four favour the man. Both end male, as a suggestion.
-    // IF the veto were read per spelling, THEN the same man would end with two genders.
+    // The short name has one "he", the full name three, and the model says "female" for both: the review no longer
+    // overrules the model by a count (design D6), but the pooled pronoun seed (removed in task 3.3) gave the man "male"
+    // as a suggestion before the review, and an unverified verdict does not replace it.
+    // IF the spellings were judged apart, THEN the same person could end with two genders.
     @Test
-    void review_pooledTallyFavoursTheMan_overrulesTheModelsFemaleForTheShortNameToo() {
+    void review_pooledMaleSeed_isKeptForBothSpellingsOverTheModelsUnverifiedFemale() {
         glossary.add(character("Dax"));
         glossary.add(character("Dax Orlo"));
         final BookSlice book = GlossaryTestSegments.of(

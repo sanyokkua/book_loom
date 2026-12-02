@@ -43,9 +43,9 @@ class NamesPassImplTest extends NamesPassTestBase {
     }
 
     // Names are typed, gendered by the book's pronouns and given a suggested target; a word that is no name is gone.
-    // The pseudo model quotes no pronoun and votes nothing, but the book's pronoun tally is strong (five or more at 90
-    // %)
-    // and no vote opposes it, so the gender is verified (15j.J2).
+    // The pseudo model quotes no pronoun and votes nothing, but the book's evidence is strong (five or more at 90 %),
+    // so
+    // the code decides the gender, verified (15j.J2).
     @Test
     void run_seededBook_typesGendersAndTargetsTheNamesAndRemovesWhatIsNoName() {
         seeded("uk", NamePolicy.TRANSLITERATE);

@@ -120,7 +120,7 @@ class NamesBookTest {
     @Test
     void book_knownFailure_namesTheTaskThatFixesIt() {
         assertThat(NamesBook.all().stream().filter(NamesBook::knownFailure))
-                .allSatisfy(book -> assertThat(book.fixedBy()).matches("15i\\.[A-Z]\\d+"));
+                .allSatisfy(book -> assertThat(book.fixedBy()).matches("15i\\.[A-Z]\\d+|D\\d+"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -149,11 +149,13 @@ class NamesBookTest {
                 .isEqualTo("Corin carried the tray to the nurse. She thanked him and went on folding sheets.");
     }
 
-    // No book is red since 15i.N5 read the bartender's name in context: the she that is not his was fixed by N1, the
-    // brand written with an ampersand by N3 and a plain word's capital by N5.
+    // One book is red by design D6: the pronoun count no longer overrules a model that cites another woman's "she", so
+    // Corin keeps the model's female as an unverified suggestion, which is never enforced and the person may correct.
     @Test
-    void books_knownFailures_noneSinceTheNamesAreReadInContext() {
-        assertThat(NamesBook.all().stream().filter(NamesBook::knownFailure)).isEmpty();
+    void books_knownFailures_onlyTheMisattributedSheDesignD6Accepts() {
+        assertThat(NamesBook.all().stream().filter(NamesBook::knownFailure))
+                .extracting(NamesBook::id)
+                .containsExactly("misattributed-she");
     }
 
     // IF either spelling alone were already a strong case, THEN the book would not show why the tallies must be pooled.

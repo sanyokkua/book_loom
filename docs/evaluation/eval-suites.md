@@ -552,11 +552,13 @@ dial's `NamesPlan` reads go through `term-reading` and `ReadingVerdict`, and the
 call. `ReadingVerdict` turns the readings into a change by rule: a name needs two windows read as `name` (one window of one
 at Fast) and takes the kind most name windows give (person → character, place → place, organisation or thing → term); a
 title majority makes a title, which like a place, an organisation or a thing carries no gender. The gender pools the
-verified votes of the whole cluster (`ReadingVotes`), each window and quote counted once. The votes only break ties,
-because the coref round (15i.N4, 2026-10-13) found 10 % wrong votes on 26b and 20 % on e4b against a 5 % gate: the code's
-pronoun tally decides wherever it is clear (three or more at 60 %), written verified only where the cluster's verified votes
-agree with it and suggested otherwise, and with no clear tally votes at the thresholds below give only a suggestion, as do two
-or more pieces of evidence, votes and pronouns together, all one gender's; no tiebreak call is made. The tally reads a name's own
+verified votes of the whole cluster (`ReadingVotes`), each window and quote counted once, and the votes alone decide it
+(design D6 of `finish-app-for-release`, 2026-12): votes at the thresholds below give a suggestion (`Origin.LIKELY`), never a
+verified gender, because the coref round (15i.N4, 2026-10-13) found 10 % wrong votes on 26b and 20 % on e4b against a 5 % gate;
+two or more verified votes all one gender's give the same suggestion; anything else gives no gender, and no tiebreak call is
+made. The pronoun tally takes no part: it reads the first pronoun after a name, which is often a neighbour's, and a count of
+3 "she" to 1 "he" marked a man female. The review's `review-terms` gender is verified by its cited windows alone; a tally no
+longer overrules it. The tally (still read for the strong-evidence rule and the cited windows) reads a name's own
 uses (15i.N names gate): a use that ends a longer name (`Corin Vale` for `Vale`; a capitalised word opening the sentence
 counts only when the book also writes it with a capital inside a sentence) is not read, a use after a gendered form of address
 (`Mrs.`, `Miss`, `Aunt`, `Widow`; language file `femaleTitles`/`maleTitles`) counts that form instead of a pronoun unless the
@@ -647,7 +649,7 @@ terms at about 4 more minutes per book).
 
 *Review fixes folded in after the rounds (2026-10-14, not re-measured; each tested):* a rule's lock (`GlossaryEntry.withRuleLock`)
 keeps a suggested gender suggested — only the person's lock confirms it; a clear tally is verified only where verified votes agree
-and none opposes it; a cluster's calls that show one window twice count its quote once; the cluster's verified gender upgrades a
+and none opposes it (2026-12, design D6: the tally no longer decides a gender at all); a cluster's calls that show one window twice count its quote once; the cluster's verified gender upgrades a
 member suggested the same gender; only a rendering the person chose binds a cluster's other spellings; the DECIDE vote mode, the
 tiebreak call and its prompt were removed as unreachable; the names pass's estimate (`NamesPassEstimate`) counts every call it
 sends (names reading, batched review, Max summaries, recurring terms, renderings and their re-asks), its store
@@ -739,7 +741,8 @@ r7 show costs a person now and then.
 
 *Decided 2026-10-15, rescored (15i.N5).* The owner took the proposed gate text: the gender gate counts the persons the book
 gives a pronoun, a gendered form of address or a verified vote for; the others stay not specified, are marked
-`GlossaryEntry.noGenderEvidence` (the names pass sets it on a person with a 0/0 tally and no vote; any later gender or the
+`GlossaryEntry.noGenderEvidence` (the names pass sets it on a person with a 0/0 tally and no vote — since 2026-12, design D6,
+on a person with no verified vote and no gendered verb, pronouns no longer counting; any later gender or the
 person's edit clears it), read "not specified — no evidence in the book" in the Names & style gender cell, and the suite's
 report and JSON give gender over evidence persons (`genderOverEvidence`, `noEvidence`) beside the old denominator. The r6 and
 r7 reports predate the mark, so they are rescored without a model run: a person who got an entry of the right type and an

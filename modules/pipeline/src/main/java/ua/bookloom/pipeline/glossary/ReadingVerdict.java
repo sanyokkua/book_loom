@@ -26,7 +26,7 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
 
 /**
  * The code decides a glossary term from its readings (15i.N5): kind and type by the majority of the window votes, the
- * gender of its cluster from the verified votes against the book's pronoun tally ({@link ReadingVotes}), a removal only
+ * gender of its cluster from the verified votes alone ({@link ReadingVotes}), a removal only
  * on quoted ordinary-word uses of a word the book also writes in lower case, and at Max a summary call where a term's
  * calls disagree. The model only reads; every rule that turns its readings into a change is here, in code.
  */

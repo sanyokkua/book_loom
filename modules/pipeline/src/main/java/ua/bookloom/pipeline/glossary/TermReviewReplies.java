@@ -28,9 +28,8 @@ import ua.bookloom.util.text.GlossaryKeys;
  * an entry, so it stands only with evidence: a phrase the model quotes that really occurs in one of the windows it
  * was given; without one it reads as "unsure" and the entry stays for the person to judge. A gender stands as verified only
  * when most of the distinct windows the model cites (strictly more than half, and at least two unless fewer were
- * shown) hold a pronoun of that gender the code gives the name, and the book-wide pronoun tally does not favour the
- * other gender; a favoured tally replaces the model's gender with its own, unverified. Otherwise the gender is kept as
- * a suggestion nobody has verified (15h.A2, 15i.N1).
+ * shown) hold a pronoun of that gender the code gives the name; a book-wide pronoun count never overrules it (design
+ * D6). Otherwise the gender is kept as a suggestion nobody has verified (15h.A2, 15i.N1).
  */
 @Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
@@ -38,9 +37,6 @@ import ua.bookloom.util.text.GlossaryKeys;
 final class TermReviewReplies {
 
     private static final int MIN_MATCHING_WINDOWS = 2;
-    private static final int FAVOURED_MIN = 3;
-    private static final int FAVOURED_PERCENT = 60;
-    private static final int PERCENT = 100;
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
     private static final Pattern QUOTE_MARKS = Pattern.compile("[\"'“”‘’«»„…]|\\.{3}");
 
@@ -189,16 +185,11 @@ final class TermReviewReplies {
     /** The gender a verdict ends with and whether the book bears it out. */
     private record GenderCall(Gender gender, boolean verified) {}
 
-    // A claimed gender stands verified only when most of the distinct windows it cites show it and the book-wide tally
-    // does not favour the other gender; against a favoured tally the tally's gender replaces it, unverified.
+    // A claimed gender stands verified only when most of the distinct windows it cites show it.
     private static GenderCall genderCall(final Gender claimed, final List<Integer> cited, final Evidence evidence) {
         if (claimed == Gender.UNKNOWN) {
+            log.debug("Glossary review gave no gender");
             return new GenderCall(claimed, false);
-        }
-        final Gender favoured = favouredBy(evidence.pronouns());
-        if (favoured != null && claimed != Gender.NEUTER && favoured != claimed) {
-            log.debug("Glossary review gender {} overruled by the book's pronoun tally: {}", claimed, favoured);
-            return new GenderCall(favoured, false);
         }
         return new GenderCall(claimed, matches(claimed, cited, evidence));
     }
@@ -222,24 +213,6 @@ final class TermReviewReplies {
                 evidence.windows().size(),
                 verified);
         return verified;
-    }
-
-    /**
-     * The gender the book-wide pronoun tally favours: three or more of the counted pronouns making 60 % or more of
-     * them (15i.N1), which a model's opposite gender may only suggest against.
-     *
-     * @param tally the code's pronoun tally of the name or its cluster
-     * @return the favoured gender, or null when neither side is favoured
-     */
-    static @Nullable Gender favouredBy(final PronounGender.Evidence tally) {
-        final int female = tally.female();
-        final int male = tally.male();
-        final int total = female + male;
-        log.debug("Glossary review pronoun tally: female={} male={}", female, male);
-        if (female >= FAVOURED_MIN && female * PERCENT >= total * FAVOURED_PERCENT) {
-            return Gender.FEMALE;
-        }
-        return male >= FAVOURED_MIN && male * PERCENT >= total * FAVOURED_PERCENT ? Gender.MALE : null;
     }
 
     private static List<Integer> numbers(final JsonNode windows) {

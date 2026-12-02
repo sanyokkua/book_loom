@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
  * @param model what the scripted model answers where it differs from a model that follows the gold
  * @param knownFailure whether today's Scan, Review and Translate end wrong on this book; the offline test fails once
  *     they end right, so the flag is dropped with the task that fixed it
- * @param fixedBy the task that fixes it, when {@code knownFailure}
+ * @param fixedBy the task that fixes it, or the design decision that accepts it, when {@code knownFailure}
  */
 record NamesBook(
         String id,

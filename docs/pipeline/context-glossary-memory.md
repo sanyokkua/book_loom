@@ -70,7 +70,7 @@ gender and, per value, an `Origin`:
 | Origin | Meaning | Enforced by checks |
 |---|---|---|
 | `USER` | the person typed, imported, confirmed or locked it | yes |
-| `BOOK` | the book proved it (a verified reading, a pronoun or past-tense count) | yes |
+| `BOOK` | the book proved it (the windows a review cites, or a strong past-tense or pronoun count) | yes |
 | `RULE` | a code rule or bundled list | no |
 | `LIKELY` | an unconfirmed guess, shown as likely | no — a hint only |
 

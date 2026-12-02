@@ -87,12 +87,11 @@ final class CharacterGuard {
         return facts.lowerShare() >= FrequencyScan.LOWER_SHARE_LIMIT && !hasNameEvidence(facts);
     }
 
-    // A real name that is also a word (Rose) shows it by a clear or a few pronouns after it, or by being written with a
+    // A real name that is also a word (Rose) shows it by two or more pronouns after it, or by being written with a
     // capital in the middle of sentences; a common noun only opens sentences with a capital.
     private static boolean hasNameEvidence(final Facts facts) {
         final PronounGender.Evidence pronouns = facts.evidence().pronouns();
-        final boolean tallied =
-                TermReviewReplies.favouredBy(pronouns) != null || pronouns.female() + pronouns.male() >= MIN_PRONOUNS;
+        final boolean tallied = pronouns.female() + pronouns.male() >= MIN_PRONOUNS;
         final boolean capitalised = facts.capitalisedMidSentence() >= MIN_CAPITALISED_USES;
         log.debug("Character guard: pronoun evidence {}, capitalised mid-sentence {}", tallied, capitalised);
         return tallied || capitalised;

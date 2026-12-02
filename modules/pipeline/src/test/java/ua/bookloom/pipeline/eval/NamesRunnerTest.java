@@ -48,7 +48,7 @@ class NamesRunnerTest {
         assertThat(row.score().isClean()).as(id + " " + row.score().json()).isTrue();
     }
 
-    // Since 15i.N5 no committed book is a known failure; the test stays for the next shape a task records as red.
+    // The misattributed-she book is a known failure design D6 accepts: its man keeps the model's unverified female.
     @ParameterizedTest(name = "{0}", allowZeroInvocations = true)
     @MethodSource("knownFailureBooks")
     void run_bookMarkedKnownFailure_stillEndsWrong(final String id, final NamesBook book) {
@@ -62,15 +62,15 @@ class NamesRunnerTest {
                 .isFalse();
     }
 
-    // IF the book's own pronoun tally (she x5, he x9) did not outweigh the model's windows, THEN the man would end with
-    // a woman's gender that nothing marks as a guess; with the tally he ends male, and suggested at worst (15i.N1).
+    // The model cites another woman's "she" for Corin; a pronoun count no longer overrules it (design D6), so he keeps
+    // the model's female as an unverified suggestion, and no wrong gender is verified (15i.N1).
     @Test
-    void run_misattributedShe_corinEndsMaleAndNoWrongGenderIsVerified() {
+    void run_misattributedShe_noWrongGenderIsVerified() {
         final NamesScore score = run(NamesBook.byId("misattributed-she")).score();
 
         assertThat(score.wrongButVerified()).isZero();
         assertThat(score.eligible()).isEqualTo(2);
-        assertThat(score.genderCorrect()).isEqualTo(2);
+        assertThat(score.genderCorrect()).isEqualTo(1);
     }
 
     // IF the scan dropped the bartender's name for the common word it is also written as, THEN the one real name the

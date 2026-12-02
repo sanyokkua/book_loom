@@ -276,11 +276,10 @@ class TermReviewReadingTest {
         assertThat(formats).doesNotContain(REVIEW);
     }
 
-    // The readings say "he" (after another name) and the code reads "she" ×4 after the name. Votes only break ties
-    // for every model today (15i.N4 coref round), so the clear tally stands and no tiebreak call is made; no vote
-    // agrees with it, so it is a suggestion (15i.N gate).
+    // The readings say "he" and the code reads "she" ×4 after the name. The tally is no evidence (design D6), so the
+    // verified votes decide, as a suggestion, and no tiebreak call is made.
     @Test
-    void review_readingsAgainstADominantTally_askNoTiebreakAndTheTallyStandsSuggested() {
+    void review_readingsAgainstAnOpposingTally_endMaleLikely() {
         glossary.add(entry("Brann", TermType.CHARACTER));
 
         review.review(
@@ -294,7 +293,7 @@ class TermReviewReadingTest {
         assertThat(formats).contains(READING);
         assertThat(glossary.all(PROJECT).data())
                 .extracting(GlossaryEntry::term, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
-                .containsExactly(tuple("Brann", Gender.FEMALE, Origin.LIKELY));
+                .containsExactly(tuple("Brann", Gender.MALE, Origin.LIKELY));
     }
 
     // The person's gender is never re-decided: the same tie costs no call and the person's "male" stays.

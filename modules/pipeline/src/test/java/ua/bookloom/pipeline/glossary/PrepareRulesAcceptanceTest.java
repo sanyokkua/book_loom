@@ -22,7 +22,7 @@ class PrepareRulesAcceptanceTest extends NamesPassTestBase {
     private static List<String> inventedBook() {
         final List<String> lines = new ArrayList<>();
         for (int i = 0; i < 3; i++) {
-            lines.add("Corwin and Mirabel crossed the yard. She smiled.");
+            lines.add("Mirabel waited beside Corwin. She smiled.");
             lines.add("The Warden nodded at the gate.");
             lines.add("Then Thorn laughed at the door.");
             lines.add("They met at Stone Bridge at dusk.");
@@ -79,5 +79,18 @@ class PrepareRulesAcceptanceTest extends NamesPassTestBase {
                 .containsExactly("Кам’яний міст", Origin.LIKELY);
         assertThat(report.untargeted()).doesNotContain("Thorn", "Stone Bridge");
         assertThat(model.formats().stream().filter("suggest-targets"::equals)).hasSize(1);
+    }
+
+    // Corwin is followed three times by the "she" of the woman beside him and once by his own "he", and the model
+    // votes nothing: a count of the first pronoun after a name is no evidence, so his gender stays open.
+    @Test
+    void namesPass_neighbourPronouns_leaveGenderUnknown() {
+        prepared();
+
+        succeeded(run(invented()));
+
+        assertThat(held("Corwin"))
+                .extracting(GlossaryEntry::type, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
+                .containsExactly(TermType.CHARACTER, Gender.UNKNOWN, null);
     }
 }

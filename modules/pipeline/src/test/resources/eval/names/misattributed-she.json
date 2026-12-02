@@ -84,5 +84,7 @@
       "Mara": "Мара"
     },
     "terms": {}
-  }
+  },
+  "knownFailure": true,
+  "fixedBy": "D6"
 }
