@@ -1,6 +1,7 @@
 package ua.bookloom.pipeline.heal;
 
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.pipeline.qa.CheckName;
 import ua.bookloom.pipeline.qa.CheckResult;
@@ -16,6 +17,7 @@ import ua.bookloom.pipeline.qa.QaResult;
  * @param masked {@code restored}'s masked form, still carrying its {@code ⟦gN⟧} tokens; {@code null} exactly when
  *     {@code restored} is
  */
+@Slf4j
 record MachineTarget(@Nullable String restored, @Nullable String masked) {
 
     private static final MachineTarget NONE = new MachineTarget(null, null);
@@ -25,6 +27,17 @@ record MachineTarget(@Nullable String restored, @Nullable String masked) {
     // translation.
     private static final Set<CheckName> TOLERATED =
             Set.of(CheckName.QUOTE_BALANCE, CheckName.SCRIPT_PURITY, CheckName.ALPHABET);
+
+    // The checks whose failure says a last draft is no translation: a leftover in the source language, a refusal,
+    // broken locked names or kept runs, reply structure left in the text, a copy of the source, a wrong script or a
+    // loop.
+    private static final Set<CheckName> HARD_REFUSING = Set.of(
+            CheckName.LANGUAGE_IDENTITY,
+            CheckName.REFUSAL,
+            CheckName.LOCKED_TERM,
+            CheckName.KEPT_RUN,
+            CheckName.PROTOCOL_LEAK);
+    private static final Set<CheckName> SOFT_REFUSING = Set.of(CheckName.ECHO, CheckName.SCRIPT, CheckName.REPETITION);
 
     /**
      * The state before any target has passed every hard gate.
@@ -45,6 +58,32 @@ record MachineTarget(@Nullable String restored, @Nullable String masked) {
      */
     static MachineTarget of(final DraftOutcome.Drafted outcome, final QaResult qa) {
         return outcome.restoredTarget() != null ? standingOn(outcome.restoredTarget(), outcome.maskedForm(), qa) : NONE;
+    }
+
+    /**
+     * The target a last draft stands on: its own text when it restores and no check says it is not a translation — a
+     * failed {@code sentence-count} or {@code length} leaves a text a reader can read — else none.
+     *
+     * @param outcome the last draft
+     * @param qa the draft's evaluation
+     * @return the draft's restored and masked forms, or none when it did not restore or is not a translation
+     */
+    static MachineTarget ofLastDraft(final DraftOutcome.Drafted outcome, final QaResult qa) {
+        final String restored = outcome.restoredTarget();
+        if (restored == null) {
+            log.debug(
+                    "Last draft segmentId={} did not restore; no machine target",
+                    outcome.segment().id());
+            return NONE;
+        }
+        final boolean translation = qa.hardGates().stream().noneMatch(result -> isNotTranslation(result, HARD_REFUSING))
+                && qa.soft().stream().noneMatch(result -> isNotTranslation(result, SOFT_REFUSING));
+        log.debug("Last draft segmentId={} isTranslation={}", outcome.segment().id(), translation);
+        return translation ? new MachineTarget(restored, outcome.maskedForm()) : NONE;
+    }
+
+    private static boolean isNotTranslation(final CheckResult result, final Set<CheckName> refusing) {
+        return !result.passed() && result.blocking() && refusing.contains(result.check());
     }
 
     /**

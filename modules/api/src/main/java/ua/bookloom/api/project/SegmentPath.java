@@ -15,6 +15,13 @@ public enum SegmentPath {
     /** Decided after at least one self-heal round, whether the outcome was accepted or flagged. */
     REPAIRED,
 
+    /**
+     * Decided by the one more single draft made at the end of the Translate stage for a flagged segment that held no
+     * translation: the record that the draft was made, whether it was accepted, kept as the flagged segment's text or
+     * refused. A segment with this path never gets a second one.
+     */
+    LAST_DRAFT,
+
     /** The person's own edit. */
     USER,
 

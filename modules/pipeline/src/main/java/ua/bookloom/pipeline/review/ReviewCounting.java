@@ -39,7 +39,10 @@ public final class ReviewCounting {
                 .toList();
         return new ReviewCounts(
                 records.size(),
-                countIf(translated, record -> isUnreviewedAccept(record, SegmentPath.DRAFT, SegmentPath.TM_REUSE)),
+                countIf(
+                        translated,
+                        record -> isUnreviewedAccept(
+                                record, SegmentPath.DRAFT, SegmentPath.TM_REUSE, SegmentPath.LAST_DRAFT)),
                 countIf(translated, record -> isUnreviewedAccept(record, SegmentPath.REPAIRED)),
                 countIf(translated, record -> record.status() == SegmentStatus.FLAGGED),
                 countIf(translated, SegmentRecord::reviewed),

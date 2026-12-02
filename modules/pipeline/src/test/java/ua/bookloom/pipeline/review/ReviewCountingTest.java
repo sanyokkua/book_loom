@@ -95,6 +95,15 @@ class ReviewCountingTest {
         assertThat(counts.flaggedWithoutTarget()).isEqualTo(1);
     }
 
+    // A last draft the checks accepted is a model translation nobody reviewed, as a first draft's accept is.
+    @Test
+    void count_acceptedLastDraft_isAutoAccepted() {
+        final List<SegmentRecord> records = List.of(body("l", SegmentStatus.ACCEPTED, SegmentPath.LAST_DRAFT));
+
+        assertThat(ReviewCounting.count(records, AlsoTranslate.defaults().keptKinds()))
+                .isEqualTo(new ReviewCounts(1, 1, 0, 0, 0, 0, 0, 0, 0));
+    }
+
     private static SegmentRecord body(final String id, final SegmentStatus status, final SegmentPath path) {
         return record(id, "unit-1", SegmentKind.PARAGRAPH, status, path);
     }

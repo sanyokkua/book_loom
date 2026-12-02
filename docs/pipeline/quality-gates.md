@@ -119,6 +119,15 @@ candidate is kept when its score is not higher and it either clears the finding 
 strictly lower; for an unmarked paragraph of Max's second round, a small rewrite (changed-word share within
 `TextGuards.REWRITE_CAP`) is also kept. The weights and the cap are unmeasured named constants.
 
+## What a flagged segment keeps as its text
+
+A segment that ends FLAGGED keeps, as its machine target, the last candidate that restored through the placeholder gate
+and failed no hard gate but `quote-balance`, `script-purity` or `alphabet` (`heal/MachineTarget.of`); a draft that fails
+any other gate keeps none until its last draft. The last draft (`MachineTarget.ofLastDraft`, see
+[translation-pipeline.md](translation-pipeline.md#the-last-draft)) is kept by a wider rule: it must restore and fail none of
+`language-identity`, `refusal`, `locked-term`, `kept-run`, `protocol-leak`, `echo`, `script` and `repetition`, so a text
+that lost a sentence or missed a length band is written and flagged, and one that is no translation is not.
+
 ## The final audit
 
 `run/RunAudit` with `audit/FinalAudit` reruns the cheap checks once, when Translate ends, over every accepted segment no

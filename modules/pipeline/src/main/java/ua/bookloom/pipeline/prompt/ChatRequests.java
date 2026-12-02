@@ -27,6 +27,13 @@ public final class ChatRequests {
      */
     public static final int RETRY_SEED = 8191;
 
+    /**
+     * The sampling seed of a segment's last draft. It is not {@link #RETRY_SEED}: the cut-off retry and the
+     * example-copy re-ask already send that seed on the same request, so a last draft sent with it could repeat a reply
+     * the segment already got.
+     */
+    public static final int LAST_DRAFT_SEED = 16381;
+
     // Every call BookLoom makes asks for thinking off; the model's profile and the person's thinking choice on
     // Settings › Models decide what is sent (design D20).
     private static final ReasoningLevel INTENT = ReasoningLevel.OFF;

@@ -165,4 +165,10 @@ class StoredShapesTest {
     void describe_afterStoryShapeLikely_listsItAmongTheBriefFields() {
         assertThat(StoredShapes.describe(StoredShapes.ROOTS)).contains("SOURCE_LANGUAGE,STORY_SHAPE,TARGET_LANGUAGE");
     }
+
+    // The segment path gains the last draft, so a database stored before it is set aside (ADR-0043).
+    @Test
+    void describe_afterLastDraft_listsItAmongTheSegmentPaths() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS)).contains("LAST_DRAFT");
+    }
 }
