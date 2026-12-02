@@ -15,6 +15,7 @@ import ua.bookloom.api.llm.CallAttemptListener;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
+import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.llm.TokenUsage;
 import ua.bookloom.api.pipeline.CallKind;
@@ -40,19 +41,22 @@ final class StageProbe implements ChatModel {
      * @param reply the reply's text; empty when the call failed
      * @param usage the figures the provider reported, or null when it reported none
      * @param elapsed the wall-clock time the call took
+     * @param finish why the model stopped; {@link FinishReason#OTHER} when the call failed
      */
     record Call(
             ChatRequest request,
             boolean failed,
             String reply,
             @Nullable TokenUsage usage,
-            Duration elapsed) {
+            Duration elapsed,
+            FinishReason finish) {
 
         /** Rejects a missing part. */
         Call {
             Objects.requireNonNull(request, "request");
             Objects.requireNonNull(reply, "reply");
             Objects.requireNonNull(elapsed, "elapsed");
+            Objects.requireNonNull(finish, "finish");
         }
     }
 
@@ -146,7 +150,13 @@ final class StageProbe implements ChatModel {
         final Duration elapsed = Duration.ofNanos(System.nanoTime() - startNanos);
         final ChatResponse response = result.data();
         final String reply = response == null ? "" : response.content();
-        calls.add(new Call(request, result.isErr(), reply, response == null ? null : response.usage(), elapsed));
+        calls.add(new Call(
+                request,
+                result.isErr(),
+                reply,
+                response == null ? null : response.usage(),
+                elapsed,
+                response == null ? FinishReason.OTHER : response.finishReason()));
         return result;
     }
 }

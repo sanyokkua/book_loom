@@ -15,6 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 import ua.bookloom.api.llm.ChatMessage;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatRole;
+import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.llm.TokenUsage;
 import ua.bookloom.pipeline.eval.MiniExpectations.CheckKind.Level;
 
@@ -40,8 +41,8 @@ class CaseRecordTest {
         // The provider reported the generation time and the counts, but not the prompt reading time or a cache figure.
         final TokenUsage usage = new TokenUsage(120, 30, Duration.ofMillis(900));
 
-        final JsonNode json =
-                MAPPER.readTree(record(List.of(new StageProbe.Call(REQUEST, false, "ok", usage, Duration.ZERO)))
+        final JsonNode json = MAPPER.readTree(
+                record(List.of(new StageProbe.Call(REQUEST, false, "ok", usage, Duration.ZERO, FinishReason.STOP)))
                         .json());
 
         assertThat(json.at("/time/generation").asLong()).isEqualTo(900);
@@ -62,7 +63,7 @@ class CaseRecordTest {
                 run,
                 record,
                 List.of(CaseRecord.Exchange.of(
-                        new StageProbe.Call(REQUEST, false, "Перекладено.", null, Duration.ZERO))));
+                        new StageProbe.Call(REQUEST, false, "Перекладено.", null, Duration.ZERO, FinishReason.STOP))));
 
         assertThat(Files.readAllLines(run.resolve("cases.jsonl"), StandardCharsets.UTF_8))
                 .singleElement()

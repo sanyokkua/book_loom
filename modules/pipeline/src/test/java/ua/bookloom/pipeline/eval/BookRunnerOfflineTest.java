@@ -111,4 +111,13 @@ class BookRunnerOfflineTest {
         assertThat(json.at("/sourceLanguageIds"))
                 .hasSize(json.at("/sourceLanguageSegments").asInt());
     }
+
+    @Test
+    void run_pseudoModel_recordsTheProofreadAndLastDraftFigures() {
+        assertThat(summary.proofread()).isNotNull();
+        assertThat(summary.proofread().windowsLost()).isNotNegative();
+        assertThat(summary.drafts().lastDraftsMade()).isEqualTo(29);
+        assertThat(json.at("/proofread/windowsPlanned").isNumber()).isTrue();
+        assertThat(json.at("/drafts/noTranslation").isNumber()).isTrue();
+    }
 }

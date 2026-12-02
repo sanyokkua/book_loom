@@ -303,3 +303,47 @@ below. Mini names calls: 6 (e4b) and 6 (26b), before 6 and 5.
   recomputed by the dataset recipe; `DatasetManifestCheckTest` passes. `eval-suites.md` says the same.
 - `prescan.user.prompt` and `review-terms.user.prompt` gain "a month or a day of the week used as a date ("in June", "on
   Monday")" in their not-a-name lists (worded so a person named June is still proposed); `12_PROMPT_CATALOG.md` matches.
+
+## Lean run {#lean-run}
+
+Group 4 removes model calls that change nothing in the exported book; design D15 measures it in two steps.
+
+### Step 1 — mark list {#lean-run-step1}
+
+**Method.** Code at commit `a31543f` (tasks 4.1 and 4.2, plus the eval figures of task 4.3), run 2026-12-02. Same slice,
+machine, dial and command as the baseline: `scripts/eval-matrix.sh --suite panel --models "ollama:<model>"` for
+`panel-en-uk` and `panel-ru-uk`, one run at a time, `BOOKLOOM_LOG_LEVEL=TRACE`. Figures from the app arm's
+`book-run.json`; outputs under `.temporary_context/eval-artifacts/runs/finish-lean-step1-<model>/`. Baseline columns:
+en-uk at `d4b2234`, ru-uk at `0d4a5af`. The baseline `book-run.json` has no proofread block, so its windows, kept and
+refused counts are "not recorded"; its proofread calls equal the windows it read.
+
+**gemma4:e4b-nvfp4**
+
+| | en-uk baseline | en-uk step 1 | ru-uk baseline | ru-uk step 1 |
+|---|---|---|---|---|
+| items listed by reason | name form missing 74, recurring term 32, normalised 21, flagged 5, placeholder 5, spacing 1 | flagged 3, spacing 1 | normalised 56, recurring term 49, echo 4, audit negation 2, flagged 2 | echo 4, audit negation 1, flagged 1, proofread mark 1 |
+| windows read (lost at the cap) | not recorded | 5 (0) | not recorded | 7 (0) |
+| proofread calls | 69 | 5 | 65 | 7 |
+| proofread seconds | 277.4 | 16.4 | 348.6 | 13.4 |
+| proofread output tokens | 9 564 | 492 | 13 919 | 270 |
+| changes kept / refused | not recorded | 1 / 2 (no-gain, new-block script-purity) | not recorded | 0 / 1 (no-gain) |
+| run minutes | 19.5 | 16.3 | 30.1 | 18.2 |
+
+**gemma4:26b-mlx**
+
+| | en-uk baseline | en-uk step 1 | ru-uk baseline | ru-uk step 1 |
+|---|---|---|---|---|
+| items listed by reason | name form missing 33, normalised 24, recurring term 8, placeholder 2, audit number 1, echo 1, flagged 1, proofread mark 1 | flagged 4, proofread mark 3, audit number 2, audit function-word-residue 1 | normalised 76, recurring term 13, echo 4, audit negation 1, flagged 1 | echo 4, audit negation 1, flagged 1 |
+| windows read (lost at the cap) | not recorded | 6 (1) | not recorded | 6 (0) |
+| proofread calls | 43 | 7 | 52 | 6 |
+| proofread seconds | 195.2 | 31.8 | 309.4 | 14.3 |
+| proofread output tokens | 3 024 | 442 | 4 427 | 114 |
+| changes kept / refused | not recorded | 2 / 1 (new-block latin-run) | not recorded | 0 / 0 |
+| run minutes | 25.4 | 23.6 | 30.9 | 22.2 |
+
+Notes. (1) "items listed by reason" is `proofreadReasons` of `book-run.json`. (2) The 26b en-uk window lost at the cap
+was a cut reply (the reply form changes in task 4.4). (3) Run minutes include the names pass, which group 3 also
+shortened; they are not a step-1 effect alone.
+
+**Done-when check.** 0 items listed for `normalised`, an auto-restored placeholder or a recurring term, in all four
+runs: **met**. Proofread calls fell from 43–69 to 5–7 per book.

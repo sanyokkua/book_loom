@@ -27,6 +27,8 @@ import org.jspecify.annotations.Nullable;
  *     {@link BookRunCounts})
  * @param sourceLanguageIds the ids of those segments; an id is not book text
  * @param proofreadReasons the segments still marked after the run, by the reason's text up to its first colon
+ * @param proofread what the Proofread stage read, listed, kept and refused
+ * @param drafts how many last drafts were made and how many flagged segments stayed without a translation
  * @param errors the stages that ended in an error, as {@code stage: code}
  */
 record BookRunSummary(
@@ -45,6 +47,8 @@ record BookRunSummary(
         int sourceLanguageSegments,
         List<String> sourceLanguageIds,
         Map<String, Integer> proofreadReasons,
+        Proofread proofread,
+        Drafts drafts,
         List<String> errors) {
 
     /** The file name of the report in the output directory. */
@@ -58,6 +62,49 @@ record BookRunSummary(
         proofreadReasons = Collections.unmodifiableMap(new TreeMap<>(proofreadReasons));
         errors = List.copyOf(errors);
     }
+
+    /**
+     * What the Proofread stage did, from its job events and its calls; ids and counts only, never book text.
+     *
+     * @param windowsPlanned the windows the rounds meant to read
+     * @param windowsRead the windows whose reply was read
+     * @param windowsLost the planned windows that gave no reading (an unreadable or cut reply)
+     * @param cutReplies the Proofread calls that ended at the length limit
+     * @param listedReasons the segments the stage listed, by reason prefix; "unmarked" when it listed no reason
+     * @param outcomes the read segments by outcome
+     * @param refusedBy the refused rewrites by the veto that refused them
+     * @param keptIds the segments whose rewrite was kept
+     * @param refusedIds the segments whose rewrite was refused
+     */
+    record Proofread(
+            int windowsPlanned,
+            int windowsRead,
+            int windowsLost,
+            int cutReplies,
+            Map<String, Integer> listedReasons,
+            Map<String, Integer> outcomes,
+            Map<String, Integer> refusedBy,
+            List<String> keptIds,
+            List<String> refusedIds) {
+
+        /** Copies the maps and lists in a fixed order, so the file reads the same on every run. */
+        public Proofread {
+            listedReasons = Collections.unmodifiableMap(new TreeMap<>(listedReasons));
+            outcomes = Collections.unmodifiableMap(new TreeMap<>(outcomes));
+            refusedBy = Collections.unmodifiableMap(new TreeMap<>(refusedBy));
+            keptIds = keptIds.stream().distinct().sorted().toList();
+            refusedIds = refusedIds.stream().distinct().sorted().toList();
+        }
+    }
+
+    /**
+     * The last draft's figures.
+     *
+     * @param lastDraftsMade the segments decided on the last-draft path
+     * @param noTranslation the flagged segments with no translation of any kind
+     * @param noTranslationWithoutLastDraft those that never had a last draft made and no person touched
+     */
+    record Drafts(int lastDraftsMade, int noTranslation, int noTranslationWithoutLastDraft) {}
 
     /**
      * What the model calls of one kind came to.

@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
+import ua.bookloom.api.pipeline.JobListener;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.ReviewMode;
@@ -41,8 +42,18 @@ final class WholeBookStages {
             final StageProbe probe,
             @Nullable final Integer window,
             final List<String> errors) {
+        return translate(prepared, probe, window, errors, event -> {});
+    }
+
+    /** As {@link #translate(Prepared, StageProbe, Integer, List)}, handing every job event to {@code listener}. */
+    static JobState translate(
+            final Prepared prepared,
+            final StageProbe probe,
+            @Nullable final Integer window,
+            final List<String> errors,
+            final JobListener listener) {
         log.debug("Translation project={} window={}", prepared.projectId(), window);
-        final Result<JobReport> result = SequenceJobs.run(prepared, probe, ReviewMode.UNATTENDED, window, event -> {});
+        final Result<JobReport> result = SequenceJobs.run(prepared, probe, ReviewMode.UNATTENDED, window, listener);
         note("translation", result, errors);
         return result.isOk() ? Objects.requireNonNull(result.data()).end() : JobState.FAILED;
     }

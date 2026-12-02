@@ -524,7 +524,7 @@ BOOKLOOM_EVAL_BOOK_FILE=/path/book.epub BOOKLOOM_EVAL_OUT_DIR=$PWD/.temporary_co
 kind (`byKind`), minutes, flagged segments, characters by gender (verified, suggested, none), and for the export (`written`) the Latin words
 left, words with a letter the target does not use, segments waiting on a gender, and the segments each detector fires on; the count and ids of
 the segments written in the source language (`sourceLanguageSegments`, `sourceLanguageIds`; an equality proxy that also counts a source kept
-by choice), and the proofread marks left after the run, per reason prefix (`proofreadReasons`). `BookRunnerOfflineTest` proves it in `check` on the pseudo model.
+by choice), and the proofread marks left after the run, per reason prefix (`proofreadReasons`), what the Proofread stage did (`proofread`: windows planned, read and lost, replies cut at the length limit, segments listed by reason, outcomes, refusals by veto, kept and refused ids) and the last drafts (`drafts`: made, flagged without any translation, and of those never given a last draft). `BookRunnerOfflineTest` proves it in `check` on the pseudo model.
 
 The names gold extends the gold file above with these keys (the older code ignores them): `characters[].cluster` (the id shared by
 every written form of one person, such as "Dax" and "Dax Orlo"; absent for a name of its own), `junk[]` (terms a scan must not leave

@@ -362,7 +362,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `LeanRunTest.run_typographyOnlyParagraph_isNotAProofreadFocus`; `MarkListTest.of_onlyNormalisedFinding_listsNothing`, `of_onlyAutoRestoredMarkup_listsNothing`, `of_commonWordWrittenOtherwise_listsNothing`, `of_droppedTitleOfAPinnedTitleRow_listsNothing` (source `Mr Hale nodded.`, pinned `Mr` → `пан`, target with a form of the name and no title), and the existing negation and name-form cases stay green
   - **Done when:** the tests were seen red and pass; a DEBUG line still gives the mark count; `./gradlew :pipeline:check` is green
 
-- [ ] 4.3 Measure the narrower mark list alone, before the proofread reply changes form. The two changes of the Proofread stage must each show their own effect: this run is step 1 of the lean-run measurement. → repository (measurement, docs)
+- [x] 4.3 Measure the narrower mark list alone, before the proofread reply changes form. The two changes of the Proofread stage must each show their own effect: this run is step 1 of the lean-run measurement. → repository (measurement, docs)
   - **Satisfies:** design D15 "The saving is confirmed on a run" (step 1)
   - **Depends on:** 4.2
   - **Excludes:** any change of code; the panel (step 2 reads it)

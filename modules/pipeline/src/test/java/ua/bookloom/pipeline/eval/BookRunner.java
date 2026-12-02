@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
@@ -23,6 +24,7 @@ import ua.bookloom.api.pipeline.BriefSuggestion;
 import ua.bookloom.api.pipeline.ExportJob;
 import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.ExportRequest;
+import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.SideFile;
@@ -98,16 +100,24 @@ final class BookRunner {
         final boolean suggested = acceptBrief(prepared, probe, errors);
         final int afterBrief = probe.mark();
         log.info("Book run stage: names pass");
+        final List<JobEvent> proofreadEvents = new CopyOnWriteArrayList<>();
         final int afterNames = WholeBookStages.namesPass(prepared, probe, options.window(), errors);
         recheckNarrator(prepared, errors);
-        log.info("Book run stage: translation");
-        final JobState end = WholeBookStages.translate(prepared, probe, options.window(), errors);
+        final JobState end = translate(prepared, probe, errors, proofreadEvents);
         final int afterJob = probe.mark();
-        log.info("Book run stage: exports");
         final Optional<Counted> exported = export(prepared, errors);
         final Calls calls = new Calls(afterBrief, afterNames - afterBrief, afterJob - afterNames);
-        final BookRunSummary summary =
-                summary(prepared, modelName, suggested, end, calls, started, exported.orElse(null), probe, errors);
+        final BookRunSummary summary = summary(
+                prepared,
+                modelName,
+                suggested,
+                end,
+                calls,
+                started,
+                exported.orElse(null),
+                probe,
+                proofreadEvents,
+                errors);
         write(summary);
         log.info("Book run end state={} calls={} minutes={} errors={}", end, calls, summary.minutes(), errors);
         return summary;
@@ -157,6 +167,7 @@ final class BookRunner {
     }
 
     private Optional<Counted> export(final Prepared prepared, final List<String> errors) {
+        log.info("Book run stage: exports");
         final Path destination = exportedBook();
         log.debug("Export to {}", destination);
         final ExportRequest request = new ExportRequest(prepared.projectId(), destination, true, SIDE_FILES);
@@ -189,6 +200,16 @@ final class BookRunner {
                 SequenceJobs.storedBrief(prepared).narrator());
     }
 
+    private JobState translate(
+            final Prepared prepared,
+            final StageProbe probe,
+            final List<String> errors,
+            final List<JobEvent> proofreadEvents) {
+        log.info("Book run stage: translation");
+        return WholeBookStages.translate(
+                prepared, probe, options.window(), errors, BookRunMeasures.proofreadEvents(proofreadEvents));
+    }
+
     private BookRunSummary summary(
             final Prepared prepared,
             final String modelName,
@@ -198,6 +219,7 @@ final class BookRunner {
             final Instant started,
             final @Nullable Counted exported,
             final StageProbe probe,
+            final List<JobEvent> proofreadEvents,
             final List<String> errors) {
         final List<SegmentRecord> records = records(prepared);
         final List<String> sourceLanguageIds = exported == null ? List.of() : exported.sourceLanguageIds();
@@ -219,6 +241,8 @@ final class BookRunner {
                 sourceLanguageIds.size(),
                 sourceLanguageIds,
                 BookRunMeasures.proofreadReasons(prepared),
+                BookRunMeasures.proofread(proofreadEvents, probe.callsSince(0)),
+                BookRunMeasures.drafts(records),
                 errors);
     }
 

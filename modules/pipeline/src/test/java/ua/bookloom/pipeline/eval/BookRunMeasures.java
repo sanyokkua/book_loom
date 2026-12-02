@@ -10,11 +10,24 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.FailureReason;
+import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.llm.CallRecord;
+import ua.bookloom.api.llm.FinishReason;
+import ua.bookloom.api.pipeline.CallKind;
+import ua.bookloom.api.pipeline.JobEvent;
+import ua.bookloom.api.pipeline.JobListener;
+import ua.bookloom.api.pipeline.ProofreadItem;
+import ua.bookloom.api.pipeline.ProofreadRoundStarted;
+import ua.bookloom.api.pipeline.ProofreadWindowRead;
+import ua.bookloom.api.project.ProofreadOutcome;
+import ua.bookloom.api.project.SegmentPath;
+import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.CallKindTotals;
 import ua.bookloom.pipeline.SequenceJobs;
 import ua.bookloom.pipeline.SequenceJobs.Prepared;
+import ua.bookloom.pipeline.eval.BookRunSummary.Drafts;
 import ua.bookloom.pipeline.eval.BookRunSummary.KindTotals;
+import ua.bookloom.pipeline.eval.BookRunSummary.Proofread;
 import ua.bookloom.pipeline.proofread.Mark;
 import ua.bookloom.pipeline.proofread.MarkList;
 
@@ -29,6 +42,7 @@ final class BookRunMeasures {
 
     private static final double MS_PER_SECOND = 1000.0;
     private static final double HUNDREDTHS = 100.0;
+    private static final String UNMARKED = "unmarked";
 
     /** Sums the probe's calls per kind with the production totals, so the figures are the ones the app would show. */
     static Map<String, KindTotals> byKind(final List<StageProbe.Call> calls) {
@@ -77,12 +91,107 @@ final class BookRunMeasures {
     }
 
     private static Set<String> prefixes(final Mark mark) {
+        return distinctPrefixes(mark.reasons());
+    }
+
+    // One rule for "the reason's text up to its first colon", shared by the marks left and the reasons Proofread
+    // listed.
+    private static Set<String> distinctPrefixes(final List<String> reasons) {
         final Set<String> prefixes = new HashSet<>();
-        for (final String reason : mark.reasons()) {
+        for (final String reason : reasons) {
             final int colon = reason.indexOf(':');
             prefixes.add((colon < 0 ? reason : reason.substring(0, colon)).strip());
         }
         return prefixes;
+    }
+
+    /** A listener that keeps only the Proofread events, which hold ids and reasons; the others carry prompts. */
+    static JobListener proofreadEvents(final List<JobEvent> into) {
+        Objects.requireNonNull(into, "into");
+        return event -> {
+            if (event instanceof ProofreadRoundStarted || event instanceof ProofreadWindowRead) {
+                into.add(event);
+            }
+        };
+    }
+
+    /** What the Proofread stage did, counted from its events and from the finish of its calls. */
+    static Proofread proofread(final List<JobEvent> events, final List<StageProbe.Call> calls) {
+        Objects.requireNonNull(events, "events");
+        Objects.requireNonNull(calls, "calls");
+        final int planned = events.stream()
+                .filter(ProofreadRoundStarted.class::isInstance)
+                .mapToInt(e -> ((ProofreadRoundStarted) e).toRead())
+                .sum();
+        final List<ProofreadItem> items = events.stream()
+                .filter(ProofreadWindowRead.class::isInstance)
+                .flatMap(e -> ((ProofreadWindowRead) e).items().stream())
+                .toList();
+        final int read = (int)
+                events.stream().filter(ProofreadWindowRead.class::isInstance).count();
+        final int cut = (int) calls.stream()
+                .filter(c -> c.request().callKind() == CallKind.PROOFREAD && c.finish() == FinishReason.LENGTH)
+                .count();
+        final Proofread result = new Proofread(
+                planned,
+                read,
+                Math.max(0, planned - read),
+                cut,
+                listedReasons(items),
+                outcomes(items),
+                refusedBy(items),
+                idsOf(items, ProofreadOutcome.KEPT),
+                idsOf(items, ProofreadOutcome.REJECTED));
+        log.debug("Proofread: {}", result);
+        return result;
+    }
+
+    /** The last-draft figures of the stored segments. */
+    static Drafts drafts(final List<SegmentRecord> records) {
+        Objects.requireNonNull(records, "records");
+        final int made = (int)
+                records.stream().filter(r -> r.path() == SegmentPath.LAST_DRAFT).count();
+        final int bare = (int) records.stream()
+                .filter(r -> r.status() == SegmentStatus.FLAGGED && r.machineTarget() == null && r.userTarget() == null)
+                .count();
+        final int bareNoDraft = (int)
+                records.stream().filter(SegmentRecord::isAwaitingLastDraft).count();
+        log.debug("Drafts: made={} noTranslation={} withoutLastDraft={}", made, bare, bareNoDraft);
+        return new Drafts(made, bare, bareNoDraft);
+    }
+
+    private static Map<String, Integer> listedReasons(final List<ProofreadItem> items) {
+        final Map<String, Integer> counts = new TreeMap<>();
+        for (final ProofreadItem item : items) {
+            final Set<String> prefixes = distinctPrefixes(item.marks());
+            (prefixes.isEmpty() ? Set.of(UNMARKED) : prefixes).forEach(p -> counts.merge(p, 1, Integer::sum));
+        }
+        return counts;
+    }
+
+    private static Map<String, Integer> outcomes(final List<ProofreadItem> items) {
+        final Map<String, Integer> counts = new TreeMap<>();
+        items.forEach(item -> counts.merge(item.outcome().name(), 1, Integer::sum));
+        return counts;
+    }
+
+    // The veto's name only, as the judge logs it: what follows ": " is the book's words.
+    private static Map<String, Integer> refusedBy(final List<ProofreadItem> items) {
+        final Map<String, Integer> counts = new TreeMap<>();
+        items.stream()
+                .filter(item -> item.outcome() == ProofreadOutcome.REJECTED)
+                .forEach(item -> {
+                    final int end = item.reason().indexOf(": ");
+                    counts.merge(end < 0 ? item.reason() : item.reason().substring(0, end), 1, Integer::sum);
+                });
+        return counts;
+    }
+
+    private static List<String> idsOf(final List<ProofreadItem> items, final ProofreadOutcome outcome) {
+        return items.stream()
+                .filter(item -> item.outcome() == outcome)
+                .map(ProofreadItem::segmentId)
+                .toList();
     }
 
     private static CallRecord recordOf(final StageProbe.Call call) {
