@@ -280,7 +280,10 @@ public final class SegmentTranslator {
             final ProtectedMask mask,
             final SentenceSplitter splitter,
             final int budgetTokens) {
+        Objects.requireNonNull(segment, SEGMENT);
         Objects.requireNonNull(context, CONTEXT);
+        Objects.requireNonNull(mask, "mask");
+        Objects.requireNonNull(splitter, "splitter");
         final DraftAttempt attempt = DraftAttempt.of(segment, context, mask, "", false);
         return split(attempt.withSeed(ChatRequests.LAST_DRAFT_SEED), splitter, budgetTokens);
     }

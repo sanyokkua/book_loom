@@ -26,6 +26,9 @@ import ua.bookloom.pipeline.prompt.DraftStep;
 @Slf4j
 public final class DraftRequests {
 
+    /** How many times the first cap the one more ask of a draft cut off by length may write. */
+    private static final int CUT_RETRY_CAP_FACTOR = 2;
+
     private final GateFunction gate;
     private final DraftPrompts prompts;
 
@@ -152,9 +155,16 @@ public final class DraftRequests {
     private static ChatRequest seeded(final DraftAttempt attempt, final DraftStep step, final ChatRequest built) {
         final Integer own = attempt.seed();
         if (step == DraftStep.REPAIR) {
+            log.debug("Seed segmentId={} step={} seed=retry", attempt.segment().id(), step);
             return built.withSeed(ChatRequests.RETRY_SEED);
         }
-        return own != null && step == DraftStep.DRAFT ? built.withSeed(own) : built;
+        if (own == null || step != DraftStep.DRAFT) {
+            log.debug(
+                    "Seed segmentId={} step={} seed=as-built", attempt.segment().id(), step);
+            return built;
+        }
+        log.debug("Seed segmentId={} step={} seed=own:{}", attempt.segment().id(), step, own);
+        return built.withSeed(own);
     }
 
     /**
@@ -177,7 +187,7 @@ public final class DraftRequests {
     }
 
     private static @Nullable Integer doubled(@Nullable final Integer cap) {
-        return cap == null ? null : cap * 2;
+        return cap == null ? null : cap * CUT_RETRY_CAP_FACTOR;
     }
 
     /** What the shown call of a draft step names besides its request, built from the same values. */
