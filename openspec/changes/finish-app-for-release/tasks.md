@@ -455,7 +455,7 @@ move code, so find the symbol named beside the number.
 
 ## 5. consistency-by-code — one spelling for each name, one dialogue style and a rendering report, with no model call (after group 4)
 
-- [ ] 5.1 Propose the book's titles as glossary rows and give them their pair rendering, pinned. A title held in a separate locked list was never shown to the model (0 of 14 requests). → :pipeline
+- [x] 5.1 Propose the book's titles as glossary rows and give them their pair rendering, pinned. A title held in a separate locked list was never shown to the model (0 of 14 requests). → :pipeline
   - **Satisfies:** `specs/glossary/spec.md` "Propose the book's titles and forms of address as glossary rows", "Render forms of address and common words by data and by the book, not by sound", "Propose names by a deterministic scan when the glossary is empty"; design D16 "Titles are glossary rows"
   - **Depends on:** 3.8, 4.9
   - **Read:** design D16 (what is reused); git history of the deleted `P/glossary/KeyTermScan.java` (the title half: `StopWords.titles`, `TITLE_MIN_COUNT`), `P/glossary/FrequencyScan.java` (its three public entry points: `newTerms` line 304 for the run's Prepare, `proposals` line 350 for the Scan button, `found` line 324 for the per-unit path of `P/run/DecisionFollowUp`), `P/glossary/SettledSuggestions.java` (it already gives a `TermType.TITLE` row the pair's rendering with no call) and `P/prompt/TitleRenderings.java` (`forPair`, `render`), `P/glossary/StopWords.java` (`isTitle`, moved there by task 3.5), `P/context/WindowMap.java` (`lockedLines` and the pinned-row lines), `PR/glossary/titles/en.txt`, `PR/prompt/languages/pairs/en-uk.properties` (`titleRenderings`)

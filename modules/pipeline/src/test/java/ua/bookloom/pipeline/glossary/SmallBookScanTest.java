@@ -35,8 +35,9 @@ class SmallBookScanTest {
         final GlossaryRepository glossary = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule())
                 .getInstance(GlossaryRepository.class);
         final BookSlice slice = GlossaryTestSegments.of(paragraphs);
-        return Objects.requireNonNull(FrequencyScan.proposals("p1", slice.index(), slice.ordinals(), LANGUAGE, glossary)
-                        .data())
+        return Objects.requireNonNull(
+                        FrequencyScan.proposals("p1", slice.index(), slice.ordinals(), LANGUAGE, null, glossary)
+                                .data())
                 .seededFor(slice, LANGUAGE, null);
     }
 

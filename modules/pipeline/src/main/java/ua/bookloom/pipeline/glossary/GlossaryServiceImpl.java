@@ -207,7 +207,12 @@ public final class GlossaryServiceImpl implements GlossaryService {
         final String language = languageOf(brief, document);
         final QualityDial dial = brief == null ? null : brief.dial();
         final Result<List<GlossaryEntry>> added = FrequencyScan.proposals(
-                        projectId, story.index(), story.ordinals(), language, glossary)
+                        projectId,
+                        story.index(),
+                        story.ordinals(),
+                        language,
+                        brief == null ? null : brief.targetLanguage(),
+                        glossary)
                 .map(proposals -> proposals.seededFor(story, language, dial))
                 .flatMap(this::addAll);
         log.info(

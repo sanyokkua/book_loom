@@ -81,6 +81,29 @@ class PrepStageTest {
         assertThat(formats(model)).doesNotContain("prescan").containsOnly("draft");
     }
 
+    // The pinned title row is in every draft request that holds the title, which the old locked list never was.
+    @Test
+    void run_bookWithMrHale_sendsThePinnedTitleInEveryDraftHoldingMr() {
+        final String text = String.join(
+                "\n\n",
+                "Mr. Hale waited.",
+                "Then Mr. Hale left.",
+                "Later Mr. Hale ran.",
+                "So Mr. Hale won.",
+                "And Mr. Hale slept.");
+        final TestProject project = project(TestBooks.markdown(tempDir.resolve("Mr.md"), text), brief("en", "uk"));
+        final ScriptedChatModel model = replies(HALE_REPLIES);
+
+        report(job(project, model).run());
+
+        final List<String> drafts = model.requests().stream()
+                .filter(request -> "draft".equals(ScriptedChatModel.callName(request)))
+                .map(ChunkRunFixtures::userMessage)
+                .filter(message -> message.contains("Mr."))
+                .toList();
+        assertThat(drafts).isNotEmpty().allMatch(message -> message.contains("mr → пан (title)"));
+    }
+
     private Path book() {
         return TestBooks.markdown(tempDir.resolve("Book.md"), HALE_BOOK);
     }

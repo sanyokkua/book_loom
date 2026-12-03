@@ -90,8 +90,7 @@ public final class PrepStage {
             log.debug("Preparing run project={} dial={}", projectId, brief.dial());
             final StyleSheet styleSheet = StyleSheet.from(brief);
             final Result<Prepared> prepared = glossary.all(projectId)
-                    .flatMap(held -> scanIfEmpty(
-                            glossary, projectId, index, sourceLanguageOf(brief, document), held, styleSheet))
+                    .flatMap(held -> scanIfEmpty(glossary, projectId, index, brief, document, held, styleSheet))
                     .map(done -> done.withNarratorHint(narratorOf(brief, document)));
             if (prepared.isOk()) {
                 logPrepared(projectId, Objects.requireNonNull(prepared.data(), "prepared"));
@@ -117,15 +116,18 @@ public final class PrepStage {
             final GlossaryRepository glossary,
             final String projectId,
             final BookIndex index,
-            @Nullable final String sourceLanguage,
+            final BookBrief brief,
+            final Document document,
             final List<GlossaryEntry> held,
             final StyleSheet styleSheet) {
+        final String sourceLanguage = sourceLanguageOf(brief, document);
+        final String targetLanguage = brief.targetLanguage();
         if (!held.isEmpty()) {
             log.debug("Name scan skipped project={}: the glossary holds {} entries", projectId, held.size());
             return Result.ok(new Prepared(styleSheet, false, 0, held.size()));
         }
         log.debug("Name scan runs project={}: the glossary is empty", projectId);
-        return FrequencyScan.newTerms(projectId, index, index.story(), sourceLanguage, glossary)
+        return FrequencyScan.newTerms(projectId, index, index.story(), sourceLanguage, targetLanguage, glossary)
                 .map(proposals -> UnsureMarks.marked(proposals, index.visibleTexts(index.story()), sourceLanguage))
                 .flatMap(proposals -> addAll(glossary, proposals))
                 .map(added -> new Prepared(styleSheet, true, added, added));

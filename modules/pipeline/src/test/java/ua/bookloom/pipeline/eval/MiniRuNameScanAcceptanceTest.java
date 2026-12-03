@@ -35,7 +35,7 @@ class MiniRuNameScanAcceptanceTest {
         final GlossaryRepository glossary = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule())
                 .getInstance(GlossaryRepository.class);
         final BookSlice slice = StageFrames.slice(texts);
-        return FrequencyScan.proposals("p1", slice.index(), slice.ordinals(), LANGUAGE, glossary)
+        return FrequencyScan.proposals("p1", slice.index(), slice.ordinals(), LANGUAGE, null, glossary)
                 .data()
                 .seededFor(slice, LANGUAGE, null);
     }

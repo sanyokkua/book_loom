@@ -124,7 +124,7 @@ class CommonNounScanTest {
                 .getInstance(GlossaryRepository.class);
         final BookSlice book = GlossaryTestSegments.of(lines);
         return Objects.requireNonNull(
-                FrequencyScan.newTerms("p1", book.index(), book.ordinals(), "en", glossary)
+                FrequencyScan.newTerms("p1", book.index(), book.ordinals(), "en", null, glossary)
                         .data(),
                 "entries");
     }

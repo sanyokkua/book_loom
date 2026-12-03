@@ -103,7 +103,7 @@ class FrequencyScanReadingTest {
         final GlossaryRepository glossary = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule())
                 .getInstance(GlossaryRepository.class);
         final ScanProposals proposals = Objects.requireNonNull(
-                FrequencyScan.proposals(PROJECT, story.index(), story.ordinals(), LANGUAGE, glossary)
+                FrequencyScan.proposals(PROJECT, story.index(), story.ordinals(), LANGUAGE, null, glossary)
                         .data());
 
         final List<String> added = proposals.seededFor(story, LANGUAGE, dial).stream()
@@ -125,7 +125,7 @@ class FrequencyScanReadingTest {
         final GlossaryRepository glossary = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule())
                 .getInstance(GlossaryRepository.class);
         final ScanProposals proposals = Objects.requireNonNull(
-                FrequencyScan.proposals(PROJECT, story.index(), story.ordinals(), LANGUAGE, glossary)
+                FrequencyScan.proposals(PROJECT, story.index(), story.ordinals(), LANGUAGE, null, glossary)
                         .data());
 
         final List<GlossaryEntry> added = proposals.seededFor(story, LANGUAGE, QualityDial.FAST);

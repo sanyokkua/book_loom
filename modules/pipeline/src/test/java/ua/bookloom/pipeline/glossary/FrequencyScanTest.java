@@ -7,6 +7,7 @@ import com.google.inject.Guice;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -186,6 +187,37 @@ class FrequencyScanTest {
         assertThat(terms).containsExactlyInAnyOrder(base, plural);
     }
 
+    // The per-unit path counts a few paragraphs only, so it proposes no title; the whole-book scans do.
+    @Test
+    void found_unitWithATitleUsedThreeTimes_proposesNoTitleRow() {
+        final GlossaryRepository glossary = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule())
+                .getInstance(GlossaryRepository.class);
+        final BookSlice book = GlossaryTestSegments.of(copies("Mr. Hale waited at the gate.", 3));
+
+        final List<GlossaryEntry> found = Objects.requireNonNull(
+                        FrequencyScan.found("p1", book.index(), book.ordinals(), "en", glossary)
+                                .data())
+                .proposals();
+
+        assertThat(found).extracting(GlossaryEntry::term).doesNotContain("mr");
+    }
+
+    // The run's Prepare scan holds the title row with the pair's rendering.
+    @Test
+    void newTerms_titleUsedThreeTimes_holdsTheTitleRowWithItsRendering() {
+        final GlossaryRepository glossary = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule())
+                .getInstance(GlossaryRepository.class);
+        final BookSlice book = GlossaryTestSegments.of(copies("Mr. Hale waited at the gate.", 3));
+
+        final List<GlossaryEntry> entries = FrequencyScan.newTerms(
+                        "p1", book.index(), book.ordinals(), "en", "uk", glossary)
+                .data();
+
+        assertThat(entries)
+                .extracting(GlossaryEntry::term, GlossaryEntry::target)
+                .contains(tuple("mr", "пан"));
+    }
+
     // IF the scan's fold stopped at the candidate, THEN the alias never reached the glossary entry that shares its
     // target.
     @Test
@@ -196,7 +228,8 @@ class FrequencyScanTest {
                 .getInstance(GlossaryRepository.class);
         final BookSlice book = GlossaryTestSegments.of(lines);
 
-        final List<GlossaryEntry> entries = FrequencyScan.newTerms("p1", book.index(), book.ordinals(), "en", glossary)
+        final List<GlossaryEntry> entries = FrequencyScan.newTerms(
+                        "p1", book.index(), book.ordinals(), "en", null, glossary)
                 .data();
 
         assertThat(entries)

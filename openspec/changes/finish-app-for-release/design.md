@@ -794,7 +794,7 @@ the person adds by hand is rendered the same way; `FrequencyScan`'s reads; the p
 **Changes.** New `P/glossary/TitleScan` (the title half of `KeyTermScan`; it asks `TitleRenderings` for the target at
 scan time and pins it), called from two of the three public entry points of `FrequencyScan` — `newTerms` (the run's
 Prepare, called by `PrepStage`) and `proposals` (the Scan button, called by `GlossaryServiceImpl`) — so `PrepStage` and
-`GlossaryServiceImpl` (396 lines) gain no line. The third, `found` (the per-unit path of `P/run/DecisionFollowUp`),
+`GlossaryServiceImpl` (396 lines) only pass the target language to the scan (one argument), nothing else. The third, `found` (the per-unit path of `P/run/DecisionFollowUp`),
 proposes no title: both other paths count over the whole book's index, so a title that reaches three uses only in a
 late chapter is already found at Prepare. Nothing moves into
 `SuggestTargets`.

@@ -150,6 +150,16 @@ class WindowMapTest {
         assertThat(entries).extracting(MapEntry::line).containsExactly("lantern → Ліхтар (term)");
     }
 
+    // A pinned title row reaches the request by its source word, which a locked row behind no token never did.
+    @Test
+    void lines_windowWithMrHale_listsThePinnedTitleRow() {
+        final List<GlossaryEntry> glossary = List.of(entry("mr", "пан", TermType.TITLE, Gender.UNKNOWN));
+
+        final MapLines lines = select(window(List.of(), null, "Mr. Hale waited."), glossary, "en", "uk");
+
+        assertThat(lines.glossary()).containsExactly("mr → пан (title)");
+    }
+
     @Test
     void inject_suggestedEntry_listedApart() {
         final List<GlossaryEntry> glossary = List.of(
