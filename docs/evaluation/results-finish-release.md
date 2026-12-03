@@ -608,3 +608,13 @@ fills it.
 
 **Decision.** D47: a whole-alphabet check with what the term holds kept, a retry that names the characters, and a
 refusal of copied examples; spelling is left to the model.
+
+**Correction — the cause was not a copied example.** The en-uk e4b run with D47's alphabet check (eval history
+`20261203-151012-panel-app-gemma4_e4b-nvfp4-panel-en-uk`) gave the hero `Гард`. Replaying its name request on e4b:
+as sent `Гард` 4 of 4; without the examples `Гервуард`/`Гард`; without the spelling rule `Гард`; the hero's row alone
+`Гарро` 3 of 3; the row alone with thinking on `Пуаро` 3 of 3; the full list with thinking on `Пуаро`, `Гвардійо`,
+`Пואро` at 37 s per call against 6 s. So the small model invents the name in a list, with or without an example; the
+alphabet check did catch `Еркуль Пuаро`, `Пואро` and `Мефістопelian` in the same run. The owner chose a loose sound
+check (D47): on the survey's one-word answers a crude back-transliteration score passes `Пуаро` (0.80) and `Еркюль`
+(0.86), fails `Гард` (0.33), `Гарро` (0.36), `Гвардійо` (0.29), and flags 4–7 of about 135 correct answers per model,
+mostly translated ordinary words, which the check skips.

@@ -2286,9 +2286,11 @@ counts only for a one-word example target (`Інститут` is a fair renderin
 The draft-side alphabet check (`AlphabetCheck`, `NeverWorseVetoes`) keeps `forbiddenLetters`: running text may hold
 kept foreign words, so a whole-alphabet rule there would refuse correct drafts.
 
-**Why.** The en-uk e4b panel fell by 0.32 because the model copied the convention's example and wrote «Гарро» for a
-name that sounds nothing like it (`docs/evaluation/results-finish-release.md#lean-run-en-uk-e4b-cause`). The owner's
-goal: a consistent, close rendering from the model, generic rules for every language, and code checks where they are
+**Why.** The en-uk e4b panel fell by 0.32 because the small model, asked for names in a list, wrote a confident
+name that sounds nothing like the original (`Гарро`, in a later run `Гард`), and the drafts were held to it. It was
+first read as a copy of the convention's example; replaying the request without any example or rule still gave
+`Гарро`, and with the model's thinking on gave the right form (`docs/evaluation/results-finish-release.md#name-survey`).
+The owner's goal: a consistent, close rendering from the model, generic rules for every language, and code checks where they are
 cheap — never per-language spelling rules, which are contested and change (new Ukrainian orthography). The name
 survey (`docs/evaluation/results-finish-release.md#name-survey`) of 555 books and about 2,500 answers of three local
 models found few alphabet faults (6), all from another script (`Бі숍`, `Дьюк оф Етеन्स`, `S웜`, `Малcolm`), two of
@@ -2296,7 +2298,12 @@ them dropped today without a retry; a retry that names the characters fixed 14 o
 today's words, and 18 of 18 for 26b either way.
 
 **Reuses.** `TargetValidator`'s standings and the one retry of `SuggestTargets`; `LanguageRules` for the new key.
-**Rejected.** A sound check by back-transliteration (it judges spelling, which the owner leaves to the model); asking
+**Sound check.** A rendering of a person's or place's name spelled by sound (Transliterate, not a speaking name, no
+common word) is turned back into Latin letters with ICU4J and compared loosely with the term; one far from it
+(`Гард` for a name read `poirot`-like) is refused ("it does not sound like the name"), asked once more, and left empty
+if refused again, so the drafts' agreement fills it — how the baseline reached the right form. It uses no language
+rule, only the generic transliterator, so it holds for every target. The threshold is set on the survey answers.
+**Rejected.** Turning on the model's thinking for the name call (six times slower, right in one of three tries); asking
 the model whether it knows the name (it said "yes" and still wrote a broken spelling); per-language spelling rules.
 **Risks.** A wrong but well-formed spelling (`Геркулес` for `Hercule`) passes; consistency, not correctness, is the
 aim, and the person's table remains the remedy. A rendering refused twice is left empty and the drafts' agreement

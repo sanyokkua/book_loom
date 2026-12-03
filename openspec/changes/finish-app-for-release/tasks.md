@@ -445,6 +445,14 @@ move code, so find the symbol named beside the number.
   - **Test first:** `Моссгроув` and `Моссгро` for `Pellier` refused, `Моссгроув` for `Mossgrove` passes; the convention text holds no `→`
   - **Done when:** the tests were seen red and pass; the en-uk e4b panel is run again and read blind against its baseline, with the figure on the results page (code and tests done; the panel rerun needs a model and is left to the owner)
 
+- [ ] 4.13 Refuse a name spelled by sound that sounds nothing like the original, ask once more, and leave it to the drafts if refused again. The small model wrote `Гард` for the hero in a list, and the drafts were held to it in 21 paragraphs. → :pipeline
+  - **Satisfies:** `specs/glossary/spec.md` "Refuse a sounded-out name that does not sound like the term"; design D47 (sound check)
+  - **Depends on:** 4.12
+  - **Read:** `P/glossary/TargetValidator.java` (`suggestionRefusal`, how the example rule of 4.12 is wired), `P/glossary/SuggestionLocks.java` (`isNameLike`, `isTranslatable`, `isKeptAsWritten`), ICU4J `Transliterator` (already a dependency, DD-48), the survey answers in `.temporary_context/name-survey/spelling-*.jsonl` and `sound.py` there (the prototype score)
+  - **Change:** a small `P/glossary/SoundLikeness` (term and rendering through `Any-Latin; Latin-ASCII; Lower`, the higher of the letter similarity and the consonant-skeleton similarity, word by word when the word counts match); `suggestionRefusal` refuses below the threshold for a CHARACTER or PLACE entry under Transliterate that is not translatable, not kept as written and not an identifier; the retry row says "it does not sound like the name"
+  - **Test first:** invented names: `Arvelle` → `Гард` refused, `Арвель` passes; `Thornwick` with a speaking reading → `Терновик` not judged; `Jack` → `Джек` passes; under Translate nothing is judged; `SuggestionRefusalsTest` sees the retry and an empty target after a second miss
+  - **Done when:** the tests were seen red and pass; the threshold is reported with its count of refusals over the survey's OK answers of all three models (no more than 3 % of the person and place names); `scripts/test-focused.sh --full-module` is green
+
 ## 5. consistency-by-code — one spelling for each name, one dialogue style and a rendering report, with no model call (after group 4)
 
 - [ ] 5.1 Propose the book's titles as glossary rows and give them their pair rendering, pinned. A title held in a separate locked list was never shown to the model (0 of 14 requests). → :pipeline

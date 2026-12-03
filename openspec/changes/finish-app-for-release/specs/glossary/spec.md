@@ -951,6 +951,22 @@ The progress dialog of the names pass SHALL list six steps in order — Find can
 - **WHEN** the pass has ended three steps, one of them with 2 requests and two with none, and the results open after it
 - **THEN** the figures line reads "50 % · 3 of about 6 steps", the three ended rows carry the done mark, and the results header counts 6 steps
 
+### Requirement: Refuse a sounded-out name that does not sound like the term
+
+WHEN a person's or place's name is suggested under Transliterate and is neither a speaking name nor holds a common word, the application SHALL compare the suggestion, turned back into Latin letters, with the term, and SHALL refuse one far from it with the reason "it does not sound like the name", ask once more, and leave the row without a target if the second answer is refused too.
+
+**Source**: `design.md#d47--a-name-is-checked-against-the-target-alphabet-and-the-model-is-trusted`, `docs/evaluation/results-finish-release.md#name-survey`. In plain words: a small model sometimes invents a confident name for a well-known one (`Гард`); the drafts then repeat it everywhere. The check uses no language rule, only a generic transliteration, so it works for every target; a row left empty is filled from what the drafts agree on.
+
+#### Scenario: An invented name is refused
+
+- **WHEN** the target is Ukrainian, the policy is Transliterate, and the suggestion for the person `Arvelle` is `Гард`
+- **THEN** it is refused with the reason "it does not sound like the name", and `Арвель` passes
+
+#### Scenario: A translated name is not judged
+
+- **WHEN** the person `Thornwick` is read as a speaking name and the suggestion is `Терновик`
+- **THEN** it is not refused for its sound
+
 ## MODIFIED Requirements
 
 ### Requirement: Propose names by a deterministic scan when the glossary is empty
