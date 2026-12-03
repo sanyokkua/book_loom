@@ -151,8 +151,6 @@ final class SuggestionReplies {
         COPY("it is the source spelling, not a rendering"),
         /** It leaves out a capitalised word of the name: refused and asked once more. */
         LOST_WORD("it leaves out a word of the name"),
-        /** It holds a letter the target language does not use: refused and asked once more. */
-        ALPHABET("it has a letter the target language does not use"),
         /** It is a case form of a name that ends in a consonant, not the dictionary form: refused, asked once more. */
         OBLIQUE("it is a case form, not the dictionary form"),
         /** It changes an identifier, which stays as written: refused and asked once more. */

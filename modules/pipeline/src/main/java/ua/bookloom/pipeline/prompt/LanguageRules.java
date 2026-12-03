@@ -280,6 +280,17 @@ public final class LanguageRules implements LanguageSupport {
     }
 
     /**
+     * The whole alphabet of a target language, from its {@code letters} key: a name's rendering is judged against it.
+     *
+     * @param targetTag the non-null target language tag
+     * @return the lower-case letters, upper case being derived; never null, empty when the language lists none
+     */
+    public String letters(final String targetTag) {
+        final String value = targetValue(Objects.requireNonNull(targetTag, TARGET_TAG), "letters");
+        return value == null ? "" : value.strip().toLowerCase(Locale.ROOT);
+    }
+
+    /**
      * Whether a target language declines proper names, from its {@code namesInflect} key (15i.N6).
      *
      * @param targetTag the non-null target language tag

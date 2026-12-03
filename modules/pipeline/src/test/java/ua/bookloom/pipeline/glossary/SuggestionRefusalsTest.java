@@ -110,7 +110,23 @@ class SuggestionRefusalsTest {
                 asked(entry("Brynn", TermType.CHARACTER, Gender.MALE, null), NamePolicy.TRANSLITERATE, model);
 
         assertThat(result.data()).extracting(Suggestion::target).containsExactly("Бринн");
-        assertThat(lastUserText(model.requests().get(1))).contains("letter the target language does not use");
+        assertThat(lastUserText(model.requests().get(1)))
+                .contains("characters outside the Ukrainian alphabet", "\"ы\"");
+    }
+
+    // A character of another script used to be dropped by the reply reader with no second ask.
+    @Test
+    void suggest_renderingWithACharacterOfAnotherScript_isRefusedAndAskedOnceMoreNamingIt() {
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answer(says("Brynn", "\u0411\u0440\uC88D\u043D"))
+                .answer(says("Brynn", "\u0411\u0440\u0438\u043D\u043D"));
+
+        final Result<List<Suggestion>> result =
+                asked(entry("Brynn", TermType.CHARACTER, Gender.MALE, null), NamePolicy.TRANSLITERATE, model);
+
+        assertThat(result.data()).extracting(Suggestion::target).containsExactly("\u0411\u0440\u0438\u043D\u043D");
+        assertThat(lastUserText(model.requests().get(1)))
+                .contains("characters outside the Ukrainian alphabet: \"\uC88D\"");
     }
 
     @Test

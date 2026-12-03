@@ -430,7 +430,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** none; a measurement
   - **Done when:** the section holds the counts and the decisions they led to; raw lists stay in `.temporary_context/name-survey/`
 
-- [ ] 4.11 Check a suggested name against the target language's whole alphabet, keep what the term itself holds, and name the refused characters in the retry. A stray letter from another script passed or was dropped with no retry. → :pipeline
+- [x] 4.11 Check a suggested name against the target language's whole alphabet, keep what the term itself holds, and name the refused characters in the retry. A stray letter from another script passed or was dropped with no retry. → :pipeline
   - **Satisfies:** `specs/glossary/spec.md` "Check a suggested target against the target language's rules"; design D47
   - **Depends on:** 4.10
   - **Read:** `P/glossary/TargetValidator.java`, `P/glossary/SuggestionReplies.java` (why a reply with a foreign character is dropped without a retry), `P/glossary/SuggestTargets.java` (`runBatch`), `P/prompt/LanguageRules.java` (`forbiddenLetters`), `PR/prompt/languages/*.properties`

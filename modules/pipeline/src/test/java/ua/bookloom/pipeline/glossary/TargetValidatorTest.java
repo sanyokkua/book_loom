@@ -29,7 +29,7 @@ class TargetValidatorTest {
         final Verdict mixed = UKRAINIAN.validate(name("Velk", TermType.CHARACTER), "Вел" + "k");
         final Verdict identifier = UKRAINIAN.validate(name("ZX-81", TermType.OTHER), "ZX-81");
 
-        assertThat(mixed.rejections()).contains(Reason.LATIN);
+        assertThat(mixed.rejections()).contains(Reason.FORBIDDEN_LETTER);
         assertThat(identifier.rejections()).isEmpty();
     }
 
@@ -126,6 +126,61 @@ class TargetValidatorTest {
                 .isEqualTo(SuggestionReplies.Standing.OPEN);
         assertThat(UKRAINIAN.standing(name("Stone Bridge", TermType.PLACE), "Кам\u2019яний міст"))
                 .isEqualTo(SuggestionReplies.Standing.OPEN);
+    }
+
+    @Test
+    void suggestionRefusal_characterOfAnotherScript_isNamedInTheRetryRow() {
+        final String reason = UKRAINIAN.suggestionRefusal(
+                name("Bishop Arno Velt", TermType.CHARACTER),
+                "\u0411\u0456\uC88D \u0410\u0440\u043D\u043E \u0412\u0435\u043B\u044C\u0442");
+
+        assertThat(reason).isEqualTo("it has characters outside the Ukrainian alphabet: \"\uC88D\"");
+    }
+
+    @ParameterizedTest(name = "{0} -> {1} passes")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "D@vid|\u0414@\u0432\u0456\u0434",
+                "Star House|Star \u0445\u0430\u0443\u0441",
+                "Star \u0445\u0430\u0443\u0441|Star \u0445\u0430\u0443\u0441",
+                "Mirra Wood|\u041C\u0456\u0440\u0440\u0430 \u00AB\u041B\u0456\u0441\u00BB",
+                "Sofia|\u0421\u043E\u0444\u0456\u044F",
+                "Dr O\u2019Neil|\u0414\u0440 \u041E\u02BC\u041D\u0456\u043B",
+            })
+    void validate_whatTheTermHoldsAndPunctuation_isNeverRefusedForTheAlphabet(final String term, final String target) {
+        final Verdict verdict = UKRAINIAN.validate(name(term, TermType.CHARACTER), target);
+
+        assertThat(verdict.rejections()).doesNotContain(Reason.FORBIDDEN_LETTER);
+    }
+
+    @ParameterizedTest(name = "{0} -> {1} refused")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "Sofia|\u0421\u043E\u0444i\u044F",
+                "\u0421\u043E\u0444i\u044F|\u0421\u043E\u0444i\u044F",
+                "Malcolm|\u041C\u0430\u043Bcolm",
+                "Davy|David",
+            })
+    void validate_wordMixingTwoAlphabetsOrOutsideThem_isRefusedWithTheAlphabetReason(
+            final String term, final String target) {
+        final Verdict verdict = UKRAINIAN.validate(name(term, TermType.CHARACTER), target);
+
+        assertThat(verdict.reasons()).contains("letter not in the target alphabet");
+    }
+
+    @Test
+    void validate_latinTargetKeepsALatinLetterTheTermHolds_andRefusesAnotherScript() {
+        final TargetValidator polish = validator("pl", Map.of());
+
+        final Verdict kept = polish.validate(name("S\u00F8ren", TermType.CHARACTER), "S\u00F8ren");
+        final Verdict other = polish.validate(name("S\u00F8ren", TermType.CHARACTER), "S\u00F8\u043Aen");
+        final Verdict unheld = polish.validate(name("Soren", TermType.CHARACTER), "S\u00F8ren");
+
+        assertThat(kept.rejections()).doesNotContain(Reason.FORBIDDEN_LETTER);
+        assertThat(other.rejections()).contains(Reason.FORBIDDEN_LETTER);
+        assertThat(unheld.rejections()).contains(Reason.FORBIDDEN_LETTER);
     }
 
     private static TargetValidator validator(final String target, final Map<String, String> conventions) {

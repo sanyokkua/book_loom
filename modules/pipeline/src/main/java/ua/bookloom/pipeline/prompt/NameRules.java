@@ -54,7 +54,8 @@ public final class NameRules {
         return policy == NamePolicy.KEEP_ORIGINAL ? rule : rule + "\n" + rules.genericValue(TERMS);
     }
 
-    private static String languageName(final String targetTag) {
+    /** The target's English name (Ukrainian), or the prompt's description of it when the JDK has none. */
+    public static String languageName(final String targetTag) {
         final String name = Locale.forLanguageTag(targetTag.strip()).getDisplayLanguage(Locale.ENGLISH);
         return name.isBlank() ? PromptLanguages.describe(targetTag) : name;
     }

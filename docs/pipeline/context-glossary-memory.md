@@ -82,8 +82,15 @@ person's value. The target has a state (`TargetState`):
 
 Name forms: `glossary/NameForms` reads the source language's name-ending table backwards (a written form gives its
 possible nominatives) and generates the target's case forms and vocative forwards from the target table. Targets are
-validated against the target language's letters, capitals, stress marks and the brief's conventions
-(`glossary/TargetValidator`). Under the default name policy (`NamePolicy.TRANSLITERATE`) names are sounded out;
+validated against the target language's whole alphabet (`letters` key of its file), capitals, stress marks and the
+brief's conventions (`glossary/TargetValidator`, `glossary/AlphabetRule`). A letter, accent mark or digit outside the
+alphabet is refused unless the term holds it (a symbol or digit it has, or a word of it kept whole in one alphabet:
+`Star хаус`, `UH-60`; in a Latin-script target any Latin letter the term holds, `Søren`); one word that mixes two
+alphabets is always refused (`Софiя` with a Latin `i`); punctuation, quote marks, hyphens and apostrophes are never
+judged. The retry's row names the refused characters (`it has characters outside the Ukrainian alphabet: "숍"`), and the
+name is asked once more instead of being dropped. A language with no `letters` key keeps the old rule (no Latin letter in
+a non-Latin target). The draft-side `qa/AlphabetCheck` still reads `forbiddenLetters`, since running text may hold kept
+foreign words. Under the default name policy (`NamePolicy.TRANSLITERATE`) names are sounded out;
 `TRANSLATE` and `KEEP_ORIGINAL` are the alternatives.
 
 ### The names pass
@@ -152,7 +159,7 @@ code. A missing file reads as empty (`prompt/LanguageFile`); `prompt/LanguageRul
 
 | File | Holds |
 |---|---|
-| `prompt/languages/<tag>.properties` (13 files incl. `generic`) | per-language keys: alphabet and `forbiddenLetters`, pronouns and past-tense forms, name paradigms and endings, address forms, quotes, negation words, rule wording, proofread instructions, translit table |
+| `prompt/languages/<tag>.properties` (13 files incl. `generic`) | per-language keys: whole alphabet (`letters`), `forbiddenLetters`, pronouns and past-tense forms, name paradigms and endings, address forms, quotes, negation words, rule wording, proofread instructions, translit table |
 | `prompt/languages/pairs/<src>-<tgt>.properties` | per-pair keys: `pitfalls.N`, `example.N`, `batchExample.N`, name examples per policy, `negationCounts`, `outputRatio` (for example `ru-uk.properties` sets `outputRatio=1.2`, measured) |
 | `checks/function-words/<tag>.txt` | function words per language, with `ATTRIBUTION`; source-only words drive the residue check |
 | `checks/quote-pairs.properties`, `typography/typography-rules.properties` | quote conventions and typography rules |
