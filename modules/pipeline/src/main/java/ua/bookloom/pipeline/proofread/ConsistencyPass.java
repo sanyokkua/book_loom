@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.GlossaryRepository;
@@ -56,13 +57,14 @@ final class ConsistencyPass {
         log.debug("Consistency pin project={} decisions={}", projectId, decisions.size());
         final List<GlossaryEntry> changed = new ArrayList<>();
         for (final Decision decision : decisions) {
-            final Result<Optional<GlossaryEntry>> stored = store(decision);
+            final AtomicBoolean applied = new AtomicBoolean();
+            final Result<Optional<GlossaryEntry>> stored = store(decision, applied);
             if (stored.isErr()) {
                 log.warn("Consistency pin project={}: a glossary update failed", projectId);
                 return Result.err(Objects.requireNonNull(stored.error(), "error"));
             }
             Objects.requireNonNull(stored.data(), "stored")
-                    .filter(entry -> isApplied(entry, decision))
+                    .filter(entry -> applied.get())
                     .ifPresent(changed::add);
         }
         return glossary.all(projectId).map(held -> {
@@ -78,21 +80,20 @@ final class ConsistencyPass {
         });
     }
 
-    private Result<Optional<GlossaryEntry>> store(final Decision decision) {
+    // The change is decided on the row as stored at that instant; applied records whether it changed the row.
+    private Result<Optional<GlossaryEntry>> store(final Decision decision, final AtomicBoolean applied) {
         log.trace("Consistency pin {} → {} pinned={}", decision.term(), decision.target(), decision.pinned());
         return glossary.update(projectId, decision.term(), current -> {
             if (!RenderingAgreement.isOpen(current)) {
                 log.debug("Consistency pin: the row changed since it was counted, left as it is");
                 return current;
             }
-            return decision.pinned()
+            final GlossaryEntry next = decision.pinned()
                     ? current.withPinnedTarget(decision.target(), Origin.BOOK)
                     : current.withSuggestedTarget(decision.target());
+            applied.set(!next.equals(current));
+            log.debug("Consistency pin: row changed={}", applied.get());
+            return next;
         });
-    }
-
-    private static boolean isApplied(final GlossaryEntry entry, final Decision decision) {
-        return decision.target().equals(entry.target())
-                && (decision.pinned() ? entry.targetOrigin() == Origin.BOOK : entry.isSuggested());
     }
 }

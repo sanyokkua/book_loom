@@ -1,5 +1,6 @@
 package ua.bookloom.pipeline.proofread;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -7,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -45,7 +47,8 @@ final class RenderingBases {
     private final String language;
     private final List<String> pairs;
     private final CooccurrenceLearner learner;
-    private final Map<String, String> targetStems = new HashMap<>();
+    private final Map<String, String> targets = new HashMap<>();
+    private final Map<String, String> leaders;
     private final Set<String> lowerCase;
     private final Set<String> stopWords;
 
@@ -61,8 +64,11 @@ final class RenderingBases {
         this.stopWords = StopWords.of(language);
         glossary.stream()
                 .filter(entry -> !isBlank(entry.target()))
-                .forEach(entry -> targetStems.put(
-                        entry.id(), CooccurrenceLearner.stemOf(Objects.requireNonNull(entry.target(), "target"))));
+                .forEach(entry -> targets.put(
+                        entry.id(),
+                        Objects.requireNonNull(entry.target(), "target").strip()));
+        // Two rounds: the second refuses a word another row's leader of the first round already claims.
+        this.leaders = leaders(glossary, leaders(glossary, Map.of()));
     }
 
     /**
@@ -72,17 +78,7 @@ final class RenderingBases {
      * @return {@code true} if its term is one word of those kinds, {@code false} otherwise
      */
     static boolean isOneWordName(final GlossaryEntry entry) {
-        return isName(entry) && entry.term().strip().chars().noneMatch(Character::isWhitespace);
-    }
-
-    /**
-     * Whether a row is a character, place or title, the kinds the book's agreement may pin.
-     *
-     * @param entry the non-null row
-     * @return {@code true} if it is one of those kinds, {@code false} otherwise
-     */
-    static boolean isName(final GlossaryEntry entry) {
-        return NAME_TYPES.contains(entry.type());
+        return NAME_TYPES.contains(entry.type()) && entry.term().strip().chars().noneMatch(Character::isWhitespace);
     }
 
     /**
@@ -98,18 +94,18 @@ final class RenderingBases {
             log.debug("Rendering bases type={}: the row's own target only", entry.type());
             return target == null ? text -> Set.of() : text -> exactIn(target, text);
         }
-        final List<String> candidates = learner.candidates(entry.term()).stream()
-                .map(CooccurrenceLearner.Learned::rendering)
-                .filter(rendering -> isFree(rendering, entry))
-                .toList();
-        final @Nullable String anchor =
-                target == null ? candidates.stream().findFirst().orElse(null) : target.strip();
+        final List<String> candidates = freeCandidates(entry, leaders);
+        final @Nullable String leader = leaders.get(entry.id());
+        final @Nullable String anchor = target == null ? leader : target.strip();
         if (anchor == null) {
-            log.debug("Rendering bases type={}: no target and no learned candidate", entry.type());
+            log.debug("Rendering bases type={}: no target and no gated leader", entry.type());
             return text -> Set.of();
         }
         final Set<String> bases = new LinkedHashSet<>();
         bases.add(anchor);
+        if (leader != null) {
+            bases.add(leader);
+        }
         candidates.stream().filter(candidate -> isNear(candidate, anchor)).forEach(bases::add);
         log.debug("Rendering bases type={} candidates={} bases={}", entry.type(), candidates.size(), bases.size());
         log.trace("Rendering bases {} → {}", entry.term(), bases);
@@ -117,17 +113,69 @@ final class RenderingBases {
         return spellings::basesIn;
     }
 
-    private static Set<String> exactIn(final String target, final String text) {
-        return TermMatch.occursIn(target, text) ? Set.of(target) : Set.of();
+    // The rendering the book mostly uses for each one-word name: the learner's gated leader, the words other rows hold
+    // or claim excluded. A leader held back only by its own near spellings (Велк beside Вельк) is still the leader:
+    // those are what the tally counts, not a rival name.
+    private Map<String, String> leaders(final List<GlossaryEntry> glossary, final Map<String, String> claimed) {
+        final Map<String, String> found = new HashMap<>();
+        glossary.stream().filter(RenderingBases::isOneWordName).forEach(entry -> {
+            final List<String> taken = takenBy(entry, claimed);
+            learner.established(entry.term(), taken)
+                    .or(() -> splitLeader(entry, claimed, taken))
+                    .map(CooccurrenceLearner.Learned::rendering)
+                    .filter(rendering -> !stopWords.contains(rendering.toLowerCase(Locale.ROOT)))
+                    .ifPresent(rendering -> found.put(entry.id(), rendering));
+        });
+        log.debug("Rendering bases: {} gated leaders", found.size());
+        return Map.copyOf(found);
     }
 
-    // A learned word that is another row's rendering or a common word of the language is no spelling of this row.
-    private boolean isFree(final String rendering, final GlossaryEntry entry) {
-        final String stem = CooccurrenceLearner.stemOf(rendering);
-        final boolean taken = targetStems.entrySet().stream()
-                .anyMatch(other ->
-                        !other.getKey().equals(entry.id()) && other.getValue().equals(stem));
-        return !taken && !stopWords.contains(rendering.toLowerCase(Locale.ROOT));
+    private Optional<CooccurrenceLearner.Learned> splitLeader(
+            final GlossaryEntry entry, final Map<String, String> claimed, final List<String> taken) {
+        final List<String> candidates = freeCandidates(entry, claimed);
+        if (candidates.isEmpty()) {
+            return Optional.empty();
+        }
+        final String first = candidates.getFirst();
+        final String stem = CooccurrenceLearner.stemOf(first);
+        final List<String> withoutNear = new ArrayList<>(taken);
+        candidates.stream()
+                .filter(other -> !CooccurrenceLearner.stemOf(other).equals(stem) && isNear(other, first))
+                .forEach(withoutNear::add);
+        if (withoutNear.size() == taken.size()) {
+            return Optional.empty();
+        }
+        log.debug("Rendering bases: gate re-read without {} near spellings", withoutNear.size() - taken.size());
+        return learner.established(entry.term(), withoutNear);
+    }
+
+    // The stored targets and the claimed leaders of every other row.
+    private List<String> takenBy(final GlossaryEntry entry, final Map<String, String> claimed) {
+        final List<String> taken = new ArrayList<>();
+        targets.forEach((id, word) -> addOther(taken, id, word, entry));
+        claimed.forEach((id, word) -> addOther(taken, id, word, entry));
+        return taken;
+    }
+
+    private static void addOther(
+            final List<String> taken, final String id, final String word, final GlossaryEntry entry) {
+        if (!id.equals(entry.id())) {
+            taken.add(word);
+        }
+    }
+
+    private List<String> freeCandidates(final GlossaryEntry entry, final Map<String, String> claimed) {
+        final Set<String> takenStems = new HashSet<>();
+        takenBy(entry, claimed).forEach(word -> takenStems.add(CooccurrenceLearner.stemOf(word)));
+        return learner.candidates(entry.term()).stream()
+                .map(CooccurrenceLearner.Learned::rendering)
+                .filter(rendering -> !takenStems.contains(CooccurrenceLearner.stemOf(rendering)))
+                .filter(rendering -> !stopWords.contains(rendering.toLowerCase(Locale.ROOT)))
+                .toList();
+    }
+
+    private static Set<String> exactIn(final String target, final String text) {
+        return TermMatch.occursIn(target, text) ? Set.of(target) : Set.of();
     }
 
     private boolean isNear(final String candidate, final String anchor) {

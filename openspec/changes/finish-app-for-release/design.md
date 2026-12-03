@@ -843,15 +843,20 @@ pass again; with every row already agreed and swept it changes nothing.
    counts: a `CooccurrenceLearner` built with the target language's oblique endings and `brief.sourceLanguage()`, with
    every one-word character or place row tracked as a name and every one-word title row as a title, target or not.
    The paragraphs are the segments of `MarkList.storySegments` whose record passes `MarkList.isListed`, so the person's
-   edits count. A row's bases are its target (else the learner's leading candidate that is no other row's rendering
-   and no stop word) and every learned candidate within `RenderingBases.NEAR = 0.75` of it after the fold (one letter
-   in four: `Гейл`/`Хейл`, `Велк`/`Вельк`; a starting value confirmed by task 5.8); a word belongs to a base when
+   edits count. A row's bases are its target (else, for an empty row, the learner's gated leader, `established`),
+   the gated leader also when the row has a target and the book mostly writes something far from it (`Smith` → `Сміт`
+   suggested, 19 paragraphs `Коваль`), and every learned candidate within `RenderingBases.NEAR = 0.75` of the anchor
+   after the fold (one letter in four: `Гейл`/`Хейл`, `Велк`/`Вельк`; a starting value confirmed by task 5.8). The
+   leader never is a stop word, another row's stored target or another row's gated leader (two empty rows named
+   together never take each other's rendering); when only its own near spellings hold the gate back (`Велк` 15 beside
+   `Вельк` 11) the gate is read again without them. An empty row with no leader has no group. A word belongs to a base when
    `NameForms.forms(base, gender, language).all()` holds it, and a capitalised word that folds like such a form and is
    no common word gets the nominative `NameForms.declensions` gives it, else itself, as its own base. Rows of other
    kinds, and rows of several words, are counted by their own target only (report only).
 2. **Agree (the pinning rule).** "Agrees" here is the rule for pinning and filling only; what the report calls
    "agreed" is a different, stricter thing (D19). A row agrees when it is named in ≥ 5 paragraphs and one rendering holds ≥ 80 % of those that hold any.
-   A suggested row that agrees becomes pinned with `Origin.BOOK`, its target the agreed rendering (also when that
+   Only one-word character, place and title rows are pinned or filled; rows of several words and rows of other kinds
+   are only reported. A suggested row that agrees becomes pinned with `Origin.BOOK`, its target the agreed rendering (also when that
    differs from the suggestion). A one-word row with no target named in ≥ 10 paragraphs gets the leading rendering
    (the one in most paragraphs): pinned when it agrees, suggested otherwise — 15 against 11 over 26 paragraphs gives a
    suggestion, not a pin. Rows the person pinned or locked are never changed.

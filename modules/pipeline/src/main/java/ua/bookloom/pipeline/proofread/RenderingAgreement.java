@@ -15,7 +15,9 @@ import ua.bookloom.pipeline.proofread.RenderingTally.Row;
 /**
  * The pinning rule of the consistency pass (design D17, step 2), read from a {@link RenderingTally} with no model
  * call: which rows the book agrees on, which rows to pin or fill and with what, and which paragraphs hold a minority
- * rendering of a pinned row. Rows the person pinned or locked are never changed.
+ * rendering of a pinned row. Only one-word characters, places and titles are pinned or filled; other rows are only
+ * reported, because a word swap in a common noun or a phrase can break the grammar around it. Rows the person pinned
+ * or locked are never changed.
  */
 @Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
@@ -136,7 +138,7 @@ final class RenderingAgreement {
 
     private static Optional<Decision> decisionOf(final Row row) {
         final GlossaryEntry entry = row.entry();
-        if (!RenderingBases.isName(entry) || !isOpen(entry)) {
+        if (!RenderingBases.isOneWordName(entry) || !isOpen(entry)) {
             log.debug("Rendering agreement skips a row type={} state={}", entry.type(), entry.targetState());
             return Optional.empty();
         }

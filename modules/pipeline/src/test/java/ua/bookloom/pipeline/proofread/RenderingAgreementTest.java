@@ -107,4 +107,23 @@ class RenderingAgreementTest {
                         .map(id -> new Minority("Brenz", id, "Бренс"))
                         .toList());
     }
+
+    @Test
+    void pin_suggestedRowOfSeveralWords_isReportedOnly() {
+        assertThat(decide(suggested("Marrow Lane", "Марроу-лейн"), 20, "Марроу-лейн", 1))
+                .isEmpty();
+    }
+
+    @Test
+    void fill_emptyRowOfSeveralWords_staysEmpty() {
+        assertThat(decide(empty("Marrow Lane"), 12, "Марроу-лейн", 12)).isEmpty();
+    }
+
+    @Test
+    void pin_lockedRow_isNeverChanged() {
+        final GlossaryEntry locked =
+                GlossaryEntry.of("id-Hale", "p", "Hale", "Хейл", TermType.CHARACTER, Gender.UNKNOWN, true);
+
+        assertThat(decide(locked, 20, "Гейл", 19, "Хейл", 1)).isEmpty();
+    }
 }

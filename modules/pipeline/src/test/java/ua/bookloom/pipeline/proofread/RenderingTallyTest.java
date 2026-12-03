@@ -33,6 +33,11 @@ class RenderingTallyTest {
     }
 
     private static Row tally(final GlossaryEntry entry, final List<List<Map.Entry<String, String>>> parts) {
+        return tallyOf(List.of(entry), parts).rows().getFirst();
+    }
+
+    private static RenderingTally tallyOf(
+            final List<GlossaryEntry> entries, final List<List<Map.Entry<String, String>>> parts) {
         final List<Map.Entry<String, String>> pairs = Stream.concat(
                         parts.stream().flatMap(List::stream), times(3, UNRELATED_SOURCE, UNRELATED_TARGET).stream())
                 .toList();
@@ -42,8 +47,8 @@ class RenderingTallyTest {
                 .mapToObj(at -> ProofreadFixtures.decided(
                         "c:" + at, SegmentStatus.ACCEPTED, pairs.get(at).getValue()))
                 .toList();
-        final MarkList.Book book = new MarkList.Book(ProofreadFixtures.brief("en", "uk"), document, List.of(entry));
-        return RenderingTally.of(book, records).rows().getFirst();
+        final MarkList.Book book = new MarkList.Book(ProofreadFixtures.brief("en", "uk"), document, entries);
+        return RenderingTally.of(book, records);
     }
 
     private static GlossaryEntry row(final String term, final String target, final TermType type) {
@@ -97,5 +102,48 @@ class RenderingTallyTest {
         assertThat(row.groups())
                 .extracting(Group::base, Group::paragraphs)
                 .containsExactly(tuple("Бренз", 623), tuple("Бренс", 14));
+    }
+
+    @Test
+    void of_bookUsesARenderingFarFromTheTarget_pinsItAndListsTheTargetAsMinority() {
+        final RenderingTally tally = tallyOf(
+                List.of(row("Smith", "Сміт", TermType.CHARACTER)),
+                List.of(times(19, "Smith worked.", "Коваль працював."), times(1, "Smith rested.", "Сміт відпочивав.")));
+
+        assertThat(tally.rows().getFirst().groups())
+                .extracting(Group::base, Group::paragraphs)
+                .containsExactly(tuple("Коваль", 19), tuple("Сміт", 1));
+        assertThat(RenderingAgreement.decide(tally))
+                .containsExactly(new RenderingAgreement.Decision("Smith", "Коваль", true));
+        assertThat(RenderingAgreement.minorities(
+                        tally,
+                        Map.of(
+                                "Smith",
+                                row("Smith", "Коваль", TermType.CHARACTER).accepted())))
+                .containsExactly(new RenderingAgreement.Minority("Smith", "c:19", "Сміт"));
+    }
+
+    @Test
+    void of_twoEmptyRowsNamedTogether_doNotTakeEachOthersRendering() {
+        final RenderingTally tally = tallyOf(
+                List.of(row("Harrow", "", TermType.CHARACTER), row("Kell", "", TermType.CHARACTER)),
+                List.of(times(12, "Harrow met Kell.", "Гарроу зустрів Келла.")));
+
+        assertThat(tally.rows())
+                .extracting(
+                        found -> found.entry().term(), found -> found.groups().size())
+                .containsExactly(tuple("Harrow", 0), tuple("Kell", 0));
+    }
+
+    @Test
+    void of_emptyRowOfSeveralWords_hasNoGroupAndStaysEmpty() {
+        final RenderingTally tally = tallyOf(
+                List.of(row("Marrow Lane", "", TermType.PLACE)),
+                List.of(times(12, "Marrow Lane was wet.", "Марроу-лейн була мокра.")));
+
+        assertThat(tally.rows().getFirst())
+                .extracting(Row::named, found -> found.groups().size())
+                .containsExactly(12, 0);
+        assertThat(RenderingAgreement.decide(tally)).isEmpty();
     }
 }
