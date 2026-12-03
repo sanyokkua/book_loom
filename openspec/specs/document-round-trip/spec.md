@@ -3993,8 +3993,8 @@ DRM-protected or unsupported file SHALL still fail to open with `ErrorCode.valid
 
 WHEN a book is inspected, the system SHALL report its language evidence: the declared language code as written; that
 code normalized, or none where it names no language the application can name; and, for an EPUB, the language declared
-by more than half of the content documents that declare one on their root element, or none where no language has such
-a majority.
+by more than half of all content documents (those declaring none count against it) on their root element, or none
+where no language has such a majority.
 
 **Source**: FR-IMPORT-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-LANG-1 (`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`). In plain words: this is everything the book says about its own language, weighed without guessing. The import screen turns "mismatch" and "unrecognized" into warnings and the Book Brief turns the evidence into a preselected source. Reading the text itself is deliberately out of scope: it would need a large detection library, and the person can correct the source on the brief.
 

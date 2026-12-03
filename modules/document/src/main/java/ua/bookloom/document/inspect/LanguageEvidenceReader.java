@@ -25,7 +25,7 @@ import ua.bookloom.util.lang.LanguageTags;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class LanguageEvidenceReader {
 
-    /** A tag needs strictly more than half the declaring documents' votes to be the majority. */
+    /** A tag needs strictly more than half of all content documents (silent ones included) to be the majority. */
     private static final int MAJORITY_DIVISOR = 2;
 
     /**
@@ -54,12 +54,14 @@ public final class LanguageEvidenceReader {
     }
 
     /**
-     * The language declared by more than half of the documents that declare one, or {@code null} when there is no
-     * such majority. {@code counts} is filled with each normalized tag's vote count for the caller's log line.
+     * The language declared by more than half of all content documents, or {@code null} when there is no such
+     * majority. Silent documents count in the denominator, so one generated title page cannot outvote chapters that
+     * declare nothing. {@code counts} is filled with each normalized tag's vote count for the caller's log line.
      */
     private static @Nullable String majorityOf(
             List<@Nullable String> contentDeclarations, Map<String, Integer> counts) {
         int declaring = 0;
+        final int total = contentDeclarations.size();
         for (final String raw : contentDeclarations) {
             if (raw == null || raw.isBlank()) {
                 continue;
@@ -68,11 +70,15 @@ public final class LanguageEvidenceReader {
             LanguageTags.normalize(raw).ifPresent(tag -> counts.merge(tag, 1, Integer::sum));
         }
         for (final Map.Entry<String, Integer> entry : counts.entrySet()) {
-            if (entry.getValue() * MAJORITY_DIVISOR > declaring) {
+            if (entry.getValue() * MAJORITY_DIVISOR > total) {
                 return entry.getKey();
             }
         }
-        log.debug("no content majority among {} declaring document(s)", declaring);
+        log.debug(
+                "no content majority: {} of {} content document(s) declare a language, counts={}",
+                declaring,
+                total,
+                counts);
         return null;
     }
 

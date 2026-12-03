@@ -59,7 +59,7 @@ The book-brief screen SHALL let a person choose the target language and choose o
 
 #### Scenario: A majority of the content documents decides when the book declares nothing
 
-- **WHEN** the book declares no language but more than half of its content documents that declare one agree
+- **WHEN** the book declares no language but more than half of all its content documents (silent ones included) agree
 - **THEN** the source language is that content language
 
 #### Scenario: Auto is the first entry of the source list

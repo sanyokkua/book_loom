@@ -2,6 +2,7 @@ package ua.bookloom.document.inspect;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,16 @@ class LanguageEvidenceReaderTest {
     @Test
     void evaluate_tiedContentDeclarations_reportsNoMajorityAndMatch() {
         final LanguageEvidence evidence = LanguageEvidenceReader.evaluate("en", List.of("uk", "uk", "en", "en"));
+
+        assertThat(evidence.contentMajority()).isNull();
+        assertThat(evidence.verdict()).isEqualTo(LanguageEvidence.Verdict.MATCH);
+    }
+
+    // WHEN one generated title page declares a language and the chapters declare none, THEN the single
+    // declaration is not more than half of all content documents, so there is no majority and the verdict is MATCH.
+    @Test
+    void evaluate_oneDeclaringTitlePageAmongSilentChapters_reportsNoMajorityAndMatch() {
+        final LanguageEvidence evidence = LanguageEvidenceReader.evaluate("uk", Arrays.asList("en", null, null, null));
 
         assertThat(evidence.contentMajority()).isNull();
         assertThat(evidence.verdict()).isEqualTo(LanguageEvidence.Verdict.MATCH);

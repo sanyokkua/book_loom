@@ -175,7 +175,7 @@ recognized whether or not the Book Brief lists it.
 
 ### Requirement: Warn when an EPUB's own language declarations disagree
 
-WHEN an EPUB is opened whose package declares one language and more than half of its content documents that declare a language declare a different one (both compared after normalization), the import screen SHALL show the Two language marks verdict line naming both languages by display name, SHALL still show the "About this book" fold and the book's text browser, and SHALL keep Continue available.
+WHEN an EPUB is opened whose package declares one language and more than half of all its content documents (silent ones included) declare a different one (both compared after normalization), the import screen SHALL show the Two language marks verdict line naming both languages by display name, SHALL still show the "About this book" fold and the book's text browser, and SHALL keep Continue available.
 
 **Source**: FR-IMPORT-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-LANG-1 (`docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), docs/spec_baseline/specification/mockups/README.md#step-1--import--i1i4, ADR-0037. In plain words: an EPUB often contradicts itself — the package says English while every chapter says Ukrainian — and that is worth a line; the person is warned, not stopped, because the source language stays editable on the brief.
 
@@ -193,8 +193,8 @@ WHEN an EPUB is opened whose package declares one language and more than half of
 ### Requirement: Preselect the content documents' language as the source of an EPUB
 
 WHEN the import screen shows an EPUB's language-mismatch warning, the Book Brief SHALL preselect the content
-documents' language as the book's source language; WHERE the package declares no language and more than half of the
-content documents that declare one agree, the system SHALL raise no warning and SHALL preselect that language as the
+documents' language as the book's source language; WHERE the package declares no language and more than half of all
+content documents (silent ones included) agree, the system SHALL raise no warning and SHALL preselect that language as the
 source.
 
 **Source**: FR-IMPORT-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-LANG-1 (`docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`). In plain words: the chapters' own declaration is preferred because it sits next to the text and is written by whatever produced the text, while the package language is often a template default.
@@ -212,7 +212,7 @@ source.
 
 ### Requirement: Raise no language warning without a content majority
 
-WHERE no single language is declared by more than half of the content documents that declare one, or no content
+WHERE no single language is declared by more than half of all content documents (silent ones included), or no content
 document declares a language, the system SHALL raise no warning and SHALL use the package's language.
 
 **Source**: FR-IMPORT-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-LANG-1 (`docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`). In plain words: without a clear majority there is no contradiction to report, so the package's declaration stands.
