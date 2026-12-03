@@ -90,7 +90,15 @@ alphabets is always refused (`Софiя` with a Latin `i`); punctuation, quote m
 judged. The retry's row names the refused characters (`it has characters outside the Ukrainian alphabet: "숍"`), and the
 name is asked once more instead of being dropped. A language with no `letters` key keeps the old rule (no Latin letter in
 a non-Latin target). The draft-side `qa/AlphabetCheck` still reads `forbiddenLetters`, since running text may hold kept
-foreign words. Under the default name policy (`NamePolicy.TRANSLITERATE`) names are sounded out;
+foreign words.
+
+A suggested rendering that repeats, whole or (for a one-word example, cut short to at least 4 letters) shortened, the
+target an example of the same request gives another term is refused with "it copies an example from the instructions"
+and asked once more (`glossary/ExampleTargets`). The example targets are read from the request's own text — the reply
+example's `"term"`/`"target"` pairs and any `a → b` pair of the convention text — so no second list is kept; the
+Ukrainian `names.convention` states its rule without name pairs.
+
+Under the default name policy (`NamePolicy.TRANSLITERATE`) names are sounded out;
 `TRANSLATE` and `KEEP_ORIGINAL` are the alternatives.
 
 ### The names pass

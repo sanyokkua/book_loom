@@ -6,6 +6,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import ua.bookloom.api.project.BookBrief;
+import ua.bookloom.api.project.ForeignPassagePolicy;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.NamePolicy;
@@ -13,6 +15,10 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.glossary.TargetValidator.Flag;
 import ua.bookloom.pipeline.glossary.TargetValidator.Reason;
 import ua.bookloom.pipeline.glossary.TargetValidator.Verdict;
+import ua.bookloom.pipeline.prompt.CallFrame;
+import ua.bookloom.pipeline.prompt.NameRules;
+import ua.bookloom.pipeline.prompt.PromptTemplates;
+import ua.bookloom.pipeline.prompt.StyleSheet;
 
 /**
  * A suggested target checked against the target language's own rules before anything accepts it (glossary "Check a
@@ -181,6 +187,52 @@ class TargetValidatorTest {
         assertThat(kept.rejections()).doesNotContain(Reason.FORBIDDEN_LETTER);
         assertThat(other.rejections()).contains(Reason.FORBIDDEN_LETTER);
         assertThat(unheld.rejections()).contains(Reason.FORBIDDEN_LETTER);
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}: copies an example {2}")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "Pellier|\u041C\u043E\u0441\u0441\u0433\u0440\u043E\u0443\u0432|true",
+                "Pellier|\u041C\u043E\u0441\u0441\u0433\u0440\u043E|true",
+                "Pellier|\u041C\u041E\u0421\u0421\u0413\u0420\u041E\u0423\u0412|true",
+                "Pellier|\u041C\u043E\u0441|false",
+                "Mossgrove|\u041C\u043E\u0441\u0441\u0433\u0440\u043E\u0443\u0432|false",
+                "Pellier|\u041F\u0435\u043B\u044C\u0454|false",
+            })
+    void validate_renderingThatCopiesAnExampleOfTheRequest_isRefusedForAnotherTerm(
+            final String term, final String target, final boolean copies) {
+        final CallFrame frame =
+                new CallFrame("en", "uk", StyleSheet.from(BookBrief.defaults("en")), ForeignPassagePolicy.KEEP);
+        final String instructions = new PromptTemplates().nameExamples(frame, NamePolicy.TRANSLITERATE);
+        final TargetValidator checks =
+                new TargetValidator(frame, NamePolicy.TRANSLITERATE, TargetContext.none(), instructions);
+
+        final String reason = checks.suggestionRefusal(name(term, TermType.CHARACTER), target);
+
+        assertThat("it copies an example from the instructions".equals(reason)).isEqualTo(copies);
+    }
+
+    @Test
+    void validate_arrowPairsOfTheConventionText_countAsExampleTargets() {
+        final CallFrame frame =
+                new CallFrame("en", "uk", StyleSheet.from(BookBrief.defaults("en")), ForeignPassagePolicy.KEEP);
+        final TargetValidator checks = new TargetValidator(
+                frame,
+                NamePolicy.TRANSLITERATE,
+                TargetContext.none(),
+                "write H as G (Harlow \u2192 \u0413\u0430\u0440\u043B\u043E\u0443)");
+
+        assertThat(checks.suggestionRefusal(
+                        name("Pellier", TermType.CHARACTER), "\u0413\u0430\u0440\u043B\u043E\u0443"))
+                .isEqualTo("it copies an example from the instructions");
+        assertThat(checks.suggestionRefusal(name("Harlow", TermType.CHARACTER), "\u0413\u0430\u0440\u043B\u043E\u0443"))
+                .isNull();
+    }
+
+    @Test
+    void rule_ukrainianConvention_holdsNoNamePairs() {
+        assertThat(NameRules.bundled().rule(NamePolicy.TRANSLITERATE, "uk")).doesNotContain("\u2192");
     }
 
     private static TargetValidator validator(final String target, final Map<String, String> conventions) {

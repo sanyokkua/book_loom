@@ -294,7 +294,7 @@ public final class SuggestTargets {
                 evidenceOf(setting.story(), asked),
                 SuggestionScripts.refused(frame, setting.policy()),
                 SuggestionScripts.required(frame),
-                new TargetValidator(frame, setting.policy(), setting.context()),
+                new TargetValidator(frame, setting.policy(), setting.context(), String.join("\n", task.values())),
                 ClusterAgreement.over(clusters, setting.context().held(), asked));
     }
 

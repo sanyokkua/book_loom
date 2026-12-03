@@ -135,11 +135,18 @@ final class TargetValidator implements SuggestionReplies.Judge {
     private final @Nullable AlphabetRule alphabet;
     private final String languageName;
     private final CaseForms forms;
+    private final ExampleTargets examples;
     private final Set<String> articles;
     private final TargetConventions conventions;
 
     TargetValidator(final CallFrame frame, final NamePolicy policy, final TargetContext context) {
-        this(frame.targetLanguage(), frame.analysisLanguage(), policy, context, Map.of());
+        this(frame, policy, context, "");
+    }
+
+    /** As the three-argument form, refusing a copy of an example target the request's {@code instructions} give. */
+    TargetValidator(
+            final CallFrame frame, final NamePolicy policy, final TargetContext context, final String instructions) {
+        this(frame.targetLanguage(), frame.analysisLanguage(), policy, context, Map.of(), instructions);
     }
 
     private TargetValidator(
@@ -147,7 +154,8 @@ final class TargetValidator implements SuggestionReplies.Judge {
             @Nullable final String analysisLanguage,
             final NamePolicy policy,
             final TargetContext context,
-            final Map<String, String> chosen) {
+            final Map<String, String> chosen,
+            final String instructions) {
         this.targetLanguage = targetLanguage;
         this.analysisLanguage = analysisLanguage;
         this.policy = policy;
@@ -157,6 +165,7 @@ final class TargetValidator implements SuggestionReplies.Judge {
         this.alphabet = letters.isEmpty() ? null : new AlphabetRule(letters);
         this.languageName = NameRules.languageName(targetLanguage);
         this.forms = new CaseForms(targetLanguage, analysisLanguage);
+        this.examples = ExampleTargets.of(instructions);
         this.articles = analysisLanguage == null ? Set.of() : Set.copyOf(rules.wordsOf(analysisLanguage, "articles"));
         this.conventions = TargetConventions.of(targetLanguage, chosen);
     }
@@ -187,7 +196,7 @@ final class TargetValidator implements SuggestionReplies.Judge {
                 analysisLanguage,
                 policy,
                 chosen.keySet());
-        return new TargetValidator(targetLanguage, analysisLanguage, policy, context, chosen);
+        return new TargetValidator(targetLanguage, analysisLanguage, policy, context, chosen, "");
     }
 
     /**
@@ -261,6 +270,10 @@ final class TargetValidator implements SuggestionReplies.Judge {
                 .filter(refusal -> !(isCountFree && refusal.reason() == Reason.WORD_COUNT))
                 .findFirst();
         first.ifPresent(refusal -> log.debug("Suggestion for entry {} refused: {}", entry.id(), refusal.reason()));
+        if (first.isEmpty() && examples.copies(entry.term(), rendering)) {
+            log.debug("Suggestion for entry {} copies an example of the request", entry.id());
+            return ExampleTargets.REASON;
+        }
         return first.map(Refusal::retryText).orElse(null);
     }
 

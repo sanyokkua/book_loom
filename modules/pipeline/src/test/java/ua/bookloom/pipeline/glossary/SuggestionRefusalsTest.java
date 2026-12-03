@@ -129,6 +129,20 @@ class SuggestionRefusalsTest {
                 .contains("characters outside the Ukrainian alphabet: \"\uC88D\"");
     }
 
+    // The small model wrote the example's rendering for a name that sounds nothing like it.
+    @Test
+    void suggest_renderingThatCopiesAnExampleOfTheRequest_isRefusedAndAskedOnceMore() {
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answer(says("Brynn", "\u041C\u043E\u0441\u0441\u0433\u0440\u043E\u0443\u0432"))
+                .answer(says("Brynn", "\u0411\u0440\u0438\u043D\u043D"));
+
+        final Result<List<Suggestion>> result =
+                asked(entry("Brynn", TermType.CHARACTER, Gender.MALE, null), NamePolicy.TRANSLITERATE, model);
+
+        assertThat(result.data()).extracting(Suggestion::target).containsExactly("\u0411\u0440\u0438\u043D\u043D");
+        assertThat(lastUserText(model.requests().get(1))).contains("it copies an example from the instructions");
+    }
+
     @Test
     void suggest_commonNounWithARussianLetter_isRefusedUnderEveryPolicy() {
         final ScriptedChatModel model =

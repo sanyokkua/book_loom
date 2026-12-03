@@ -438,12 +438,12 @@ move code, so find the symbol named beside the number.
   - **Test first:** `TargetValidatorTest` cases with invented names: `Бі숍 Арно Вельт` refused naming `숍`; `Д@від` for `D@vid`, `Star хаус`, `Мірра «Ліс»` pass; `Софiя` refused; a Polish `Søren` passes for `Søren`; each language file's `letters` spells a sample of that language's ordinary words with no refusal
   - **Done when:** the tests were seen red and pass; `scripts/test-focused.sh --full-module` is green
 
-- [ ] 4.12 Refuse a rendering that copies an example of the request, and take the example name pairs out of the Ukrainian spelling rule. The small model wrote the example's «Гарро» for the book's main character. → :pipeline
+- [x] 4.12 Refuse a rendering that copies an example of the request, and take the example name pairs out of the Ukrainian spelling rule. The small model wrote the example's «Гарро» for the book's main character. → :pipeline
   - **Satisfies:** `specs/glossary/spec.md` "Check a suggested target against the target language's rules"; design D47
   - **Depends on:** 4.11
   - **Change:** `TargetValidator` (or the reply reader) refuses a target equal to, or a cut-short of, an example target given for another term in the request; `uk.properties` `names.convention` keeps its rule without the name pairs; golden prompts updated by hand
   - **Test first:** `Моссгроув` and `Моссгро` for `Pellier` refused, `Моссгроув` for `Mossgrove` passes; the convention text holds no `→`
-  - **Done when:** the tests were seen red and pass; the en-uk e4b panel is run again and read blind against its baseline, with the figure on the results page
+  - **Done when:** the tests were seen red and pass; the en-uk e4b panel is run again and read blind against its baseline, with the figure on the results page (code and tests done; the panel rerun needs a model and is left to the owner)
 
 ## 5. consistency-by-code — one spelling for each name, one dialogue style and a rendering report, with no model call (after group 4)
 
