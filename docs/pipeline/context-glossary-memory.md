@@ -124,9 +124,10 @@ Inside a run, only the deterministic `FrequencyScan` runs, and only when the glo
 ### Term sweep and deferrals
 
 Changing a pinned or locked target after segments used it records a `TERM` deferral per affected segment
-(`proofread/DeferralRegister.changed`, the one producer for every glossary writer). The Proofread stage's
-`proofread/TermSweep` replaces the old rendering by code, with no model call; a person-edited segment gets a proposal
-instead.
+(`proofread/DeferralRegister.changed`, the one producer for every glossary writer). The consistency pass that ends
+the Translate stage (`proofread/ConsistencyPass`) runs `proofread/TermSweep` once: it replaces the old rendering by
+code, with no model call, together with the other spellings of the rows the pass pinned; a person-edited segment gets
+a proposal instead.
 
 ### TermMatch
 

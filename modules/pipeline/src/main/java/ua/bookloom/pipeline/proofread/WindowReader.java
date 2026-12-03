@@ -332,6 +332,6 @@ final class WindowReader {
         }
         final AppError error = Objects.requireNonNull(committed.error(), "error");
         log.debug("Proofread window {} not committed code={}", window.label(), error.code());
-        return Optional.of(new RunEnd(JobState.FAILED, error));
+        return Optional.of(new RunEnd(JobState.FAILED, error, null));
     }
 }

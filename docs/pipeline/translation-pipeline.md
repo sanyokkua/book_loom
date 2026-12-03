@@ -22,7 +22,7 @@ All classes named here are under `modules/pipeline/src/main/java/ua/bookloom/pip
 | Names & style | Glossary; the autonomous names pass is person-triggered and never part of a run | only when the person asks (`PRESCAN`, `TERM_READING`, `NAME_KNOWLEDGE`, `SUGGEST_TARGETS`, …) | `glossary/NamesPassImpl`, `glossary/GlossaryServiceImpl` |
 | Run: Prepare | Style sheet from the brief; a deterministic names scan when the glossary is empty | none | `run/PrepStage` |
 | Run: Translate | Chunk loop: draft, code repairs, checks, at most one repair, decision, commit | `DRAFT`, `REPAIR` | `run/ChunkRunner`, `heal/*` |
-| Run: Proofread | Final audit, term sweep, narrator inference, deferrals, mark list; then windows at Balanced/Max | `PROOFREAD` (Balanced and Max only) | `proofread/ProofreadStage` |
+| Run: Proofread | Consistency pass (pin agreed names, the one term sweep, one dialogue style), final audit, narrator inference, deferrals, mark list; then windows at Balanced/Max; the rendering report at the end | `PROOFREAD` (Balanced and Max only) | `proofread/ProofreadStage`, `proofread/ConsistencyPass` |
 | Export | Validate each segment, write the book and side files | none | `export/ExportJobImpl` |
 
 Call kinds are the `CallKind` enum in `modules/api/src/main/java/ua/bookloom/api/pipeline/CallKind.java`.
@@ -35,15 +35,17 @@ flowchart TD
     START --> PREP["Prepare: style sheet, code names scan if glossary empty"]
     PREP --> TR["Translate: chunk loop, one repair, commit per chunk"]
     TR --> LAST["Last draft of each segment left with no translation, one commit"]
-    LAST --> AUDIT["Final audit closes Translate"]
-    AUDIT --> CODE["Proofread code part: term sweep, narrator inference,<br/>deferrals settled, mark list"]
+    LAST --> PASS["Consistency pass: pin agreed names, term sweep,<br/>one dialogue style, no model call"]
+    PASS --> AUDIT["Final audit closes Translate"]
+    AUDIT --> CODE["Proofread code part: narrator inference,<br/>deferrals settled, mark list"]
     CODE --> DIAL{"Quality dial"}
     DIAL -- "Fast" --> DESK["Marks listed on the review desk, no model call"]
     DIAL -- "Balanced" --> W1["One minimal-edit call per marked window"]
     DIAL -- "Max" --> W2["Marked windows, then a second round over every story paragraph"]
-    DESK --> DONE["Run COMPLETED"]
-    W1 --> DONE
-    W2 --> DONE
+    DESK --> REP["Rendering report counted from the stored texts"]
+    W1 --> REP
+    W2 --> REP
+    REP --> DONE["Run COMPLETED"]
     DONE --> EXP["Export: validate, write book and side files, no model call"]
     TR -. "a stop keeps every committed chunk" .-> EXP
 ```
@@ -213,10 +215,13 @@ Also recorded during the run:
 
 `proofread/ProofreadStage` runs at **every** dial once the last chunk is decided:
 
-1. **Final audit** (`run/RunAudit`, `audit/FinalAudit`): the cheap checks again over every accepted segment no person
-   reviewed; its doubts become audit marks. It is not rerun after Proofread.
-2. **Term sweep** (`proofread/TermSweep`): each open `TERM` deferral's old rendering is replaced by code: whole-word for
-   locked entries, form by form for pinned ones, never for suggested ones. A person-edited segment gets a proposal.
+1. **Consistency pass** (`proofread/ConsistencyPass`, `quality-gates.md#the-consistency-pass`): with no model call, the
+   rows the book agrees on are pinned, their other spellings are replaced through the one **term sweep**
+   (`proofread/TermSweep`: each open `TERM` deferral's old rendering is replaced by code, whole-word for locked
+   entries, form by form for pinned ones, never for suggested ones; a person-edited segment gets a proposal), which
+   also carries out the person's renames, and the book gets one dialogue style. A stop is honoured between its steps.
+2. **Final audit** (`run/RunAudit`, `audit/FinalAudit`): the cheap checks again over every accepted segment no person
+   reviewed, on the text the pass left; its doubts become audit marks. It is not rerun after Proofread.
 3. **Narrator inference** (`narrator/NarratorInference`): an unstated first-person narrator's gender is inferred from the
    decided past-tense forms once enough agree.
 4. **Deferrals settled by code**: no mismatch means resolved with no call.
@@ -226,6 +231,9 @@ Also recorded during the run:
    auto-restored") are skipped, and a pinned title row (`Mr` → `пан`) is no missing name form when the translation
    drops it. A machine text the person already reviewed is never listed. Nothing is stored; the list is read from the
    records.
+
+When the stage ends, after its last stored change (a proofread edit included), the stored texts are counted into the
+run's rendering report (`JobReport.renderingReport`, `quality-gates.md#the-rendering-report`); it is never stored.
 
 Then by dial (`dial/DialParameters`):
 

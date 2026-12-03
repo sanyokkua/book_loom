@@ -21,6 +21,7 @@ import ua.bookloom.api.pipeline.JobStage;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.PausePoint;
 import ua.bookloom.api.pipeline.ProviderProbe;
+import ua.bookloom.api.pipeline.RenderingReport;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.pipeline.StageStarted;
 import ua.bookloom.api.pipeline.Subscription;
@@ -173,17 +174,17 @@ final class TranslationJobImpl implements TranslationJob {
         recorder.started();
         try {
             if (control.isCancellationRequested()) {
-                return finish(JobState.CANCELLED, run, null);
+                return finish(JobState.CANCELLED, run, null, null);
             }
             final Result<WorkList> read = WorkList.read(stores, request.projectId(), run.document(), run.chapters());
             if (read.isErr()) {
-                return finish(JobState.FAILED, run, errorOf(read));
+                return finish(JobState.FAILED, run, errorOf(read), null);
             }
             final WorkList work = dataOf(read);
             JobLifecycleLogger.started(request, run, work, control.pausePoints());
             return translate(run, work);
         } catch (Exception cause) {
-            return finish(JobState.FAILED, run, unexpectedError(cause));
+            return finish(JobState.FAILED, run, unexpectedError(cause), null);
         }
     }
 
@@ -193,7 +194,7 @@ final class TranslationJobImpl implements TranslationJob {
         final Result<PrepStage.Prepared> prepared = PrepStage.prepare(
                 stores.glossary(), request.projectId(), run.project().brief(), run.document(), run.index());
         if (prepared.isErr()) {
-            return finish(JobState.FAILED, run, errorOf(prepared));
+            return finish(JobState.FAILED, run, errorOf(prepared), null);
         }
         final int proposed = dataOf(prepared).proposed();
         if (proposed > 0) {
@@ -203,10 +204,10 @@ final class TranslationJobImpl implements TranslationJob {
         final Result<StageRunner> stages = wiring.stages(run, dataOf(prepared), sinks());
         if (stages.isErr()) {
             log.warn("The run's prompt frame could not be built project={}", request.projectId());
-            return finish(JobState.FAILED, run, errorOf(stages));
+            return finish(JobState.FAILED, run, errorOf(stages), null);
         }
         final RunEnd end = dataOf(stages).run(work);
-        return finish(end.state(), run, end.error());
+        return finish(end.state(), run, end.error(), end.renderings());
     }
 
     // The model's first profile ask is the run's start: it writes the profile line beside the start line.
@@ -230,14 +231,18 @@ final class TranslationJobImpl implements TranslationJob {
                 new JobBoundaries.PauseHandling(skipRequested, recovery));
     }
 
-    private Result<JobReport> finish(final JobState end, final RunStart.Started run, @Nullable final AppError error) {
+    private Result<JobReport> finish(
+            final JobState end,
+            final RunStart.Started run,
+            @Nullable final AppError error,
+            @Nullable final RenderingReport renderings) {
         final Result<Integer> flushed = pending.flush();
         final AppError unsaved = flushed.isErr() ? errorOf(flushed) : null;
         if (unsaved != null && end != JobState.FAILED) {
-            return finish(JobState.FAILED, run, unsaved);
+            return finish(JobState.FAILED, run, unsaved, null);
         }
         final JobReport report =
-                RunReports.of(stores, run.project().id(), run.document().format(), end, error);
+                RunReports.of(stores, run.project().id(), run.document().format(), end, error, renderings);
         recorder.ended(report.end());
         control.finish(report.end());
         emit(new Finished(report));

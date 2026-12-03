@@ -170,7 +170,7 @@ class SequenceEvalOfflineTest {
 
     private static SequenceMetrics measureHandWrittenRun() {
         final SequenceRun run = new SequenceRun(
-                new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 7, 6, 1, List.of(), null),
+                new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 7, 6, 1, List.of(), null, null),
                 Duration.ofSeconds(14),
                 handWrittenCalls(),
                 handWrittenSegments(),
@@ -286,7 +286,14 @@ class SequenceEvalOfflineTest {
     private static SequenceMetrics measureOf(final List<Decided> segments) {
         final SequenceRun run = new SequenceRun(
                 new JobReport(
-                        BookFormat.MARKDOWN, JobState.COMPLETED, segments.size(), segments.size(), 0, List.of(), null),
+                        BookFormat.MARKDOWN,
+                        JobState.COMPLETED,
+                        segments.size(),
+                        segments.size(),
+                        0,
+                        List.of(),
+                        null,
+                        null),
                 Duration.ofSeconds(1),
                 List.of(),
                 segments,

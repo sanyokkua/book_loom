@@ -130,10 +130,40 @@ any other gate keeps none until its last draft. The last draft (`MachineTarget.o
 `language-identity`, `refusal`, `locked-term`, `kept-run`, `protocol-leak`, `echo`, `script` and `repetition`, so a text
 that lost a sentence or missed a length band is written and flagged, and one that is no translation is not.
 
+## The consistency pass
+
+`proofread/ConsistencyPass` runs when Translate ends, at every dial, with no model call, before the final audit (so the
+audit reads the text it left). It calls its parts in order and honours a stop between them:
+
+1. **Tally** (`proofread/RenderingTally`): per glossary row, the decided body paragraphs whose source names it and the
+   renderings their targets hold; each base spelling with its inflected forms is one rendering group.
+2. **Pin** (`proofread/RenderingAgreement`): a suggested one-word character, place or title row named in at least 5
+   paragraphs, one rendering holding at least 80 % of them, is pinned with origin `BOOK`; an empty one named in at least
+   10 gets the leading rendering. Rows the person pinned or locked are never changed.
+3. **Term sweep** (`proofread/CodeSweep`, run once here): each paragraph holding another spelling of a pinned row gets a
+   `TERM` deferral, and every open `TERM` deferral — the person's renames too — is replaced form by form and stored
+   through the revision writer; a person-edited paragraph gets a proposal; the document gate may refuse a swap.
+4. **Dialogue style** (`proofread/DialogueSweep`): the style most paragraphs use wins (the language's default on a tie or
+   under 10 speech paragraphs) and the other style's paragraphs are rewritten when only punctuation changes.
+
+A storage error fails the run. A stop ends it Cancelled before the audit; a continued run runs the pass again.
+
+## The rendering report
+
+When the Proofread stage ends, after its last stored change, `ProofreadStage` counts the stored texts with a
+`RenderingTally` into `api/pipeline/RenderingReport`, carried by the run's `JobReport.renderingReport` (a completed run
+only) and never stored. It lists every row named in at least 3 decided body paragraphs with its renderings and counts
+and a state a reader would see — `AGREED` with one rendering group, `SPLIT` with more, `NONE` with none; the 80 %
+pinning rule plays no part, so a pinned row whose other spelling the sweep could not replace reads `SPLIT`. It also
+counts the dash and the quoted speech paragraphs, and carries the pass's own counts: `fixedParagraphs` (spellings
+replaced, speech rewritten) and `notFixedParagraphs` (swaps the gate refused, proposals waiting on a person's edit,
+speech left). One INFO line carries the counts only:
+`renderings agreed=… split=… none=… dash=… quotes=… fixed=… notFixed=… project=…`.
+
 ## The final audit
 
-`run/RunAudit` with `audit/FinalAudit` reruns the cheap checks once, when Translate ends, over every accepted segment no
-person reviewed: a paragraph left in the source language, mixed alphabets, an open quote pair, a doubled word, a
+`run/RunAudit` with `audit/FinalAudit` reruns the cheap checks once, when Translate ends and the consistency pass has
+stored its changes, over every accepted segment no person reviewed: a paragraph left in the source language, mixed alphabets, an open quote pair, a doubled word, a
 placeholder token in the text, the narrator's gender, a doubted word, a lost glossary name. Its doubts become audit
 marks for the Proofread mark list. It is not rerun after Proofread; the desk can run it again on demand.
 

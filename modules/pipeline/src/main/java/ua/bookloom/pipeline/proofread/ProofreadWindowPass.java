@@ -173,7 +173,7 @@ final class ProofreadWindowPass {
             final Supplier<JobProgress> progress) {
         if (sinks.boundaries().isStopRequested()) {
             log.info("Proofread stage stopped before window {} project={}", window.label(), settings.projectId());
-            return Optional.of(new RunEnd(JobState.CANCELLED, null));
+            return Optional.of(new RunEnd(JobState.CANCELLED, null, null));
         }
         return reader.read(reader.question(round, window, reading), reading, progress);
     }

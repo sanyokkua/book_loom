@@ -111,7 +111,7 @@ flowchart TD
     names --> translate["Translate: chunks, drafts, checks, one repair, NeverWorse"]
     translate --> unmask["DocumentPort.unmask: placeholder gate"]
     unmask --> decide["Segment decided and stored with its chunk checkpoint"]
-    decide --> proofread["Proofread: audit, term sweep, marks, minimal edits"]
+    decide --> proofread["Proofread: consistency pass, audit, marks, minimal edits"]
     proofread --> review["Review desk: accept, edit, revert, skip"]
     review --> export["ExportService: validate, DocumentPort.write, side files"]
 ```
@@ -223,8 +223,10 @@ The state after the `redesign-translation-pipeline` change (archived 2026-11-12,
   close on the token budget and at chapter boundaries; JSON batches sized by the model profile; checks with levels
   BLOCK, REPAIR, NOTE; the acceptance rule: a failing draft gets **one repair** and the new text stays only through
   `NeverWorse`, else the segment is flagged; translation memory; one context builder plans every call from the book
-  map), **Proofread** (final audit, term sweep, narrator inference, deferrals settled by code, a mark list; Fast stops
-  there, Balanced reads each marked window once, Max adds a second round). Completed only after Proofread. The quality
+  map), **Proofread** (the consistency pass — agreed names pinned, the term sweep, one dialogue style, by code —, final
+  audit, narrator inference, deferrals settled by code, a mark list; Fast stops there, Balanced reads each marked
+  window once, Max adds a second round; the run's rendering report is counted at the end). Completed only after
+  Proofread. The quality
   dial (Fast / Balanced / Max) sets only the fixing call and how far Proofread reads; the review mode (Unattended /
   Assisted / Manual) decides only when the run pauses (ADR-0046). Export is a separate action with no model call.
 - **UI** (`:ui`, `:app`): five numbered steps (Import, Book Brief, Names & style, Translating, Export), Settings

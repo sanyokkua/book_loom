@@ -190,7 +190,7 @@ final class LastDrafts {
                 tally,
                 flushed.isOk());
         return flushed.isErr()
-                ? Optional.of(new RunEnd(JobState.FAILED, Objects.requireNonNull(flushed.error(), ERROR)))
+                ? Optional.of(new RunEnd(JobState.FAILED, Objects.requireNonNull(flushed.error(), ERROR), null))
                 : Optional.empty();
     }
 }

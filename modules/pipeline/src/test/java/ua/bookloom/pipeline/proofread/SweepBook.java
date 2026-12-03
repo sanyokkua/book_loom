@@ -10,6 +10,7 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentStatus;
+import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
@@ -71,6 +72,28 @@ final class SweepBook {
     Result<TermSweep.Swept> sweep() {
         return new CodeSweep(desk.segments(), desk.deferrals(), desk.glossary())
                 .run(desk.projectId(), document(), gate(), "uk");
+    }
+
+    /** The consistency pass over this book's stores, its deferrals written to {@code deferrals}. */
+    ConsistencyPass pass(final DeferralRepository deferrals) {
+        return new ConsistencyPass(
+                desk.glossary(),
+                deferrals,
+                new CodeSweep(desk.segments(), deferrals, desk.glossary()),
+                new DialogueSweep(desk.segments(), new RevisionWriter(desk.segments(), deferrals)),
+                desk.projectId());
+    }
+
+    /** The book as the Proofread stage reads it now: an English-to-Ukrainian brief, the stored glossary. */
+    MarkList.Book markBook() {
+        return new MarkList.Book(
+                ProofreadFixtures.brief("en", "uk"),
+                document(),
+                ok(desk.glossary().all(desk.projectId())));
+    }
+
+    List<SegmentRecord> records() {
+        return ok(desk.segments().all(desk.projectId()));
     }
 
     GlossaryEntry character(

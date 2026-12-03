@@ -117,7 +117,7 @@ class RunSummaryLoggerTest {
         summary.onEvent(new StageStarted(JobStage.TRANSLATE, START));
         summary.onEvent(decided());
         summary.onEvent(
-                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null)));
+                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null, null)));
 
         assertThat(summaries())
                 .containsExactly("run summary final accepted=5 flagged=1 verbatim=2 pending=10 calls=0 avgCallMs=0"
@@ -135,7 +135,7 @@ class RunSummaryLoggerTest {
         ledger.record(new CallRecord(CallKind.DRAFT, usage, Duration.ofSeconds(3), null, null));
         summary.onEvent(answered(Duration.ofSeconds(3), usage));
         summary.onEvent(
-                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null)));
+                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null, null)));
 
         assertThat(summaries())
                 .singleElement()
@@ -159,7 +159,7 @@ class RunSummaryLoggerTest {
                         new CallRecord(CallKind.PROOFREAD, uncounted, Duration.ofSeconds(1), null, null)));
 
         summary.onEvent(
-                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null)));
+                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null, null)));
 
         assertThat(summaries())
                 .singleElement()
@@ -184,7 +184,7 @@ class RunSummaryLoggerTest {
         ledger.record(
                 new CallRecord(CallKind.PROOFREAD, null, Duration.ofSeconds(60), null, FailureReason.UNCLASSIFIED));
         summary.onEvent(
-                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null)));
+                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null, null)));
 
         assertThat(summaries()).singleElement().asString().endsWith(" secondsPerCall[PROOFREAD=6.0]");
     }
@@ -196,13 +196,15 @@ class RunSummaryLoggerTest {
         ledger.record(costed(new BigDecimal("0.00042")));
         ledger.record(costed(new BigDecimal("0.00008")));
         ledger.record(costed(null));
-        paid.onEvent(new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 3, 3, 0, List.of(), null)));
+        paid.onEvent(
+                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 3, 3, 0, List.of(), null, null)));
         final String withCost = summaries().getFirst();
         appender.list.clear();
         final CallLedgerImpl otherLedger = new CallLedgerImpl();
         final RunSummaryLogger unpaid = new RunSummaryLogger(clock, otherLedger);
         otherLedger.record(costed(null));
-        unpaid.onEvent(new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 3, 3, 0, List.of(), null)));
+        unpaid.onEvent(
+                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 3, 3, 0, List.of(), null, null)));
 
         assertThat(withCost).contains(" cost=0.00050 ");
         assertThat(summaries().getFirst()).contains(" cost=- ");
@@ -222,7 +224,7 @@ class RunSummaryLoggerTest {
         ledger.record(new CallRecord(CallKind.DRAFT, usage, Duration.ofSeconds(3), null, null));
         summary.onEvent(answered(Duration.ofSeconds(3), usage));
         summary.onEvent(
-                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null)));
+                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null, null)));
 
         assertThat(summaries()).singleElement().asString().endsWith(" cached:– ttftMs:– prefill:–]");
     }
@@ -237,7 +239,7 @@ class RunSummaryLoggerTest {
         ledger.record(new CallRecord(
                 CallKind.DRAFT, new TokenUsage(800, 90, Duration.ofMillis(2500)), Duration.ofSeconds(3), null, null));
         summary.onEvent(
-                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null)));
+                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null, null)));
 
         assertThat(summaries())
                 .singleElement()
@@ -258,7 +260,7 @@ class RunSummaryLoggerTest {
         feed(summary, 500, Duration.ofSeconds(10));
         feed(summary, 1_000, Duration.ofSeconds(1));
         summary.onEvent(
-                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null)));
+                new Finished(new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 16, 5, 1, List.of(), null, null)));
 
         assertThat(summaries()).singleElement().asString().contains("calls=1500 avgCallMs=4000 p95CallMs=1000 ");
         assertThat(summary.heldCallTimes()).isEqualTo(1_000);

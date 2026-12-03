@@ -9,12 +9,18 @@ import static ua.bookloom.pipeline.proofread.SweepBook.ok;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import ua.bookloom.api.AppError;
+import ua.bookloom.api.ErrorCode;
+import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
@@ -31,6 +37,9 @@ import ua.bookloom.pipeline.review.ReviewFixtures.Desk;
 
 /** Invented names only; the glossary is the in-memory store, so the pin is read back as stored. */
 class ConsistencyPassTest {
+
+    private static final String DASH = "— Де ключ?";
+    private static final String QUOTED = "«Де ключ?»";
 
     private static ConsistencyPass passOver(final Injector injector) {
         return new ConsistencyPass(
@@ -60,8 +69,11 @@ class ConsistencyPassTest {
                         "id-Hale", "p", "Hale", null, TermType.CHARACTER, Gender.UNKNOWN, false)
                 .withSuggestedTarget("Хейл");
         glossary.add(suggested);
-        final RenderingTally tally = new RenderingTally(List.of(new Row(
-                suggested, 20, 20, List.of(new Group("Гейл", ids(0, 19)), new Group("Хейл", ids(19, 20))))));
+        final RenderingTally tally = new RenderingTally(
+                List.of(new Row(
+                        suggested, 20, 20, List.of(new Group("Гейл", ids(0, 19)), new Group("Хейл", ids(19, 20))))),
+                0,
+                0);
 
         final ConsistencyPass.Pinned pinned =
                 Objects.requireNonNull(passOver(injector).pin(tally).data(), "pinned");
@@ -86,7 +98,8 @@ class ConsistencyPassTest {
         glossary.add(stored);
         final int rendered =
                 List.of(groups).stream().mapToInt(Group::paragraphs).sum();
-        final RenderingTally tally = new RenderingTally(List.of(new Row(counted, rendered, rendered, List.of(groups))));
+        final RenderingTally tally =
+                new RenderingTally(List.of(new Row(counted, rendered, rendered, List.of(groups))), 0, 0);
         final ConsistencyPass.Pinned pinned =
                 Objects.requireNonNull(passOver(injector).pin(tally).data(), "pinned");
         return new Run(
@@ -239,5 +252,59 @@ class ConsistencyPassTest {
         assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(0, 0, 0));
         assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Бренса не було вдома.");
         assertThat(book.openDeferrals()).isEmpty();
+    }
+
+    // A deferral the pass cannot store fails the run with that error; the pin already stored stays, the speech is not
+    // touched.
+    @Test
+    void run_storageError_failsTheRun(@TempDir final Path own) {
+        final SweepBook other = haleAndSpeech(own);
+        final AppError full = AppError.of(ErrorCode.internal, "Not stored", "The deferral could not be stored.");
+        final DeferralRepository failing = failingAdds(other.desk().deferrals(), full);
+
+        final Result<Optional<ConsistencyPass.Passed>> result =
+                other.pass(failing).run(other.markBook(), other.records(), other.gate(), "uk", step -> false);
+
+        assertThat(result.error()).isSameAs(full);
+        assertThat(ok(other.desk().glossary().findByTerm(other.desk().projectId(), "Hale")))
+                .hasValueSatisfying(stored -> assertThat(stored.targetState()).isEqualTo(TargetState.PINNED));
+        assertThat(other.stored("ch01.xhtml:24").machineTarget())
+                .as("not unified")
+                .isEqualTo(QUOTED);
+    }
+
+    /** Nine «Гейл» and one «Хейл» for the suggested row {@code Hale}, then twelve dash and three quoted speeches. */
+    private static SweepBook haleAndSpeech(final Path directory) {
+        final SweepBook other = SweepBook.openWith(
+                directory,
+                List.of(Stream.concat(
+                                Stream.concat(Collections.nCopies(9, "Hale nodded.").stream(), Stream.of("Hale left.")),
+                                Collections.nCopies(15, "\"Where is the key?\"").stream())
+                        .toList()));
+        other.add(other.character("Hale", null, Gender.MALE, false).withSuggestedTarget("Гейл"));
+        IntStream.range(0, 9).forEach(at -> other.decide("ch01.xhtml:" + at, "Гейл кивнув.", "Гейл кивнув."));
+        other.decide("ch01.xhtml:9", "Хейл пішов.", "Хейл пішов.");
+        IntStream.range(10, 25)
+                .forEach(at -> other.decide("ch01.xhtml:" + at, at < 22 ? DASH : QUOTED, at < 22 ? DASH : QUOTED));
+        return other;
+    }
+
+    private static DeferralRepository failingAdds(final DeferralRepository store, final AppError error) {
+        return new DeferralRepository() {
+            @Override
+            public Result<Deferral> add(final Deferral deferral) {
+                return Result.err(error);
+            }
+
+            @Override
+            public Result<List<Deferral>> open(final String projectId) {
+                return store.open(projectId);
+            }
+
+            @Override
+            public Result<Boolean> resolve(final String projectId, final String deferralId) {
+                return store.resolve(projectId, deferralId);
+            }
+        };
     }
 }

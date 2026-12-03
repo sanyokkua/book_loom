@@ -47,7 +47,7 @@ class StateMirrorTest extends FxTestBase {
     }
 
     private static JobReport cancelledReport() {
-        return new JobReport(BookFormat.TXT, JobState.CANCELLED, 10, 3, 0, List.of(), null);
+        return new JobReport(BookFormat.TXT, JobState.CANCELLED, 10, 3, 0, List.of(), null, null);
     }
 
     private static LogEntry accepted(final int index) {

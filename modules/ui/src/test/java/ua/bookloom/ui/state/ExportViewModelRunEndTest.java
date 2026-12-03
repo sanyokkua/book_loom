@@ -21,7 +21,7 @@ class ExportViewModelRunEndTest extends ExportViewModelTestBase {
 
     private static JobReport report(final int accepted, final int flagged) {
         return new JobReport(
-                BookFormat.TXT, JobState.COMPLETED, accepted + flagged, accepted, flagged, List.of(), null);
+                BookFormat.TXT, JobState.COMPLETED, accepted + flagged, accepted, flagged, List.of(), null, null);
     }
 
     private void complete(final JobReport report) {

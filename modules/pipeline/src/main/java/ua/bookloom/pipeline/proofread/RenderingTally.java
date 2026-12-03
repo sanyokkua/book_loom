@@ -12,6 +12,7 @@ import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentKind;
+import ua.bookloom.api.pipeline.RenderingReport;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.TermType;
@@ -20,6 +21,8 @@ import ua.bookloom.pipeline.checks.NameSpelling;
 import ua.bookloom.pipeline.lexicon.CooccurrenceLearner;
 import ua.bookloom.pipeline.lexicon.TermMatch;
 import ua.bookloom.pipeline.prompt.LanguageRules;
+import ua.bookloom.pipeline.typography.DialogueStyle;
+import ua.bookloom.pipeline.typography.DialogueStyle.Style;
 
 /**
  * The one counting rule of the consistency pass (design D17, step 1): for each glossary row, the decided body
@@ -68,13 +71,20 @@ public final class RenderingTally {
         }
     }
 
-    /** A decided paragraph as the tally reads it: display text, tokens removed. */
-    record Paragraph(String id, String source, String target) {}
+    /** A decided paragraph as the tally reads it: display text, tokens removed, and its speech style. */
+    record Paragraph(String id, String source, String target, Style style) {}
+
+    /** Rows named in fewer paragraphs are left out of the report: a name used twice is no evidence of a split. */
+    static final int REPORTED_MIN = 3;
 
     private final List<Row> rows;
+    private final int dash;
+    private final int quotes;
 
-    RenderingTally(final List<Row> rows) {
+    RenderingTally(final List<Row> rows, final int dash, final int quotes) {
         this.rows = List.copyOf(rows);
+        this.dash = dash;
+        this.quotes = quotes;
     }
 
     /**
@@ -90,9 +100,9 @@ public final class RenderingTally {
         final String language = book.brief().targetLanguage();
         if (language == null) {
             log.debug("Rendering tally skipped: no target language");
-            return new RenderingTally(List.of());
+            return new RenderingTally(List.of(), 0, 0);
         }
-        final List<Paragraph> paragraphs = paragraphs(book, records);
+        final List<Paragraph> paragraphs = paragraphs(book, records, language);
         final RenderingBases bases = new RenderingBases(
                 language,
                 learner(book, language, paragraphs),
@@ -102,13 +112,17 @@ public final class RenderingTally {
         final List<Row> rows = book.glossary().stream()
                 .map(entry -> rowOf(entry, paragraphs, bases.finder(entry)))
                 .toList();
+        final int dash = styled(paragraphs, Style.DASH);
+        final int quotes = styled(paragraphs, Style.QUOTES);
         log.debug(
-                "Rendering tally language={} paragraphs={} rows={} rendered rows={}",
+                "Rendering tally language={} paragraphs={} rows={} rendered rows={} dash={} quotes={}",
                 language,
                 paragraphs.size(),
                 rows.size(),
-                rows.stream().filter(row -> !row.groups().isEmpty()).count());
-        return new RenderingTally(rows);
+                rows.stream().filter(row -> !row.groups().isEmpty()).count(),
+                dash,
+                quotes);
+        return new RenderingTally(rows, dash, quotes);
     }
 
     /** {@return the rows, in glossary order; never null} */
@@ -116,8 +130,53 @@ public final class RenderingTally {
         return rows;
     }
 
+    /**
+     * The rendering report of these counts (design D19).
+     *
+     * @param fixedParagraphs the paragraphs the consistency pass rewrote; 0 for a recount outside a run
+     * @param notFixedParagraphs the paragraphs the pass could not rewrite; 0 for a recount outside a run
+     * @return the report; never null
+     */
+    public RenderingReport report(final int fixedParagraphs, final int notFixedParagraphs) {
+        final List<RenderingReport.Row> reported = rows.stream()
+                .filter(row -> row.named() >= REPORTED_MIN)
+                .map(RenderingTally::reportRow)
+                .toList();
+        log.debug(
+                "Rendering report rows={} of {} dash={} quotes={} fixed={} notFixed={}",
+                reported.size(),
+                rows.size(),
+                dash,
+                quotes,
+                fixedParagraphs,
+                notFixedParagraphs);
+        return new RenderingReport(reported, dash, quotes, fixedParagraphs, notFixedParagraphs);
+    }
+
+    // The state is what a reader sees, one state per count of rendering groups; the pinning rule plays no part.
+    private static RenderingReport.Row reportRow(final Row row) {
+        final List<RenderingReport.Rendering> renderings = row.groups().stream()
+                .map(group -> new RenderingReport.Rendering(group.base(), group.paragraphs()))
+                .toList();
+        final RenderingReport.State state =
+                switch (renderings.size()) {
+                    case 0 -> RenderingReport.State.NONE;
+                    case 1 -> RenderingReport.State.AGREED;
+                    default -> RenderingReport.State.SPLIT;
+                };
+        log.trace("Rendering report row term={} named={} state={}", row.entry().term(), row.named(), state);
+        return new RenderingReport.Row(row.entry().term(), row.entry().type(), row.named(), renderings, state);
+    }
+
+    private static int styled(final List<Paragraph> paragraphs, final Style style) {
+        return (int) paragraphs.stream()
+                .filter(paragraph -> paragraph.style() == style)
+                .count();
+    }
+
     // The story paragraphs the stage reads, with the person's edit where there is one: the edits count too.
-    private static List<Paragraph> paragraphs(final MarkList.Book book, final List<SegmentRecord> records) {
+    private static List<Paragraph> paragraphs(
+            final MarkList.Book book, final List<SegmentRecord> records, final String language) {
         final Map<String, SegmentRecord> byId = new HashMap<>();
         records.forEach(record -> byId.put(record.segmentId(), record));
         final Set<SegmentKind> kept = book.brief().alsoTranslate().keptKinds();
@@ -126,7 +185,11 @@ public final class RenderingTally {
             final SegmentRecord record = byId.get(segment.id());
             if (record != null && MarkList.isListed(record, kept)) {
                 final String target = Objects.requireNonNull(MarkList.maskedTarget(record), "target");
-                paragraphs.add(new Paragraph(segment.id(), DisplayText.of(segment.masked()), DisplayText.of(target)));
+                paragraphs.add(new Paragraph(
+                        segment.id(),
+                        DisplayText.of(segment.masked()),
+                        DisplayText.of(target),
+                        DialogueStyle.styleOf(target, segment.masked(), language)));
             }
         }
         log.debug("Rendering tally reads {} of {} stored records", paragraphs.size(), records.size());

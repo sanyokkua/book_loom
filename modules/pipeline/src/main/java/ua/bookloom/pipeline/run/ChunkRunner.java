@@ -108,7 +108,7 @@ public final class ChunkRunner {
             }
         }
         // Every segment that ended with no translation gets one more draft, stored before the audit reads the book.
-        return lastDrafts.run(work).orElseGet(() -> new RunEnd(JobState.COMPLETED, null));
+        return lastDrafts.run(work).orElseGet(() -> new RunEnd(JobState.COMPLETED, null, null));
     }
 
     // The unit's glossary is read as it stands when the unit is packed, so an unreadable glossary ends the run before
@@ -190,7 +190,7 @@ public final class ChunkRunner {
         final Result<Integer> committed = sinks.pending().flush();
         log.debug("Committed chunk={} decided={} ok={}", index, decided, committed.isOk());
         if (committed.isErr()) {
-            return Optional.of(new RunEnd(JobState.FAILED, Objects.requireNonNull(committed.error(), ERROR)));
+            return Optional.of(new RunEnd(JobState.FAILED, Objects.requireNonNull(committed.error(), ERROR), null));
         }
         learning.committed();
         return Optional.empty();

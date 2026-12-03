@@ -187,7 +187,7 @@ public final class RoutedCalls {
      * @return the failed end carrying it
      */
     static RunEnd failedBy(final AppError error) {
-        return new RunEnd(JobState.FAILED, error);
+        return new RunEnd(JobState.FAILED, error, null);
     }
 
     private <T> Optional<Step<T>> afterError(

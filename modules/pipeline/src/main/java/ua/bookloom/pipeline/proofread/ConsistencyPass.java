@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
@@ -18,13 +19,16 @@ import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.Origin;
+import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.proofread.RenderingAgreement.Decision;
 import ua.bookloom.pipeline.proofread.RenderingAgreement.Minority;
 
 /**
- * The consistency pass that runs when the Translate stage ends (design D17): it only calls its parts in order. This
- * step pins or fills the rows the book agrees on and lists the paragraphs that hold another rendering of a held row.
+ * The consistency pass that runs when the Translate stage ends, at every dial and with no model call (design D17): it
+ * only calls its parts in order — the tally, the pin of the rows the book agrees on, the one term sweep that replaces
+ * their other spellings and carries out the person's renames, and the dialogue style — and honours a stop between
+ * them. It builds no report: the run's report is counted when the Proofread stage ends (design D19).
  */
 @Slf4j
 final class ConsistencyPass {
@@ -53,6 +57,25 @@ final class ConsistencyPass {
      */
     record Fixed(int fixed, int proposed, int refused) {}
 
+    /**
+     * What the whole pass did.
+     *
+     * @param fixed what the term sweep stored, proposed and the gate refused
+     * @param unified what the dialogue sweep found and rewrote
+     */
+    record Passed(Fixed fixed, DialogueSweep.Unified unified) {
+
+        /** {@return the paragraphs the pass rewrote: a second spelling replaced or a speech style changed} */
+        int fixedParagraphs() {
+            return fixed.fixed() + unified.rewritten();
+        }
+
+        /** {@return the paragraphs the pass could not rewrite; a person-edited one keeps its spelling and style} */
+        int notFixedParagraphs() {
+            return fixed.refused() + fixed.proposed() + unified.left();
+        }
+    }
+
     private final GlossaryRepository glossary;
     private final DeferralRepository deferrals;
     private final CodeSweep sweep;
@@ -70,6 +93,75 @@ final class ConsistencyPass {
         this.sweep = Objects.requireNonNull(sweep, "sweep");
         this.dialogue = Objects.requireNonNull(dialogue, "dialogue");
         this.projectId = Objects.requireNonNull(projectId, "projectId");
+    }
+
+    /**
+     * Runs the pass: the tally, the pin, the term sweep and the dialogue style, honouring a stop between the steps.
+     *
+     * @param book the non-null book as stored when the Translate stage ended
+     * @param records the non-null stored records
+     * @param gate the non-null document gate a rewritten target is restored through
+     * @param targetLanguage the non-null BCP 47 tag of the target language
+     * @param stopped tells, given the step about to run, whether a stop was asked for; non-null
+     * @return what the pass did, empty when a stop ended it, or the first storage or gate error
+     */
+    Result<Optional<Passed>> run(
+            final MarkList.Book book,
+            final List<SegmentRecord> records,
+            final GateFunction gate,
+            final String targetLanguage,
+            final Predicate<String> stopped) {
+        Objects.requireNonNull(book, "book");
+        Objects.requireNonNull(records, "records");
+        Objects.requireNonNull(gate, "gate");
+        Objects.requireNonNull(targetLanguage, "targetLanguage");
+        Objects.requireNonNull(stopped, "stopped");
+        log.debug(
+                "Consistency pass project={} language={} records={} rows={}",
+                projectId,
+                targetLanguage,
+                records.size(),
+                book.glossary().size());
+        if (stopped.test("the consistency pass")) {
+            return Result.ok(Optional.empty());
+        }
+        return pin(RenderingTally.of(book, records))
+                .flatMap(pinned -> afterPin(pinned, book, gate, targetLanguage, stopped));
+    }
+
+    // The term sweep always runs once the rows are pinned: it also carries out the person's own renames.
+    private Result<Optional<Passed>> afterPin(
+            final Pinned pinned,
+            final MarkList.Book book,
+            final GateFunction gate,
+            final String targetLanguage,
+            final Predicate<String> stopped) {
+        if (stopped.test("the term sweep")) {
+            return Result.ok(Optional.empty());
+        }
+        return sweep(pinned.minorities(), book.document(), gate, targetLanguage)
+                .flatMap(fixed -> afterSweep(fixed, book, gate, targetLanguage, stopped));
+    }
+
+    private Result<Optional<Passed>> afterSweep(
+            final Fixed fixed,
+            final MarkList.Book book,
+            final GateFunction gate,
+            final String targetLanguage,
+            final Predicate<String> stopped) {
+        if (stopped.test("the dialogue style")) {
+            return Result.ok(Optional.empty());
+        }
+        return unifyDialogue(book.document(), book.brief().alsoTranslate().keptKinds(), gate, targetLanguage)
+                .map(unified -> {
+                    final Passed passed = new Passed(fixed, unified);
+                    log.debug(
+                            "Consistency pass project={} fixed={} notFixed={}",
+                            projectId,
+                            passed.fixedParagraphs(),
+                            passed.notFixedParagraphs());
+                    return Optional.of(passed);
+                });
     }
 
     /**

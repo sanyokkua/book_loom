@@ -38,6 +38,10 @@ class LeanRunTest {
     private static final String LANTERN_TARGET = "Ліхтар Алдрена тьмяно горів на столі.";
     private static final String KNOCK = "\"Who is there?\" asked Aldren.";
     private static final String KNOCK_TARGET = "«Хто там?» — запитав Алдрен.";
+
+    // The consistency pass gives a book of one speech the Ukrainian default, dash speech, when the Translate stage
+    // ends.
+    private static final String KNOCK_STORED = "— Хто там? — запитав Алдрен.";
     private static final String BOOK = String.join("\n\n", LANTERN, KNOCK);
     private static final String NEST = "The nest was lined with down.";
     private static final String NEST_DRAFT = "Гніздо було встелене пір'ям.";
@@ -96,7 +100,7 @@ class LeanRunTest {
 
             final SegmentView second = WholeBookRun.dataOf(project.desk().segment(project.id(), "Book.md:1"));
             assertThat(ended.end()).isEqualTo(JobState.COMPLETED);
-            assertThat(second.maskedMachineTarget()).isEqualTo(KNOCK_TARGET);
+            assertThat(second.maskedMachineTarget()).isEqualTo(KNOCK_STORED);
             assertThat(provider.chatBodies().stream().filter(body -> body.contains(ITEMS)))
                     .hasSize(1);
         }

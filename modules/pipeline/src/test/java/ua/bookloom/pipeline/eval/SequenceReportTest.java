@@ -68,7 +68,7 @@ class SequenceReportTest {
 
     private static SequenceRun run(final int hardGateFailures) {
         return new SequenceRun(
-                new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 1, 1, 0, List.of(), null),
+                new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 1, 1, 0, List.of(), null, null),
                 Duration.ofSeconds(1),
                 List.of(),
                 List.of(ONE),

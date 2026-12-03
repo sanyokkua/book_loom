@@ -13,9 +13,11 @@ import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
+import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.pipeline.JobProgress;
 import ua.bookloom.api.pipeline.JobStage;
 import ua.bookloom.api.pipeline.JobState;
+import ua.bookloom.api.pipeline.RenderingReport;
 import ua.bookloom.api.pipeline.StageStarted;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Deferral;
@@ -33,13 +35,15 @@ import ua.bookloom.pipeline.run.RunSinks;
 import ua.bookloom.pipeline.run.RunStores;
 
 /**
- * The run's last stage, at every dial (design D2, D15): once the final audit has closed the Translate stage, the code
- * part sweeps renamed glossary targets through the decided text, infers an unstated narrator's gender, settles the
- * deferrals whose fact arrived and builds the mark list. At Fast it makes no model call and the list goes to the review
- * desk as it is; at Balanced and Max the marked and doubtful windows are then read with one minimal-edit call each,
- * and at Max every story paragraph again in a second round ({@link ProofreadWindowPass}); a window already read with the
- * fingerprint it has now is skipped. A stop asked for is honoured between these steps, and the segments decided so far
- * keep their decisions.
+ * The end of the Translate stage and the run's last stage, at every dial (design D2, D15, D17): the consistency pass
+ * gives each agreed name one spelling and the book one dialogue style by code ({@link ConsistencyPass}, the one term
+ * sweep, which also carries out the person's renames), then the final audit reads the text it left and closes the
+ * Translate stage. The code part then infers an unstated narrator's gender, settles the deferrals whose fact arrived
+ * and builds the mark list. At Fast it makes no model call and the list goes to the review desk as it is; at Balanced
+ * and Max the marked and doubtful windows are then read with one minimal-edit call each, and at Max every story
+ * paragraph again in a second round ({@link ProofreadWindowPass}); a window already read with the fingerprint it has
+ * now is skipped. When the stage ends the stored texts are counted into the run's rendering report (design D19). A stop
+ * asked for is honoured between these steps, and the segments decided so far keep their decisions.
  *
  * <p>Used from the job thread only.
  */
@@ -95,7 +99,7 @@ public final class ProofreadStage {
 
     /** What the code part did, for its end line, and what the windows read after it. */
     private record Done(
-            TermSweep.Swept swept,
+            ConsistencyPass.Passed passed,
             DeferralSettler.Settled settled,
             List<Mark> marks,
             Stored stored,
@@ -139,6 +143,18 @@ public final class ProofreadStage {
         if (flushed.isErr()) {
             return failed(Objects.requireNonNull(flushed.error(), ERROR));
         }
+        final Result<Optional<ConsistencyPass.Passed>> pass = consistency(projectId);
+        if (pass.isErr()) {
+            return failed(Objects.requireNonNull(pass.error(), ERROR));
+        }
+        final Optional<ConsistencyPass.Passed> passed = Objects.requireNonNull(pass.data(), "pass");
+        if (passed.isEmpty()) {
+            return new RunEnd(JobState.CANCELLED, null, null);
+        }
+        final Result<Integer> settled = sinks.pending().flush();
+        if (settled.isErr()) {
+            return failed(Objects.requireNonNull(settled.error(), ERROR));
+        }
         RunAudit.run(parts.stores(), parts.words(), projectId);
         log.debug("Translation job stage change stage={} project={}", JobStage.PROOFREAD, projectId);
         sinks.emit().accept(new StageStarted(JobStage.PROOFREAD, progress.get()));
@@ -146,30 +162,42 @@ public final class ProofreadStage {
                 "Proofread stage started project={} dial coverage={}",
                 projectId,
                 settings.dial().proofreadCoverage());
-        return codePart(projectId, progress);
+        return codePart(projectId, passed.get(), progress);
     }
 
-    private RunEnd codePart(final String projectId, final Supplier<JobProgress> progress) {
-        if (isStopped("the term sweep")) {
-            return new RunEnd(JobState.CANCELLED, null);
-        }
-        final Result<TermSweep.Swept> swept = parts.tools()
-                .sweep()
-                .run(projectId, document, windows.gate(), settings.frame().targetLanguage());
-        if (swept.isErr()) {
-            return failed(Objects.requireNonNull(swept.error(), ERROR));
-        }
+    // The pass ends the Translate stage: the audit after it reads the text it left.
+    private Result<Optional<ConsistencyPass.Passed>> consistency(final String projectId) {
+        final RunStores stores = parts.stores();
+        final DeferralRepository deferrals = parts.tools().deferrals();
+        final ConsistencyPass pass = new ConsistencyPass(
+                stores.glossary(),
+                deferrals,
+                parts.tools().sweep(),
+                new DialogueSweep(stores.segments(), new RevisionWriter(stores.segments(), deferrals)),
+                projectId);
+        log.info("Consistency pass started project={}", projectId);
+        return stored(projectId)
+                .flatMap(state -> pass.run(
+                        state.book(),
+                        state.records(),
+                        windows.gate(),
+                        settings.frame().targetLanguage(),
+                        this::isStopped));
+    }
+
+    private RunEnd codePart(
+            final String projectId, final ConsistencyPass.Passed passed, final Supplier<JobProgress> progress) {
         if (isStopped("the narrator count")) {
-            return new RunEnd(JobState.CANCELLED, null);
+            return new RunEnd(JobState.CANCELLED, null, null);
         }
         final Optional<AppError> narrated = parts.narrator().settle();
         if (narrated.isPresent()) {
             return failed(narrated.get());
         }
         if (isStopped("the deferrals")) {
-            return new RunEnd(JobState.CANCELLED, null);
+            return new RunEnd(JobState.CANCELLED, null, null);
         }
-        final Result<Done> done = settleAndList(projectId, Objects.requireNonNull(swept.data(), "swept"));
+        final Result<Done> done = settleAndList(projectId, passed);
         if (done.isErr()) {
             return failed(Objects.requireNonNull(done.error(), ERROR));
         }
@@ -184,15 +212,33 @@ public final class ProofreadStage {
                 listed.stored().book(), listed.stored().records(), listed.open(), listed.marks());
         return new ProofreadWindowPass(windows, settings, sinks, parts.stores())
                 .run(state, progress)
-                .orElseGet(() -> completed(projectId));
+                .orElseGet(() -> completed(projectId, listed.passed()));
     }
 
-    private static RunEnd completed(final String projectId) {
+    // Counted after the stage's last stored change, so the report shows a proofread edit too; never stored (D19).
+    private RunEnd completed(final String projectId, final ConsistencyPass.Passed passed) {
+        final Result<Stored> now = stored(projectId);
+        if (now.isErr()) {
+            return failed(Objects.requireNonNull(now.error(), ERROR));
+        }
+        final Stored state = Objects.requireNonNull(now.data(), "stored");
+        final RenderingReport report = RenderingTally.of(state.book(), state.records())
+                .report(passed.fixedParagraphs(), passed.notFixedParagraphs());
+        log.info(
+                "renderings agreed={} split={} none={} dash={} quotes={} fixed={} notFixed={} project={}",
+                report.count(RenderingReport.State.AGREED),
+                report.count(RenderingReport.State.SPLIT),
+                report.count(RenderingReport.State.NONE),
+                report.dashParagraphs(),
+                report.quoteParagraphs(),
+                report.fixedParagraphs(),
+                report.notFixedParagraphs(),
+                projectId);
         log.info("Proofread stage completed project={}", projectId);
-        return new RunEnd(JobState.COMPLETED, null);
+        return new RunEnd(JobState.COMPLETED, null, report);
     }
 
-    private Result<Done> settleAndList(final String projectId, final TermSweep.Swept swept) {
+    private Result<Done> settleAndList(final String projectId, final ConsistencyPass.Passed passed) {
         final String language = settings.frame().targetLanguage();
         return stored(projectId).flatMap(state -> {
             final Map<String, SegmentRecord> byId = new HashMap<>();
@@ -204,11 +250,11 @@ public final class ProofreadStage {
                             .deferrals()
                             .open(projectId)
                             .map(open -> new Done(
-                                    swept, settled, MarkList.of(state.book(), state.records(), open), state, open)));
+                                    passed, settled, MarkList.of(state.book(), state.records(), open), state, open)));
         });
     }
 
-    // Read after the sweep and the narrator count, so the list sees the swept text and the narrator as now stored.
+    // Read afresh at each step, so each sees the texts, the glossary and the narrator as now stored.
     private Result<Stored> stored(final String projectId) {
         final RunStores stores = parts.stores();
         final Result<Optional<Project>> found = stores.projects().find(projectId);
@@ -240,15 +286,19 @@ public final class ProofreadStage {
         final long marked = done.marks().stream()
                 .filter(mark -> mark.tier() == Mark.Tier.MARKED)
                 .count();
+        final ConsistencyPass.Passed passed = done.passed();
         log.info(
-                "Proofread stage ended project={} dial coverage={} swept={} sweptParagraphs={} proposals={} sweepRefused={} "
-                        + "deferralsResolved={} deferralsMismatched={} marked={} doubtful={}",
+                "Proofread stage ended project={} dial coverage={} fixed={} notFixed={} proposals={} sweepRefused={} "
+                        + "dialogueRewritten={} dialogueLeft={} deferralsResolved={} deferralsMismatched={} marked={} "
+                        + "doubtful={}",
                 projectId,
                 settings.dial().proofreadCoverage(),
-                done.swept().substitutions(),
-                done.swept().paragraphs(),
-                done.swept().proposals(),
-                done.swept().refused(),
+                passed.fixedParagraphs(),
+                passed.notFixedParagraphs(),
+                passed.fixed().proposed(),
+                passed.fixed().refused(),
+                passed.unified().rewritten(),
+                passed.unified().left(),
                 done.settled().resolved(),
                 done.settled().mismatches(),
                 marked,
@@ -257,6 +307,6 @@ public final class ProofreadStage {
 
     private static RunEnd failed(final AppError error) {
         log.debug("Proofread stage failed code={}", error.code());
-        return new RunEnd(JobState.FAILED, error);
+        return new RunEnd(JobState.FAILED, error, null);
     }
 }

@@ -296,7 +296,7 @@ final class ConformancePreparations {
     }
 
     private void completeARun() {
-        final JobReport report = new JobReport(BookFormat.TXT, JobState.COMPLETED, 10, 10, 0, List.of(), null);
+        final JobReport report = new JobReport(BookFormat.TXT, JobState.COMPLETED, 10, 10, 0, List.of(), null, null);
         final StateMirror mirror = injector.getInstance(StateMirror.class);
         mirror.publishRunStarted("Frankenstein.epub", null);
         mirror.publishOutcome(RunState.COMPLETED, report, null);

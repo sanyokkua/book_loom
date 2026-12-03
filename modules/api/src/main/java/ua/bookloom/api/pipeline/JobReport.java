@@ -16,6 +16,7 @@ import ua.bookloom.api.document.BookFormat;
  * @param flagged number of flagged segments
  * @param flaggedSegments flagged segment identities and reasons, defensively copied
  * @param error the terminal error for a failed job, or null otherwise
+ * @param renderingReport the names and speech counted when the Proofread stage ended; present only for a completed run
  */
 public record JobReport(
         BookFormat format,
@@ -24,7 +25,8 @@ public record JobReport(
         int accepted,
         int flagged,
         List<FlaggedSegment> flaggedSegments,
-        @Nullable AppError error) {
+        @Nullable AppError error,
+        @Nullable RenderingReport renderingReport) {
 
     /**
      * Enforces that reports describe only terminal states and pair conditional data with the matching outcome.
@@ -39,6 +41,9 @@ public record JobReport(
         }
         if ((end == JobState.FAILED) != (error != null)) {
             throw new IllegalArgumentException("error must be present exactly when end is FAILED");
+        }
+        if (renderingReport != null && end != JobState.COMPLETED) {
+            throw new IllegalArgumentException("a rendering report belongs to a completed run only");
         }
     }
 

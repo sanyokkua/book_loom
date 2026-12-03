@@ -82,7 +82,7 @@ final class ReshapedWindows {
         if (committed.isErr()) {
             final AppError error = Objects.requireNonNull(committed.error(), "error");
             log.debug("Proofread round {} restamp not committed code={}", round, error.code());
-            return Optional.of(new RunEnd(JobState.FAILED, error));
+            return Optional.of(new RunEnd(JobState.FAILED, error, null));
         }
         restamped.forEach(record -> reading.records().put(record.segmentId(), record));
         return Optional.empty();

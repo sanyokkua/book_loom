@@ -5,13 +5,15 @@ import static org.assertj.core.api.Assertions.tuple;
 import static ua.bookloom.pipeline.ChunkRunFixtures.S3;
 import static ua.bookloom.pipeline.ChunkRunFixtures.T3;
 import static ua.bookloom.pipeline.ChunkRunFixtures.target;
+import static ua.bookloom.pipeline.ProofreadFixture.HALE_LEFT;
+import static ua.bookloom.pipeline.ProofreadFixture.SAM_LEFT;
+import static ua.bookloom.pipeline.ProofreadFixture.bookWithDeferrals;
+import static ua.bookloom.pipeline.ProofreadFixture.fiveMarkBook;
 import static ua.bookloom.pipeline.ProofreadProjects.character;
 import static ua.bookloom.pipeline.ProofreadProjects.decide;
 import static ua.bookloom.pipeline.ProofreadProjects.decideAll;
-import static ua.bookloom.pipeline.ProofreadProjects.decideWith;
 import static ua.bookloom.pipeline.ProofreadProjects.decided;
 import static ua.bookloom.pipeline.ProofreadProjects.lines;
-import static ua.bookloom.pipeline.ProofreadProjects.locked;
 import static ua.bookloom.pipeline.ProofreadProjects.marks;
 import static ua.bookloom.pipeline.ProofreadProjects.ok;
 import static ua.bookloom.pipeline.ProofreadProjects.openDeferrals;
@@ -27,12 +29,15 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import ua.bookloom.api.Result;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.llm.ChatMessage;
+import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.pipeline.Finished;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobReport;
@@ -49,8 +54,6 @@ import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.Narrator.GenderOrigin;
 import ua.bookloom.api.project.NarratorPerson;
-import ua.bookloom.api.project.QaFinding;
-import ua.bookloom.api.project.Severity;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
 import ua.bookloom.pipeline.audit.AuditFindings;
 import ua.bookloom.pipeline.proofread.DeferralRegister;
@@ -63,8 +66,6 @@ import ua.bookloom.pipeline.proofread.Mark;
  */
 class ProofreadStageTest {
 
-    private static final String HALE_LEFT = "Book.md:0";
-    private static final String SAM_LEFT = "Book.md:1";
     private static final String WIND = "Book.md:2";
     private static final String STAGE_PROOFREAD = "stage PROOFREAD";
     private static final String FINISHED = "finished";
@@ -77,10 +78,11 @@ class ProofreadStageTest {
         TranslationJobTestSupport.shutdownAll();
     }
 
-    // The audit closes Translate before the sweep; a sweep that writes a doubled word is not audited again afterwards.
+    // The consistency pass sweeps before the audit closes Translate, so the audit reads the swept text: a sweep that
+    // writes a doubled word is found by it.
     @Test
-    void run_balancedLastChunk_ordersAuditSweepNarratorDeferralsList() {
-        final TestProject project = bookWithDeferrals(QualityDial.BALANCED, "Гейл Гейл");
+    void run_balancedLastChunk_ordersSweepAuditNarratorDeferralsList() {
+        final TestProject project = bookWithDeferrals(tempDir, QualityDial.BALANCED, "Гейл Гейл");
         final ScriptedChatModel model = balancedModel();
         final TranslationJobImpl translation = job(project, model);
         final List<String> events = described(translation);
@@ -91,8 +93,8 @@ class ProofreadStageTest {
         assertThat(stored(project, HALE_LEFT).machineTarget()).isEqualTo("Гейл Гейл пішов.");
         assertThat(stored(project, HALE_LEFT).status()).isEqualTo(SegmentStatus.ACCEPTED);
         assertThat(AuditFindings.checksOf(stored(project, HALE_LEFT).findings()))
-                .as("the audit ran before the sweep and not after the stage")
-                .isEmpty();
+                .as("the audit ran after the sweep")
+                .containsExactly("duplicate-word");
         assertThat(marks(project))
                 .contains(new Mark(SAM_LEFT, Mark.Tier.MARKED, List.of("gender now known: Сем — female")));
         assertThat(ChunkRunFixtures.formats(model)).doesNotContain("revision");
@@ -120,7 +122,7 @@ class ProofreadStageTest {
     // At Fast the stage makes no model call and leaves five segments for the desk, each with its reasons.
     @Test
     void run_fast_noModelCallAndDeskListsFive() {
-        final TestProject project = fiveMarkBook();
+        final TestProject project = fiveMarkBook(tempDir);
         final ScriptedChatModel model = new ScriptedChatModel().answer(target(T3));
 
         assertThat(report(job(project, model).run()).end()).isEqualTo(JobState.COMPLETED);
@@ -218,10 +220,11 @@ class ProofreadStageTest {
         assertThat(events.getLast()).isEqualTo(FINISHED);
     }
 
-    // A stop asked for as Proofread starts ends the run Cancelled; what Translate decided stays decided.
+    // A stop asked for as Proofread starts ends the run Cancelled; what Translate decided stays decided, and the
+    // consistency pass, which ends the Translate stage, has already swept the renamed term.
     @Test
     void stop_duringProofread_cancelledWithDecidedSegmentsKept() {
-        final TestProject project = bookWithDeferrals(QualityDial.BALANCED, "Гейл");
+        final TestProject project = bookWithDeferrals(tempDir, QualityDial.BALANCED, "Гейл");
         final TranslationJobImpl translation = job(project, balancedModel());
         translation.subscribe(event -> stopOnProofread(translation, event));
 
@@ -229,13 +232,15 @@ class ProofreadStageTest {
 
         assertThat(stored(project, WIND).status()).isEqualTo(SegmentStatus.ACCEPTED);
         assertThat(stored(project, WIND).machineTarget()).isEqualTo(T3);
-        assertThat(stored(project, HALE_LEFT).machineTarget()).as("not swept").isEqualTo("Хейл пішов.");
+        assertThat(stored(project, HALE_LEFT).machineTarget())
+                .as("swept before the stage")
+                .isEqualTo("Гейл пішов.");
     }
 
     // With no model call at Fast the deterministic sweep still runs and a gender deferral the text contradicts waits.
     @Test
     void run_fastWithRenamedTermAndGenderNowKnown_sweepsTermAndKeepsGenderOpen() {
-        final TestProject project = bookWithDeferrals(QualityDial.FAST, "Гейл");
+        final TestProject project = bookWithDeferrals(tempDir, QualityDial.FAST, "Гейл");
         final ScriptedChatModel model = new ScriptedChatModel().answer(target(T3));
 
         assertThat(report(job(project, model).run()).end()).isEqualTo(JobState.COMPLETED);
@@ -246,6 +251,23 @@ class ProofreadStageTest {
         assertThat(openDeferrals(project))
                 .extracting(Deferral::segmentId, Deferral::reason)
                 .containsExactly(tuple(SAM_LEFT, DeferralReason.GENDER_UNKNOWN));
+    }
+
+    // The person's rename is carried out by the consistency pass before the Proofread stage starts, and only there.
+    @Test
+    void run_personsTermDeferral_isSweptOnce() {
+        final TestProject counted = bookWithDeferrals(tempDir, QualityDial.FAST, "Гейл");
+        final AtomicInteger resolved = new AtomicInteger();
+        final TestProject project = new TestProject(
+                counted.id(), counted.stores(), counted.documents(), countingResolves(counted.deferrals(), resolved));
+        final TranslationJobImpl translation = job(project, new ScriptedChatModel().answer(target(T3)));
+        final List<String> atProofread = new CopyOnWriteArrayList<>();
+        translation.subscribe(event -> textAtProofread(project, event, atProofread));
+
+        assertThat(report(translation.run()).end()).isEqualTo(JobState.COMPLETED);
+
+        assertThat(atProofread).containsExactly("Гейл пішов.");
+        assertThat(resolved).hasValue(1);
     }
 
     // IF a suggested gender were acted on, THEN one wrong guess would send every paragraph that waits on the character
@@ -294,76 +316,6 @@ class ProofreadStageTest {
         assertThat(sent).contains("ch01.xhtml:0", "ch01.xhtml:1").doesNotContain("copyright.xhtml", "aux:");
     }
 
-    /**
-     * A three-paragraph book whose first two are decided before the run: the first used {@code Хейл}, since renamed
-     * {@code renamed} and locked, and the second names {@code Sam}, whose gender was unknown then and is female now.
-     */
-    private TestProject bookWithDeferrals(final QualityDial dial, final String renamed) {
-        final TestProject project = project(
-                TestBooks.markdown(tempDir.resolve("Book.md"), "Hale went away.\n\nSam went away.\n\n" + S3),
-                brief("en", "uk", dial));
-        final GlossaryEntry hale = locked(project, "Hale", "Хейл");
-        final GlossaryEntry sam = character(project, "Sam", "Сем", Gender.UNKNOWN);
-        ok(project.stores().glossary().add(hale));
-        ok(project.stores().glossary().add(sam));
-        decide(project, HALE_LEFT, "Хейл пішов.");
-        decide(project, SAM_LEFT, "Сем пішов.");
-        recordUnknownGender(project, SAM_LEFT, List.of(sam));
-        final GlossaryEntry changed = locked(project, "Hale", renamed);
-        ok(project.stores().glossary().update(changed));
-        DeferralRegister.termChanged(hale, changed, decided(project))
-                .forEach(deferral -> ok(project.deferrals().add(deferral)));
-        ok(project.stores().glossary().update(character(project, "Sam", "Сем", Gender.FEMALE)));
-        return project;
-    }
-
-    /**
-     * Seven paragraphs, six decided before the run: five give the list one entry each — flagged, a gender now known
-     * that the text contradicts, a map name missing, a note, a repair-level finding — the third gives none, and the
-     * seventh is drafted clean.
-     */
-    private TestProject fiveMarkBook() {
-        final TestProject project = project(
-                TestBooks.markdown(
-                        tempDir.resolve("Book.md"),
-                        String.join(
-                                "\n\n",
-                                "Hale went away.",
-                                "Sam went away.",
-                                "The door creaked.",
-                                "Ivar came in.",
-                                "The boats rested.",
-                                "The wind rose.",
-                                S3)),
-                brief("en", "uk", QualityDial.FAST));
-        final GlossaryEntry sam = ok(project.stores().glossary().add(character(project, "Sam", "Сем", Gender.UNKNOWN)));
-        ok(project.stores().glossary().add(character(project, "Ivar", "Івар", Gender.MALE)));
-        decideSix(project);
-        recordUnknownGender(project, SAM_LEFT, List.of(sam));
-        ok(project.stores().glossary().update(sam.withGender(Gender.FEMALE)));
-        return project;
-    }
-
-    private static void decideSix(final TestProject project) {
-        update(
-                project,
-                "Book.md:0",
-                record -> record.withStatus(SegmentStatus.FLAGGED).withMachineTarget("Хейл пішов.", "Хейл пішов."));
-        decide(project, SAM_LEFT, "Сем пішов.");
-        decide(project, "Book.md:2", "Брама скрипнула.");
-        decide(project, "Book.md:3", "Він увійшов.");
-        decideWith(
-                project,
-                "Book.md:4",
-                "Човни відпочивали.",
-                new QaFinding("style", Severity.LOW, "A note.", "reviewer"));
-        decideWith(
-                project,
-                "Book.md:5",
-                "Вітер здійнявся.",
-                new QaFinding("gender", Severity.MEDIUM, "A word to check.", "name-gender"));
-    }
-
     private static ScriptedChatModel balancedModel() {
         return new ScriptedChatModel().answer(target(T3));
     }
@@ -372,6 +324,32 @@ class ProofreadStageTest {
         if (event instanceof StageStarted started && started.stage() == JobStage.PROOFREAD) {
             translation.cancel();
         }
+    }
+
+    private static void textAtProofread(final TestProject project, final JobEvent event, final List<String> texts) {
+        if (event instanceof StageStarted started && started.stage() == JobStage.PROOFREAD) {
+            texts.add(stored(project, HALE_LEFT).machineTarget());
+        }
+    }
+
+    private static DeferralRepository countingResolves(final DeferralRepository store, final AtomicInteger resolved) {
+        return new DeferralRepository() {
+            @Override
+            public Result<Deferral> add(final Deferral deferral) {
+                return store.add(deferral);
+            }
+
+            @Override
+            public Result<List<Deferral>> open(final String projectId) {
+                return store.open(projectId);
+            }
+
+            @Override
+            public Result<Boolean> resolve(final String projectId, final String deferralId) {
+                resolved.incrementAndGet();
+                return store.resolve(projectId, deferralId);
+            }
+        };
     }
 
     private static List<String> described(final TranslationJobImpl translation) {
