@@ -22,7 +22,6 @@ import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.ReviewMode;
@@ -80,7 +79,6 @@ public final class ReviewFixtures {
             RunRepository runs,
             GlossaryRepository glossary,
             SentenceSplitter splitter,
-            SummaryRepository summaries,
             PromptFrameRepository frames,
             CheckpointPort checkpoint) {
 
@@ -104,7 +102,6 @@ public final class ReviewFixtures {
                     glossary,
                     frames,
                     runs,
-                    summaries,
                     new PromptTemplates(),
                     new ObjectMapper(),
                     Guice.createInjector().getInstance(QualityLoop.class),
@@ -316,7 +313,6 @@ public final class ReviewFixtures {
                 injector.getInstance(RunRepository.class),
                 glossary,
                 injector.getInstance(SentenceSplitter.class),
-                injector.getInstance(SummaryRepository.class),
                 frames,
                 injector.getInstance(CheckpointPort.class));
     }

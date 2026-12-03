@@ -11,9 +11,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class EvalBriefLabel {
 
-    private static final String[] BRIEF_KEYS = {
-        "PRESET", "GOLD", "BRIEF", "REGISTER", "NAMES", "GENRE", "CHAPTER_SUMMARIES"
-    };
+    private static final String[] BRIEF_KEYS = {"PRESET", "GOLD", "BRIEF", "REGISTER", "NAMES", "GENRE"};
 
     static String briefSummary(final Map<String, String> env) {
         final StringBuilder out = new StringBuilder();

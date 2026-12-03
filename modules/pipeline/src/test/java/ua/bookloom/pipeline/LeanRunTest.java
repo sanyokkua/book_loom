@@ -64,6 +64,11 @@ class LeanRunTest {
             "Dialogue lines start with",
             "Keep each dialogue line",
             "[Established renderings");
+    private static final String SUMMARY_PROMPT = "Summarise the chapter";
+    private static final String SUMMARY_FORMAT = "chapter_summary";
+    private static final String EARLIER_CHAPTERS = "[Earlier chapters]";
+    private static final String BOAT_DRAFT = "Човни чекали біля берега, поки річка повільно текла повз старий млин.";
+    private static final String BOAT_SUMMARY = "{\"summary\":\"Човни чекали біля берега річки.\"}";
 
     @TempDir
     private Path tempDir;
@@ -166,6 +171,43 @@ class LeanRunTest {
             assertThat(ended.end()).isEqualTo(JobState.COMPLETED);
             assertThat(drafts).hasSizeGreaterThanOrEqualTo(5).anyMatch(body -> body.contains("[Previous pairs"));
             assertThat(drafts).noneMatch(body -> LEFT_OUT.stream().anyMatch(body::contains));
+        }
+    }
+
+    // Two chapters, each over the chapter minimum: the run asks the model for no summary of either.
+    @ParameterizedTest
+    @EnumSource(ProviderKind.class)
+    void run_twoChapters_makesNoChapterSummaryCall(final ProviderKind kind) {
+        assertThat(twoChapterBodies(kind))
+                .noneMatch(body -> body.contains(SUMMARY_PROMPT) || body.contains(SUMMARY_FORMAT));
+    }
+
+    // A draft of the second chapter carries no block of the earlier chapters' summaries.
+    @ParameterizedTest
+    @EnumSource(ProviderKind.class)
+    void run_drafts_carryNoEarlierChaptersBlock(final ProviderKind kind) {
+        final List<String> drafts = twoChapterBodies(kind).stream()
+                .filter(body -> body.contains(ITEMS))
+                .toList();
+
+        assertThat(drafts)
+                .hasSize(2 * ChapterBooks.CHAPTER_SEGMENTS)
+                .noneMatch(body -> body.contains(EARLIER_CHAPTERS));
+    }
+
+    private List<String> twoChapterBodies(final ProviderKind kind) {
+        try (WireMockProvider provider = new WireMockProvider(kind)) {
+            provider.stubResponder(
+                    body -> body.contains(SUMMARY_PROMPT) ? BOAT_SUMMARY : TestReplies.targetReply(BOAT_DRAFT));
+            final WholeBookRun.Project project = WholeBookRun.project(
+                    TestBooks.markdown(tempDir.resolve("Chapters.md"), ChapterBooks.markdown(2)), QualityDial.FAST);
+            final TranslationJob job = project.job(
+                    ReviewMode.UNATTENDED, new ProfiledChatModel(provider.model(REQUEST_TIMEOUT, ignored -> {}), 1));
+
+            final JobReport ended = report(await(executor().submit(job::run)));
+
+            assertThat(ended.end()).isEqualTo(JobState.COMPLETED);
+            return provider.chatBodies();
         }
     }
 }

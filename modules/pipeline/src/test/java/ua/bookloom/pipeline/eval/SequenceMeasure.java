@@ -67,8 +67,7 @@ final class SequenceMeasure {
                 .narrator(run.narrator().label())
                 .dial(dial)
                 .terms(terms)
-                .names(names)
-                .summaryGate(run.summaryGate());
+                .names(names);
         quality(builder, segments, terms, names);
         realRun(builder, run, terms);
         builder.ltcr1(ltcr1(segments));

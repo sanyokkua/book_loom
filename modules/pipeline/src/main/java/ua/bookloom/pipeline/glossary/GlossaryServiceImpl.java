@@ -26,7 +26,6 @@ import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.AcceptReport;
 import ua.bookloom.api.pipeline.EntryChanges;
 import ua.bookloom.api.pipeline.GlossaryImportReport;
@@ -62,7 +61,6 @@ public final class GlossaryServiceImpl implements GlossaryService {
     private final ProjectRepository projects;
     private final OpenProjects openProjects;
     private final GlossaryModelScans modelScans;
-    private final SummaryRepository summaries;
 
     @Override
     public Result<List<GlossaryEntry>> entries(final String projectId) {
@@ -314,7 +312,7 @@ public final class GlossaryServiceImpl implements GlossaryService {
     private Result<GlossaryEntry> recordTermChange(final GlossaryEntry before, final GlossaryEntry after) {
         log.debug("Glossary update project={} entryId={} stored", after.projectId(), after.id());
         return TermChanges.recordWrite(
-                new TermChanges.Stores(deferrals, summaries, openProjects),
+                new TermChanges.Stores(deferrals, openProjects),
                 segments,
                 before,
                 after,
@@ -351,7 +349,6 @@ public final class GlossaryServiceImpl implements GlossaryService {
                 glossary,
                 segments,
                 deferrals,
-                summaries,
                 openProjects,
                 language,
                 TargetText.targetLanguageOf(projects, projectId));

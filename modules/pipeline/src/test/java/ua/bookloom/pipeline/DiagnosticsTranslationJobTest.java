@@ -255,7 +255,6 @@ class DiagnosticsTranslationJobTest {
                         project.stores().runs(),
                         project.stores().glossary(),
                         project.stores().tm(),
-                        project.stores().summaries(),
                         project.stores().promptFrames()),
                 project.documents(),
                 project.deferrals());
@@ -308,7 +307,7 @@ class DiagnosticsTranslationJobTest {
                                 .map(event -> event.getClass().getSimpleName())
                                 .filter(name -> !name.equals("CallSnapshotUpdated"))
                                 .toList()))
-                .isEqualTo("StageStarted StageStarted StepsPlanned StepsPlanned " + call
+                .isEqualTo("StageStarted StageStarted StepsPlanned " + call
                         + " SegmentDrafted StepChanged SegmentDecided " + call
                         + " StepsPlanned StepChanged ModelCallStarted ModelCallFinished StepChanged" // the cut re-ask
                         + " StepChanged SegmentDecided " + call + " Finished");

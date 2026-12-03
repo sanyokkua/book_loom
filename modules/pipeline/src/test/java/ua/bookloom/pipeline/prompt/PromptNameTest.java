@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Arrays;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -30,7 +31,6 @@ class PromptNameTest {
         "PRESCAN,prescan,PRESCAN,prescan,0.2",
         "REVIEW_TERMS,review-terms,REVIEW_TERMS,review-terms,0.1",
         "SUGGEST_TARGETS,suggest-targets,SUGGEST_TARGETS,suggest-targets,0.1",
-        "CHAPTER_SUMMARY,chapter-summary,CHAPTER_SUMMARY,chapter_summary,0.2",
         "BOOK_KNOWLEDGE,book-knowledge,BOOK_KNOWLEDGE,book-knowledge,0.0",
         "BRIEF_SYNTHESIS,brief-synthesis,BRIEF_SYNTHESIS,brief-synthesis,0.0",
         "TERM_READING,term-reading,TERM_READING,term-reading,0.0",
@@ -60,6 +60,16 @@ class PromptNameTest {
                 .isNull();
     }
 
+    // Task 4.7: chapter summaries are gone, so are their prompt and their per-language word list.
+    @Test
+    void names_listed_holdNoChapterSummaryPrompt() {
+        assertThat(Arrays.stream(PromptName.values()).map(PromptName::name)).doesNotContain("CHAPTER_SUMMARY");
+        assertThat(PromptNameTest.class.getResource("/ua/bookloom/pipeline/prompt/chapter-summary.user.prompt"))
+                .isNull();
+        assertThat(PromptNameTest.class.getResource("/ua/bookloom/pipeline/prompt/languages/summary-words/uk.txt"))
+                .isNull();
+    }
+
     // Task 2.3: batches go out in one JSON format; the marked and dual batch prompts must not come back.
     @ParameterizedTest
     @ValueSource(strings = {"DRAFT_BATCH_" + "MARKERS", "DRAFT_BATCH_" + "DUAL", "DRAFT_BATCH_" + "JSON"})
@@ -81,7 +91,6 @@ class PromptNameTest {
         "PRESCAN",
         "REVIEW_TERMS",
         "SUGGEST_TARGETS",
-        "CHAPTER_SUMMARY",
         "BOOK_KNOWLEDGE",
         "BRIEF_SYNTHESIS",
         "TERM_READING",

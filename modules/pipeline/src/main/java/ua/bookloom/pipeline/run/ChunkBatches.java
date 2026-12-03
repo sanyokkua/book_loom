@@ -71,10 +71,9 @@ final class ChunkBatches {
         if (plan != null) {
             sent.put(segmentId, plan);
             log.debug(
-                    "Sent plan kept segmentId={} blocks={} summaryKeys={}",
+                    "Sent plan kept segmentId={} blocks={}",
                     segmentId,
-                    plan.blocks().size(),
-                    plan.chapterSummaryKeys().size());
+                    plan.blocks().size());
         }
     }
 

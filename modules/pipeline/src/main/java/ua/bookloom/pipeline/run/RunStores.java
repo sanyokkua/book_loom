@@ -8,7 +8,6 @@ import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.persistence.TmRepository;
 import ua.bookloom.pipeline.project.OpenProjects;
 
@@ -22,7 +21,6 @@ import ua.bookloom.pipeline.project.OpenProjects;
  * @param runs where the run's state is written
  * @param glossary the project's glossary, which preparation scans into when it is empty and each chunk reads
  * @param tm the translation memory each segment is looked up in before it is drafted; the checkpoint writes it
- * @param summaries the project's chapter summaries, one per finished chapter
  * @param promptFrames where the run's fixed frame is stored once, which each segment's snapshot names by hash
  */
 public record RunStores(
@@ -33,7 +31,6 @@ public record RunStores(
         RunRepository runs,
         GlossaryRepository glossary,
         TmRepository tm,
-        SummaryRepository summaries,
         PromptFrameRepository promptFrames) {
 
     /** Rejects a missing store. */
@@ -46,7 +43,6 @@ public record RunStores(
         Objects.requireNonNull(runs, "runs");
         Objects.requireNonNull(glossary, "glossary");
         Objects.requireNonNull(tm, "tm");
-        Objects.requireNonNull(summaries, "summaries");
         Objects.requireNonNull(promptFrames, "promptFrames");
     }
 }

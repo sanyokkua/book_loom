@@ -99,7 +99,6 @@ record SequenceReport(SequenceMetrics metrics) {
                 .put("promptTokens", m.promptTokens())
                 .put("cachedPromptTokens", m.cachedPromptTokens());
         node.set("hardGateKinds", mapper.valueToTree(m.hardGateKinds()));
-        node.set("summaryGate", mapper.valueToTree(m.summaryGate()));
         return node;
     }
 
@@ -122,11 +121,7 @@ record SequenceReport(SequenceMetrics metrics) {
                     "calls",
                     m.calls(),
                     "sec/seg",
-                    f2(m.secondsPerSegment()),
-                    "summaries",
-                    m.summaryGate().chaptersKept(),
-                    "summaryDropped",
-                    gateDrops(m.summaryGate())));
+                    f2(m.secondsPerSegment())));
         }
         return String.join("\n", lines);
     }
@@ -139,7 +134,6 @@ record SequenceReport(SequenceMetrics metrics) {
         lines.addAll(defects(metrics));
         lines.addAll(realRun(metrics));
         lines.addAll(cost(metrics));
-        lines.add(summaries(metrics.summaryGate()));
         lines.add("terms (segments naming it; renderings seen):");
         metrics.terms().forEach(t -> lines.add(term(t)));
         lines.add("names (segments naming it; spellings seen):");
@@ -211,23 +205,6 @@ record SequenceReport(SequenceMetrics metrics) {
                         "reasons",
                         m.fallbackReasons()),
                 row("editsApplied", m.editsApplied(), "editsRefused", m.editsRefused(), "calls", m.callsByKind()));
-    }
-
-    private static String summaries(final SummaryGateTally gate) {
-        return row(
-                "chapterSummaries",
-                gate.chaptersKept(),
-                "notKept",
-                gate.notKept(),
-                "gateDropped",
-                gateDrops(gate),
-                "decisions",
-                gate.decisions());
-    }
-
-    // The sentences the chapter-summary gate dropped of those it read, with the share.
-    private static String gateDrops(final SummaryGateTally gate) {
-        return gate.dropped() + "/" + gate.sentences() + " (" + ltcr(gate.dropShare()) + ")";
     }
 
     private static String term(final TermStat t) {

@@ -8,7 +8,6 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.UnitRole;
@@ -91,9 +90,7 @@ final class ProofreadFixtures {
                 runFrame(document, brief, model),
                 model.profile(),
                 () -> ModelWindow.DEFAULT_WINDOW,
-                document.units(),
-                () -> Result.ok(List.of()),
-                () -> false);
+                document.units());
     }
 
     static JobModelCalls calls(final ChatModel model, final Consumer<JobEvent> events) {

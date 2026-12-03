@@ -25,8 +25,6 @@ public record Block(String slot, Role role, Stability stability, String text) {
     public enum Stability {
         /** The whole run. */
         RUN,
-        /** One chapter. */
-        CHAPTER,
         /** One window of segments. */
         WINDOW,
         /** One call. */

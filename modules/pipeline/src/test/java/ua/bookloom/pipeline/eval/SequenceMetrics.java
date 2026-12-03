@@ -54,7 +54,6 @@ import lombok.Builder;
  * @param callsByKind finished calls per kind
  * @param terms one entry per fixture term
  * @param names one entry per fixture name
- * @param summaryGate what the chapter-summary gate kept and dropped
  */
 @Builder
 record SequenceMetrics(
@@ -98,8 +97,7 @@ record SequenceMetrics(
         int editsRefused,
         Map<String, Integer> callsByKind,
         List<TermStat> terms,
-        List<NameStat> names,
-        SummaryGateTally summaryGate) {
+        List<NameStat> names) {
 
     static final String SUITE = "sequence";
 

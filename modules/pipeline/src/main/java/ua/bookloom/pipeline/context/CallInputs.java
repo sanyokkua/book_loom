@@ -12,21 +12,14 @@ import ua.bookloom.pipeline.memory.ProtectedMask;
  * @param contextSize the window the call is sized for, the person's own override included; positive
  * @param memory the translation memory's lines for the focus, shown with the window; copied, empty for none
  * @param extra what only this kind of call adds
- * @param summaries the earlier chapters' summaries the call may carry in block 8, oldest first; copied, empty for none
  */
-public record CallInputs(
-        List<ProtectedMask> masks,
-        int contextSize,
-        List<String> memory,
-        KindExtra extra,
-        List<EarlierSummary> summaries) {
+public record CallInputs(List<ProtectedMask> masks, int contextSize, List<String> memory, KindExtra extra) {
 
     /** Copies the lists and rejects a size that is not positive. */
     public CallInputs {
         masks = List.copyOf(Objects.requireNonNull(masks, "masks"));
         memory = List.copyOf(Objects.requireNonNull(memory, "memory"));
         Objects.requireNonNull(extra, "extra");
-        summaries = List.copyOf(Objects.requireNonNull(summaries, "summaries"));
         if (contextSize <= 0) {
             throw new IllegalArgumentException("contextSize must be positive: " + contextSize);
         }
@@ -40,6 +33,6 @@ public record CallInputs(
      * @return the inputs; never null
      */
     public static CallInputs of(final List<ProtectedMask> masks, final int contextSize) {
-        return new CallInputs(masks, contextSize, List.of(), KindExtra.NONE, List.of());
+        return new CallInputs(masks, contextSize, List.of(), KindExtra.NONE);
     }
 }

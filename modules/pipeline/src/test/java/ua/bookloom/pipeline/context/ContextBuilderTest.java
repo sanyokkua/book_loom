@@ -223,7 +223,6 @@ class ContextBuilderTest {
                         List.of())
                 .data());
 
-        assertThat(plan.blocks()).extracting(Block::slot).doesNotContain(BlockSlots.SCENE);
         assertThat(plan.blocks())
                 .extracting(Block::text)
                 .noneMatch(text -> text.contains("Recently present") || text.contains("Scene so far"));

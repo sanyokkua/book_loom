@@ -199,8 +199,7 @@ public final class PromptRequests {
                 .flatMap(slot -> TokenEstimator.leadingWithin(slot.memory().promptLines(), allowance).stream())
                 .toList();
         log.debug("Translate context slots={} memoryLines={} allowance={}", slots.size(), memory.size(), allowance);
-        return planner.window(focus, accepted)
-                .map(window -> new TranslateContext(window, map(), memory, masks, planner.earlierChapters(focus)));
+        return planner.window(focus, accepted).map(window -> new TranslateContext(window, map(), memory, masks));
     }
 
     /**

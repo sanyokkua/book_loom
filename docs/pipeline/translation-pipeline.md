@@ -21,7 +21,7 @@ All classes named here are under `modules/pipeline/src/main/java/ua/bookloom/pip
 | Book Brief | Languages, narrator, name policy, quality dial, "Also translate" switches, story shape. ✦ Suggest is person-triggered | only on Suggest (`BRIEF_SUGGESTION`, `BOOK_KNOWLEDGE`, `BRIEF_SYNTHESIS`, `FILE_NAME`) | `setup/SetupAssistantImpl`, `setup/BriefSuggester` |
 | Names & style | Glossary; the autonomous names pass is person-triggered and never part of a run | only when the person asks (`PRESCAN`, `TERM_READING`, `NAME_KNOWLEDGE`, `SUGGEST_TARGETS`, …) | `glossary/NamesPassImpl`, `glossary/GlossaryServiceImpl` |
 | Run: Prepare | Style sheet from the brief; a deterministic names scan when the glossary is empty | none | `run/PrepStage` |
-| Run: Translate | Chunk loop: draft, code repairs, checks, at most one repair, decision, commit | `DRAFT`, `REPAIR`, `CHAPTER_SUMMARY` | `run/ChunkRunner`, `heal/*`, `run/ChapterSummaries` |
+| Run: Translate | Chunk loop: draft, code repairs, checks, at most one repair, decision, commit | `DRAFT`, `REPAIR` | `run/ChunkRunner`, `heal/*` |
 | Run: Proofread | Final audit, term sweep, narrator inference, deferrals, mark list; then windows at Balanced/Max | `PROOFREAD` (Balanced and Max only) | `proofread/ProofreadStage` |
 | Export | Validate each segment, write the book and side files | none | `export/ExportJobImpl` |
 
@@ -65,8 +65,6 @@ language.
   words and runs that recur away from sentence starts), grouped by word forms. No recurring-term list is written. The model scan never runs inside a run.
 - **Narrator hint.** `narrator/NarratorDetector` reads first-person pronoun shares per chapter from the source; the
   hint never changes the brief.
-
-Chapter summaries missing or stale for finished chapters are written before the first draft (`run/ChapterSummaries`).
 
 ## Translate
 
@@ -168,10 +166,7 @@ flowchart TD
     HEAL --> DEC["Decision per segment"]
     KEEP --> COMMIT
     DEC --> COMMIT["One transaction: records, snapshots, memory, deferrals, new names"]
-    COMMIT --> SUM{"Chapter finished?"}
-    SUM -- "yes, switch on" --> CS["CHAPTER_SUMMARY call, checked by SummaryGate"]
-    SUM -- "no" --> C
-    CS --> C
+    COMMIT --> C
 ```
 
 ### The last draft
@@ -213,7 +208,6 @@ Also recorded during the run:
   gender arrives later; `PROOFREAD` for a kept rewrite that must wait as a proposal. Every glossary writer goes through
   `DeferralRegister.changed`, so no path records one kind and misses the other.
 - **Name spellings** are learned from decided pairs with no model call (`lexicon/CooccurrenceLearner`, `run/TermLearning`): a name with no target gets the spelling the book used as a suggestion.
-- **Chapter summaries**: each finished chapter (except the last) gets one stored summary while the brief's switch is on.
 
 ## Proofread
 

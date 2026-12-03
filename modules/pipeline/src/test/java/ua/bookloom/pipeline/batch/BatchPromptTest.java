@@ -63,8 +63,7 @@ class BatchPromptTest {
                 new Window(previous, new Focus(List.of(), Map.of()), next),
                 BookMap.of(glossary, brief),
                 memory,
-                Map.of(),
-                List.of());
+                Map.of());
     }
 
     private static TranslateContext empty() {

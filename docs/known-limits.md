@@ -18,8 +18,6 @@ Measured in the closing run of `redesign-translation-pipeline` (archived 2026-11
 
 ## Seen in the hand run, not fixed (backlog D24, D25)
 
-- On very short books a chapter summary is often not stored ("Chapter summary not kept", reason `all-dropped`), so
-  every Continue asks for it again. Not yet checked on a long book.
 - The Ukrainian interface was not checked by hand (the test machine's locale was English); the bundles are tested for
   key parity and plural forms only.
 - The finished banner says "1 segment needs your review" when only a second-look item remains.

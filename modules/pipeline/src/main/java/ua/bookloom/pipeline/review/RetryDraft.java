@@ -28,7 +28,6 @@ import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.ReviewMode;
@@ -85,7 +84,6 @@ public final class RetryDraft {
     private final GlossaryRepository glossary;
     private final PromptFrameRepository frames;
     private final RunRepository runs;
-    private final SummaryRepository summaries;
     private final PromptTemplates templates;
     private final ObjectMapper mapper;
     private final QualityLoop qualityLoop;
@@ -276,9 +274,7 @@ public final class RetryDraft {
                 plan.runFrame(),
                 plan.target().profile(),
                 () -> window,
-                plan.document().units(),
-                () -> summaries.list(plan.record().projectId()),
-                () -> plan.brief().summariesOn());
+                plan.document().units());
     }
 
     private RunSettings settingsOf(final RetryPlan plan) {

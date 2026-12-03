@@ -49,8 +49,6 @@ final class BlockWords {
     static final String PROOFREAD_REASON = "proofread.reason";
     static final String PROOFREAD_CLOSE = "proofread.close";
     static final String LABEL = "label.";
-    static final String EARLIER_HEADING = "earlier.heading";
-    static final String EARLIER_LINE = "earlier.line";
 
     private static final List<String> REQUIRED = List.of(
             DATA,
@@ -87,9 +85,7 @@ final class BlockWords {
             LABEL + "address",
             LABEL + "numbers",
             LABEL + "agreement",
-            LABEL + "inflect",
-            EARLIER_HEADING,
-            EARLIER_LINE);
+            LABEL + "inflect");
 
     private static final class Holder {
         static final BlockWords INSTANCE = load();

@@ -52,9 +52,7 @@ class ContextBuilderAcceptanceTest {
                 .run(new PseudoChatModel(MAPPER), directory);
 
         final MiniScorer.Verdict verdict = MiniGraders.windowInjection(
-                run.sent().stream().map(CaseRecord.Exchange::of).toList(),
-                book.blocks().stream().map(MiniBook.Block::text).toList(),
-                MiniGold.load(MiniBook.MINI_EN));
+                run.sent().stream().map(CaseRecord.Exchange::of).toList(), MiniGold.load(MiniBook.MINI_EN));
 
         assertThat(verdict.detail()).as("map entries were checked").doesNotContain("mapChecked=0 ");
         assertThat(verdict.ok()).as(verdict.detail()).isTrue();

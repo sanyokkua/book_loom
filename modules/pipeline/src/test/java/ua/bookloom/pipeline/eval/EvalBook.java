@@ -99,13 +99,6 @@ record EvalBook(List<Segment> chunk, AcceptedTargets accepted, TranslatePlanner 
                                 profile)
                         .data(),
                 "run frame");
-        return new TranslatePlanner(
-                new ContextBuilder(templates),
-                frame,
-                profile,
-                () -> window,
-                document.units(),
-                () -> Result.ok(List.of()),
-                brief::summariesOn);
+        return new TranslatePlanner(new ContextBuilder(templates), frame, profile, () -> window, document.units());
     }
 }

@@ -5,8 +5,9 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 /**
- * The thirteen blocks of a translate-family prompt, in the order they are sent (design D8). A block with no text is
- * left out, never sent as filler.
+ * The blocks of a translate-family prompt, in the order they are sent (design D8). A block with no text is left out,
+ * never sent as filler. Slot 8, the earlier chapters' summaries, is gone (design D13); the other slots keep their
+ * numbers.
  */
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -33,9 +34,6 @@ public final class BlockSlots {
     /** 7: the reply's JSON shape. */
     public static final String REPLY = "reply";
 
-    /** 8: the earlier chapters' summaries. */
-    public static final String SCENE = "scene";
-
     /** 9: the map items that occur in the window. */
     public static final String MAP = "map";
 
@@ -53,17 +51,5 @@ public final class BlockSlots {
 
     /** Every slot in the order the blocks are sent. */
     public static final List<String> ORDER = List.of(
-            ROLE,
-            DATA,
-            BOOK_RULES,
-            STYLE_SHEET,
-            LANGUAGE_RULES,
-            EXAMPLES,
-            REPLY,
-            SCENE,
-            MAP,
-            WINDOW,
-            KIND_EXTRA,
-            TASK,
-            ITEMS);
+            ROLE, DATA, BOOK_RULES, STYLE_SHEET, LANGUAGE_RULES, EXAMPLES, REPLY, MAP, WINDOW, KIND_EXTRA, TASK, ITEMS);
 }

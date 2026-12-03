@@ -332,7 +332,6 @@ class TranslationJobUnattendedRecoveryTest extends UnattendedRecoveryHarness {
                         stores.runs(),
                         broken,
                         stores.tm(),
-                        stores.summaries(),
                         stores.promptFrames()),
                 project.documents(),
                 project.deferrals());

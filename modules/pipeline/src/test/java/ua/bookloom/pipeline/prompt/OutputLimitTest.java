@@ -57,11 +57,6 @@ class OutputLimitTest {
     }
 
     @Test
-    void forChapterSummary_capsAtTwoHundred() {
-        assertThat(OutputLimit.forChapterSummary()).isEqualTo(new OutputLimit(120, 200));
-    }
-
-    @Test
     void forPrescan_fortyCandidates_capsAtNineteenTwentyFour() {
         assertThat(OutputLimit.forPrescan(40)).isEqualTo(new OutputLimit(992, 1984, new SourceSize(0, 40)));
     }

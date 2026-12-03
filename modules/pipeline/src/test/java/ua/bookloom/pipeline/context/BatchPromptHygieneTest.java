@@ -64,7 +64,6 @@ class BatchPromptHygieneTest {
                         "She smiled."),
                 BookMap.of(List.of(HALE), BRIEF),
                 List.of("He left. → Він пішов.", "He left. → Він пішов."),
-                Map.of(),
-                List.of());
+                Map.of());
     }
 }

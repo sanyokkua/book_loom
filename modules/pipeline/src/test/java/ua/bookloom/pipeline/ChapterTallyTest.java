@@ -1,33 +1,30 @@
 package ua.bookloom.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static ua.bookloom.pipeline.SummaryBooks.CHAPTER_SEGMENTS;
+import static ua.bookloom.pipeline.ChapterBooks.CHAPTER_SEGMENTS;
+import static ua.bookloom.pipeline.TranslationJobTestSupport.brief;
 
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.DocumentPort;
-import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.pipeline.ChapterTally;
-import ua.bookloom.api.project.ChapterSummary;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
-import ua.bookloom.pipeline.project.ChapterStandings;
 import ua.bookloom.pipeline.project.ProjectServiceImpl;
 
 /**
- * How many finished chapters turning chapter summaries on would summarise before the next passage
- * ({@code specs/book-brief/spec.md} "Say how many finished chapters will be summarised when the switch is turned on"):
- * by the same rule the next Continue writes them, so a finished chapter with no summary, or one written from other
- * source text, counts, and the book's last chapter, which no later window reads, never does.
+ * How many of an open project's chapters are finished: a chapter is finished when none of its segments is still to be
+ * decided. Chapter summaries are gone, so no chapter is ever counted as to be summarised or written.
  */
 class ChapterTallyTest {
 
@@ -35,6 +32,14 @@ class ChapterTallyTest {
     private Path tempDir;
 
     private final Injector injector = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule());
+
+    private TestProject book(final int chapters) {
+        return TranslationJobTestSupport.project(
+                injector,
+                UnaryOperator.identity(),
+                TestBooks.markdown(tempDir.resolve("Book.md"), ChapterBooks.markdown(chapters)),
+                brief("en", "uk"));
+    }
 
     private ProjectServiceImpl service(final TestProject project) {
         return ProjectServices.service(
@@ -55,70 +60,29 @@ class ChapterTallyTest {
                         .update(project.id(), record.segmentId(), stored -> stored.withStatus(SegmentStatus.ACCEPTED)));
     }
 
-    private static List<Segment> chapterSegments(final TestProject project, final int number) {
-        return Objects.requireNonNull(project.stores().openProjects().get(project.id()), "document").units().stream()
-                .flatMap(unit -> unit.segments().stream())
-                .skip((long) (number - 1) * CHAPTER_SEGMENTS)
-                .limit(CHAPTER_SEGMENTS)
-                .toList();
-    }
-
-    private static void storeSummary(final TestProject project, final int number, final String sourceHash) {
-        project.stores()
-                .summaries()
-                .save(new ChapterSummary(
-                        project.id(),
-                        "Book.md:" + (number - 1) * CHAPTER_SEGMENTS,
-                        "Book.md",
-                        (number - 1) * CHAPTER_SEGMENTS,
-                        CHAPTER_SEGMENTS,
-                        "Підсумок.",
-                        sourceHash));
-    }
-
     private ChapterTally tally(final TestProject project) {
         final Result<ChapterTally> tally = service(project).chapterTally(project.id());
         return Objects.requireNonNull(tally.data(), () -> "tally: " + tally.error());
     }
 
     @Test
-    void tally_twelveFinishedNoneStored_twelve() {
-        final TestProject project = SummaryBooks.book(injector, tempDir, 13, false);
+    void tally_twelveFinished_countsTwelve() {
+        final TestProject project = book(13);
         decideChapters(project, 12);
 
-        assertThat(tally(project)).isEqualTo(new ChapterTally(13, 12, 12, 12));
-    }
-
-    @Test
-    void tally_lastChapterFinished_notCounted() {
-        final TestProject project = SummaryBooks.book(injector, tempDir, 4, false);
-        decideChapters(project, 4);
-
-        assertThat(tally(project)).isEqualTo(new ChapterTally(4, 4, 3, 3));
-    }
-
-    // Chapter 1's summary was written from the source it holds now; chapter 2's from other text, so it is written
-    // again.
-    @Test
-    void tally_storedFresh_notCounted() {
-        final TestProject project = SummaryBooks.book(injector, tempDir, 4, true);
-        decideChapters(project, 3);
-        storeSummary(project, 1, ChapterStandings.sourceHash(chapterSegments(project, 1)));
-        storeSummary(project, 2, "stale");
-
-        assertThat(tally(project)).isEqualTo(new ChapterTally(4, 3, 2, 2));
+        assertThat(tally(project)).isEqualTo(new ChapterTally(13, 12, 0, 0));
     }
 
     @Test
     void tally_nothingFinished_none() {
-        final TestProject project = SummaryBooks.book(injector, tempDir, 4, false);
+        final TestProject project = book(4);
 
-        assertThat(tally(project)).isEqualTo(new ChapterTally(4, 0, 0, 3));
+        assertThat(tally(project)).isEqualTo(new ChapterTally(4, 0, 0, 0));
     }
 
     @Test
     void tally_unknownProject_isAnError() {
-        final TestProject project = SummaryBooks.book(injector, tempDir, 2, false);
+        final TestProject project = book(2);
 
         assertThat(service(project).chapterTally("no such project").isErr()).isTrue();
     }

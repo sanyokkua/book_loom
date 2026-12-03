@@ -92,7 +92,6 @@ record MiniReport(String model, String dial, MiniRun run, List<MiniResult> resul
         root.put("translationCalls", run.calls().translation());
         root.put("consistencyCalls", run.calls().consistency());
         root.put("seconds", run.elapsed().toMillis() / SECONDS);
-        root.set("summaryGate", MAPPER.valueToTree(run.summaryGate()));
         final ArrayNode errors = root.putArray("errors");
         run.errors().forEach(errors::add);
         putDefects(root);
@@ -181,7 +180,6 @@ record MiniReport(String model, String dial, MiniRun run, List<MiniResult> resul
                 .put("calls", run.calls().total())
                 .put("translationCalls", run.calls().translation())
                 .put("seconds", run.elapsed().toMillis() / SECONDS);
-        row.set("summaryGate", MAPPER.valueToTree(run.summaryGate()));
     }
 
     /** Every block's stored target of this report's run, so a baseline keeps the text of invented books. */
@@ -216,29 +214,12 @@ record MiniReport(String model, String dial, MiniRun run, List<MiniResult> resul
                 run.elapsed().toMillis() / SECONDS,
                 run.end()));
         run.errors().forEach(error -> out.append("  ERROR ").append(error).append('\n'));
-        out.append(gateLine(run.summaryGate()));
         results.stream()
                 .filter(r -> !r.passed())
                 .forEach(r -> out.append(
                         String.format(Locale.ROOT, "  MISS %-22s %-26s %s%n", r.id(), r.defect(), r.detail())));
         out.append(labels.describe(usableByBlock()));
         return out.toString();
-    }
-
-    // The chapter-summary gate's figures; none when the run kept no summary and the gate read nothing.
-    private static String gateLine(final SummaryGateTally gate) {
-        if (gate.sentences() == 0 && gate.notKept().isEmpty()) {
-            return "";
-        }
-        return String.format(
-                Locale.ROOT,
-                "  chapter summaries %d kept, not kept %s; gate dropped %d of %d sentences (%.1f%%) %s%n",
-                gate.chaptersKept(),
-                gate.notKept(),
-                gate.dropped(),
-                gate.sentences(),
-                PERCENT * Math.max(0, gate.dropShare()),
-                gate.decisions());
     }
 
     private Map<String, Boolean> usableByBlock() {

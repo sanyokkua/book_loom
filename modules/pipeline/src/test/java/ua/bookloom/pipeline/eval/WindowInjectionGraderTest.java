@@ -23,10 +23,8 @@ class WindowInjectionGraderTest {
 
     @Test
     void windowInjection_nextItemBodyStartsWithNumberedTag_nameInItIsInTheWindow() {
-        final MiniScorer.Verdict verdict = MiniGraders.windowInjection(
-                List.of(nextItemCall("[8] Dorrin disputes the ledger.")),
-                List.of("Ilsabet locked the door.", "[8] Dorrin disputes the ledger."),
-                GOLD);
+        final MiniScorer.Verdict verdict =
+                MiniGraders.windowInjection(List.of(nextItemCall("[8] Dorrin disputes the ledger.")), GOLD);
 
         assertThat(verdict.ok()).isTrue();
         assertThat(verdict.detail()).contains("mapChecked=1 mapOutside=0");
@@ -34,10 +32,8 @@ class WindowInjectionGraderTest {
 
     @Test
     void windowInjection_nextItemNamesOtherPerson_nameStillOutsideTheWindow() {
-        final MiniScorer.Verdict verdict = MiniGraders.windowInjection(
-                List.of(nextItemCall("[8] Ilsabet disputes the ledger.")),
-                List.of("Ilsabet locked the door.", "[8] Ilsabet disputes the ledger."),
-                GOLD);
+        final MiniScorer.Verdict verdict =
+                MiniGraders.windowInjection(List.of(nextItemCall("[8] Ilsabet disputes the ledger.")), GOLD);
 
         assertThat(verdict.ok()).isFalse();
         assertThat(verdict.detail()).contains("mapOutside=1").contains("Dorrin Vask");

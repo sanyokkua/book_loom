@@ -24,7 +24,6 @@ import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.persistence.SettingsRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.ImportedBook;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.document.DocumentModule;
@@ -122,8 +121,7 @@ class ProjectServiceImportFailureTest {
                 injector.getInstance(RunRepository.class),
                 copies(injector),
                 injector.getInstance(SettingsRepository.class),
-                rechecks(injector),
-                injector.getInstance(SummaryRepository.class));
+                rechecks(injector));
     }
 
     // Records each closed document and each saved project id; the segment store throws when asked to save.
@@ -152,8 +150,7 @@ class ProjectServiceImportFailureTest {
                 injector.getInstance(RunRepository.class),
                 copies(injector),
                 injector.getInstance(SettingsRepository.class),
-                rechecks(injector),
-                injector.getInstance(SummaryRepository.class));
+                rechecks(injector));
     }
 
     private interface Spy {

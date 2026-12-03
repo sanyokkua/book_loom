@@ -245,8 +245,7 @@ class OversizedSegmentTest {
                         null),
                 BookMap.of(List.of(), BookBrief.defaults("en").withLanguages("en", "uk")),
                 List.of(),
-                Map.of(),
-                List.of());
+                Map.of());
     }
 
     private List<Segment> segments(final String content) {

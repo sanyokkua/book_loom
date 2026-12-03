@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.EntryChanges;
 import ua.bookloom.api.pipeline.GlossaryService;
 import ua.bookloom.api.project.Deferral;
@@ -131,7 +130,6 @@ class GlossaryGenderDeferralsTest {
                         glossary,
                         injector.getInstance(SegmentRepository.class),
                         injector.getInstance(DeferralRepository.class),
-                        injector.getInstance(SummaryRepository.class),
                         injector.getInstance(OpenProjects.class),
                         "en",
                         "uk")

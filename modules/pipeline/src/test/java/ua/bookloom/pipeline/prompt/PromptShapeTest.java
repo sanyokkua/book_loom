@@ -47,7 +47,6 @@ class PromptShapeTest {
     private static final Map<String, String> OTHER_REPLY_KEYS = Map.ofEntries(
             Map.entry("review-terms", "verdicts"),
             Map.entry("suggest-targets", "suggestions"),
-            Map.entry("chapter_summary", "summary"),
             Map.entry("proofread", "edits"),
             Map.entry("draft-batch-json", "items"),
             Map.entry("suspicious-words", "words"),

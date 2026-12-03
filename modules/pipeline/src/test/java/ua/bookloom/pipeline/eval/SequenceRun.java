@@ -25,7 +25,6 @@ import ua.bookloom.api.project.SegmentPath;
  * @param hardGateKinds the findings that sent those segments to their first repair round, counted per kind
  * @param proofreadTruncated proofread replies the provider cut off at the output cap
  * @param narrator the narrator mode the brief was written with
- * @param summaryGate what the chapter-summary gate kept and dropped
  */
 record SequenceRun(
         JobReport report,
@@ -37,34 +36,7 @@ record SequenceRun(
         int hardGateFailuresRound0,
         Map<String, Integer> hardGateKinds,
         int proofreadTruncated,
-        SequenceNarratorMode narrator,
-        SummaryGateTally summaryGate) {
-
-    /** A run whose log was not read for the chapter-summary gate. */
-    SequenceRun(
-            final JobReport report,
-            final Duration elapsed,
-            final List<ModelCallFinished> calls,
-            final List<Decided> segments,
-            final Map<String, Integer> fallbackReasons,
-            final int editsRefused,
-            final int hardGateFailuresRound0,
-            final Map<String, Integer> hardGateKinds,
-            final int proofreadTruncated,
-            final SequenceNarratorMode narrator) {
-        this(
-                report,
-                elapsed,
-                calls,
-                segments,
-                fallbackReasons,
-                editsRefused,
-                hardGateFailuresRound0,
-                hardGateKinds,
-                proofreadTruncated,
-                narrator,
-                SummaryGateTally.NONE);
-    }
+        SequenceNarratorMode narrator) {
 
     /** Copies the lists. */
     SequenceRun {
@@ -75,7 +47,6 @@ record SequenceRun(
         fallbackReasons = Map.copyOf(fallbackReasons);
         hardGateKinds = Map.copyOf(hardGateKinds);
         Objects.requireNonNull(narrator, "narrator");
-        Objects.requireNonNull(summaryGate, "summaryGate");
     }
 
     /**

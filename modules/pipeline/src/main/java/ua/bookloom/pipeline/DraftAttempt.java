@@ -73,13 +73,12 @@ record DraftAttempt(
                         translate.windowFor(TranslatePlanner.focusOf(piece.id(), piece.masked())),
                         translate.map(),
                         translate.memory(),
-                        Map.of(piece.id(), ProtectedMask.none(piece.masked())),
-                        translate.summaries());
+                        Map.of(piece.id(), ProtectedMask.none(piece.masked())));
         return new DraftAttempt(piece, pieceContext, piece.masked(), note, null, List.of(), lower, seed);
     }
 
     /**
-     * The same draft with no previous pair, next source, memory line or earlier summary around it: an unsplittable
+     * The same draft with no previous pair, next source or memory line around it: an unsplittable
      * segment is drafted with as much room as its source can have.
      */
     DraftAttempt alone() {
@@ -89,8 +88,7 @@ record DraftAttempt(
                         Window.of(TranslatePlanner.focusOf(segment.id(), shownText)),
                         translate.map(),
                         List.of(),
-                        translate.masks(),
-                        List.of());
+                        translate.masks());
         return new DraftAttempt(
                 segment, bare, shownText, extraInstruction, pieceRedraft, lockedRenderings, lowerTemperature, seed);
     }

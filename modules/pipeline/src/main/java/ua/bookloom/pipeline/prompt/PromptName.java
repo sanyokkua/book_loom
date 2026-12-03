@@ -174,21 +174,7 @@ public enum PromptName {
             SuggestTargetsSchema.SCHEMA,
             new Temperatures(0.1, null),
             null,
-            new Slots(Set.of(TERMS, TARGET_LANGUAGE, "nameRule"), Set.of(STYLE_SHEET, EXAMPLES, LANGUAGE_RULES))),
-
-    /**
-     * The summary of one finished chapter (design D10), an analysis call: the chapter's source, or one part of a long
-     * chapter with the part before it summarised, and the names the chapter holds, answered with two or three sentences
-     * in the target language.
-     */
-    CHAPTER_SUMMARY(
-            "chapter-summary",
-            CallKind.CHAPTER_SUMMARY,
-            ChapterSummarySchema.FORMAT_NAME,
-            ChapterSummarySchema.SCHEMA,
-            new Temperatures(0.2, null),
-            null,
-            new Slots(Set.of("chapterSource", TARGET_LANGUAGE), Set.of("mapLines", "previousPart", "correction")));
+            new Slots(Set.of(TERMS, TARGET_LANGUAGE, "nameRule"), Set.of(STYLE_SHEET, EXAMPLES, LANGUAGE_RULES)));
 
     /**
      * The temperatures of a call.

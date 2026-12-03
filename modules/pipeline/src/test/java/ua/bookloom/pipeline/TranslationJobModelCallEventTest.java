@@ -51,13 +51,12 @@ class TranslationJobModelCallEventTest {
         assertThat(events)
                 .extracting(event -> event.getClass().getSimpleName())
                 .containsExactlyElementsOf(Stream.of(
-                                // The summary steps, then the chunk's drafts.
-                                List.of("StageStarted", "StageStarted", "StepsPlanned", "StepsPlanned"),
+                                // The chunk's drafts.
+                                List.of("StageStarted", "StageStarted", "StepsPlanned"),
                                 ONE_SEGMENT,
                                 ONE_SEGMENT,
-                                // The one chapter's summary step, done with no call: it is the book's last; then the
-                                // Proofread stage, before the run finishes.
-                                List.of("StepChanged", "StepChanged", "StageStarted", "Finished"))
+                                // The Proofread stage, before the run finishes.
+                                List.of("StageStarted", "Finished"))
                         .flatMap(List::stream)
                         .toList());
         assertThat(events)

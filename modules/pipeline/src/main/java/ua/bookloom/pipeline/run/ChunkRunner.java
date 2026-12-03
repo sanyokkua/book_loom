@@ -19,10 +19,7 @@ import ua.bookloom.pipeline.index.BookIndex;
  * Takes each unit's pending segments through chunks, in document order (design D4a): each segment is drafted and
  * decided (checks, then the one repair) before the next is drafted. A segment whose context matches a memory entry that
  * passes its checks takes the draft's place and is decided in its turn with no draft. What follows each decision — its deferrals, the
- * unit's new names — is {@link DecisionFollowUp}'s, before the decision's pause boundary. Before the first draft
- * every finished chapter that lacks a current summary gets one, and a chunk whose commit finishes a chapter is followed
- * by that chapter's summary call ({@link ChapterSummaries}) before the next chunk; the brief's switch is read again at
- * each chunk, so a change made while the run is paused applies from the resume.
+ * unit's new names — is {@link DecisionFollowUp}'s, before the decision's pause boundary.
  *
  * <p>A chunk's drafts and its decider stay in memory across a pause, so resuming redoes only the call the pause
  * aborted — a draft or the repair that failed. A step that pauses the run twice
@@ -48,7 +45,6 @@ public final class ChunkRunner {
     private final ChunkDrafting drafting;
     private final ChunkDeciding deciding;
     private final LastDrafts lastDrafts;
-    private final ChapterSummaries summaries;
 
     /**
      * Creates the runner of one run.
@@ -89,17 +85,6 @@ public final class ChunkRunner {
         this.drafting = new ChunkDrafting(steps, shared);
         this.deciding = new ChunkDeciding(sinks, learning, shared);
         this.lastDrafts = new LastDrafts(steps, planner, stores, sinks, document, drafting, deciding);
-        this.summaries = summaries(steps, settings, stores, sinks, document, shared.calls());
-    }
-
-    private static ChapterSummaries summaries(
-            final RunSteps steps,
-            final RunSettings settings,
-            final RunStores stores,
-            final RunSinks sinks,
-            final Document document,
-            final RoutedCalls calls) {
-        return new ChapterSummaries(steps, stores, settings, sinks.emit(), document, calls);
     }
 
     /**
@@ -112,12 +97,6 @@ public final class ChunkRunner {
     public RunEnd run(final WorkList work) {
         Objects.requireNonNull(work, "work");
         learning.replay(work.decidedSegments());
-        // Finished chapters with no summary, or one written from other source text, are summarised before any draft;
-        // this runs with nothing pending too, so a decided book's gaps are filled.
-        final Optional<RunEnd> summarised = summaries.beforeDrafts(work);
-        if (summarised.isPresent()) {
-            return summarised.get();
-        }
         while (work.hasPending()) {
             final Optional<RunEnd> end = runUnit(work, work.nextSection());
             if (end.isPresent()) {
@@ -129,12 +108,7 @@ public final class ChunkRunner {
             }
         }
         // Every segment that ended with no translation gets one more draft, stored before the audit reads the book.
-        final Optional<RunEnd> drafted = lastDrafts.run(work);
-        if (drafted.isPresent()) {
-            return drafted.get();
-        }
-        // A chapter finished by a skip or the review desk, whose segments no commit of this run touched.
-        return summaries.beforeCompletion(work).orElseGet(() -> new RunEnd(JobState.COMPLETED, null));
+        return lastDrafts.run(work).orElseGet(() -> new RunEnd(JobState.COMPLETED, null));
     }
 
     // The unit's glossary is read as it stands when the unit is packed, so an unreadable glossary ends the run before
@@ -152,10 +126,7 @@ public final class ChunkRunner {
             final ChunkPlanner.Next next = walk.next();
             work.enterChunk(next.number(), next.total());
             announced.chunkEntered(next.items().size());
-            // A switch turned on during a pause summarises the finished chapters before this chunk is drafted.
-            final Optional<RunEnd> end = summaries
-                    .beforeChunk(work)
-                    .or(() -> runChunk(work, next.chunk(), next.items(), next.number() - 1, next.budget()));
+            final Optional<RunEnd> end = runChunk(work, next.chunk(), next.items(), next.number() - 1, next.budget());
             if (end.isPresent()) {
                 return end;
             }
@@ -183,12 +154,7 @@ public final class ChunkRunner {
             return end;
         }
         log.debug("Chunk decided chunk={} segments={}", index, items.size());
-        final Optional<RunEnd> committed = commitChunk(index, items.size());
-        if (committed.isPresent()) {
-            return committed;
-        }
-        // Every finished chapter without a summary is summarised before the next chunk is drafted.
-        return summaries.afterCommit(work, items);
+        return commitChunk(index, items.size());
     }
 
     // Each segment is drafted and decided in turn; its lines name it, a chunk's own lines do not.

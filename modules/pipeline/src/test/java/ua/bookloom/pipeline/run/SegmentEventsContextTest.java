@@ -26,14 +26,13 @@ class SegmentEventsContextTest {
     void contextAssembled_sections_areForwardedInDisplayTextWithTheFrameKey() {
         final PromptSection items =
                 new PromptSection("items", "Items:", PromptSection.Origin.USER, List.of("1: ⟦g0⟧Він⟦g1⟧ пішов."));
-        final ContextSnapshot snapshot = new ContextSnapshot("f00d", List.of(items), List.of("ch1:0"), false);
+        final ContextSnapshot snapshot = new ContextSnapshot("f00d", List.of(items), List.of(), false);
 
         events.contextAssembled("Book.md:0", snapshot);
 
         assertThat(emitted).singleElement().isInstanceOfSatisfying(ContextAssembled.class, assembled -> {
             final ContextSnapshot shown = assembled.context();
             assertThat(shown.frameHash()).isEqualTo("f00d");
-            assertThat(shown.chapterSummaryKeys()).containsExactly("ch1:0");
             assertThat(shown.sections()).singleElement().satisfies(section -> {
                 assertThat(section.slot()).isEqualTo("items");
                 assertThat(section.lines()).containsExactly("1: Він пішов.");

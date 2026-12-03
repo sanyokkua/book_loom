@@ -45,8 +45,7 @@ class PromptSectionsTest {
                         List.of(new WindowPair("x:0", "Hi.", "Привіт.")), new Focus(List.of(), Map.of()), "They met."),
                 BookMap.of(List.of(ZERUBIN), brief),
                 List.of(),
-                Map.of(),
-                List.of());
+                Map.of());
         final List<BatchItem> items = List.of(new BatchItem("1", "Zerubin left."), new BatchItem("2", "She stayed."));
         return Objects.requireNonNull(new BatchPromptBuilder(planner)
                         .plan(context, items, List.of("x:1", "x:2"))

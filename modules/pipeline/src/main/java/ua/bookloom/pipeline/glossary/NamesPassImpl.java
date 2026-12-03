@@ -146,13 +146,7 @@ public final class NamesPassImpl implements NamesPass {
                         scans,
                         book,
                         new GlossaryServiceImpl(
-                                names,
-                                stores.segments(),
-                                deferrals,
-                                stores.projects(),
-                                stores.openProjects(),
-                                scans,
-                                stores.summaries())));
+                                names, stores.segments(), deferrals, stores.projects(), stores.openProjects(), scans)));
     }
 
     // The calls of the whole pass over the open names, so an empty glossary is estimated from what its scan would hold.

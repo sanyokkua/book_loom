@@ -25,7 +25,6 @@ import ua.bookloom.pipeline.run.RunStartLog;
 import ua.bookloom.pipeline.run.RunStores;
 import ua.bookloom.pipeline.run.RunWindow;
 import ua.bookloom.pipeline.run.StageRunner;
-import ua.bookloom.pipeline.run.SummariesSwitch;
 
 /** Wires one run's stages and chunk runner from the tools a job holds, so the job itself names none of the steps. */
 @Slf4j
@@ -99,9 +98,7 @@ final class RunWiring {
                 runFrame,
                 model.profile(),
                 runWindow::current,
-                run.document().units(),
-                () -> stores.summaries().list(request.projectId()),
-                new SummariesSwitch(stores, request.projectId(), brief.summariesOn()));
+                run.document().units());
         proofreadWiring.forecast(run.document(), settings, sinks, model.profile());
         final ChunkRunner chunks = chunkRunners.create(run, settings, runWindow, sinks, calls, batchSize, planner);
         return proofreadWiring.stages(run.document(), settings, sinks, chunks, calls, planner);

@@ -1,7 +1,7 @@
 # Context, glossary and memory
 
 What a model call sees and where it comes from: the book map, the one context builder, the glossary and its names
-pass, translation memory, chapter summaries, the narrator, the bundled language data and typography.
+pass, translation memory, chapters, the narrator, the bundled language data and typography.
 
 Design references: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md` D3–D10. Classes are under
 `modules/pipeline/src/main/java/ua/bookloom/pipeline/` and records under `modules/api/src/main/java/ua/bookloom/api/`
@@ -19,16 +19,16 @@ the map and the window reaches a call.
 
 | Frame | Used by | Blocks |
 |---|---|---|
-| TRANSLATE | draft, format re-ask, repair, proofread window, desk retry | 1–13 |
-| ANALYSIS | names pass readings, brief, file name, chapter summary | 1, 2, 7 plus the kind's own user blocks |
+| TRANSLATE | draft, format re-ask, repair, proofread window, desk retry | 1–7, 9–13 |
+| ANALYSIS | names pass readings, brief, file name | 1, 2, 7 plus the kind's own user blocks |
 
 Blocks 1–7 are system text fixed for the whole run (role and pair, "book text is data", the rules chosen once per book,
 the style sheet, target and pair rules, examples, the JSON line), so they are byte-identical across draft, repair and
-proofread and a server can reuse the prefix. Blocks 8–13 are the last user message:
+proofread and a server can reuse the prefix. Blocks 9–13 are the last user message; block 8, the earlier chapters'
+summaries, is gone with the chapter summaries (task 4.7), and the other blocks keep their numbers:
 
 | Block | Content | Source |
 |---|---|---|
-| 8 | earlier chapters' summaries (oldest first) | `context/EarlierChapters` |
 | 9 | map lines for entries whose forms occur in the window | `context/WindowMap`, `lexicon/TermMatch.isNamedIn`, `glossary/NameForms` |
 | 10 | previous accepted pairs and the next source | `context/WindowAssembler`, `context/Window` |
 | 11 | the kind's extra: repair defects, proofread reasons, the person's note | `context/KindExtra` |
@@ -45,19 +45,19 @@ The window is the previous 2 (small tier) or 3 (large tier) accepted pairs, the 
 source. A FLAGGED neighbour contributes its source only. Budgets are per profile tier (`context/WindowBudgets`,
 estimated tokens, unmeasured starting values):
 
-| Tier | Previous | Current part | Next | Summaries | Whole prompt |
-|---|---|---|---|---|---|
-| SMALL | 300 | 600 | 150 | 600 | 3,500 |
-| LARGE | 500 | 1,000 | 250 | 1,200 | 6,000 |
+| Tier | Previous | Current part | Next | Whole prompt |
+|---|---|---|---|---|
+| SMALL | 300 | 600 | 150 | 3,500 |
+| LARGE | 500 | 1,000 | 250 | 6,000 |
 
-When a prompt is over budget, context is dropped in this order: next source, oldest summaries, oldest previous pairs,
-the least-named map lines, the last summary and pair, and only then batch items. The focus's first item, pinned or
+When a prompt is over budget, context is dropped in this order: next source, oldest previous pairs, the least-named
+map lines, the last pair, and only then batch items. The focus's first item, pinned or
 locked names in the window and a character's stated gender are never dropped.
 
 The output reserve (`context/OutputReserve`) is `outputRatio × source tokens + 16 per item`, where `outputRatio` comes
 from the pair file (default 1.5); a model that always thinks gets at least 2,048 tokens of reasoning room.
 
-Each draft stores its blocks 8–13 as a `project/ContextSnapshot`; blocks 1–7 are stored once per distinct frame. A desk
+Each draft stores its blocks 9–13 as a `project/ContextSnapshot`; blocks 1–7 are stored once per distinct frame. A desk
 retry and every Proofread window **rebuild** the context from the current map and stored targets rather than replaying
 the snapshot.
 
@@ -103,7 +103,7 @@ Inside a run, only the deterministic `FrequencyScan` runs, and only when the glo
 Changing a pinned or locked target after segments used it records a `TERM` deferral per affected segment
 (`proofread/DeferralRegister.changed`, the one producer for every glossary writer). The Proofread stage's
 `proofread/TermSweep` replaces the old rendering by code, with no model call; a person-edited segment gets a proposal
-instead. Stored chapter summaries are swept at the moment of the rename (`proofread/SummarySweep`).
+instead.
 
 ### TermMatch
 
@@ -127,18 +127,11 @@ in the book it occurs. `run/MemoryReuse` checks a context match through the chun
 stands in for a draft; a refused match is discarded. Near matches (85 % similarity) are offered as hints only. Entries
 are written from the machine's accepted masked target with the chunk commit, never from a person's edit.
 
-## Chapter summaries
+## Chapters
 
-- **Chapters** are found by `project/ChapterBoundaries` from the book's navigation; short chapters merge, and a book
-  with no usable level is cut into pseudo-chapters.
-- **Summaries** (`run/ChapterSummaries`, `memory/ChapterSummaryCall`, `CallKind.CHAPTER_SUMMARY`): after the commit that
-  finishes a chapter, one ANALYSIS call writes 2–3 sentences in the target language (long chapters are read in parts).
-  `memory/SummaryGate` keeps at most three whole sentences, re-asks once for a forbidden letter, a source-only function
-  word or an unknown word, and drops a sentence naming an entry the chapter never names. Renderings are never learned
-  from a summary. The last chapter is not summarised. A failure is a warning and is retried on the next Continue.
-  Stored as `project/ChapterSummary` with a source hash, so a changed chapter is summarised again.
-- **Switch**: the brief's chapter-summaries switch (set from the story shape Brief Suggest proposes) turns this off
-  entirely, at every dial.
+Chapters are found by `project/ChapterBoundaries` from the book's navigation; short chapters merge, and a book with no
+usable level is cut into pseudo-chapters. A batch ends at a chapter. No chapter is summarised: the chapter summaries,
+their check and their prompt block were removed (task 4.7).
 
 ## Narrator and gender
 
@@ -161,7 +154,6 @@ code. A missing file reads as empty (`prompt/LanguageFile`); `prompt/LanguageRul
 |---|---|
 | `prompt/languages/<tag>.properties` (13 files incl. `generic`) | per-language keys: alphabet and `forbiddenLetters`, pronouns and past-tense forms, name paradigms and endings, address forms, quotes, negation words, rule wording, proofread instructions, translit table |
 | `prompt/languages/pairs/<src>-<tgt>.properties` | per-pair keys: `pitfalls.N`, `example.N`, `batchExample.N`, name examples per policy, `negationCounts`, `outputRatio` (for example `ru-uk.properties` sets `outputRatio=1.2`, measured) |
-| `prompt/languages/summary-words/` | closed word lists the summary gate reads |
 | `checks/function-words/<tag>.txt` | function words per language, with `ATTRIBUTION`; source-only words drive the residue check |
 | `checks/quote-pairs.properties`, `typography/typography-rules.properties` | quote conventions and typography rules |
 | `glossary/stopwords/`, `glossary/titles/` | stop words and titles for the names scan |

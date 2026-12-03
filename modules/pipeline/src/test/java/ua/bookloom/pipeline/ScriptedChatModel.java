@@ -28,10 +28,7 @@ import ua.bookloom.pipeline.prompt.BatchSchema;
  *
  * <p>An outcome added with {@link #answerTo(String, Result)} answers only a request whose response format has that
  * name — a translate-family call is also found under {@code draft}, {@code repair} or {@code structural-repair} by its
- * kind — and every other request takes the next outcome added with {@link #answer(Result)}. A chapter-summary
- * request never takes from that general queue: a test that scripts none under {@code chapter_summary} gets a
- * {@code validation} error for it, so a multi-chapter run's summary call never eats a draft's reply and the run, which
- * only warns about a summary it could not keep, goes on. A proofread request no test scripted under {@code proofread}
+ * kind — and every other request takes the next outcome added with {@link #answer(Result)}. A proofread request no test scripted under {@code proofread}
  * is answered {@code {"edits":[]}}, so a Balanced or Max run's Proofread windows never eat a draft's reply.
  */
 public final class ScriptedChatModel implements ChatModel {
@@ -41,7 +38,6 @@ public final class ScriptedChatModel implements ChatModel {
     private static final String REPAIR = "repair";
     private static final String REASK = "structural-repair";
     private static final Pattern ITEM = Pattern.compile("<s id=\"[^\"]+\">");
-    private static final String CHAPTER_SUMMARY = "chapter_summary";
     private static final String PROOFREAD = "proofread";
 
     private final ConcurrentLinkedDeque<Supplier<Result<ChatResponse>>> outcomes = new ConcurrentLinkedDeque<>();
@@ -162,10 +158,6 @@ public final class ScriptedChatModel implements ChatModel {
             }
             if (PROOFREAD.equals(name)) {
                 return () -> Result.ok(new ChatResponse("{\"edits\":[]}", FinishReason.STOP));
-            }
-            if (CHAPTER_SUMMARY.equals(name)) {
-                return () -> Result.err(
-                        AppError.of(ErrorCode.validation, "Not scripted", "No chapter summary was scripted."));
             }
         }
         return outcomes.removeFirst();

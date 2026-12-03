@@ -32,13 +32,10 @@
 # one full run per suite, and the 26b once at the end of a change (docs/DEVELOPMENT.md, "The fast loop").
 #   scripts/eval-matrix.sh [--only PREFIX] [--table-only] [--models "ollama:gemma4:e4b-nvfp4 lmstudio:google/gemma-4-e4b"] [--all-models] [--quick] [--book-file PATH] [--out-dir DIR]
 #                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book|panel|cal|bare-names|proofread-judge] [--batch-sizes 4,8]
-#                          [--repeats K] [--pair en-uk|ru-uk] [--baseline-of SHA] [--summaries on|off] [--panel panel-en-uk|panel-ru-uk]
+#                          [--repeats K] [--pair en-uk|ru-uk] [--baseline-of SHA] [--panel panel-en-uk|panel-ru-uk]
 # Thinking is decided per model from its profile (redesign task 6.7), so the matrix has no reasoning switch. Batches go out
 # in one JSON format (redesign task 2.3: no format, notes or related-pairs switch is left).
 # Set BOOKLOOM_EVAL_LABEL to name the arm's side in the run's history folder.
-# --summaries on|off (BOOKLOOM_EVAL_CHAPTER_SUMMARIES, arm 6) forces the brief's chapter-summaries switch in the mini and
-# sequence runs; unset leaves it to the story shape, which those briefs leave unread, so summaries are on. The mini and
-# sequence reports carry, per repeat, what the chapter-summary gate kept and dropped (`summaryGate`).
 # --langs runs the per-language
 # mini-corpora (eval/languages/<tag>.json) instead of the English -> Ukrainian case set. --suite batch runs the batch
 # draft A/B instead (consecutive cases, sized as a job sizes its batches unless --batch-sizes fixes the sweep, through the JSON batch protocol; reports end in
@@ -196,9 +193,6 @@ while [ $# -gt 0 ]; do
       case "$2" in en-uk|ru-uk) PAIR=$2 ;; *) echo "--pair takes en-uk or ru-uk, not $2" >&2; exit 2 ;; esac
       shift 2 ;;
     --baseline-of) BASELINE_OF=$2; shift 2 ;;
-    --summaries)
-      case "$2" in on|off) export BOOKLOOM_EVAL_CHAPTER_SUMMARIES=$2 ;; *) echo "--summaries takes on or off, not $2" >&2; exit 2 ;; esac
-      shift 2 ;;
     *) echo "unknown argument $1" >&2; exit 2 ;;
   esac
 done
@@ -214,8 +208,6 @@ if [ "$SUITE" = panel ] && [ "$TABLE_ONLY" = 0 ]; then
   export BOOKLOOM_EVAL_PANEL=$PANEL
   check_out_dir
 fi
-
-[ -n "${BOOKLOOM_EVAL_CHAPTER_SUMMARIES:-}" ] && echo "-- chapter summaries: BOOKLOOM_EVAL_CHAPTER_SUMMARIES=$BOOKLOOM_EVAL_CHAPTER_SUMMARIES"
 
 if [ "$QUICK" = 1 ]; then
   export BOOKLOOM_EVAL_QUICK=1

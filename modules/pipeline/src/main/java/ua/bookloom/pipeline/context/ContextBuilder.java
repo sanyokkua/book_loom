@@ -26,7 +26,7 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
  * The one recipe every model call's context comes from (design D8): the run frame's fixed system blocks first, then
  * one last user message with the call's own blocks, the reminder last. A block with nothing to say is left out, so no
  * call carries filler. Every translate-family plan is fitted to the model tier's budgets and capped at its output
- * reserve; block 8 holds the earlier chapters' summaries. The run's drafts, batches, format re-asks and repairs are all
+ * reserve. The run's drafts, batches, format re-asks and repairs are all
  * planned here, sized for the window the run latched, the person's own override included.
  */
 @Slf4j
@@ -234,22 +234,14 @@ public final class ContextBuilder {
             final CallKind kind, final CallWindow call, final RunFrame frame, final ModelProfile profile) {
         final int contextSize = call.inputs().contextSize();
         final WindowBudgets.Budget budget = new WindowBudgets.Budget(
-                WindowBudgets.of(profile.tier()),
-                contextSize,
-                frame.brief().sourceLanguage(),
-                frame.brief().targetLanguage());
-        final List<EarlierSummary> earlier = call.inputs().summaries();
-        final List<String> summaryLines = earlier.stream()
-                .map(summary -> EarlierChapters.line(summary, words))
-                .toList();
+                WindowBudgets.of(profile.tier()), contextSize, frame.brief().sourceLanguage());
         final WindowBudgets.Fitted fitted =
-                WindowBudgets.fit(budget, call.window(), summaryLines, new PlanSizer(kind, call, frame, profile));
+                WindowBudgets.fit(budget, call.window(), new PlanSizer(kind, call, frame, profile));
         final PromptPlan plan = new PromptPlan(
-                translateBlocks(kind, new Planned(fitted.window(), call, fitted.lines(), fitted.summaries()), frame),
+                translateBlocks(kind, new Planned(fitted.window(), call, fitted.lines()), frame),
                 fitted.promptTokens(),
                 fitted.reserve(),
-                contextSize,
-                EarlierChapters.keptKeys(earlier, fitted.summaries().size()));
+                contextSize);
         PlanLog.plan(kind, fitted.window().focus(), plan);
         return new FittedPlan(plan, fitted.keptItems());
     }
@@ -264,15 +256,12 @@ public final class ContextBuilder {
         if (!focus.items().isEmpty()) {
             blocks.add(user(BlockSlots.ITEMS, calls.items(focus, List.of())));
         }
-        final int cap = kind == CallKind.CHAPTER_SUMMARY
-                ? OutputLimit.forChapterSummary().capTokens()
-                : profile.context().outputMax();
+        final int cap = profile.context().outputMax();
         final PromptPlan plan = new PromptPlan(
                 blocks,
                 PlanTokens.of(blocks, frame, profile),
                 Math.min(cap, contextSize / REPLY_SHARE_DIVISOR),
-                contextSize,
-                List.of());
+                contextSize);
         PlanLog.plan(kind, focus, plan);
         return new FittedPlan(plan, focus.items().size());
     }
@@ -300,9 +289,8 @@ public final class ContextBuilder {
         }
 
         @Override
-        public int promptTokens(final Window window, final MapLines lines, final List<String> summaries) {
-            return PlanTokens.of(
-                    translateBlocks(kind, new Planned(window, call, lines, summaries), frame), frame, profile);
+        public int promptTokens(final Window window, final MapLines lines) {
+            return PlanTokens.of(translateBlocks(kind, new Planned(window, call, lines), frame), frame, profile);
         }
 
         @Override
@@ -326,16 +314,12 @@ public final class ContextBuilder {
         return masks.size() > items ? masks.subList(0, items) : masks;
     }
 
-    /**
-     * A window as it is rendered: the window, the call it belongs to, its chosen map lines and the earlier chapters'
-     * summary lines it keeps.
-     */
-    private record Planned(Window window, CallWindow call, MapLines lines, List<String> summaries) {}
+    /** A window as it is rendered: the window, the call it belongs to and its chosen map lines. */
+    private record Planned(Window window, CallWindow call, MapLines lines) {}
 
     private List<Block> translateBlocks(final CallKind kind, final Planned planned, final RunFrame frame) {
         final List<Block> blocks = new ArrayList<>(frame.system());
         final CallInputs inputs = planned.call().inputs();
-        addIfAny(blocks, BlockSlots.SCENE, scene(planned));
         addIfAny(blocks, BlockSlots.MAP, WindowBlocks.map(planned.lines(), words));
         addIfAny(blocks, BlockSlots.WINDOW, WindowBlocks.window(planned.window(), inputs.memory(), words));
         addIfAny(
@@ -352,10 +336,6 @@ public final class ContextBuilder {
         return blocks;
     }
 
-    private String scene(final Planned planned) {
-        return EarlierChapters.block(planned.summaries(), words);
-    }
-
     private static void addIfAny(final List<Block> blocks, final String slot, final String text) {
         if (!text.isEmpty()) {
             blocks.add(user(slot, text));
@@ -370,7 +350,6 @@ public final class ContextBuilder {
     private static Block user(final String slot, final String text) {
         final Block.Stability stability =
                 switch (slot) {
-                    case BlockSlots.SCENE -> Block.Stability.CHAPTER;
                     case BlockSlots.MAP, BlockSlots.WINDOW -> Block.Stability.WINDOW;
                     default -> Block.Stability.CALL;
                 };

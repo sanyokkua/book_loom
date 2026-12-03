@@ -24,7 +24,6 @@ import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.persistence.SettingsRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.BookPlan;
 import ua.bookloom.api.pipeline.BookRelocation;
 import ua.bookloom.api.pipeline.ChapterTally;
@@ -64,7 +63,6 @@ public final class ProjectServiceImpl implements ProjectService {
     private final ProjectCopies copies;
     private final SettingsRepository settings;
     private final BriefKeyRecheck rechecks;
-    private final SummaryRepository summaries;
 
     @Override
     public Result<ImportedBook> create(final Path source) {
@@ -236,7 +234,7 @@ public final class ProjectServiceImpl implements ProjectService {
         Objects.requireNonNull(projectId, PROJECT_ID);
         try {
             log.debug("chapterTally project={}", projectId);
-            return findProject(projectId).flatMap(new ChapterTallies(segments, summaries, openProjects)::tally);
+            return findProject(projectId).flatMap(new ChapterTallies(segments, openProjects)::tally);
         } catch (Exception cause) {
             return Result.err(ProjectErrors.internalError("count the finished chapters", cause));
         }

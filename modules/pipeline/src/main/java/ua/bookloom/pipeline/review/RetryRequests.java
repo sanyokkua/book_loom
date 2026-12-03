@@ -104,7 +104,7 @@ final class RetryRequests {
                                         new ContextSnapshot(
                                                 frameHash,
                                                 PromptRequests.userSections(sent.sections()),
-                                                sent.chapterSummaryKeys(),
+                                                List.of(),
                                                 true)))));
     }
 

@@ -56,12 +56,6 @@ class SequenceReportTest {
         assertThat(json.get("outputs").get("s0").asText()).isEqualTo("Господар прийшов.");
         assertThat(json.get("perRepeat").get(2).get("outputs").get("s0").asText())
                 .isEqualTo("Господар прийшов.");
-        assertThat(json.get("perRepeat")
-                        .get(1)
-                        .get("summaryGate")
-                        .get("dropShare")
-                        .asDouble())
-                .isEqualTo(-1.0);
     }
 
     @Test

@@ -104,8 +104,7 @@ final class SequenceEval {
     SequenceRun run(final ChatModel model, final Path workDir) {
         final String name = "sequence-" + workDir.getFileName() + ".md";
         final Path book = write(workDir.resolve(name));
-        final BookBrief brief = EvalChapterSummaries.apply(
-                SequenceJobs.brief(fixture.source(), fixture.target(), dial, narrator.narrator()), System.getenv());
+        final BookBrief brief = SequenceJobs.brief(fixture.source(), fixture.target(), dial, narrator.narrator());
         final Prepared prepared = SequenceJobs.importBook(book, brief);
         seedGlossary(prepared);
         applyDetectedNarrator(prepared);
@@ -156,8 +155,7 @@ final class SequenceEval {
                 failedFirst.size(),
                 capture.firstRepairKinds(failedFirst),
                 recorder.proofreadTruncated(),
-                narrator,
-                capture.summaryGate());
+                narrator);
     }
 
     // The names whose spelling the run suggested, to read beside the spellings the targets carry.

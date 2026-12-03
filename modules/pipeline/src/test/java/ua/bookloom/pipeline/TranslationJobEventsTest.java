@@ -61,11 +61,7 @@ class TranslationJobEventsTest {
             "SegmentDecided",
             "CallSnapshotUpdated");
 
-    // The chapter-summary steps (one per chapter) are planned before the chunk's drafts.
-    private static final List<String> OPENING = List.of("StageStarted", "StageStarted", "StepsPlanned", "StepsPlanned");
-
-    // A one-chapter book's chapter is its last: its summary step starts and ends with no call once it is decided.
-    private static final List<String> LAST_CHAPTER = List.of("StepChanged", "StepChanged");
+    private static final List<String> OPENING = List.of("StageStarted", "StageStarted", "StepsPlanned");
 
     // Every run ends with its Proofread stage, announced before the run finishes.
     private static final List<String> PROOFREAD = List.of("StageStarted");
@@ -94,11 +90,10 @@ class TranslationJobEventsTest {
         assertThat(events)
                 .extracting(JobEventLabels::label)
                 .containsExactlyElementsOf(concat(List.of(
-                        List.of("StageStarted PREP", "StageStarted TRANSLATE", "StepsPlanned", "StepsPlanned"),
+                        List.of("StageStarted PREP", "StageStarted TRANSLATE", "StepsPlanned"),
                         acceptedOnFirstCall("Book.txt:0", 1, 2),
                         acceptedOnFirstCall("Book.txt:1", 2, 1),
                         acceptedOnFirstCall("Book.txt:2", 3, 0),
-                        LAST_CHAPTER,
                         List.of("StageStarted PROOFREAD", "Finished COMPLETED"))));
         assertStageSnapshots(events);
     }
@@ -185,8 +180,7 @@ class TranslationJobEventsTest {
 
         assertThat(report(result).end()).isEqualTo(JobState.COMPLETED);
         assertThat(selfCalls).hasValue(1);
-        assertThat(healthy)
-                .hasSize(OPENING.size() + ACCEPTED_ON_FIRST_CALL.size() + LAST_CHAPTER.size() + PROOFREAD.size() + 1);
+        assertThat(healthy).hasSize(OPENING.size() + ACCEPTED_ON_FIRST_CALL.size() + PROOFREAD.size() + 1);
     }
 
     // Equal listener instances still need independently removable subscription handles.
@@ -224,7 +218,7 @@ class TranslationJobEventsTest {
         assertThat(healthy)
                 .extracting(event -> event.getClass().getSimpleName())
                 .containsExactlyElementsOf(
-                        concat(List.of(OPENING, ACCEPTED_ON_FIRST_CALL, LAST_CHAPTER, PROOFREAD, List.of("Finished"))));
+                        concat(List.of(OPENING, ACCEPTED_ON_FIRST_CALL, PROOFREAD, List.of("Finished"))));
     }
 
     // Moving work across this pause boundary would insert another decision between Paused and Resumed.
@@ -250,7 +244,6 @@ class TranslationJobEventsTest {
                         ACCEPTED_ON_FIRST_CALL,
                         List.of("Paused", "Resumed"),
                         ACCEPTED_ON_FIRST_CALL,
-                        LAST_CHAPTER,
                         PROOFREAD,
                         List.of("Finished"))));
         shutdown(workers);

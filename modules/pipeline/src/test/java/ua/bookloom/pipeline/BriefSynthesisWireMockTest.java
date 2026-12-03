@@ -88,7 +88,7 @@ class BriefSynthesisWireMockTest {
             assertThat(body.path("options").path("temperature").asDouble(-1)).isEqualTo(0.0);
             assertThat(body.path("options").path("num_predict").asInt()).isEqualTo(560);
             assertThat(names(body.path("format").path("properties")))
-                    .containsExactly("genre", "audience", "voice", "register", "narrator", "storyShape");
+                    .containsExactly("genre", "audience", "voice", "register", "narrator");
             assertThat(names(
                             body.path("format").path("properties").path("genre").path("properties")))
                     .containsExactly("basis", "value");

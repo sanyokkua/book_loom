@@ -215,9 +215,8 @@ final class ChunkDrafting {
         return drafted;
     }
 
-    // What the segment's record keeps of its call: the key to the run's fixed frame, stored once at run start, the user
-    // message's sections and the keys of the summaries block 8 carried — the batch's as it sent them, or a single
-    // draft's as its plan has them.
+    // What the segment's record keeps of its call: the key to the run's fixed frame, stored once at run start, and the
+    // user message's sections — the batch's as it sent them, or a single draft's as its plan has them.
     private ContextSnapshot snapshotOf(
             final Current current,
             final Ready ready,
@@ -227,10 +226,9 @@ final class ChunkDrafting {
         final String frameHash = steps.planner().frame().frameHash();
         if (batchPlan != null) {
             log.debug(
-                    "Snapshot of a batch draft segmentId={} blocks={} summaryKeys={}",
+                    "Snapshot of a batch draft segmentId={} blocks={}",
                     segment.id(),
-                    batchPlan.blocks().size(),
-                    batchPlan.chapterSummaryKeys());
+                    batchPlan.blocks().size());
             return snapshot(frameHash, batchPlan);
         }
         final Result<PromptPlan> planned = current.requests().sentPlan(segment, window, ready.mask(), KindExtra.NONE);
@@ -243,16 +241,14 @@ final class ChunkDrafting {
             return new ContextSnapshot(frameHash, List.of(), List.of(), false);
         }
         log.debug(
-                "Snapshot of a single draft segmentId={} blocks={} summaryKeys={}",
+                "Snapshot of a single draft segmentId={} blocks={}",
                 segment.id(),
-                plan.blocks().size(),
-                plan.chapterSummaryKeys());
+                plan.blocks().size());
         return snapshot(frameHash, plan);
     }
 
     private static ContextSnapshot snapshot(final String frameHash, final PromptPlan plan) {
-        return new ContextSnapshot(
-                frameHash, PromptRequests.userSections(plan.sections()), plan.chapterSummaryKeys(), false);
+        return new ContextSnapshot(frameHash, PromptRequests.userSections(plan.sections()), List.of(), false);
     }
 
     // A segment no batch answered is drafted on its own; after a batch answer that copied an example, that draft is the

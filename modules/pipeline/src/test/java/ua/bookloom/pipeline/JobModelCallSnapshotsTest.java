@@ -188,7 +188,7 @@ class JobModelCallSnapshotsTest {
 
     @Test
     void callAbout_notDescribed_showsNoSnapshot() {
-        callsOver(TranslationJobTestSupport.replies("x")).callAbout(CallKind.CHAPTER_SUMMARY, List.of(), REQUEST);
+        callsOver(TranslationJobTestSupport.replies("x")).callAbout(CallKind.PRESCAN, List.of(), REQUEST);
 
         assertThat(snapshots()).isEmpty();
     }
@@ -213,7 +213,7 @@ class JobModelCallSnapshotsTest {
                                         "Translate from English to Ukrainian.\n<s id=\"1\">He left.</s>")));
     }
 
-    // These are the calls of the glossary scan, the term review, the summary, the garbled-word check and the setup
+    // These are the calls of the glossary scan, the term review, the garbled-word check and the setup
     // proposals: none names a segment, and each must still appear in the panel.
     @ParameterizedTest
     @EnumSource(
@@ -222,7 +222,6 @@ class JobModelCallSnapshotsTest {
                 "PRESCAN",
                 "REVIEW_TERMS",
                 "SUGGEST_TARGETS",
-                "CHAPTER_SUMMARY",
                 "BRIEF_SUGGESTION",
                 "FILE_NAME",
                 "BOOK_KNOWLEDGE",

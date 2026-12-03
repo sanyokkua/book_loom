@@ -165,7 +165,6 @@ public final class SequenceJobs {
                 project.stores().glossary(),
                 project.stores().promptFrames(),
                 project.stores().runs(),
-                project.stores().summaries(),
                 new PromptTemplates(),
                 new ObjectMapper(),
                 Guice.createInjector().getInstance(QualityLoop.class),
@@ -201,8 +200,7 @@ public final class SequenceJobs {
                 prepared.project.deferrals(),
                 stores.projects(),
                 stores.openProjects(),
-                scans,
-                stores.summaries()));
+                scans));
     }
 
     /** The autonomous names pass ("Prepare names automatically") over the prepared book's own stores. */
