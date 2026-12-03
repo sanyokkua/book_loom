@@ -96,12 +96,6 @@ class TranslationJobStepsTest {
                 .toList();
     }
 
-    // The book is one chapter, its last: the switch's default is on, so its summary step is planned and done with no
-    // call.
-    private static void assertNoSummaryStep(final List<JobEvent> events) {
-        assertThat(planned(events, StepKind.SUMMARY)).isEmpty();
-    }
-
     private static int total(final List<JobEvent> events, final StepKind kind) {
         return planned(events, kind).stream().mapToInt(Integer::intValue).sum();
     }
@@ -119,7 +113,6 @@ class TranslationJobStepsTest {
                 .filteredOn(change -> change.result() == StepResult.NO_CALL)
                 .extracting(StepChanged::itemRef)
                 .containsExactly("Book.txt:0", "Book.txt:6");
-        assertNoSummaryStep(events);
         assertThat(planned(events, StepKind.PROOFREAD)).isEmpty();
     }
 
@@ -128,19 +121,16 @@ class TranslationJobStepsTest {
         final List<JobEvent> events = run(job(twelveParagraphs(QualityDial.BALANCED), tenDrafts()));
 
         assertThat(planned(events, StepKind.DRAFT)).containsExactly(12);
-        assertNoSummaryStep(events);
         assertThat(planned(events, StepKind.PROOFREAD)).isEmpty();
     }
 
-    // Max: one chunk of 12 and no summary step; no segment is marked, so the Proofread stage plans only its whole-book
-    // round: the 10 drafted paragraphs
-    // (the two kept verbatim are no story text to read) in windows of the default batch of 2.
+    // Max: one chunk of 12; no segment is marked, so the Proofread stage plans only its whole-book round: the 10
+    // drafted paragraphs (the two kept verbatim are no story text to read) in windows of the default batch of 2.
     @Test
-    void run_maxTwelveSegments_plansNoSummaryStep() {
+    void run_maxTwelveSegments_plansTwelveDraftsAndFiveProofreadWindows() {
         final List<JobEvent> events = run(job(twelveParagraphs(QualityDial.MAX), tenDrafts()));
 
         assertThat(planned(events, StepKind.DRAFT)).containsExactly(12);
-        assertNoSummaryStep(events);
         assertThat(planned(events, StepKind.PROOFREAD)).containsExactly(5);
         assertThat(ended(events, StepKind.PROOFREAD)).hasSize(5).allMatch(change -> change.result() == StepResult.DONE);
     }

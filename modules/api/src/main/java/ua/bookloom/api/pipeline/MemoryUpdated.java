@@ -3,7 +3,7 @@ package ua.bookloom.api.pipeline;
 import java.util.Objects;
 
 /**
- * Announces that the glossary or the translation memory changed; a kept chapter summary is {@link ChapterSummaryKept}.
+ * Announces that the glossary or the translation memory changed.
  *
  * @param kind which memory changed
  * @param label a short human-readable label for what changed (the glossary's added count, a reused segment's locator)

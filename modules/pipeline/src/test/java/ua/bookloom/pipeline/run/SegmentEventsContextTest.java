@@ -26,7 +26,7 @@ class SegmentEventsContextTest {
     void contextAssembled_sections_areForwardedInDisplayTextWithTheFrameKey() {
         final PromptSection items =
                 new PromptSection("items", "Items:", PromptSection.Origin.USER, List.of("1: ⟦g0⟧Він⟦g1⟧ пішов."));
-        final ContextSnapshot snapshot = new ContextSnapshot("f00d", List.of(items), List.of(), false);
+        final ContextSnapshot snapshot = new ContextSnapshot("f00d", List.of(items), false);
 
         events.contextAssembled("Book.md:0", snapshot);
 

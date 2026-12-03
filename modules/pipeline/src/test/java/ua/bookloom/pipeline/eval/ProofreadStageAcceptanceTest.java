@@ -36,8 +36,7 @@ import ua.bookloom.pipeline.WireMockProvider;
  * Group 13's acceptance (design D15, D24): the Proofread stage inside every run, on mini-ru. Written red in task 13.1.
  * Verdicts are read from the stored record's JSON ({@code proofread.outcome}, {@code proofread.reason}), the shape
  * task 13.2 gives {@code SegmentRecord}, so this class compiles before those types exist. A proofread request is the
- * one whose body carries the schema title {@code "proofread"} (task 13.5), the way the chapter-summary call carries
- * {@code "chapter_summary"}.
+ * one whose body carries the schema title {@code "proofread"} (task 13.5).
  */
 @Tag("slow")
 class ProofreadStageAcceptanceTest {

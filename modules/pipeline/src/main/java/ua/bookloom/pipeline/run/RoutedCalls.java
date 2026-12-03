@@ -19,8 +19,7 @@ import ua.bookloom.api.pipeline.JobState;
 /**
  * Makes a run's calls until they answer, routing each error they answer by design D3: a stop or a pause aborting a
  * call, and a provider error the run pauses on, are answered by the job's boundaries, which either end the run or send
- * the call again once the person resumes. A draft, a unit's summary and a proofread window are all routed
- * here, so they pause and fail alike.
+ * the call again once the person resumes. A draft and a proofread window are both routed here, so they pause and fail alike.
  *
  * <p>Used from the job thread only.
  */

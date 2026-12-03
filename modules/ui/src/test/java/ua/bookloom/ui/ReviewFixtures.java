@@ -62,7 +62,6 @@ public final class ReviewFixtures {
                                 "[Previous]",
                                 PromptSection.Origin.USER,
                                 List.of("Earlier in the text. → Раніше в тексті."))),
-                List.of(),
                 false);
     }
 

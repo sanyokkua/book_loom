@@ -8,8 +8,7 @@ import org.slf4j.MDC;
 
 /**
  * Puts the MDC key {@code segment} on every log line of a span, so the lines from a segment's start to its decision all
- * name it. Spans nest: a span of no segment inside a segment's span — the unit-end summary call — clears the key for
- * its own lines, and each span gives back the value it found when it ends, however it ends.
+ * name it. Spans nest: a span of no segment inside a segment's span clears the key for its own lines, and each span gives back the value it found when it ends, however it ends.
  */
 // Checkstyle parses source text before Lombok's annotation processor creates the private constructor,
 // so suppress only its source-level utility-constructor false positive.

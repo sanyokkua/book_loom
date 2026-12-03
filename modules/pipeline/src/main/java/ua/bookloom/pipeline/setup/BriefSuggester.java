@@ -335,9 +335,7 @@ final class BriefSuggester {
                 person.value(),
                 gender.value(),
                 evidence,
-                language,
-                null,
-                List.of());
+                language);
     }
 
     private static @Nullable String valueOf(final Map<BriefField, Text> synthesized, final BriefField field) {

@@ -44,9 +44,7 @@ class TranslatingStripMessagesTest {
                 "LIVE_DETAIL_PENDING",
                 "LIVE_DETAIL_NOT_YET",
                 "LIVE_DETAIL_NOT_SENT",
-                "LIVE_WAITING_FOR_MODEL",
-                "LIVE_MARKER_SUMMARISED",
-                "LIVE_ROW_CHAPTER_SUMMARISED"
+                "LIVE_WAITING_FOR_MODEL"
             })
     void key_inEachLanguage_hasAnEntryThatIsNotTheKeyItself(final String name) {
         final MessageKey key = MessageKey.valueOf(name);

@@ -14,7 +14,6 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.pipeline.BatchStarted;
 import ua.bookloom.api.pipeline.BriefSampleRead;
 import ua.bookloom.api.pipeline.CallSnapshotUpdated;
-import ua.bookloom.api.pipeline.ChapterSummaryKept;
 import ua.bookloom.api.pipeline.ContextAssembled;
 import ua.bookloom.api.pipeline.Finished;
 import ua.bookloom.api.pipeline.JobEvent;
@@ -265,7 +264,6 @@ final class RunSession implements JobListener {
             case CallSnapshotUpdated(var snapshot) -> locked(() -> liveCalls.snapshot(snapshot));
             case StepsPlanned planned -> locked(() -> progress.planned(planned));
             case StepChanged changed -> onStep(changed);
-            case ChapterSummaryKept kept -> onSummaryKept(kept);
             case ProofreadForecast forecast -> locked(() -> stages.forecast(forecast));
             case ProofreadRoundStarted round -> locked(() -> stages.round(round).ifPresent(this::queue));
             case ProofreadWindowRead read -> locked(() -> queue(stages.windowRead(read)));
@@ -299,13 +297,6 @@ final class RunSession implements JobListener {
         locked(() -> {
             throughputMeter.finished(finished);
             queue(calls.finished(finished));
-        });
-    }
-
-    private void onSummaryKept(final ChapterSummaryKept kept) {
-        locked(() -> {
-            liveCalls.summaryKept(kept);
-            queue(feed.summaryKept(kept));
         });
     }
 

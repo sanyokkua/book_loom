@@ -29,7 +29,7 @@ final class TargetSwap {
     /**
      * The text with the old target replaced.
      *
-     * @param text the non-null text, such as a kept chapter summary
+     * @param text the non-null text whose old target is replaced
      * @param before the non-null entry before the change, whose target is not blank
      * @param after the non-null entry after the change, pinned or locked, whose target is not blank
      * @param language the target language tag, whose name table gives a pinned target's forms; null when unknown, so

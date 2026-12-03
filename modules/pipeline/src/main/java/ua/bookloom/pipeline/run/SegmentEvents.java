@@ -89,8 +89,8 @@ final class SegmentEvents {
      *     in place
      */
     void contextAssembled(final String segmentId, final ContextSnapshot snapshot) {
-        final ContextSnapshot shown = new ContextSnapshot(
-                snapshot.frameHash(), displaySections(snapshot.sections()), List.of(), snapshot.retry());
+        final ContextSnapshot shown =
+                new ContextSnapshot(snapshot.frameHash(), displaySections(snapshot.sections()), snapshot.retry());
         log.debug(
                 "Sending ContextAssembled segmentId={} frame={} sections={}",
                 segmentId,

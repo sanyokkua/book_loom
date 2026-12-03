@@ -24,7 +24,6 @@ import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.persistence.StorageInfo;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.persistence.TmRepository;
 import ua.bookloom.api.project.ChunkCommit;
 import ua.bookloom.api.project.SegmentPath;
@@ -49,7 +48,6 @@ class PersistenceModuleTest {
         assertThat(injector.getInstance(SegmentRepository.class)).isNotNull();
         assertThat(injector.getInstance(GlossaryRepository.class)).isNotNull();
         assertThat(injector.getInstance(TmRepository.class)).isNotNull();
-        assertThat(injector.getInstance(SummaryRepository.class)).isNotNull();
         assertThat(injector.getInstance(DeferralRepository.class)).isNotNull();
         assertThat(injector.getInstance(RunRepository.class)).isNotNull();
         assertThat(injector.getInstance(CheckpointPort.class)).isNotNull();
@@ -118,7 +116,6 @@ class PersistenceModuleTest {
                         SegmentRepository.class,
                         GlossaryRepository.class,
                         TmRepository.class,
-                        SummaryRepository.class,
                         DeferralRepository.class,
                         RunRepository.class,
                         CheckpointPort.class,

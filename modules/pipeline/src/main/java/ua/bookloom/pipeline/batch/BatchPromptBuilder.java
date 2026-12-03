@@ -42,7 +42,7 @@ public final class BatchPromptBuilder {
     /**
      * Plans one batch, its items numbered {@code 1…n} in order.
      *
-     * @param context the non-null window, map, memory and summaries the batch is shown
+     * @param context the non-null window, map and memory the batch is shown
      * @param items the non-null items, at least one, numbered {@code 1…n}
      * @param segmentIds the non-null segments the items stand for, in the items' order
      * @return the fitted plan, saying how many items it kept, or the builder's error

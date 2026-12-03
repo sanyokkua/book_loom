@@ -1,7 +1,6 @@
 package ua.bookloom.persistence.sqlite;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 import java.nio.file.Path;
 import java.time.Clock;
@@ -25,11 +24,9 @@ import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.persistence.TmRepository;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.ProofreadSummary;
-import ua.bookloom.api.project.ChapterSummary;
 import ua.bookloom.api.project.ChunkCommit;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
@@ -62,7 +59,6 @@ class SqliteRepositoryContractTest extends ProjectStorageContractTest {
             SqliteSegmentRepository segments,
             SqliteGlossaryRepository glossary,
             SqliteTmRepository tm,
-            SqliteSummaryRepository summary,
             SqliteDeferralRepository deferrals,
             SqliteRunRepository runs,
             SqliteCheckpoint checkpoint,
@@ -74,7 +70,6 @@ class SqliteRepositoryContractTest extends ProjectStorageContractTest {
                     new SqliteSegmentRepository(db, codec),
                     new SqliteGlossaryRepository(db, codec),
                     new SqliteTmRepository(db, codec),
-                    new SqliteSummaryRepository(db, codec),
                     new SqliteDeferralRepository(db, codec),
                     new SqliteRunRepository(db, codec),
                     new SqliteCheckpoint(db, codec),
@@ -132,11 +127,6 @@ class SqliteRepositoryContractTest extends ProjectStorageContractTest {
     @Override
     protected TmRepository tmRepository() {
         return adapters.tm();
-    }
-
-    @Override
-    protected SummaryRepository summaryRepository() {
-        return adapters.summary();
     }
 
     @Override
@@ -300,19 +290,6 @@ class SqliteRepositoryContractTest extends ProjectStorageContractTest {
                 .extracting(GlossaryEntry::term)
                 .containsExactly("Hale");
         assertThat(glossaryRepository().wasRemoved("p1", "milton").data()).isTrue();
-    }
-
-    @Test
-    void chapterSummary_survivesReopen() {
-        givenProjects("p1");
-        summaryRepository().save(new ChapterSummary("p1", "ch2.xhtml:0", "ch2.xhtml", 0, 7, "Вони втекли.", "h2"));
-        summaryRepository().save(new ChapterSummary("p1", "ch1.xhtml:0", "ch1.xhtml", 0, 5, "Вони зустрілися.", "h1"));
-
-        restart();
-
-        assertThat(summaryRepository().list("p1").data())
-                .extracting(ChapterSummary::chapterKey, ChapterSummary::segmentCount, ChapterSummary::text)
-                .containsExactly(tuple("ch2.xhtml:0", 7, "Вони втекли."), tuple("ch1.xhtml:0", 5, "Вони зустрілися."));
     }
 
     @Test

@@ -113,13 +113,17 @@ class PseudoChatModelTest {
                         + "\"speaking\":false,\"brand\":false}");
     }
 
-    // The offline model summarises a chapter as it translates: the <Text> block in capitals, the instructions left out.
+    // A request with no response format is answered as plain text: the <Text> block in capitals, the instructions
+    // left out.
     @Test
-    void answer_chapterSummary_textInCapitals() {
-        final ChatResponse response =
-                send("Summarise the chapter.\n\n<Text>\nA clerk finds a ledger.\n</Text>\n", "chapter_summary");
+    void answer_noResponseFormat_textInCapitals() {
+        final ChatRequest request = new ChatRequest(List.of(
+                new ChatMessage(ChatRole.USER, "Translate this.\n\n<Text>\nVelemir crossed the pass.\n</Text>\n")));
 
-        assertThat(response.content()).isEqualTo("{\"summary\":\"A CLERK FINDS A LEDGER.\"}");
+        final Result<ChatResponse> result = new PseudoChatModel(mapper()).chat(request);
+
+        assertThat(Objects.requireNonNull(result.data(), "chat response").content())
+                .isEqualTo("VELEMIR CROSSED THE PASS.");
     }
 
     // The offline model cannot proofread, so it asks for no edit, in the proofread reply's own shape.

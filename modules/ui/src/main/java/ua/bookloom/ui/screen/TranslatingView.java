@@ -34,9 +34,7 @@ import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.ActivityKind;
 import ua.bookloom.ui.state.BlockedWords;
-import ua.bookloom.ui.state.BookBriefViewModel;
 import ua.bookloom.ui.state.BriefEstimate;
-import ua.bookloom.ui.state.BriefLock;
 import ua.bookloom.ui.state.CurrentProject;
 import ua.bookloom.ui.state.ReviewViewModel;
 import ua.bookloom.ui.state.RunState;
@@ -86,16 +84,9 @@ final class TranslatingView {
 
     /**
      * What the strip, the ready card and the live card read besides the mirror: the estimate before a start, the sleep
-     * help line, whether technical details are on, and the brief and lock the ready card's Chapter
-     * summaries switch shares with the Book Brief.
+     * help line, whether technical details are on, and the language advice under the model row.
      */
-    record Reads(
-            BriefEstimate estimate,
-            SleepHelp sleep,
-            TechnicalDetails technical,
-            StartAdvice advice,
-            BookBriefViewModel brief,
-            BriefLock lock) {}
+    record Reads(BriefEstimate estimate, SleepHelp sleep, TechnicalDetails technical, StartAdvice advice) {}
 
     static Node build(
             final TranslatingViewModel viewModel,
@@ -144,7 +135,7 @@ final class TranslatingView {
         return screen;
     }
 
-    // Before any run: what Start will do, with the Book Brief's own Chapter summaries switch.
+    // Before any run: what Start will do.
     private static Node readyCard(
             final TranslatingViewModel viewModel,
             final StateMirror mirror,
@@ -159,9 +150,7 @@ final class TranslatingView {
                 current,
                 exits.runs().view(),
                 messages,
-                StartAdviceLines.readyLanguageLine(reads.advice(), messages, names),
-                new ChapterSummariesSwitch(
-                        "translating-ready-summaries", false, reads.brief(), reads.lock(), messages));
+                StartAdviceLines.readyLanguageLine(reads.advice(), messages, names));
     }
 
     private static TranslatingSummaryStrip.Inputs stripInputs(

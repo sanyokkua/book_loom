@@ -102,7 +102,6 @@ class RetryDraftNeighboursTest {
                         "beef",
                         List.of(new PromptSection(
                                 "items", "Items:", PromptSection.Origin.USER, List.of("<s id=\"1\">The monster.</s>"))),
-                        List.of(),
                         false));
         final ScriptedChatModel batchedModel = passing();
 

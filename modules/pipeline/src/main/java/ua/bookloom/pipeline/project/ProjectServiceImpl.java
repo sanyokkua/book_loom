@@ -26,7 +26,6 @@ import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.pipeline.BookPlan;
 import ua.bookloom.api.pipeline.BookRelocation;
-import ua.bookloom.api.pipeline.ChapterTally;
 import ua.bookloom.api.pipeline.ImportedBook;
 import ua.bookloom.api.pipeline.ProjectChange;
 import ua.bookloom.api.pipeline.ProjectOpening;
@@ -226,17 +225,6 @@ public final class ProjectServiceImpl implements ProjectService {
                     .map(project -> UnitChunks.plan(projectId, document, project.brief(), chaptersOf(project)));
         } catch (Exception cause) {
             return Result.err(ProjectErrors.internalError("plan the book", cause));
-        }
-    }
-
-    @Override
-    public Result<ChapterTally> chapterTally(final String projectId) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        try {
-            log.debug("chapterTally project={}", projectId);
-            return findProject(projectId).flatMap(new ChapterTallies(segments, openProjects)::tally);
-        } catch (Exception cause) {
-            return Result.err(ProjectErrors.internalError("count the finished chapters", cause));
         }
     }
 

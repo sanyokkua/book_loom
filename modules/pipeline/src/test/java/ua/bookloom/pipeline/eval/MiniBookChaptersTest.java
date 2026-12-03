@@ -16,8 +16,8 @@ import ua.bookloom.document.DocumentModule;
 import ua.bookloom.pipeline.project.ChapterBoundaries;
 
 /**
- * The chapter-summary arms run on {@code mini-en}, so its two chapters must stay two under the chapter rule: chapter 1
- * holds only just over the 300-token minimum and would join chapter 2 if it lost a sentence.
+ * The eval arms read {@code mini-en} as two chapters (a batch ends at a chapter), so its two chapters must stay two under
+ * the chapter rule: chapter 1 holds only just over the 300-token minimum and would join chapter 2 if it lost a sentence.
  */
 class MiniBookChaptersTest {
 

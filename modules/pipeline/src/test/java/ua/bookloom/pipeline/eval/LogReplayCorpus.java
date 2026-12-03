@@ -169,12 +169,10 @@ record LogReplayCorpus(List<LoggedCall> calls, Map<String, Decision> decisions, 
         return reading.finish();
     }
 
-    /** The state of one read: the call each thread is in the middle of, the calls done and the decisions so far. */
-    private static final String OLD_SUMMARY = "SUMMARY";
-
     private static final String OLD_REVISION = "REVISION";
     private static final String OLD_REVIEW = "REVIEW";
 
+    /** The state of one read: the call each thread is in the middle of, the calls done and the decisions so far. */
     private static final class Reading {
 
         private final Map<String, Pending> open = new HashMap<>();
@@ -209,9 +207,10 @@ record LogReplayCorpus(List<LoggedCall> calls, Map<String, Decision> decisions, 
             }
         }
 
-        private void announced(final String thread, final CallKind kind, final List<String> ids) {
+        // A call of a kind this build no longer has is skipped: its body has nothing to replay against.
+        private void announced(final String thread, final @Nullable CallKind kind, final List<String> ids) {
             close(thread);
-            if (keep.test(kind, ids)) {
+            if (kind != null && keep.test(kind, ids)) {
                 open.put(thread, new Pending(kind, ids));
             }
         }
@@ -229,15 +228,23 @@ record LogReplayCorpus(List<LoggedCall> calls, Map<String, Decision> decisions, 
             }
         }
 
-        // A log written before task 12.4 names the rolling summary's call SUMMARY; it reads as the chapter summary.
-        // One written before task 13.2 names the backward revision's call REVISION; it reads as PROOFREAD.
+        // A log written before task 13.2 names the backward revision's call REVISION; it reads as PROOFREAD.
         // One written before task 14.7a names the per-chunk reviewer's call REVIEW; it reads as PROOFREAD.
-        private static CallKind kindOf(final String name) {
+        // A kind no longer in this build is null.
+        private static @Nullable CallKind kindOf(final String name) {
             return switch (name) {
-                case OLD_SUMMARY -> CallKind.CHAPTER_SUMMARY;
                 case OLD_REVISION, OLD_REVIEW -> CallKind.PROOFREAD;
-                default -> CallKind.valueOf(name);
+                default -> known(name);
             };
+        }
+
+        private static @Nullable CallKind known(final String name) {
+            try {
+                return CallKind.valueOf(name);
+            } catch (IllegalArgumentException gone) {
+                log.debug("log replay: a call of a kind this build no longer has is skipped");
+                return null;
+            }
         }
 
         LogReplayCorpus finish() {

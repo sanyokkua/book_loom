@@ -102,10 +102,7 @@ final class RetryRequests {
                                 .map(outcome -> new Retried(
                                         outcome,
                                         new ContextSnapshot(
-                                                frameHash,
-                                                PromptRequests.userSections(sent.sections()),
-                                                List.of(),
-                                                true)))));
+                                                frameHash, PromptRequests.userSections(sent.sections()), true)))));
     }
 
     // The run drafts a segment above its tier's current-part budget in sentence-aligned pieces; a retry cuts at the

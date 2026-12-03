@@ -17,7 +17,6 @@ import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.llm.ModelSettings;
 import ua.bookloom.api.llm.ProviderConfig;
-import ua.bookloom.api.project.ChapterSummary;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.ExportRecord;
 import ua.bookloom.api.project.Project;
@@ -52,7 +51,6 @@ final class StoredShapes {
             Project.class,
             SegmentRecord.class,
             GlossaryDocument.class,
-            ChapterSummary.class,
             Deferral.class,
             RunRecord.class,
             TmEntry.class,

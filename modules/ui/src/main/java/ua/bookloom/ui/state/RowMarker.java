@@ -25,8 +25,6 @@ public enum RowMarker {
     ALONE(StateMarker.Meaning.DONE, MessageKey.LIVE_MARKER_ALONE),
     /** Accepted as it is, with no translation. */
     KEPT(StateMarker.Meaning.KEPT, MessageKey.LIVE_MARKER_KEPT),
-    /** A chapter's summary was kept. */
-    SUMMARISED(StateMarker.Meaning.DONE, MessageKey.LIVE_MARKER_SUMMARISED),
     /** A proofread window was read. */
     PROOFREAD(StateMarker.Meaning.DONE, MessageKey.LIVE_MARKER_PROOFREAD);
 
@@ -69,7 +67,6 @@ public enum RowMarker {
             case DRAFTED -> row.fallbackCode() != null ? ALONE : drafted(run);
             case IN_CALL -> inFlight(run);
             case QUEUED -> WAITING;
-            case SUMMARISED -> SUMMARISED;
             case PROOFREAD -> PROOFREAD;
         };
     }

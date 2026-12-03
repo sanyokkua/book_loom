@@ -13,7 +13,6 @@ import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.persistence.StorageInfo;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.persistence.TmRepository;
 import ua.bookloom.persistence.memory.InMemoryCheckpoint;
 import ua.bookloom.persistence.memory.InMemoryDeferralRepository;
@@ -26,7 +25,6 @@ import ua.bookloom.persistence.memory.InMemoryRunRepository;
 import ua.bookloom.persistence.memory.InMemorySegmentRepository;
 import ua.bookloom.persistence.memory.InMemorySettingsRepository;
 import ua.bookloom.persistence.memory.InMemoryStorageInfo;
-import ua.bookloom.persistence.memory.InMemorySummaryRepository;
 import ua.bookloom.persistence.memory.InMemoryTmRepository;
 
 /**
@@ -48,7 +46,6 @@ public final class InMemoryPersistenceModule extends AbstractModule {
         bind(SegmentRepository.class).to(InMemorySegmentRepository.class).in(Singleton.class);
         bind(GlossaryRepository.class).to(InMemoryGlossaryRepository.class).in(Singleton.class);
         bind(TmRepository.class).to(InMemoryTmRepository.class).in(Singleton.class);
-        bind(SummaryRepository.class).to(InMemorySummaryRepository.class).in(Singleton.class);
         bind(PromptFrameRepository.class)
                 .to(InMemoryPromptFrameRepository.class)
                 .in(Singleton.class);

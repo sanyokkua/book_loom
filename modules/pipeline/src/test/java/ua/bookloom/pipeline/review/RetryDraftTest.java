@@ -54,7 +54,6 @@ class RetryDraftTest {
             "f00d",
             List.of(new PromptSection(
                     "items", "[Items]", PromptSection.Origin.USER, List.of("monster → потвора (term)"))),
-            List.of(),
             false);
     static final String NOTE = "keep it more formal";
     static final String DRAFT = "draft";
@@ -152,8 +151,7 @@ class RetryDraftTest {
 
         assertThat(again.requests().getFirst().messages())
                 .isEqualTo(run.requests().get(1).messages());
-        assertThat(retried.context())
-                .isEqualTo(new ContextSnapshot(drafted.frameHash(), drafted.sections(), List.of(), true));
+        assertThat(retried.context()).isEqualTo(new ContextSnapshot(drafted.frameHash(), drafted.sections(), true));
     }
 
     @Test

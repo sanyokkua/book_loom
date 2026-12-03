@@ -17,13 +17,7 @@ enum DocKind {
      * One fixed prompt frame ({@link ua.bookloom.api.project.PromptFrame}); a project holds one row per distinct frame,
      * its kind this key, a colon and the frame's hash.
      */
-    PROMPT_FRAME("promptFrame"),
-
-    /**
-     * One chapter's summary ({@link ua.bookloom.api.project.ChapterSummary}); a project holds one row per chapter, its
-     * kind this key, a colon and the chapter key.
-     */
-    CHAPTER_SUMMARY("chapterSummary");
+    PROMPT_FRAME("promptFrame");
 
     private final String key;
 

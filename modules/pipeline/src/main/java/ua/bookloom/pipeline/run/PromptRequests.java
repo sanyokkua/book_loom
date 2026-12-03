@@ -204,11 +204,11 @@ public final class PromptRequests {
 
     /**
      * The plan of a segment's first draft over {@code window}, planned the way the draft step plans it; the planning is
-     * deterministic, so its user sections and summary keys are the ones the draft was sent. A segment drafted in pieces
+     * deterministic, so its user sections are the ones the draft was sent. A segment drafted in pieces
      * is described by the plan of its whole text.
      *
      * @param segment the non-null segment drafted alone
-     * @param window the non-null window, map, memory and summaries the draft was shown
+     * @param window the non-null window, map and memory the draft was shown
      * @param mask the non-null spans hidden in the segment
      * @param extra the non-null block 11 the draft is sent with: none, or a review retry's note
      * @return the plan, or the builder's error

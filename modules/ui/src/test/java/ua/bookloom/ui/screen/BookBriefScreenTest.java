@@ -82,6 +82,17 @@ class BookBriefScreenTest extends BookBriefScreenTestBase {
         assertThat(isShown("nobook-card")).isFalse();
     }
 
+    // IF a switch that does nothing stayed on the brief, THEN the person would set a choice the run never reads.
+    @Test
+    void brief_shown_hasNoChapterSummariesSwitchAndNoStoryShape() throws TimeoutException {
+        openFrankensteinThenShowBrief();
+
+        assertThat(isShown("brief-languages-card")).isTrue();
+        assertThat(optional("brief-summaries")).isNull();
+        assertThat(optional("brief-tone-story-shape-field")).isNull();
+        assertThat(optional("brief-tone-story-shape")).isNull();
+    }
+
     // IF the source were a fixed label, THEN a mis-declared book could not be corrected.
     @Test
     void source_bookDeclaringEnglish_isAnEnabledSearchableBoxShowingEnglish() throws TimeoutException {

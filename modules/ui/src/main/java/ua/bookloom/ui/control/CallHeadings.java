@@ -25,8 +25,6 @@ record CallHeadings(MessageKey input, MessageKey output) {
             new CallHeadings(MessageKey.PROGRESS_INPUT_BRIEF, MessageKey.PROGRESS_OUTPUT_BRIEF);
     private static final CallHeadings PROOFREAD =
             new CallHeadings(MessageKey.PROGRESS_INPUT_PROOFREAD, MessageKey.PROGRESS_OUTPUT_PROOFREAD);
-    private static final CallHeadings SUMMARY =
-            new CallHeadings(MessageKey.PROGRESS_INPUT_SUMMARY, MessageKey.PROGRESS_OUTPUT_SUMMARY);
     private static final CallHeadings FILE_NAME =
             new CallHeadings(MessageKey.PROGRESS_INPUT_FILE_NAME, MessageKey.PROGRESS_OUTPUT_FILE_NAME);
 
@@ -51,7 +49,6 @@ record CallHeadings(MessageKey input, MessageKey output) {
             case SUGGEST_TARGETS -> TARGETS;
             case BRIEF_SUGGESTION, BRIEF_SYNTHESIS, BOOK_KNOWLEDGE -> BRIEF;
             case PROOFREAD -> PROOFREAD;
-            case CHAPTER_SUMMARY -> SUMMARY;
             case FILE_NAME -> FILE_NAME;
             case DRAFT, STRUCTURAL_REPAIR, REPAIR -> GENERIC;
         };

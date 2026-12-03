@@ -14,7 +14,6 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.project.ChapterSummary;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.ExportRecord;
@@ -48,7 +47,6 @@ final class InMemoryStore {
     private final Map<String, ProjectSegments> segmentsByProject = new ConcurrentHashMap<>();
     private final Map<String, ProjectGlossary> glossaryByProject = new ConcurrentHashMap<>();
     private final Map<String, Map<String, TmEntry>> tmByProject = new ConcurrentHashMap<>();
-    private final Map<String, Map<String, ChapterSummary>> summaryByProject = new ConcurrentHashMap<>();
     private final Map<String, Map<String, Deferral>> deferralsByProject = new ConcurrentHashMap<>();
     private final Map<String, ExportRecord> exportByProject = new ConcurrentHashMap<>();
     private final Map<String, RunRecord> latestRunByProject = new ConcurrentHashMap<>();
@@ -87,14 +85,6 @@ final class InMemoryStore {
      */
     Map<String, TmEntry> tm(final String projectId) {
         return tmByProject.computeIfAbsent(projectId, id -> new ConcurrentHashMap<>());
-    }
-
-    /**
-     * Returns the chapter summaries by project, each project's held in the order its chapters were first saved; a
-     * project's map is replaced by a changed copy, never changed in place, so a reader holds a stable map.
-     */
-    Map<String, Map<String, ChapterSummary>> summaries() {
-        return summaryByProject;
     }
 
     /**
@@ -140,7 +130,6 @@ final class InMemoryStore {
         segmentsByProject.remove(projectId);
         glossaryByProject.remove(projectId);
         tmByProject.remove(projectId);
-        summaryByProject.remove(projectId);
         deferralsByProject.remove(projectId);
         exportByProject.remove(projectId);
         latestRunByProject.remove(projectId);

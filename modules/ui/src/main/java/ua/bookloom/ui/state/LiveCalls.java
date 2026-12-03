@@ -15,8 +15,8 @@ import ua.bookloom.api.pipeline.CallSnapshot;
  * @param segments the target and decision of the segments the two calls are about, by segment id
  * @param asOf the moment a waiting call's clock reads, cut to whole seconds, or {@code null} when nothing waits; it
  *     lets the screen show a running timer from published values alone
- * @param rows the run's segments in reading order, the chunk being translated last, with a row for each kept chapter
- *     summary after its chapter; empty for work that translates no chunk
+ * @param rows the run's segments in reading order, the chunk being translated last; empty for work that translates no
+ *     chunk
  * @param recent the last calls of the run, oldest first, at most {@value LiveCallState#MAX_RECENT}
  * @param requestOf for work that announces request steps, the key of the step that sent each call, by call id; empty
  *     for work that does not

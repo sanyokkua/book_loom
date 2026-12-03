@@ -13,27 +13,23 @@ import ua.bookloom.api.pipeline.PromptSection;
  *     made for the segment (a memory reuse or a shortcut that needed none)
  * @param sections the call's own parts as sent, the user message's blocks in order (masked, as sent); empty when no
  *     call was made
- * @param chapterSummaryKeys the keys of the earlier chapters' summaries the call carried in block 8, oldest first, the
- *     text itself left out; empty when it carried none
  * @param retry {@code true} when the sections are the context a review retry rebuilt and sent, so the desk can label
  *     them as such after a restart; {@code false} for a run's own call
  */
-public record ContextSnapshot(
-        String frameHash, List<PromptSection> sections, List<String> chapterSummaryKeys, boolean retry) {
+public record ContextSnapshot(String frameHash, List<PromptSection> sections, boolean retry) {
 
-    /** Rejects a missing part and copies the lists, so a caller-held list cannot change the record. */
+    /** Rejects a missing part and copies the sections, so a caller-held list cannot change the record. */
     public ContextSnapshot {
         Objects.requireNonNull(frameHash, "frameHash");
         sections = List.copyOf(Objects.requireNonNull(sections, "sections"));
-        chapterSummaryKeys = List.copyOf(Objects.requireNonNull(chapterSummaryKeys, "chapterSummaryKeys"));
     }
 
     /**
      * The snapshot of a segment no call was made for.
      *
-     * @return a snapshot with no frame, no sections and no summary keys
+     * @return a snapshot with no frame and no sections
      */
     public static ContextSnapshot noCall() {
-        return new ContextSnapshot("", List.of(), List.of(), false);
+        return new ContextSnapshot("", List.of(), false);
     }
 }

@@ -18,7 +18,7 @@ import ua.bookloom.api.project.SegmentRecord;
 /**
  * Copies what is about the book, not about one translation, into the project of another target language: the
  * segments as pending and the glossary's terms with their type, gender, lock and aliases but no target. Translation
- * memory, runs, summaries, deferrals and removals stay behind.
+ * memory, runs, deferrals and removals stay behind.
  */
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = {@Inject})

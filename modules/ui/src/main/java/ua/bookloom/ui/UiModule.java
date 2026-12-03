@@ -14,7 +14,6 @@ import ua.bookloom.api.llm.ModelCatalog;
 import ua.bookloom.api.llm.ProviderConfigs;
 import ua.bookloom.api.llm.ProviderVerifier;
 import ua.bookloom.api.persistence.StorageInfo;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.DialProfiles;
 import ua.bookloom.api.pipeline.ExportService;
 import ua.bookloom.api.pipeline.GlossaryService;
@@ -282,7 +281,6 @@ public final class UiModule extends AbstractModule {
         requireBinding(StorageInfo.class);
         requireBinding(ReviewModeChoice.class);
         requireBinding(DialProfiles.class);
-        requireBinding(SummaryRepository.class);
         requireBinding(CallLedger.class);
     }
 }

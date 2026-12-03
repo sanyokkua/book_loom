@@ -120,9 +120,9 @@ record MiniReport(String model, String dial, MiniRun run, List<MiniResult> resul
     }
 
     /**
-     * The first report's JSON with every repeat's figures (pass rate, flagged, calls, seconds, what the chapter-summary
-     * gate kept and dropped), stored targets, proofread verdicts and characters, so a K-run report keeps what each repeat decided and with
-     * which gender origins (arm 4b reads both).
+     * The first report's JSON with every repeat's figures (pass rate, flagged, calls, seconds), stored targets, proofread
+     * verdicts and characters, so a K-run report keeps what each repeat decided and with which gender origins (arm 4b
+     * reads both).
      *
      * @param reports one report per repeat, in repeat order; not empty
      * @param seeds each repeat's seed, in the same order

@@ -29,7 +29,7 @@ contributors and agents is [`AGENTS.md`](../AGENTS.md) at the repository root; t
 | Page | Covers |
 |---|---|
 | [pipeline/translation-pipeline.md](pipeline/translation-pipeline.md) | Prepare, Translate, Proofread, the acceptance rule |
-| [pipeline/context-glossary-memory.md](pipeline/context-glossary-memory.md) | context builder, glossary, translation memory, summaries |
+| [pipeline/context-glossary-memory.md](pipeline/context-glossary-memory.md) | context builder, glossary, translation memory |
 | [pipeline/llm-providers.md](pipeline/llm-providers.md) | Ollama, LM Studio, OpenAI-compatible clients, model profiles |
 | [pipeline/quality-gates.md](pipeline/quality-gates.md) | the deterministic checks and the never-worse gate |
 | [development/provider-keys.md](development/provider-keys.md) | giving a provider a key through an environment variable |

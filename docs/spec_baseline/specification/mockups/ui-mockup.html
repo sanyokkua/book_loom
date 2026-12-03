@@ -657,7 +657,7 @@ const ST = {
     model: 'found',             // first launch: found | none (looked for once, automatically — owner decision 13)
     importState: 'ok',          // ok | inspecting | known | mismatch | drm | corrupt | unsupported
     run: 'running',             // see RUN below
-    liveMode: 'simple', liveTab: 'live', autoShow: true, liveSel: 2, liveManual: false,
+    liveMode: 'simple', liveTab: 'live', autoShow: true, liveSel: 1, liveManual: false,
     providerKind: 'ollama', providerAuth: 'none', customHeaders: false, customModels: false, dirty: false, connOpen: false,
     tech: false,
     temp: 'app',                // Models › Temperature: app | mine | none
@@ -707,8 +707,8 @@ const toks = s => esc(s).replace(/⟦([a-z]?)(\d+)⟧/g, '<span class="tok" titl
 const toksPlain = s => esc(s).replace(/⟦([a-z]?)(\d+)⟧/g, '');
 const markText = s => s.replace(/⟦[a-z]?(\d+)⟧/g, '⟦$1⟧');
 /* state marker = icon + word (G, Ikonli in the app); one colour per meaning: blue working · green done · amber needs you · red failed · grey waiting · sand kept */
-const MK = {proof: 'proofread', sum: 'summary kept', wait: 'waiting', run: 'translating…', done: 'translated', flag: 'to review', fail: 'translated again alone', keep: 'kept as is', ok: 'done', cancel: 'cancelled'};
-const mk = (kind, word) => `<span class="mk ${kind === 'ok' || kind === 'sum' || kind === 'proof' ? 'done' : kind === 'cancel' ? 'wait' : kind}">${word || MK[kind]}</span>`;
+const MK = {proof: 'proofread', wait: 'waiting', run: 'translating…', done: 'translated', flag: 'to review', fail: 'translated again alone', keep: 'kept as is', ok: 'done', cancel: 'cancelled'};
+const mk = (kind, word) => `<span class="mk ${kind === 'ok' || kind === 'proof' ? 'done' : kind === 'cancel' ? 'wait' : kind}">${word || MK[kind]}</span>`;
 const req = (...ids) => ids.map(i => `<span class="req" title="Requirement ${i} — see README">${i}</span>`).join(' ');
 const sw = (on, extra = '') => `<span class="switch ${on ? 'on' : ''}" tabindex="0" role="switch" ${extra}></span>`;
 const seg = (opts, on, extra = '') => `<span class="seg" ${extra}>${opts.map((o, i) => `<span class="${i === on ? 'on' : ''}" tabindex="0">${o}</span>`).join('')}</span>`;
@@ -1124,8 +1124,6 @@ ${ro ? `<div class="banner banner-warn" style="margin-bottom:12px"><span class="
         <div class="field" style="margin:0"><label class="fld">Who tells the story</label>${seg(['Unknown', '“I”', '“He / she”'], 2, 'title="Unknown · told by “I” (first person) · told about “he” or “she” (third person)"')}</div>
         <div class="field" style="margin:0"><label class="fld">Narrator's gender</label>${seg(['Unknown', 'Female', 'Male'], 2, 'title="Only for a story told in the first person"')}<div class="hint" title="The model's most probable answer: nothing in the book BookLoom can check confirms it. The translation takes it only as a hint; choose a gender to confirm or change it.">Male (likely)</div><div class="hint">Asked at Start when the story is told in the first person and this is not known. Found in the book it reads “Male, from the book” with the quote.</div></div>
       </div>
-      <div class="field"><label class="fld">Story shape ${likely()}</label>${seg(['One story', 'Separate stories'], 0, 'title="What the passages read suggest: chapters that continue one story, or separate stories. It decides whether Chapter summaries are suggested on. Choose it to confirm or change it."')}</div>
-      <div class="field"><label class="gap4" title="After each chapter is finished, the model writes two or three sentences about it, and later passages are translated knowing the story so far. Off for a collection of unrelated stories. A change applies from the next Continue translation.">${sw(true)} Chapter summaries</label><div class="hint">Suggested: on — the chapters tell one story (likely)</div></div>
     </div></div>
   </div>
   <div class="col stack">
@@ -1219,9 +1217,7 @@ ${isRunning() ? `<div class="banner" style="margin-bottom:12px"><span class="ico
 </script>
 <script>
 /* ============================================================ TRANSLATING (T1–T12, C1, A, G10) */
-/* a kept chapter summary is a row of its own after its chapter's rows (D10): "Chapter 1 summarised", its text in the detail */
 const LIVE = [
-    {loc: 'Chapter 1 summarised', src: '', tgt: 'Розділ пояснює, як сила тяжіння тримає Місяць на його шляху. Ньютон порівнює падіння яблука з рухом Місяця.', st: 'sum', call: null, summary: true},
     {loc: 'ch2 · p01', src: 'Orbits', tgt: 'Орбіти', st: 'done', call: 41, id: 1},
     {loc: 'ch2 · p02', src: 'An orbit is the curved path an object follows around a planet or a star.', tgt: 'Орбіта — це вигнутий шлях, яким об’єкт рухається навколо планети чи зорі.', st: 'done', call: 41, id: 2},
     {loc: 'ch2 · p03', src: 'Gravity pulls the object in; its speed carries it forward.', tgt: 'Гравітація тягне об’єкт до себе, а швидкість несе його вперед.', st: 'done', call: 41, id: 3},
@@ -1244,16 +1240,16 @@ const REPLY42 = ['Уявіть гармату на вершині дуже ви�
 const rowState = r => r.call === 42 && r.st === 'run' ? RUN[ST.run].inCall : isFinished() && r.st === 'wait' ? 'done' : r.st;
 function simulateReply() {
     LIVE.forEach(r => { if (r.call === 42) { r.st = 'done'; r.tgt = REPLY42[r.id - 1]; } });
-    LIVE[9].st = 'run'; LIVE[9].call = 43; LIVE[10].st = 'run'; LIVE[10].call = 43;
-    if (ST.autoShow && !ST.liveManual) ST.liveSel = 5;
+    LIVE[8].st = 'run'; LIVE[8].call = 43; LIVE[9].st = 'run'; LIVE[9].call = 43;
+    if (ST.autoShow && !ST.liveManual) ST.liveSel = 4;
     rerender();
     toast('ok', 'Segments 5–8 translated', 'All 4 came back in one reply.');
 }
 function pickLive(i) { ST.liveSel = i; ST.liveManual = true; rerender(); }      // only a click turns following off (JX-T3)
 const detailedLive = () => ST.liveMode === 'detailed';
 function liveList() {
-    return `<div class="list">${LIVE.map((r, i) => `<div class="li ${i === ST.liveSel ? 'sel' : ''}" tabindex="0" title="${esc(markText(r.summary || r.window ? r.tgt : r.src))}" onclick="pickLive(${i})">
-  <span class="t"><span class="muted small">${r.loc}</span> ${toksPlain(r.summary || r.window ? r.tgt : r.src)}</span>${mk(rowState(r))}</div>`).join('')}</div>`;
+    return `<div class="list">${LIVE.map((r, i) => `<div class="li ${i === ST.liveSel ? 'sel' : ''}" tabindex="0" title="${esc(markText(r.window ? r.tgt : r.src))}" onclick="pickLive(${i})">
+  <span class="t"><span class="muted small">${r.loc}</span> ${toksPlain(r.window ? r.tgt : r.src)}</span>${mk(rowState(r))}</div>`).join('')}</div>`;
 }
 const CALL42_SYS = [
     {h: 'Style', cnt: '6 rules', kind: 'list', open: true, lines: ['Register: neutral; audience: adult general reader', 'Narrator: third person', 'Names: transliterate; text in other languages: keep as written', 'Units: keep; footnotes: translate', 'Balance: balanced (55)', 'Keep every ⟦g0⟧ mark exactly once, in order']},
@@ -1261,17 +1257,15 @@ const CALL42_SYS = [
     {h: 'Answer format', cnt: 'JSON', kind: 'text', lines: ['One item per id: {"items":[{"id":"1","target":"…"}]}']},
 ];
 const CALL42_USER = [
-    {h: 'Earlier chapters', cnt: '1', kind: 'text', lines: ['Chapter 1: Розділ пояснює, як сила тяжіння тримає Місяць на його шляху. Ньютон порівнює падіння яблука з рухом Місяця.']},
     {h: 'Glossary', cnt: '2 of 6 occur here', kind: 'terms', lines: [['Earth', 'Земля', 'locked · place'], ['Isaac Newton', 'Ісаак Ньютон', 'locked · person, male']]},
     {h: 'Recurring terms', cnt: '1', kind: 'terms', lines: [['orbit', 'орбіта', 'used 17 times']]},
     {h: 'Previous segments', cnt: '2', kind: 'pairs', lines: [['Gravity pulls the object in; its speed carries it forward.', 'Гравітація тягне об’єкт до себе, а швидкість несе його вперед.'], ['⟦g0⟧Newton’s cannonball⟦g1⟧', '⟦g0⟧Гарматне ядро Ньютона⟦g1⟧']]},
     {h: 'Segments to translate', cnt: '4', kind: 'items', open: true, lines: LIVE.filter(r => r.call === 42).map(r => [r.id, r.loc, r.src])},
 ];
-const RAW42 = `== System ==\nYou are translating a book from English to Ukrainian.\nStyle:\n- Register: neutral …\n\n== User ==\n[Earlier chapters]\nChapter 1: Розділ пояснює, як сила тяжіння …\n<Items>\n<s id="1">Imagine a cannon on top of a very tall mountain.</s>\n…`;
+const RAW42 = `== System ==\nYou are translating a book from English to Ukrainian.\nStyle:\n- Register: neutral …\n\n== User ==\n<Items>\n<s id="1">Imagine a cannon on top of a very tall mountain.</s>\n…`;
 function liveDetail() {
     const r = LIVE[ST.liveSel], s = rowState(r);
     const head = `<div class="state">${mk(s)}<b>${r.loc}</b>${r.note ? `<span class="small">${r.note} — open Review to decide</span>` : ''}</div>`;
-    if (r.summary) return `${head}<div class="card pad small">${esc(r.tgt)}</div><div class="hint">Later chapters are drafted with this summary. ${req('D10')}</div>`;
     if (r.window) return `${head}${r.window.map(([loc, verdict, before, after]) => `<div class="mt2"><b class="small">${loc} · ${verdict}</b><div class="io"><div class="h">Before</div><div class="h">After</div><div class="c last">${esc(before)}</div><div class="c last">${esc(after)}</div></div></div>`).join('')}<div class="hint">Proofread reread this window; a rewrite is kept only when no check got worse. ${req('D15')}</div>`;
     const io = `<div class="io"><div class="h">Source</div><div class="h">Translation</div><div class="c last">${toks(r.src)}</div><div class="c last">${r.tgt ? toks(r.tgt) : `<span class="pending">${s === 'run' ? 'Being translated now…' : 'Not translated yet.'}</span>`}</div></div>`;
     if (!detailedLive()) {
@@ -1306,7 +1300,7 @@ S.translating = () => {
 ${demo(runDemo())}
 <div class="page">
 <h2 class="page-h">Translating</h2>${HELP_SLEEP()}${strip()}
-<div class="card pad mt3"><b>${r === 'cannot' ? 'Cannot start yet' : 'Ready to translate'}</b><div class="small muted">${D.total} segments · ${D.dial} · ${D.provider} · ${D.model}. Translation runs by itself; you can pause, stop and continue at any time. Use ▶ Start translation at the top right.</div><div class="hint" id="readyLanguageLine" style="color:var(--warn-fg)">Gemma 3 does not list Russian and Ukrainian among its languages. Translation may have problems.</div><div class="kv"><span class="k">Chapter summaries</span><span><label class="gap4" title="The Book Brief's own switch: turning it here turns it there. A change applies from the next Continue translation.">${sw(true)}</label><span class="hint">Suggested: on — the chapters tell one story (likely)</span></span></div></div></div>`;
+<div class="card pad mt3"><b>${r === 'cannot' ? 'Cannot start yet' : 'Ready to translate'}</b><div class="small muted">${D.total} segments · ${D.dial} · ${D.provider} · ${D.model}. Translation runs by itself; you can pause, stop and continue at any time. Use ▶ Start translation at the top right.</div><div class="hint" id="readyLanguageLine" style="color:var(--warn-fg)">Gemma 3 does not list Russian and Ukrainian among its languages. Translation may have problems.</div></div></div>`;
     return `
 ${demo(runDemo())}
 <div class="page full" style="display:flex;flex-direction:column;flex:1;min-height:0">
@@ -1323,7 +1317,6 @@ ${['running', 'stuck'].includes(r) ? HELP_SLEEP() : ''}${strip()}
   <div class="card-b log" style="overflow:auto">
     <div class="ln"><span class="tm">11:41:05</span><span class="lv">info</span><span>Segments 1–4 of chapter 2 translated in one reply · 3 accepted · 1 to review (name in the wrong form)</span></div>
     <div class="ln"><span class="tm">11:41:07</span><span class="lv">info</span><span>Sent segments 5–8 of chapter 2</span></div>
-    <div class="ln"><span class="tm">11:12:40</span><span class="lv">sum</span><span>Chapter 1 was summarised.</span></div>
     <div class="ln"><span class="tm">10:58:02</span><span class="lv">proof</span><span>Proofread ch1 · p40–p42: 1 kept, 0 proposed, 1 rejected, 0 unchanged.</span></div>
     <div class="ln"><span class="tm">11:02:44</span><span class="lv w">warn</span><span>The model answered slowly (2:10); tried again with a shorter answer — fine</span></div>
     <div class="ln"><span class="tm">10:31:12</span><span class="lv w">warn</span><span>The model refused the setting “temperature” — BookLoom stopped sending it and repeated the request (see Settings › Models)</span></div>
@@ -1484,7 +1477,7 @@ SET.generation = () => `
   <div class="card"><div class="card-h"><h3>What the quality choice does</h3><span class="muted small">chosen per book in the Book Brief</span></div><div class="card-b">${gridTable(['', 'Fast', 'Balanced', 'Max quality'], [['Repair after a failed check', 'lost marks only', 'one repair', 'one repair'], ['Checks of each segment', '0', '1', '2'], ['Proofread after the last chapter', 'marks for review, no model calls', 'marked passages', 'marked passages, then the whole book']])}<div class="hint mt1">The same for every model.</div></div></div>
   <div class="stack">
     <div class="card"><div class="card-h"><h3>Time limits</h3><span class="muted small">fixed</span></div><div class="card-b">
-      <div class="kv"><span class="k">A check</span><span>90 s</span></div><div class="kv"><span class="k">Names, brief, file name, summary</span><span>120 s (longer for a model that always thinks)</span></div>
+      <div class="kv"><span class="k">A check</span><span>90 s</span></div><div class="kv"><span class="k">Names, brief, file name</span><span>120 s (longer for a model that always thinks)</span></div>
       <div class="kv"><span class="k">Other calls</span><span>0.5 s per expected token, at least the provider's request timeout, at most 600 s</span></div>
       <div class="kv"><span class="k">Silence while streaming</span><span>60 s</span></div>
       <div class="kv"><span class="k">Tries</span><span>“attempt 1 of 2” — up to 3 tries, a slow answer is asked again once, shorter</span></div></div></div>
@@ -1566,12 +1559,11 @@ const BRIEF_STEPS = [
     {group: 'What it decides', name: 'Register', state: mk('ok', 'so far'), res: 'Neutral — 3 of 4 samples agree', f: true},
     {group: 'What it decides', name: 'Who tells the story', state: mk('ok', 'so far'), res: 'Third person — 1 of 2 samples', f: true},
     {group: 'What it decides', name: 'Who reads it · voice', state: mk('wait'), res: 'Decided by the last step', f: true},
-    {group: 'What it decides', name: 'Story shape', state: mk('wait'), res: 'Decided by the last step', f: true},
     {group: 'Steps', name: '1 · Read sample 1 of 4 · ch1', state: mk('done', 'answered'), res: 'popular science · neutral · third person', s: 'done', at: 'ch1 · p02–p14', text: 'Gravity is the force by which a planet or other body draws objects toward its centre… (12 paragraphs)'},
     {group: 'Steps', name: '2 · Read sample 2 of 4 · ch2', state: mk('done', 'answered'), res: 'popular science · neutral', s: 'done', at: 'ch2 · p03–p17', text: 'An orbit is the curved path an object follows around a planet or a star… (15 paragraphs)'},
     {group: 'Steps', name: '3 · Read sample 3 of 4 · ch3', state: mk('run', 'reading…'), res: 'The model is answering', s: 'run', at: 'ch3 · p01–p12', text: 'Tides rise and fall twice a day. The Moon pulls the ocean on the near side of the Earth a little more than the Earth itself… (12 paragraphs)'},
     {group: 'Steps', name: '4 · Read sample 4 of 4 · ch4', state: mk('wait'), res: '', s: 'wait'},
-    {group: 'Steps', name: '5 · Decide genre, readers, voice and story shape', state: mk('wait'), res: 'One request over every sample’s answers', s: 'wait'},
+    {group: 'Steps', name: '5 · Decide genre, readers and voice', state: mk('wait'), res: 'One request over every sample’s answers', s: 'wait'},
 ];
 function briefDetail(s, mode) {
     const h = `<div class="state"><h3 style="font-size:15px">${s.name}</h3>${s.state}${mode === 'detailed' && !s.f ? `<span class="badge b-neutral mono">${s.name.includes('knows') ? 'book-knowledge' : s.name.includes('Decide') ? 'brief-synthesis' : 'brief-suggestion'}</span>` : ''}</div>`;
@@ -1679,7 +1671,7 @@ WORK.calls = () => progressDialog({
     id: 'calls', ico: '≡', title: 'All model calls of this translation', sub: 'Newest first. The last 50 are kept while BookLoom is open; each translated segment keeps its own record.', follow: false,
     overall: [D.stepsDone, D.stepsTotal], extra: [['Calls', '42'], ['Average', '6.4 s'], ['Speed', D.speed]],
     steps: [42, 41, 40, 39, 38].map(n => ({name: `Call ${n} · ${n === 39 ? 'Check' : 'Translate'} · 4 segments`, state: n === 42 ? mk(RUN[ST.run].inCall === 'run' ? 'run' : 'wait', RUN[ST.run].inCall === 'run' ? 'answering…' : 'waiting') : n === 40 ? mk('flag', 'asked again') : mk('ok', 'answered'), res: n === 42 ? 'ch2 · p05–p08' : `ch1 · p${(n - 30) * 4 - 3}–p${(n - 30) * 4}`})),
-    sel: 1, detail: (s, mode) => { const keep = ST.liveSel; ST.liveSel = 1; const m = ST.liveMode; ST.liveMode = mode; const h = mode === 'simple' ? `<div class="state"><h3 style="font-size:15px">${s.name}</h3>${s.state}</div><div class="say">4 segments went out in one call; each one in the reply is matched to its segment.</div>${replyTable(LIVE.filter(x => x.call === 41).map(x => [x.id, x.loc, x.tgt, mk(x.st)]))}` : liveDetail(); ST.liveSel = keep; ST.liveMode = m; return h; },
+    sel: 1, detail: (s, mode) => { const keep = ST.liveSel; ST.liveSel = 0; const m = ST.liveMode; ST.liveMode = mode; const h = mode === 'simple' ? `<div class="state"><h3 style="font-size:15px">${s.name}</h3>${s.state}</div><div class="say">4 segments went out in one call; each one in the reply is matched to its segment.</div>${replyTable(LIVE.filter(x => x.call === 41).map(x => [x.id, x.loc, x.tgt, mk(x.st)]))}` : liveDetail(); ST.liveSel = keep; ST.liveMode = m; return h; },
     cancelSays: '', footer: `<button class="btn btn-primary" onclick="closeWork()">Close</button>`,
 });
 WORK_ESC.calls = () => closeWork();

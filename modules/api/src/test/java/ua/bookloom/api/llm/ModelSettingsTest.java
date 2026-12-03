@@ -124,7 +124,7 @@ class ModelSettingsTest {
 
         assertThat(measured.speedOf(CallKind.PROOFREAD)).hasValue(new MeasuredSpeed(4.0, MeasuredFrom.RUN));
         assertThat(measured.speedOf(CallKind.DRAFT)).hasValue(new MeasuredSpeed(1.2, MeasuredFrom.TEST));
-        assertThat(measured.speedOf(CallKind.CHAPTER_SUMMARY)).isEmpty();
+        assertThat(measured.speedOf(CallKind.FILE_NAME)).isEmpty();
     }
 
     @Test

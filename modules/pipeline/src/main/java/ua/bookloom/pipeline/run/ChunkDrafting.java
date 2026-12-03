@@ -238,7 +238,7 @@ final class ChunkDrafting {
                     "Sections of a single draft could not be planned segmentId={} code={}; stored without them",
                     segment.id(),
                     Objects.requireNonNull(planned.error(), ERROR).code());
-            return new ContextSnapshot(frameHash, List.of(), List.of(), false);
+            return new ContextSnapshot(frameHash, List.of(), false);
         }
         log.debug(
                 "Snapshot of a single draft segmentId={} blocks={}",
@@ -248,7 +248,7 @@ final class ChunkDrafting {
     }
 
     private static ContextSnapshot snapshot(final String frameHash, final PromptPlan plan) {
-        return new ContextSnapshot(frameHash, PromptRequests.userSections(plan.sections()), List.of(), false);
+        return new ContextSnapshot(frameHash, PromptRequests.userSections(plan.sections()), false);
     }
 
     // A segment no batch answered is drafted on its own; after a batch answer that copied an example, that draft is the

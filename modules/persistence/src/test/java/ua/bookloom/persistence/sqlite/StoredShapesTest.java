@@ -11,6 +11,9 @@ class StoredShapesTest {
     /** The fingerprint at the 3.7 merge, the last build that stored {@code LexiconDocument}. */
     static final String HELD_THE_LEXICON = "446b2d437d0c6c4b3542aacfe8ab493061e72ec9d1f9ad47b9484ce063d5f46a";
 
+    /** The fingerprint at task 4.7 (commit 9d4f966), the last build that stored a summary of each finished chapter. */
+    static final String HELD_THE_SUMMARY_STORE = "e2d2aedc1e7edec219ca64e7d737876dbf39a08dbf679809122f062caca26803";
+
     private enum Colour {
         RED,
         BLUE
@@ -133,6 +136,11 @@ class StoredShapesTest {
     }
 
     @Test
+    void fingerprint_withoutTheChapterSummaryRoot_differsFromTheRecordedOldOne() {
+        assertThat(StoredShapes.current()).isNotEqualTo(HELD_THE_SUMMARY_STORE);
+    }
+
+    @Test
     void current_twoCalls_answerTheSameFingerprint() {
         assertThat(StoredShapes.current()).isEqualTo(StoredShapes.current()).hasSize(64);
     }
@@ -155,23 +163,18 @@ class StoredShapesTest {
                 .doesNotContain("repairRounds:");
     }
 
-    // The rolling summary's root is replaced by the chapter summary, and the brief holds the story shape and the
-    // switch, so a database from before group 12 is set aside.
+    // The brief, the suggestion's fields, the call kinds and the context snapshot hold no chapter summary and no story
+    // shape, so a database that stored them is set aside.
     @Test
-    void describe_afterChapterSummaries_holdsTheChapterAndStoryShape() {
+    void describe_afterChapterSummariesGone_holdsNoSummaryAndNoStoryShape() {
         assertThat(StoredShapes.describe(StoredShapes.ROOTS))
-                .contains(
+                .doesNotContain(
                         "chapterKey:",
-                        "sourceHash:",
-                        "storyShape:enum[ONE_STORY,SEPARATE_STORIES]",
-                        "chapterSummaries:java.lang.Boolean")
-                .doesNotContain("lastSummarizedKey");
-    }
-
-    // The brief's likely fields can name the story shape (task 12.7), so a database from before it is set aside.
-    @Test
-    void describe_afterStoryShapeLikely_listsItAmongTheBriefFields() {
-        assertThat(StoredShapes.describe(StoredShapes.ROOTS)).contains("SOURCE_LANGUAGE,STORY_SHAPE,TARGET_LANGUAGE");
+                        "storyShape:",
+                        "chapterSummaries:",
+                        "chapterSummaryKeys:",
+                        "STORY_SHAPE",
+                        "CHAPTER_SUMMARY");
     }
 
     // The segment path gains the last draft, so a database stored before it is set aside (ADR-0043).

@@ -31,7 +31,6 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.llm.ProviderKind;
-import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobProgress;
 import ua.bookloom.api.pipeline.JobReport;
@@ -166,10 +165,10 @@ class WholeBookPipelineEndToEndTest {
         assertThat(run.segment("Book.md:8").status()).isEqualTo(SegmentStatus.ACCEPTED);
     }
 
-    // Preparation proposes the thrice-named Hale once; the unit's end holds it and summarises without a model call.
+    // Preparation proposes the thrice-named Hale once.
     @ParameterizedTest
     @EnumSource(ProviderKind.class)
-    void run_nameInThreeMidSentences_isProposedOnceAndTheUnitEndSummarisesWithoutACall(final ProviderKind kind) {
+    void run_nameInThreeMidSentences_isProposedOnce(final ProviderKind kind) {
         final BookRun run = WholeBookRun.run(kind, tempDir);
 
         assertThat(run.glossary())
@@ -177,7 +176,6 @@ class WholeBookPipelineEndToEndTest {
                 .extracting(GlossaryEntry::term, GlossaryEntry::target, GlossaryEntry::locked)
                 .containsExactly("Hale", null, false);
         assertThat(memoryUpdates(run.events(), MemoryKind.GLOSSARY)).containsExactly("+1");
-        assertThat(run.calls()).noneMatch(call -> call.startsWith(CallKind.CHAPTER_SUMMARY.name()));
     }
 
     // The batch draft's reply carries the dialect's own usage fields, which reach its finished-call event as reported;

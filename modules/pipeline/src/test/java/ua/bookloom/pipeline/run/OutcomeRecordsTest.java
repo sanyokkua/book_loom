@@ -22,7 +22,6 @@ class OutcomeRecordsTest {
     private static final ContextSnapshot SNAPSHOT = new ContextSnapshot(
             "f00d",
             List.of(new PromptSection("previousPairs", "[Previous]", PromptSection.Origin.USER, List.of("Ранок."))),
-            List.of(),
             false);
 
     // A retry replays what the draft saw, so the record keeps the snapshot of the draft that decided it.

@@ -9,7 +9,7 @@ import java.time.Duration;
  */
 public record CallLimits() {
 
-    /** How long a helper call (names, brief, file name, summary) may take. */
+    /** How long a helper call (names, brief, file name) may take. */
     public static final Duration HELPER_TIMEOUT = Duration.ofMinutes(2);
 
     /** How long a call with no fixed limit may take per token of its expected reply. */

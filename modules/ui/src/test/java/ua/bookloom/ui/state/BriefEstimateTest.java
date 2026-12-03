@@ -21,7 +21,6 @@ import ua.bookloom.api.llm.MeasuredFrom;
 import ua.bookloom.api.llm.MeasuredSpeed;
 import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.pipeline.CallKind;
-import ua.bookloom.api.pipeline.ChapterTally;
 import ua.bookloom.api.pipeline.ProjectSummary;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.project.NameOrigin;
@@ -45,12 +44,7 @@ class BriefEstimateTest extends SettingsViewModelTestBase {
     }
 
     private BriefEstimate estimateOver(final int segments, final Executor background) {
-        return estimateOver(segments, background, new ChapterTally(0, 0, 0, 0));
-    }
-
-    private BriefEstimate estimateOver(final int segments, final Executor background, final ChapterTally chapters) {
         final ScriptedProjectService projects = new ScriptedProjectService();
-        projects.onChapterTally(chapters);
         final CurrentProject current = new CurrentProject();
         final SettingsViewModel viewModel = viewModel();
         onFx(() -> {
@@ -67,7 +61,7 @@ class BriefEstimateTest extends SettingsViewModelTestBase {
                 current,
                 viewModel,
                 project,
-                new EstimateSources(modelSettings, speeds, dial, projects),
+                new EstimateSources(modelSettings, speeds, dial),
                 background,
                 Platform::runLater));
         WaitForAsyncUtils.waitForFxEvents();
@@ -134,23 +128,6 @@ class BriefEstimateTest extends SettingsViewModelTestBase {
                 .isEqualTo(new StartEstimate.Ranged(Duration.ofMinutes(5), Duration.ofMinutes(10), MeasuredFrom.RUN));
     }
 
-    // IF the chapters' summaries were left out, THEN a book of many chapters would start with too short a time.
-    @Test
-    void estimate_chapterSummariesDue_addTheirMeasuredSecondsToTheTime() {
-        final Map<CallKind, MeasuredSpeed> measured = Map.of(
-                CallKind.DRAFT, new MeasuredSpeed(3.0, MeasuredFrom.RUN),
-                CallKind.PROOFREAD, new MeasuredSpeed(6.0, MeasuredFrom.RUN),
-                CallKind.CHAPTER_SUMMARY, new MeasuredSpeed(30.0, MeasuredFrom.RUN));
-        modelSettings.measured("ollama", "gemma", measured);
-        final StartEstimate without = shown(estimateOver(300, executor, new ChapterTally(10, 0, 0, 0)));
-
-        final StartEstimate with = shown(estimateOver(300, executor, new ChapterTally(10, 0, 0, 4)));
-
-        assertThat(without).isInstanceOf(StartEstimate.Measured.class);
-        assertThat(((StartEstimate.Measured) with).forBook().minus(((StartEstimate.Measured) without).forBook()))
-                .isEqualTo(Duration.ofMinutes(2));
-    }
-
     static Stream<Arguments> wordings() {
         return Stream.of(
                 Arguments.of(
@@ -187,7 +164,7 @@ class BriefEstimateTest extends SettingsViewModelTestBase {
             final int segments,
             final QualityDial dial,
             final List<String> expected) {
-        assertThat(StartEstimates.of(stored, segments, 20, dial, 0).lines(EN)).containsExactlyElementsOf(expected);
+        assertThat(StartEstimates.of(stored, segments, 20, dial).lines(EN)).containsExactlyElementsOf(expected);
     }
     // IF a proofread call never timed counted as measured, THEN Balanced would promise a time no run has seen; the
     // draft speed of an earlier run gives a range marked as an estimate instead.
@@ -195,7 +172,7 @@ class BriefEstimateTest extends SettingsViewModelTestBase {
     void line_neverMeasuredProofreadKindAtBalanced_isAnEstimateFromAnEarlierTranslation() {
         final Map<CallKind, MeasuredSpeed> stored = Map.of(CallKind.DRAFT, new MeasuredSpeed(3.0, MeasuredFrom.RUN));
 
-        final StartEstimate estimate = StartEstimates.of(stored, 300, 20, QualityDial.BALANCED, 0);
+        final StartEstimate estimate = StartEstimates.of(stored, 300, 20, QualityDial.BALANCED);
 
         assertThat(estimate).isInstanceOf(StartEstimate.Ranged.class);
         assertThat(estimate.lines(EN)).singleElement().asString().endsWith("estimate from an earlier translation");

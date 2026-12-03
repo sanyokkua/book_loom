@@ -43,8 +43,8 @@ record SequenceReport(SequenceMetrics metrics) {
     /**
      * The first repeat's report with every repeat's own figures beside it, so a K-repeat arm decides on all of them:
      * {@code ltcr1PerRepeat} and a {@code perRepeat} entry per repeat (its seed, LTCR-1, first-round hard-gate failures,
-     * flagged, batch fallbacks, calls, seconds per segment, prompt and cached tokens, what the chapter-summary gate kept
-     * and dropped, and the repeat's stored targets by segment id, so every repeat can be read by hand).
+     * flagged, batch fallbacks, calls, seconds per segment, prompt and cached tokens, and the repeat's stored targets by
+     * segment id, so every repeat can be read by hand).
      *
      * @param runs every repeat's run, in repeat order; the first one's targets are the report's {@code outputs}
      * @param seeds the repeats' seeds, in repeat order

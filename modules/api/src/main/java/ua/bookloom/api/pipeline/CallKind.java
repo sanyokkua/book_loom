@@ -26,9 +26,6 @@ public enum CallKind {
     /** A glossary suggestion call: the model proposes a target rendering and a gender for held terms. */
     SUGGEST_TARGETS,
 
-    /** The summary of one finished chapter, written in the target language for later windows (design D10). */
-    CHAPTER_SUMMARY,
-
     /** A proofread call re-reading an already-decided segment. */
     PROOFREAD,
 

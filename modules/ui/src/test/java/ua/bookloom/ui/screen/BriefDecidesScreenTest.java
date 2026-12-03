@@ -31,18 +31,19 @@ import ua.bookloom.ui.state.ProgressDialogModel;
  */
 class BriefDecidesScreenTest extends BriefSuggestTestBase {
 
-    // IF the rows were not the five the dialog names, THEN a field would be decided that the person was never shown.
+    // IF the rows were not the four the dialog names, THEN a field would be decided that the person was never shown.
     @Test
-    void decides_answerArrived_listsTheFiveFieldsUnderTheirGroup() throws Exception {
+    void decides_answerArrived_listsTheFourFieldsUnderTheirGroup() throws Exception {
         openAndShowBrief();
         assistant.announces(BriefFillFixtures.threeOfFourCasual(true));
 
         fillIn();
         awaitApplicable();
 
-        assertThat(decisions().getItems()).hasSize(5);
+        assertThat(decisions().getItems()).hasSize(4);
         assertThat(textOf("progress-decisions"))
-                .contains("Genre", "Register", "Who tells the story", "Who reads it · voice", "Story shape");
+                .contains("Genre", "Register", "Who tells the story", "Who reads it · voice")
+                .doesNotContain("Story shape");
         assertThat(textOf("busy-card")).contains("What it decides").contains("Steps");
     }
 

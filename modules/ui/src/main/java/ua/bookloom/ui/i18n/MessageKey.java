@@ -145,8 +145,6 @@ public enum MessageKey {
     PROGRESS_KIND_RE_ASK("progress.kind.reAsk"),
     /** Name of the resend steps in the note on how progress is counted. */
     PROGRESS_KIND_RESEND("progress.kind.resend"),
-    /** Name of the chapter-summary steps in the note on how progress is counted. */
-    PROGRESS_KIND_SUMMARY("progress.kind.summary"),
     /** Name of the proofread step in the note on how progress is counted. */
     PROGRESS_KIND_PROOFREAD("progress.kind.proofread"),
     /** Name of the stage rows in the note on how progress is counted. */
@@ -251,10 +249,6 @@ public enum MessageKey {
     PROGRESS_INPUT_PROOFREAD("progress.input.proofread"),
     /** Progress dialog: heading of the model's verdict on the paragraphs checked. */
     PROGRESS_OUTPUT_PROOFREAD("progress.output.proofread"),
-    /** Progress dialog: heading of the text a summary call read. */
-    PROGRESS_INPUT_SUMMARY("progress.input.summary"),
-    /** Progress dialog: heading of the summary the model wrote. */
-    PROGRESS_OUTPUT_SUMMARY("progress.output.summary"),
     /** Progress dialog: heading of what a file-name call was given. */
     PROGRESS_INPUT_FILE_NAME("progress.input.fileName"),
     /** Progress dialog: heading of the file name the model suggested. */
@@ -490,8 +484,6 @@ public enum MessageKey {
     RUN_CALL_KIND("run.callKind"),
     /** Activity-log entry for an applied glossary; argument 0 is the segment id, passed as a String so it is never grouped like a number. */
     LOG_GLOSSARY_APPLIED("log.glossaryApplied"),
-    /** Activity-log entry for a kept chapter summary; argument 0 is the chapter's number, passed as a String so it is never grouped like a number. */
-    LOG_CHAPTER_SUMMARY_KEPT("log.chapterSummaryKept"),
     /** Activity-log entry for a read proofread window; arguments: 0 its span, 1 kept, 2 proposed, 3 rejected, 4 unchanged, each passed as a String. */
     LOG_PROOFREAD("log.proofread"),
     /** Activity-log entry for a retried segment; argument 0 is the segment id, passed as a String so it is never grouped like a number, argument 1 the attempt number. */
@@ -1444,8 +1436,6 @@ public enum MessageKey {
     BRIEF_DECIDES_NARRATOR("brief.decides.narrator"),
     /** Row of the decided fields: the readers and the voice. */
     BRIEF_DECIDES_READERS("brief.decides.readers"),
-    /** Row of the decided fields: whether the chapters tell one story or separate ones. */
-    BRIEF_DECIDES_STORY_SHAPE("brief.decides.storyShape"),
     /** How many of the samples read gave the decided value: agreeing, samples. */
     BRIEF_DECIDES_AGREE("brief.decides.agree"),
     /** Mark on a tally shown before the last step has decided. */
@@ -1569,24 +1559,6 @@ public enum MessageKey {
     BRIEF_TONE_NARRATOR_GENDER("brief.tone.narrator.gender"),
     /** Hover explanation of the control labelled by {@link #BRIEF_TONE_NARRATOR_GENDER}. */
     BRIEF_TONE_NARRATOR_GENDER_TIP("brief.tone.narrator.gender.tip"),
-    /** Label of the tone card's story-shape choice. */
-    BRIEF_TONE_STORY_SHAPE("brief.tone.storyShape"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_TONE_STORY_SHAPE}. */
-    BRIEF_TONE_STORY_SHAPE_TIP("brief.tone.storyShape.tip"),
-    /** Story shape: the chapters continue one story. */
-    BRIEF_STORY_SHAPE_ONE("brief.storyShape.one"),
-    /** Story shape: the chapters are separate stories. */
-    BRIEF_STORY_SHAPE_SEPARATE("brief.storyShape.separate"),
-    /** Label of the Chapter summaries switch on the Book Brief and the ready card. */
-    BRIEF_SUMMARIES("brief.summaries"),
-    /** Hover explanation of the switch labelled by {@link #BRIEF_SUMMARIES}. */
-    BRIEF_SUMMARIES_TIP("brief.summaries.tip"),
-    /** Line under the switch: one story suggests it on. */
-    BRIEF_SUMMARIES_SUGGESTED_ON("brief.summaries.suggested.on"),
-    /** Line under the switch: separate stories suggest it off. */
-    BRIEF_SUMMARIES_SUGGESTED_OFF("brief.summaries.suggested.off"),
-    /** How many finished chapters are summarised before the next passage once the switch is on: count. */
-    BRIEF_SUMMARIES_PENDING("brief.summaries.pending"),
     /** Notice on the tone card: the source is told in the first person and the narrator's gender is not chosen. */
     BRIEF_NARRATOR_NOTICE("brief.narrator.notice"),
     /** Hover explanation of the notice labelled by {@link #BRIEF_NARRATOR_NOTICE}. */
@@ -3656,10 +3628,6 @@ public enum MessageKey {
     LIVE_MARKER_ALONE_TIP("live.marker.alone.tip"),
     /** Live row marker: kept as it is. */
     LIVE_MARKER_KEPT("live.marker.kept"),
-    /** Live row marker: a chapter's summary was kept. */
-    LIVE_MARKER_SUMMARISED("live.marker.summarised"),
-    /** Live card: the row of a kept chapter summary; argument 0 is the chapter's number, passed as a String. */
-    LIVE_ROW_CHAPTER_SUMMARISED("live.row.chapterSummarised"),
     /** Live row marker: a proofread window was read. */
     LIVE_MARKER_PROOFREAD("live.marker.proofread"),
     /** Live card: the row of a read proofread window; argument 0 is its span, such as "ch7 · p40–p42". */

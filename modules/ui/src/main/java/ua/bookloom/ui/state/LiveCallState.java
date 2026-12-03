@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.CallSnapshot;
 import ua.bookloom.api.pipeline.CallState;
-import ua.bookloom.api.pipeline.ChapterSummaryKept;
 import ua.bookloom.api.pipeline.ProofreadWindowRead;
 import ua.bookloom.api.pipeline.SegmentDecided;
 import ua.bookloom.api.pipeline.SegmentDetail;
@@ -22,7 +21,7 @@ import ua.bookloom.api.pipeline.SegmentStarted;
 
 /**
  * The two calls of the live panel, worked out from the call snapshots, the targets of their segments, the run's rows
- * (the chunk being translated last, earlier chunks above it, and the kept chapter summaries) and the last
+ * (the chunk being translated last, earlier chunks above it, and the read proofread windows) and the last
  * {@value #MAX_RECENT} calls.
  *
  * <p>One call arrives many times under one id: waiting, then answered or failed, then once more for each outcome noted
@@ -93,10 +92,6 @@ final class LiveCallState {
 
     void started(final SegmentStarted event) {
         rows.started(event);
-    }
-
-    void summaryKept(final ChapterSummaryKept kept) {
-        rows.summaryKept(kept);
     }
 
     void windowRead(final ProofreadWindowRead read) {
