@@ -347,3 +347,194 @@ shortened; they are not a step-1 effect alone.
 
 **Done-when check.** 0 items listed for `normalised`, an auto-restored placeholder or a recurring term, in all four
 runs: **met**. Proofread calls fell from 43–69 to 5–7 per book.
+
+### Step 2 — whole lean run {#lean-run-step2}
+
+**Method.** Code at commit `5991105` (task 4.8; `gitDirty false`), run 2026-12-03. Same slice, machine, dial
+(Balanced), window 16,384 and command as the baseline and step 1: `scripts/eval-matrix.sh --suite panel` per model and
+panel, `BOOKLOOM_LOG_LEVEL=TRACE`. Figures from the app arm's `book-run.json`; outputs and TRACE logs under
+`.temporary_context/eval-artifacts/runs/finish-lean-step2-<e4b|26b>/<panel>/`. Baseline columns: en-uk at `d4b2234`,
+ru-uk at `0d4a5af`; step 1 at `a31543f`. "Model seconds" is the sum of `byKind[*].seconds` (the baseline's "Call
+seconds"). "Items read" is the sum of `proofread.outcomes`, one outcome per item in a read window. "Marks left" is
+`proofreadReasons`; "items listed" is `listedReasons`; the step-1 table above shows the first under the name "items
+listed by reason".
+
+**Panel method.** Each sheet was made with `eval-score.py blind --complete` over the same 100 ids as the baseline
+(seed `20261114`, as every baseline key records) and scored with `eval-score.py panel`, with the same readers as the
+baseline. Sheet "app baseline vs step 2": A is the baseline app arm, B the step-2 app arm, so B − A is step 2 minus
+baseline. Sheet "plain vs app": A is the step-2 plain arm, B the step-2 app arm. The equal-score sheet holds the 3
+equal-score edits (A = text before the proofread, B = after the edits). Sheets:
+`lean-step2-<slice>-<model>-app-baseline-vs-step2`, `lean-step2-<slice>-<model>-plain-vs-app` (`<slice>-<model>` is
+`en-uk-e4b`, `en-uk-26b`, `ru-uk-e4b` or `ru-uk-26b`) and `lean-step2-equal-score-before-vs-after`, in
+`.temporary_context/eval-artifacts/panel/sheets/`; scores in
+`.temporary_context/eval-artifacts/panel/scores/<sheet>-claude.json` and `<sheet>-openai.json`.
+
+**gemma4:e4b-nvfp4**
+
+| | en-uk baseline | en-uk step 1 | en-uk step 2 | ru-uk baseline | ru-uk step 1 | ru-uk step 2 |
+|---|---|---|---|---|---|---|
+| model seconds (calls) | 1,161.5 (284) | 966.8 (182) | 829.7 (169) | 1,788.8 (311) | 1,076.5 (178) | 1,197.3 (177) |
+| change vs baseline | — | −16.8 % | −28.6 % | — | −39.8 % | −33.1 % |
+| chapter-summary calls | 7 | 10 | 0 | 0 | 0 | 0 |
+| items listed by reason | not recorded | audit terminal-mark 1, flagged 3, proofread mark 1, spacing 1 | flagged 4, spacing 1 | not recorded | audit negation 1, echo 4, flagged 1, proofread mark 1 | audit negation 2, echo 4, flagged 4 |
+| marks left by reason | name form missing 74, recurring term 32, normalised 21, flagged 5, placeholder 5, spacing 1 | flagged 3, spacing 1 | flagged 3, spacing 1 | normalised 56, recurring term 49, echo 4, audit negation 2, flagged 2 | echo 4, audit negation 1, flagged 1, proofread mark 1 | echo 4, flagged 3, audit negation 1 |
+| windows read (lost at the cap) | not recorded | 5 (0) | 5 (0) | not recorded | 7 (0) | 10 (0) |
+| proofread calls | 69 | 5 | 5 | 65 | 7 | 10 |
+| proofread seconds | 277.4 | 16.4 | 15.5 | 348.6 | 13.4 | 23.3 |
+| proofread output tokens | 9 564 | 492 | 457 | 13 919 | 270 | 445 |
+| output tokens per item read | — | 98.4 | 91.4 | — | 38.6 | 44.5 |
+| outcomes | — | kept 1, refused 2, unchanged 2 | kept 1, proposed 1, refused 1, unchanged 2 | — | refused 1, unchanged 6 | kept 2, refused 2, unchanged 6 |
+| refused by | — | no-gain 1, new-block script-purity 1 | new-block script-purity 1 | — | no-gain 1 | no-gain 2 |
+| last drafts / FLAGGED with no translation / of those never given a last draft | — | 1 / 0 / 0 | 1 / 0 / 0 | — | 1 / 0 / 0 | 1 / 0 / 0 |
+| `length` finishes (ended as a flag) | — | 0 | 0 (0) | — | 0 | 0 (0) |
+| flagged segments | 6 | 3 | 3 | 4 | 2 | 4 |
+| run minutes | 19.5 | 16.3 | 14.0 | 30.1 | 18.2 | 20.1 |
+
+**gemma4:26b-mlx**
+
+| | en-uk baseline | en-uk step 1 | en-uk step 2 | ru-uk baseline | ru-uk step 1 | ru-uk step 2 |
+|---|---|---|---|---|---|---|
+| model seconds (calls) | 1,512.5 (239) | 1,403.7 (186) | 1,076.6 (130) | 1,839.9 (199) | 1,321.6 (101) | 1,520.9 (100) |
+| change vs baseline | — | −7.2 % | −28.8 % | — | −28.2 % | −17.3 % |
+| chapter-summary calls | 6 | 6 | 0 | 0 | 0 | 0 |
+| items listed by reason | not recorded | audit number 3, flagged 5, proofread mark 3, unmarked 1 | audit number 3, audit terminal-mark 1, flagged 2, proofread mark 4, unmarked 1 | not recorded | audit negation 1, echo 4, flagged 1 | audit negation 1, echo 4, flagged 1 |
+| marks left by reason | name form missing 33, normalised 24, recurring term 8, placeholder 2, audit number 1, echo 1, flagged 1, proofread mark 1 | flagged 4, proofread mark 3, audit number 2, audit function-word-residue 1 | proofread mark 3, audit number 2, audit terminal-mark 1, flagged 1 | normalised 76, recurring term 13, echo 4, audit negation 1, flagged 1 | echo 4, audit negation 1, flagged 1 | echo 4, flagged 1 |
+| windows read (lost at the cap) | not recorded | 6 (1) | 5 (0) | not recorded | 6 (0) | 6 (0) |
+| proofread calls | 43 | 7 | 5 | 52 | 6 | 6 |
+| proofread seconds | 195.2 | 31.8 | 21.0 | 309.4 | 14.3 | 12.0 |
+| proofread output tokens | 3 024 | 442 | 311 | 4 427 | 114 | 69 |
+| output tokens per item read | — | 49.1 | 44.4 | — | 19.0 | 11.5 |
+| outcomes | — | kept 2, refused 1, unchanged 6 | kept 2, proposed 1, unchanged 4 | — | unchanged 6 | kept 1 (equal score), unchanged 5 |
+| refused by | — | new-block latin-run 1 | none | — | none | none |
+| last drafts / FLAGGED with no translation / of those never given a last draft | — | 2 / 0 / 0 | 2 / 0 / 0 | — | 0 / 0 / 0 | 0 / 0 / 0 |
+| `length` finishes (ended as a flag) | — | 1, runaway recovered (0) | 2 (0): one runaway recovered, one cut retried and answered | — | 0 | 0 (0) |
+| flagged segments | 2 | 4 | 1 | 2 | 2 | 2 |
+| run minutes | 25.4 | 23.6 | 18.1 | 30.9 | 22.2 | 25.5 |
+
+Model seconds per model, both slices summed: e4b 2,950.2 → 2,027.0 s (−31.3 %); 26b 3,352.4 → 2,597.5 s (−22.5 %).
+
+**Kept changes on the items both steps listed** (items in the read windows of the first round of both steps):
+
+| Run | Items both steps read | Step 1 kept on them | Step 2 kept on them |
+|---|---|---|---|
+| e4b en-uk | 4 | 0 | 1 (plus 1 proposed) |
+| e4b ru-uk | 6 | 0 | 0 |
+| 26b en-uk | 6 | 1 | 2 (plus 1 proposed) |
+| 26b ru-uk | 6 | 0 | 1 (equal score) |
+| **All** | | **1** | **4** |
+
+The step-1 26b en-uk window lost at the cap is left out.
+
+**Panel** (same sample, seed and scoring as [the baseline panel](#baseline-panel); better / same / worse use the 0.25
+margin):
+
+| Sheet (A vs B) | n (read, ties) | Reader | Better / same / worse | Mean B − A [95 %] | Kendall τ |
+|---|---|---|---|---|---|
+| en-uk e4b: baseline app vs step-2 app | 100 (85, 15) | claude-opus | 9 / 60 / 31 | −0.43 [−0.62, −0.25] | 0.636 |
+| | | openai-gpt-6.2-sol | 7 / 69 / 24 | −0.21 [−0.34, −0.09] | |
+| | | mean | 14 / 52 / 34 | −0.32 [−0.47, −0.17] | |
+| en-uk 26b: baseline app vs step-2 app | 100 (84, 16) | claude-opus | 17 / 63 / 20 | −0.06 [−0.21, +0.09] | 0.515 |
+| | | openai-gpt-6.2-sol | 13 / 71 / 16 | −0.02 [−0.14, +0.10] | |
+| | | mean | 24 / 52 / 24 | −0.04 [−0.16, +0.09] | |
+| ru-uk e4b: baseline app vs step-2 app | 100 (76, 24) | claude-opus | 23 / 61 / 16 | +0.09 [−0.06, +0.25] | 0.544 |
+| | | openai-gpt-6.2-sol | 15 / 74 / 11 | +0.04 [−0.10, +0.18] | |
+| | | mean | 25 / 56 / 19 | +0.07 [−0.07, +0.20] | |
+| ru-uk 26b: baseline app vs step-2 app | 100 (48, 52) | claude-opus | 12 / 83 / 5 | +0.10 [+0.00, +0.20] | 0.394 |
+| | | openai-gpt-6.2-sol | 9 / 89 / 2 | +0.10 [+0.02, +0.19] | |
+| | | mean | 16 / 78 / 6 | +0.10 [+0.03, +0.18] | |
+| en-uk e4b: step-2 plain vs app | 100 (98, 2) | claude-opus | 28 / 43 / 29 | −0.05 [−0.26, +0.15] | 0.650 |
+| | | openai-gpt-6.2-sol | 25 / 62 / 13 | +0.15 [+0.01, +0.29] | |
+| | | mean | 33 / 38 / 29 | +0.05 [−0.12, +0.21] | |
+| en-uk 26b: step-2 plain vs app | 100 (94, 6) | claude-opus | 34 / 41 / 25 | +0.08 [−0.14, +0.31] | 0.605 |
+| | | openai-gpt-6.2-sol | 27 / 55 / 18 | +0.18 [+0.00, +0.38] | |
+| | | mean | 36 / 37 / 27 | +0.13 [−0.06, +0.32] | |
+| ru-uk e4b: step-2 plain vs app | 100 (99, 1) | claude-opus | 33 / 48 / 19 | +0.27 [+0.07, +0.46] | 0.561 |
+| | | openai-gpt-6.2-sol | 18 / 72 / 10 | +0.08 [−0.06, +0.20] | |
+| | | mean | 38 / 42 / 20 | +0.17 [+0.03, +0.32] | |
+| ru-uk 26b: step-2 plain vs app | 100 (97, 3) | claude-opus | 28 / 52 / 20 | +0.10 [−0.08, +0.28] | 0.553 |
+| | | openai-gpt-6.2-sol | 25 / 65 / 10 | +0.23 [+0.05, +0.40] | |
+| | | mean | 34 / 45 / 21 | +0.17 [+0.01, +0.32] | |
+
+**Share scored 2 or less** (of the read pairs; A / B):
+
+| Sheet | claude-opus | openai-gpt-6.2-sol | mean of readers |
+|---|---|---|---|
+| en-uk e4b: baseline app vs step-2 app | 21.2 % / 43.5 % | 45.9 % / 60.0 % | 21.2 % / 43.5 % |
+| en-uk 26b: baseline app vs step-2 app | 11.9 % / 8.3 % | 31.0 % / 29.8 % | 11.9 % / 7.1 % |
+| ru-uk e4b: baseline app vs step-2 app | 17.1 % / 18.4 % | 44.7 % / 43.4 % | 15.8 % / 18.4 % |
+| ru-uk 26b: baseline app vs step-2 app | 10.4 % / 4.2 % | 33.3 % / 18.8 % | 10.4 % / 2.1 % |
+
+**App over plain, baseline against step 2** (mean of readers, B − A):
+
+| Slice | Baseline (plain vs app) | Step 2 (plain vs app) |
+|---|---|---|
+| en-uk e4b | +0.48 | +0.05 |
+| en-uk 26b | +0.04 | +0.13 |
+| ru-uk e4b | +0.17 | +0.17 |
+| ru-uk 26b | +0.07 | +0.17 |
+
+The plain arm is not repeatable between runs: the step-2 plain text equals the baseline plain text for only 37 (en-uk
+e4b), 56 (en-uk 26b), 38 (ru-uk e4b) and 70 (ru-uk 26b) of 100 ids. The run-to-run variance is large; this is context
+for the figures above, not a reason to set a miss aside.
+
+**Equal-score edits** (`equalScoreKeptIds`). Sheet `lean-step2-equal-score-before-vs-after`, 3 edits: 1 exported
+(KEPT) and 2 PROPOSED, held for the person and not exported.
+
+| Edit | Outcome | Change |
+|---|---|---|
+| 26b ru-uk `index_split_000.xhtml:319` | KEPT, exported | a comma added: `будьте ласка мовчіть` → `будьте ласка, мовчіть` |
+| e4b en-uk `OEBPS/006_chapter02.html:11` | PROPOSED, held | 4 edits |
+| 26b en-uk `OEBPS/006_chapter02.html:11` | PROPOSED, held | 1 edit |
+
+| Reader | Better / same / worse | Mean B − A [95 %] |
+|---|---|---|
+| claude-opus | 0 / 3 / 0 | +0.00 [+0.00, +0.00] |
+| openai-gpt-6.2-sol | 1 / 2 / 0 | +0.33 [+0.00, +1.00] |
+| mean | 1 / 2 / 0 | +0.17 [+0.00, +0.50] |
+
+The two proposed edits were kept by the gate at an equal score, but the segment stayed blocked (`still blocked:
+sentence-count`), so the text is a proposal and is not in `equalScoreKeptIds`. The one reader "better" is the exported
+comma edit.
+
+Notes. (1) The 26b ru-uk shortfall is not more work: step 2 sent the same 66 drafts with fewer prompt tokens (107,346
+against 113,277 baseline and 110,700 step 1) and the same output (27,160 against 27,152 and 27,150), but DRAFT took
+1,238 s against 1,053 and 1,035. The decode rate in the TRACE log (all calls of the panel run, plain arm included) was
+26.4 tok/s against 30.7 (baseline) and 32.3 (step 1); e4b ru-uk shows the same dip (33.4 against 36.1 and 38.6). The two
+ru-uk step-2 runs went back to back from 02:56 to about 05:16. Cause of the slower rate: TODO: confirm (thermal or
+another load). Not tuned around; the measured value stands. (2) The edit reply did not shrink output per item: many
+edits echo a whole sentence or the whole paragraph as `find`, and 9 of 23 edits in the four runs were "no change"
+(`find` = `replace`; dropped, logged `Proofread edit not applied: no change`): e4b en-uk 2 of 8, e4b ru-uk 5 of 9, 26b
+en-uk 2 of 5, 26b ru-uk 0 of 1. The e4b en-uk proposal held 4 edits, one a 100-character `find`. (3) `PROPOSED` is new
+in step 2: in both en-uk runs `OEBPS/006_chapter02.html:11` got edits the gate kept at an equal score, but they were
+held as a proposal. (4) Two `length` finishes, both in 26b en-uk and neither flagged: `OEBPS/006_chapter02.html:65`
+(`branch=runaway-recovered`) and `OEBPS/008_chapter04.html:11` (`branch=cut-retry`; the second ask finished STOP and was
+drafted). No other step-2 run had a `finish=LENGTH`. (5) Refused edits counted from the TRACE logs: e4b en-uk 1
+(`006_chapter02.html:37`, script-purity), e4b ru-uk 2 (`index_split_000.xhtml:4` and `:14`, no-gain), 26b 0 and 0. Each
+was the only edit of its segment, so no edit was refused inside a segment that was otherwise kept; the `refusedBy`
+counts above are complete.
+
+**Pass rule of D15, line by line.**
+
+- Model seconds at least 20 % below baseline on both models: **missed on one panel**. Per panel: e4b en-uk −28.6 %,
+  e4b ru-uk −33.1 %, 26b en-uk −28.8 %, 26b ru-uk −17.3 % (missed). Summed per model: e4b −31.3 %, 26b −22.5 %. The
+  measured value stands (not tuned); the cause (slower decode rate, 26.4 against 30.7 tok/s) is TODO: confirm.
+- 0 chapter-summary calls: **met**.
+- 0 `length` finishes ending as a flag: **met**.
+- No window lost at the cap: **met** (0 in all four; step 1 lost 1).
+- Kept changes not fewer than step 1 on the items both steps listed: **met** (4 against 1).
+- 0 FLAGGED with no translation that never had a last draft: **met** (last drafts made 1, 1, 2, 0).
+- 0 items for `normalised`, an auto-restored placeholder or a recurring term: **met**.
+- Proofread output tokens per item at least 5× below step 1: **missed** in all four runs (1.08×, 0.87×, 1.11×, 1.65×).
+  Reported to the owner before group 5. Cause: whole sentences echoed as `find`; 9 of 23 edits had `find` = `replace`
+  (note 2).
+- Panel app within 0.15 of baseline app on both slices: **missed on en-uk e4b**: step 2 against baseline −0.32
+  [−0.47, −0.17] (both readers agree: −0.43 and −0.21), and app over plain fell from +0.48 to +0.05. en-uk 26b met
+  (−0.04); ru-uk e4b met (+0.07); ru-uk 26b met (+0.10). Per D15 the miss is reported to the owner, and a follow-up
+  change puts the removed blocks back one at a time on the panel.
+- Equal-score rule (better must outnumber worse): **met, the rule is kept**. Readers mean better 1 / same 2 / worse 0
+  (claude-opus 0/3/0, openai 1/2/0). The evidence is thin: one exported edit.
+
+**Done-when check.** Every D15 figure above has "met" or its measured miss. 0 chapter-summary calls and 0 items for
+`normalised`, an auto-restored placeholder or a recurring term are confirmed from `book-run.json` of the four runs. The
+equal-score rule is kept (1 better / 2 same / 0 worse). Misses reported to the owner: the en-uk e4b panel, the edit-reply
+output size, and the 26b ru-uk model seconds.

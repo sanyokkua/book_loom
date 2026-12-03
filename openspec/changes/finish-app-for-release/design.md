@@ -598,7 +598,8 @@ its own effect, it is measured as its own step, apart from the narrower mark lis
 **The equal-score rule's test.** Task 4.9 reads blind, on the panel slices, every proofread edit that was kept at an
 equal score (before against after). The rule stays only if the edits judged better outnumber those judged worse. A
 tie, or no such edit at all, removes the rule: `NeverWorse.byScore` goes back to "cleared or lower" for a marked
-paragraph, with its tests and the `quality-gates` requirement's equal-score clause.
+paragraph, with its tests and the `quality-gates` requirement's equal-score clause. Measured in task 4.9: of three equal-score edits
+read blind, 1 better, 2 the same, 0 worse; the rule stays (`docs/evaluation/results-finish-release.md#lean-run-step2`).
 
 **Why.** The model never answered "unchanged" (0 of 67), wrote 58 paragraphs back identical, 3 windows were lost whole
 at the cap, and the wrapper and echo cost about 100 s; 53 of 60 refusals were "no gain", and 3 of 5 compared by hand
