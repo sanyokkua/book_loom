@@ -2,7 +2,9 @@ package ua.bookloom.pipeline.glossary;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -233,6 +235,45 @@ class TargetValidatorTest {
     @Test
     void rule_ukrainianConvention_holdsNoNamePairs() {
         assertThat(NameRules.bundled().rule(NamePolicy.TRANSLITERATE, "uk")).doesNotContain("\u2192");
+    }
+
+    @Test
+    void suggestionRefusal_inventedNameThatSoundsNothingLikeTheTerm_isRefusedForItsSound() {
+        final TargetValidator checks = validator("uk", Map.of());
+
+        assertThat(checks.suggestionRefusal(name("Arvelle", TermType.CHARACTER), "\u0413\u0430\u0440\u0434"))
+                .isEqualTo("it does not sound like the name");
+        assertThat(checks.suggestionRefusal(name("Arvelle", TermType.PLACE), "\u0413\u0430\u0440\u0434"))
+                .isEqualTo("it does not sound like the name");
+        assertThat(checks.suggestionRefusal(
+                        name("Arvelle", TermType.CHARACTER), "\u0410\u0440\u0432\u0435\u043B\u044C"))
+                .isNull();
+        assertThat(checks.suggestionRefusal(name("Jack", TermType.CHARACTER), "\u0414\u0436\u0435\u043A"))
+                .isNull();
+    }
+
+    @Test
+    void suggestionRefusal_speakingName_isNotJudgedForItsSound() {
+        final GlossaryEntry entry = name("Thornwick", TermType.PLACE);
+        final TermReading.Reading reading =
+                new TermReading.Reading("Thornwick", List.of(), true, false, "thorn + wick");
+        final TargetContext context = new TargetContext(List.of(), Map.of(entry.id(), reading), Set.of(), Map.of());
+        final TargetValidator checks = TargetValidator.of("uk", "en", NamePolicy.TRANSLITERATE, context, Map.of());
+
+        assertThat(checks.suggestionRefusal(entry, "\u0422\u0435\u0440\u043D\u043E\u0432\u0438\u043A"))
+                .isNull();
+    }
+
+    @Test
+    void suggestionRefusal_namesOtherThanPersonsAndPlaces_orAnotherPolicy_areNotJudgedForSound() {
+        final TargetValidator transliterate = validator("uk", Map.of());
+        final TargetValidator translate =
+                TargetValidator.of("uk", "en", NamePolicy.TRANSLATE, TargetContext.none(), Map.of());
+
+        assertThat(transliterate.suggestionRefusal(name("Arvelle", TermType.ORGANISATION), "\u0413\u0430\u0440\u0434"))
+                .isNull();
+        assertThat(translate.suggestionRefusal(name("Arvelle", TermType.CHARACTER), "\u0413\u0430\u0440\u0434"))
+                .isNull();
     }
 
     private static TargetValidator validator(final String target, final Map<String, String> conventions) {

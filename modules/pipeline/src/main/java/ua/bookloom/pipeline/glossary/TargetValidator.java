@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.TargetState;
+import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.glossary.IdentityRule.Kept;
 import ua.bookloom.pipeline.glossary.SuggestionReplies.Standing;
 import ua.bookloom.pipeline.glossary.TransliterationCheck.Problem;
@@ -34,6 +35,8 @@ import ua.bookloom.util.text.StressMarks;
  */
 @Slf4j
 final class TargetValidator implements SuggestionReplies.Judge {
+
+    private static final String SOUND_REASON = "it does not sound like the name";
 
     private static final Pattern WORD_PARTS = Pattern.compile("[\\s\\-\u2010\u2011\u2013]+");
 
@@ -274,7 +277,23 @@ final class TargetValidator implements SuggestionReplies.Judge {
             log.debug("Suggestion for entry {} copies an example of the request", entry.id());
             return ExampleTargets.REASON;
         }
+        if (first.isEmpty() && isSoundJudged(entry, rendering) && SoundLikeness.isFar(entry.term(), rendering)) {
+            log.debug("Suggestion for entry {} does not sound like the name", entry.id());
+            return SOUND_REASON;
+        }
         return first.map(Refusal::retryText).orElse(null);
+    }
+
+    // A person's or place's name spelled by sound: not a speaking name, no common word, not kept, not an identifier.
+    // A Latin rendering of a Latin term is compared too: a name written as another name is just as far.
+    private boolean isSoundJudged(final GlossaryEntry entry, final String rendering) {
+        final boolean isNameType = entry.type() == TermType.CHARACTER || entry.type() == TermType.PLACE;
+        return isNameType
+                && policy == NamePolicy.TRANSLITERATE
+                && !SuggestionLocks.isTranslatable(entry, context)
+                && !SuggestionLocks.isKeptAsWritten(entry, policy, context)
+                && !IdentityRule.isIdentifier(entry.term())
+                && !rendering.isBlank();
     }
 
     private Optional<Refusal> alphabet(final GlossaryEntry entry, final String candidate) {

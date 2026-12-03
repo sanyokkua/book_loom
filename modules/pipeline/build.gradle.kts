@@ -15,6 +15,8 @@ dependencies {
     implementation(project(":llm"))
     implementation(project(":persistence"))
     implementation(libs.guice)
+    // The sound check of a suggested name (D47): ICU's transliterator is the one generic script-to-Latin map.
+    implementation(libs.icu4j)
     implementation(libs.jackson.databind)
     implementation(libs.slf4j.api)
 

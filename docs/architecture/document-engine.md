@@ -104,7 +104,7 @@ Image `alt` values and frontmatter values come back as plain text, because the w
 
 ## Sentence splitting
 
-`IcuSentenceSplitter` divides an oversized masked segment at the source language's sentence boundaries. Placeholder tokens are neutralised to a single object-replacement character before ICU sees them, and pieces concatenate back to the original without cutting a pair. `:pipeline` holds no ICU; it receives the port.
+`IcuSentenceSplitter` divides an oversized masked segment at the source language's sentence boundaries. Placeholder tokens are neutralised to a single object-replacement character before ICU sees them, and pieces concatenate back to the original without cutting a pair. `:pipeline` splits nothing itself; it receives the port (it uses ICU4J only for the name sound check, `glossary/SoundLikeness`).
 
 ## Auxiliary text units
 

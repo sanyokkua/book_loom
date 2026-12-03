@@ -226,7 +226,7 @@ packages and six screens (Import, Book Brief, Names & style, Translating, Export
 navigation entry, and review lives inside Translating. Within `:document`, all four formats read and write, inline
 masking and the placeholder gate (multiset and pair order, ADR-0040) are real, every book ends with an auxiliary unit
 (ADR-0041), `document.inspect` reports what a book is, and `document.split` splits an oversized segment at sentence
-boundaries (`:pipeline` holds no ICU). `ua.bookloom.document.mask` is real but `module-info.java` never names it in an
+boundaries (`:pipeline` uses ICU4J only for the name sound check, `glossary/SoundLikeness`, task 4.13 of `finish-app-for-release`). `ua.bookloom.document.mask` is real but `module-info.java` never names it in an
 `opens`/`exports` clause, and that is correct: it holds only static-utility classes and records, no injectable service,
 and it is consumed only from inside `:document`. Within `:llm`, the chat-model contract, the two real provider clients,
 the inference gate, retry, verification and context-length reading are real. Within `:pipeline`, the run over a stored

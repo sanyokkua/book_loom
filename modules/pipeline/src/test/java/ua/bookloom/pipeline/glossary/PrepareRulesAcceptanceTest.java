@@ -53,8 +53,8 @@ class PrepareRulesAcceptanceTest extends NamesPassTestBase {
     private NamesPassModel invented() {
         return new NamesPassModel()
                 .reads("Corwin", "person", false, false)
-                .reads("Thorn", "person", false, false)
-                .reads("Stone Bridge", "place", false, false)
+                .reads("Thorn", "person", true, false)
+                .reads("Stone Bridge", "place", true, false)
                 .reads("Clementine", "person", false, false)
                 .suggests("Corwin", "Корвін")
                 .suggests("Thorn", "Шип")

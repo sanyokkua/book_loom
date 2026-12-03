@@ -98,6 +98,14 @@ and asked once more (`glossary/ExampleTargets`). The example targets are read fr
 example's `"term"`/`"target"` pairs and any `a → b` pair of the convention text — so no second list is kept; the
 Ukrainian `names.convention` states its rule without name pairs.
 
+A person's or place's name sounded out (policy Transliterate, no speaking reading, no common word, not kept as
+written, not an identifier) is also compared with its term by sound (`glossary/SoundLikeness`): both go through ICU4J
+`Any-Latin; Latin-ASCII; Lower`, and the higher of the letter similarity and the consonant-skeleton similarity (sound-alike
+spellings merged, vowels dropped) is taken, word by word when the term and the rendering hold as many words, else over the
+whole text. Below 0.4 the rendering is refused with "it does not sound like the name" and asked once more; refused again,
+the row is left without a target and the drafts' agreement fills it. A Latin rendering of a Latin term is compared too.
+No language rule is used, so it holds for every target. A wrong but close spelling passes: consistency is the aim.
+
 Under the default name policy (`NamePolicy.TRANSLITERATE`) names are sounded out;
 `TRANSLATE` and `KEEP_ORIGINAL` are the alternatives.
 

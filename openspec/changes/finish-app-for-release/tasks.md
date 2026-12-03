@@ -445,7 +445,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `Моссгроув` and `Моссгро` for `Pellier` refused, `Моссгроув` for `Mossgrove` passes; the convention text holds no `→`
   - **Done when:** the tests were seen red and pass; the en-uk e4b panel is run again and read blind against its baseline, with the figure on the results page (code and tests done; the panel rerun needs a model and is left to the owner)
 
-- [ ] 4.13 Refuse a name spelled by sound that sounds nothing like the original, ask once more, and leave it to the drafts if refused again. The small model wrote `Гард` for the hero in a list, and the drafts were held to it in 21 paragraphs. → :pipeline
+- [x] 4.13 Refuse a name spelled by sound that sounds nothing like the original, ask once more, and leave it to the drafts if refused again. The small model wrote `Гард` for the hero in a list, and the drafts were held to it in 21 paragraphs. → :pipeline
   - **Satisfies:** `specs/glossary/spec.md` "Refuse a sounded-out name that does not sound like the term"; design D47 (sound check)
   - **Depends on:** 4.12
   - **Read:** `P/glossary/TargetValidator.java` (`suggestionRefusal`, how the example rule of 4.12 is wired), `P/glossary/SuggestionLocks.java` (`isNameLike`, `isTranslatable`, `isKeptAsWritten`), ICU4J `Transliterator` (already a dependency, DD-48), the survey answers in `.temporary_context/name-survey/spelling-*.jsonl` and `sound.py` there (the prototype score)
