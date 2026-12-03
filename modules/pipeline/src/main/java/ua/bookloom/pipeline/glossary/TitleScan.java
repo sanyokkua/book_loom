@@ -146,27 +146,10 @@ public final class TitleScan {
 
     private static GlossaryEntry rowOf(final String projectId, final String title, final TitleRenderings renderings) {
         final String target = renderings.render(title).orElse(null);
-        final GlossaryEntry base = GlossaryEntry.of(
-                GlossaryIds.of(projectId, title), projectId, title, target, TermType.TITLE, Gender.UNKNOWN, false);
-        return new GlossaryEntry(
-                base.id(),
-                base.projectId(),
-                base.term(),
-                base.forms(),
-                base.lemmaInferred(),
-                base.target(),
-                base.targetState(),
-                target == null ? null : Origin.RULE,
-                base.type(),
-                base.placeKind(),
-                Origin.RULE,
-                base.gender(),
-                base.genderOrigin(),
-                base.noGenderEvidence(),
-                base.meaning(),
-                base.meaningChoice(),
-                base.knowledge(),
-                base.unsureMentions());
+        final GlossaryEntry row = GlossaryEntry.of(
+                        GlossaryIds.of(projectId, title), projectId, title, null, TermType.TITLE, Gender.UNKNOWN, false)
+                .withType(TermType.TITLE, Origin.RULE);
+        return target == null ? row : row.withPinnedTarget(target, Origin.RULE);
     }
 
     private static Set<String> keysOf(final List<GlossaryEntry> entries) {

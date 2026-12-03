@@ -1,8 +1,8 @@
 package ua.bookloom.api.project;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -173,6 +173,22 @@ public record GlossaryEntry(
     }
 
     /**
+     * This entry with a target a rule or the book settled, pinned; a locked entry stays the person's.
+     *
+     * @param pinned the non-blank target
+     * @param origin where the target came from, such as {@link Origin#BOOK} for the book's agreed rendering
+     * @return a pinned copy with that origin, or this entry unchanged when it is locked
+     */
+    public GlossaryEntry withPinnedTarget(final String pinned, final Origin origin) {
+        Objects.requireNonNull(pinned, "pinned");
+        Objects.requireNonNull(origin, "origin");
+        if (locked()) {
+            return this;
+        }
+        return copyTarget(pinned, TargetState.PINNED, origin, genderOrigin);
+    }
+
+    /**
      * This entry with its lock set; locking confirms the target, and a rule's or a guessed gender, as the person's.
      *
      * @param lock whether the term is locked
@@ -305,13 +321,7 @@ public record GlossaryEntry(
      * @return the term first, then its forms; never null or empty
      */
     public List<String> names() {
-        if (forms.isEmpty()) {
-            return List.of(term);
-        }
-        final ArrayList<String> names = new ArrayList<>(forms.size() + 1);
-        names.add(term);
-        names.addAll(forms);
-        return List.copyOf(names);
+        return Stream.concat(Stream.of(term), forms.stream()).toList();
     }
 
     // A copy with what describes the term changed; the target and the gender, and their origins, are kept.

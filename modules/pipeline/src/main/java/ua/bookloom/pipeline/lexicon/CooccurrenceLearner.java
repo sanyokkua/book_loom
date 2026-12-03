@@ -1,14 +1,10 @@
 package ua.bookloom.pipeline.lexicon;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -53,12 +49,6 @@ public final class CooccurrenceLearner {
     /** An established rendering is kept while its association with the term stays at least this high... */
     static final double KEEP_DICE = 0.4;
 
-    /**
-     * A name's spelling must be written mostly where the name is: a title that goes before many surnames ({@code Міс})
-     * keeps company with each of them but is written in segments of their own too.
-     */
-    private static final double MIN_NAME_PRECISION = 0.75;
-
     /** ...and at least this share of the best unrelated rival's, so a word that overtook it replaces it. */
     private static final double KEEP_SHARE = 0.75;
 
@@ -74,15 +64,12 @@ public final class CooccurrenceLearner {
      */
     public record Learned(String rendering, int support, int occurrences, double dice) {}
 
-    /** A stem's support under a term and its score. */
-    private record Scored(String stem, int support, double dice) {}
-
     private final Vocabulary words = new Vocabulary();
     private final Vocabulary names = new Vocabulary();
     private final Map<String, TrackedTerm> tracked = new LinkedHashMap<>();
-    private final List<String> obliqueEndings;
     private final @Nullable String sourceTag;
     private final @Nullable String targetTag;
+    private final LearnedCandidates ranking;
 
     /** A learner with no language data: every surface form of a stem is as good a dictionary form as another. */
     public CooccurrenceLearner() {
@@ -107,7 +94,8 @@ public final class CooccurrenceLearner {
      */
     public CooccurrenceLearner(
             final List<String> obliqueEndings, @Nullable final String sourceTag, @Nullable final String targetTag) {
-        this.obliqueEndings = List.copyOf(Objects.requireNonNull(obliqueEndings, "obliqueEndings"));
+        this.ranking = new LearnedCandidates(
+                words, names, List.copyOf(Objects.requireNonNull(obliqueEndings, "obliqueEndings")));
         this.sourceTag = sourceTag;
         this.targetTag = targetTag;
     }
@@ -257,7 +245,7 @@ public final class CooccurrenceLearner {
                     counts.occurrences);
             return Optional.empty();
         }
-        final List<Scored> ranked = rank(counts, excludedStems(excludedWords));
+        final List<LearnedCandidates.Scored> ranked = ranking.rank(counts, excludedStems(excludedWords), MIN_SUPPORT);
         final Optional<Learned> found = gate(counts, ranked).filter(learned -> isNoCopy(term, learned));
         log.debug(
                 "Learner term check: occurrences={} candidates={} established={}",
@@ -265,6 +253,21 @@ public final class CooccurrenceLearner {
                 ranked.size(),
                 found.isPresent());
         return found;
+    }
+
+    /**
+     * Every rendering the decided pairs propose for a term, with its support, best association first; the consistency
+     * pass counts their paragraphs, and {@link #established} gates the first of them.
+     *
+     * @param term the source term; need not be tracked
+     * @return never null; empty when the term is not tracked
+     */
+    public List<Learned> candidates(final String term) {
+        Objects.requireNonNull(term, "term");
+        final TrackedTerm counts = tracked.get(TermMatch.keyOf(term));
+        final List<Learned> all = counts == null ? List.of() : ranking.all(counts);
+        log.debug("Learner candidates tracked={} count={}", counts != null, all.size());
+        return all;
     }
 
     /**
@@ -287,16 +290,16 @@ public final class CooccurrenceLearner {
             return Optional.empty();
         }
         final int support = counts.withStem.getOrDefault(stem, 0);
-        final double dice = dice(counts, stem, support);
-        final double rival = rank(counts, excludedStems(excludedWords)).stream()
+        final double dice = ranking.dice(counts, stem, support);
+        final double rival = ranking.rank(counts, excludedStems(excludedWords), MIN_SUPPORT).stream()
                 .filter(other -> !related(stem, other.stem()))
-                .mapToDouble(Scored::dice)
+                .mapToDouble(LearnedCandidates.Scored::dice)
                 .max()
                 .orElse(0);
         final boolean kept = support >= MIN_SUPPORT && dice >= KEEP_DICE && dice >= KEEP_SHARE * rival;
         log.debug("Learner retention check: support={} dice={} bestRival={} kept={}", support, dice, rival, kept);
         return kept
-                ? baseForm(counts, stem).map(base -> new Learned(base, support, counts.occurrences, dice))
+                ? ranking.baseForm(counts, stem).map(base -> new Learned(base, support, counts.occurrences, dice))
                 : Optional.empty();
     }
 
@@ -313,80 +316,27 @@ public final class CooccurrenceLearner {
         return excluded;
     }
 
-    private boolean isPrecise(final TrackedTerm counts, final String stem, final int support) {
-        return !counts.name || support >= MIN_NAME_PRECISION * carrying(stem, true, support);
-    }
-
-    // A name's competitors are the segments that carry the stem in any case: a sentence-start word is counted with the
-    // words, a name away from a sentence start with the names, so a common word at a sentence start (Він) stays common.
-    private double dice(final TrackedTerm counts, final String stem, final int support) {
-        return 2.0 * support / (counts.occurrences + carrying(stem, counts.capitals, support));
-    }
-
-    private int carrying(final String stem, final boolean capitals, final int support) {
-        final int found = words.segmentsWith(stem) + (capitals ? names.segmentsWith(stem) : 0);
-        return Math.max(support, found);
-    }
-
-    private List<Scored> rank(final TrackedTerm counts, final Set<String> excluded) {
-        final List<Scored> ranked = new ArrayList<>();
-        counts.withStem.forEach((stem, support) -> {
-            if (support >= MIN_SUPPORT && !excluded.contains(stem) && isPrecise(counts, stem, support)) {
-                ranked.add(new Scored(stem, support, dice(counts, stem, support)));
-            }
-        });
-        ranked.sort(Comparator.comparingDouble(Scored::dice)
-                .reversed()
-                .thenComparing(Comparator.comparingInt(Scored::support).reversed())
-                .thenComparing(Scored::stem));
-        return ranked;
-    }
-
     // The rivals are the other stems that are not the winner's own inflection (one a prefix of the other).
-    private Optional<Learned> gate(final TrackedTerm counts, final List<Scored> ranked) {
+    private Optional<Learned> gate(final TrackedTerm counts, final List<LearnedCandidates.Scored> ranked) {
         if (ranked.isEmpty()) {
             return Optional.empty();
         }
-        final Scored winner = ranked.getFirst();
+        final LearnedCandidates.Scored winner = ranked.getFirst();
         final double rival = ranked.stream()
                 .skip(1)
                 .filter(other -> !related(winner.stem(), other.stem()))
-                .mapToDouble(Scored::dice)
+                .mapToDouble(LearnedCandidates.Scored::dice)
                 .max()
                 .orElse(0);
         if (winner.dice() < MIN_DICE || winner.dice() < RIVAL_MARGIN * rival) {
             log.debug("Learner gate not passed: dice={} bestRival={}", winner.dice(), rival);
             return Optional.empty();
         }
-        return baseForm(counts, winner.stem())
+        return ranking.baseForm(counts, winner.stem())
                 .map(base -> new Learned(base, winner.support(), counts.occurrences, winner.dice()));
     }
 
     private static boolean related(final String one, final String other) {
         return one.startsWith(other) || other.startsWith(one);
-    }
-
-    // With language data, a form that ends like an oblique case form (землі) loses to one that does not (земля).
-    // The base form is the surface form the other forms extend by one letter (господар for господаря,
-    // господарю); a form only longer forms extend by two letters or more is the cut-off of a longer word
-    // (облич of обличчя) and is no rendering. Among forms nothing extends, the shortest of the common
-    // ones is the nearest to the dictionary form (консоль, not консолей), then the most used.
-    private Optional<String> baseForm(final TrackedTerm counts, final String stem) {
-        final Map<String, Integer> forms = new HashMap<>(words.formsOf(stem));
-        if (counts.capitals) {
-            names.formsOf(stem).forEach((form, uses) -> forms.merge(form, uses, Integer::sum));
-        }
-        final Optional<String> base = BaseForms.of(forms, obliqueEndings);
-        if (base.isEmpty()) {
-            log.debug("Learner refuses a cut-off rendering among {} forms of one stem", forms.size());
-        }
-        return counts.name ? base.map(CooccurrenceLearner::capitalised) : base;
-    }
-
-    private static String capitalised(final String word) {
-        return word.isEmpty()
-                ? word
-                : word.substring(0, word.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT)
-                        + word.substring(word.offsetByCodePoints(0, 1));
     }
 }

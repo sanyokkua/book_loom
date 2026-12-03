@@ -839,6 +839,16 @@ pass again; with every row already agreed and swept it changes nothing.
    candidate the learner holds for a tracked name or title with its support, of which the existing `established` is
    the gated leader. The learner only proposes which words to count; the count is the tally's, the same for both
    kinds of row: the paragraphs that name the row and hold a form of the rendering.
+   The run's learner is not reachable after the Translate stage, so the tally learns its own over the paragraphs it
+   counts: a `CooccurrenceLearner` built with the target language's oblique endings and `brief.sourceLanguage()`, with
+   every one-word character or place row tracked as a name and every one-word title row as a title, target or not.
+   The paragraphs are the segments of `MarkList.storySegments` whose record passes `MarkList.isListed`, so the person's
+   edits count. A row's bases are its target (else the learner's leading candidate that is no other row's rendering
+   and no stop word) and every learned candidate within `RenderingBases.NEAR = 0.75` of it after the fold (one letter
+   in four: `Гейл`/`Хейл`, `Велк`/`Вельк`; a starting value confirmed by task 5.8); a word belongs to a base when
+   `NameForms.forms(base, gender, language).all()` holds it, and a capitalised word that folds like such a form and is
+   no common word gets the nominative `NameForms.declensions` gives it, else itself, as its own base. Rows of other
+   kinds, and rows of several words, are counted by their own target only (report only).
 2. **Agree (the pinning rule).** "Agrees" here is the rule for pinning and filling only; what the report calls
    "agreed" is a different, stricter thing (D19). A row agrees when it is named in ≥ 5 paragraphs and one rendering holds ≥ 80 % of those that hold any.
    A suggested row that agrees becomes pinned with `Origin.BOOK`, its target the agreed rendering (also when that

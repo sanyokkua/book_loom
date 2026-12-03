@@ -1,0 +1,201 @@
+package ua.bookloom.pipeline.proofread;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
+import ua.bookloom.api.project.GlossaryEntry;
+import ua.bookloom.api.project.TermType;
+import ua.bookloom.pipeline.checks.NameSpelling;
+import ua.bookloom.pipeline.glossary.NameForms;
+import ua.bookloom.pipeline.glossary.StopWords;
+import ua.bookloom.pipeline.lexicon.CooccurrenceLearner;
+import ua.bookloom.pipeline.lexicon.TermMatch;
+import ua.bookloom.pipeline.prompt.LanguageRules;
+import ua.bookloom.pipeline.qa.TextSimilarity;
+
+/**
+ * Which base spelling each word of a target belongs to, for one row of {@link RenderingTally}. The fold (doubled
+ * letters collapsed, voicing pairs merged) only finds the words that may belong to the row; it never merges two
+ * spellings: {@code Бренз} and {@code Бренс} fold alike and are two groups, while {@code Бренз}, {@code Бренза} and
+ * {@code Брензу} are one, because the forms table of {@code Бренз} holds all three.
+ */
+@Slf4j
+final class RenderingBases {
+
+    /**
+     * How near, after the fold, a learned rendering must be to the row's spelling to be counted as a rival spelling of
+     * it rather than another word: one letter in four ({@code Гейл} and {@code Хейл}, {@code Велк} and {@code Вельк}).
+     * A starting value, confirmed on whole books by task 5.8.
+     */
+    static final double NEAR = 0.75;
+
+    private static final Pattern WORD = Pattern.compile("\\p{L}[\\p{L}\\p{M}'’ʼ-]*");
+    private static final Set<TermType> NAME_TYPES = Set.of(TermType.CHARACTER, TermType.PLACE, TermType.TITLE);
+
+    private final String language;
+    private final List<String> pairs;
+    private final CooccurrenceLearner learner;
+    private final Map<String, String> targetStems = new HashMap<>();
+    private final Set<String> lowerCase;
+    private final Set<String> stopWords;
+
+    RenderingBases(
+            final String language,
+            final CooccurrenceLearner learner,
+            final List<GlossaryEntry> glossary,
+            final Set<String> lowerCase) {
+        this.language = Objects.requireNonNull(language, "language");
+        this.pairs = LanguageRules.bundled().voicingPairs(language);
+        this.learner = Objects.requireNonNull(learner, "learner");
+        this.lowerCase = Set.copyOf(lowerCase);
+        this.stopWords = StopWords.of(language);
+        glossary.stream()
+                .filter(entry -> !isBlank(entry.target()))
+                .forEach(entry -> targetStems.put(
+                        entry.id(), CooccurrenceLearner.stemOf(Objects.requireNonNull(entry.target(), "target"))));
+    }
+
+    /**
+     * Whether a row is a one-word character, place or title: the rows whose spellings are learned and searched.
+     *
+     * @param entry the non-null row
+     * @return {@code true} if its term is one word of those kinds, {@code false} otherwise
+     */
+    static boolean isOneWordName(final GlossaryEntry entry) {
+        return isName(entry) && entry.term().strip().chars().noneMatch(Character::isWhitespace);
+    }
+
+    /**
+     * Whether a row is a character, place or title, the kinds the book's agreement may pin.
+     *
+     * @param entry the non-null row
+     * @return {@code true} if it is one of those kinds, {@code false} otherwise
+     */
+    static boolean isName(final GlossaryEntry entry) {
+        return NAME_TYPES.contains(entry.type());
+    }
+
+    /**
+     * The base spellings of a row each target text holds.
+     *
+     * @param entry the non-null row
+     * @return from a target's display text to the base spellings found in it; never null, empty when none
+     */
+    Function<String, Set<String>> finder(final GlossaryEntry entry) {
+        final @Nullable String target = isBlank(entry.target()) ? null : entry.target();
+        if (!isOneWordName(entry)) {
+            // shortcut: report only, near spellings are not searched; upgrade if 5.8 shows term splits matter
+            log.debug("Rendering bases type={}: the row's own target only", entry.type());
+            return target == null ? text -> Set.of() : text -> exactIn(target, text);
+        }
+        final List<String> candidates = learner.candidates(entry.term()).stream()
+                .map(CooccurrenceLearner.Learned::rendering)
+                .filter(rendering -> isFree(rendering, entry))
+                .toList();
+        final @Nullable String anchor =
+                target == null ? candidates.stream().findFirst().orElse(null) : target.strip();
+        if (anchor == null) {
+            log.debug("Rendering bases type={}: no target and no learned candidate", entry.type());
+            return text -> Set.of();
+        }
+        final Set<String> bases = new LinkedHashSet<>();
+        bases.add(anchor);
+        candidates.stream().filter(candidate -> isNear(candidate, anchor)).forEach(bases::add);
+        log.debug("Rendering bases type={} candidates={} bases={}", entry.type(), candidates.size(), bases.size());
+        log.trace("Rendering bases {} → {}", entry.term(), bases);
+        final Spellings spellings = new Spellings(entry, bases);
+        return spellings::basesIn;
+    }
+
+    private static Set<String> exactIn(final String target, final String text) {
+        return TermMatch.occursIn(target, text) ? Set.of(target) : Set.of();
+    }
+
+    // A learned word that is another row's rendering or a common word of the language is no spelling of this row.
+    private boolean isFree(final String rendering, final GlossaryEntry entry) {
+        final String stem = CooccurrenceLearner.stemOf(rendering);
+        final boolean taken = targetStems.entrySet().stream()
+                .anyMatch(other ->
+                        !other.getKey().equals(entry.id()) && other.getValue().equals(stem));
+        return !taken && !stopWords.contains(rendering.toLowerCase(Locale.ROOT));
+    }
+
+    private boolean isNear(final String candidate, final String anchor) {
+        return TextSimilarity.similarity(fold(candidate), fold(anchor)) >= NEAR;
+    }
+
+    private String fold(final String word) {
+        return NameSpelling.fold(word, pairs);
+    }
+
+    private static boolean isBlank(@Nullable final String text) {
+        return text == null || text.isBlank();
+    }
+
+    /** The forms of one row's known bases, and the rule that gives an unknown fold-equal word its own base. */
+    private final class Spellings {
+
+        private final Map<String, String> formToBase = new HashMap<>();
+        private final Set<String> foldedForms = new HashSet<>();
+        private final Set<String> baseFolds = new HashSet<>();
+        private final boolean discovers;
+
+        Spellings(final GlossaryEntry entry, final Set<String> bases) {
+            this.discovers = entry.type() != TermType.TITLE;
+            bases.forEach(base -> {
+                baseFolds.add(fold(base));
+                NameForms.forms(base, entry.gender(), language).all().forEach(form -> {
+                    formToBase.putIfAbsent(form.toLowerCase(Locale.ROOT), base);
+                    foldedForms.add(fold(form));
+                });
+            });
+        }
+
+        Set<String> basesIn(final String text) {
+            final Set<String> found = new LinkedHashSet<>();
+            final Matcher words = WORD.matcher(text);
+            while (words.find()) {
+                final @Nullable String base = baseOf(words.group());
+                if (base != null) {
+                    found.add(base);
+                }
+            }
+            return found;
+        }
+
+        private @Nullable String baseOf(final String word) {
+            final String known = formToBase.get(word.toLowerCase(Locale.ROOT));
+            if (known != null
+                    || !discovers
+                    || !NameSpelling.CAPITALISED.matcher(word).matches()) {
+                return known;
+            }
+            return discover(word);
+        }
+
+        // A capitalised word that folds like a known form and is no common word is another spelling of the name; its
+        // base is the nominative whose fold is a known base's, else the word itself.
+        private @Nullable String discover(final String word) {
+            if (!foldedForms.contains(fold(word)) || NameSpelling.isCommonWord(word, language, lowerCase)) {
+                return null;
+            }
+            final String base = NameForms.declensions(word, language).stream()
+                    .map(NameForms.Declension::lemma)
+                    .filter(lemma -> baseFolds.contains(fold(lemma)))
+                    .findFirst()
+                    .orElse(word);
+            log.trace("Rendering bases: {} is a spelling of base {}", word, base);
+            return base;
+        }
+    }
+}

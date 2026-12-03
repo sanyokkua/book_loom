@@ -26,7 +26,7 @@ class CooccurrenceLearnerTest {
             new String[] {"The door was old.", "Двері були старі, і він це знав."},
             new String[] {"A bell rang twice.", "Двічі продзвенів дзвін, і що тепер?"});
 
-    private static CooccurrenceLearner learnerWithFiller(final String... terms) {
+    static CooccurrenceLearner learnerWithFiller(final String... terms) {
         final CooccurrenceLearner learner = new CooccurrenceLearner();
         for (final String term : terms) {
             learner.track(term);

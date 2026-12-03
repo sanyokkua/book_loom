@@ -1,0 +1,191 @@
+package ua.bookloom.pipeline.proofread;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import lombok.extern.slf4j.Slf4j;
+import ua.bookloom.api.document.Segment;
+import ua.bookloom.api.document.SegmentKind;
+import ua.bookloom.api.project.GlossaryEntry;
+import ua.bookloom.api.project.SegmentRecord;
+import ua.bookloom.api.project.TermType;
+import ua.bookloom.pipeline.DisplayText;
+import ua.bookloom.pipeline.checks.NameSpelling;
+import ua.bookloom.pipeline.lexicon.CooccurrenceLearner;
+import ua.bookloom.pipeline.lexicon.TermMatch;
+import ua.bookloom.pipeline.prompt.LanguageRules;
+
+/**
+ * The one counting rule of the consistency pass (design D17, step 1): for each glossary row, the decided body
+ * paragraphs whose source names it and, for each rendering found in their targets, the paragraphs that hold a form of
+ * it. Paragraphs are counted, not words, so a paragraph that writes a name three times counts once. The pinning rule,
+ * the minority list, the sweep and the report all read these groups, so they never disagree on what the book holds.
+ */
+@Slf4j
+public final class RenderingTally {
+
+    /**
+     * One rendering of a row: a base spelling and the paragraphs holding it or one of its inflected forms.
+     *
+     * @param base the base spelling as the book writes it
+     * @param segmentIds the paragraphs holding it, in reading order; never null
+     */
+    public record Group(String base, List<String> segmentIds) {
+
+        /** Rejects a missing part and copies the list. */
+        public Group {
+            Objects.requireNonNull(base, "base");
+            segmentIds = List.copyOf(Objects.requireNonNull(segmentIds, "segmentIds"));
+        }
+
+        /** {@return how many paragraphs hold this rendering} */
+        public int paragraphs() {
+            return segmentIds.size();
+        }
+    }
+
+    /**
+     * One row's count.
+     *
+     * @param entry the glossary row as it was when counted
+     * @param named how many decided paragraphs name the row in their source
+     * @param rendered how many of those hold any of the row's renderings
+     * @param groups the renderings, the one in most paragraphs first and a tie in the order the book first used them;
+     *     never null, empty when no rendering was found
+     */
+    public record Row(GlossaryEntry entry, int named, int rendered, List<Group> groups) {
+
+        /** Rejects a missing part and copies the list. */
+        public Row {
+            Objects.requireNonNull(entry, "entry");
+            groups = List.copyOf(Objects.requireNonNull(groups, "groups"));
+        }
+    }
+
+    /** A decided paragraph as the tally reads it: display text, tokens removed. */
+    record Paragraph(String id, String source, String target) {}
+
+    private final List<Row> rows;
+
+    RenderingTally(final List<Row> rows) {
+        this.rows = List.copyOf(rows);
+    }
+
+    /**
+     * Counts every row of the book's glossary over its decided body paragraphs, the person's edits included.
+     *
+     * @param book the non-null book, whose brief, body units and glossary are read
+     * @param records the non-null stored records
+     * @return the tally, one row per glossary row in glossary order; empty when the target language is not chosen
+     */
+    public static RenderingTally of(final MarkList.Book book, final List<SegmentRecord> records) {
+        Objects.requireNonNull(book, "book");
+        Objects.requireNonNull(records, "records");
+        final String language = book.brief().targetLanguage();
+        if (language == null) {
+            log.debug("Rendering tally skipped: no target language");
+            return new RenderingTally(List.of());
+        }
+        final List<Paragraph> paragraphs = paragraphs(book, records);
+        final RenderingBases bases = new RenderingBases(
+                language,
+                learner(book, language, paragraphs),
+                book.glossary(),
+                NameSpelling.lowerCaseWords(
+                        paragraphs.stream().map(Paragraph::target).toList()));
+        final List<Row> rows = book.glossary().stream()
+                .map(entry -> rowOf(entry, paragraphs, bases.finder(entry)))
+                .toList();
+        log.debug(
+                "Rendering tally language={} paragraphs={} rows={} rendered rows={}",
+                language,
+                paragraphs.size(),
+                rows.size(),
+                rows.stream().filter(row -> !row.groups().isEmpty()).count());
+        return new RenderingTally(rows);
+    }
+
+    /** {@return the rows, in glossary order; never null} */
+    public List<Row> rows() {
+        return rows;
+    }
+
+    // The story paragraphs the stage reads, with the person's edit where there is one: the edits count too.
+    private static List<Paragraph> paragraphs(final MarkList.Book book, final List<SegmentRecord> records) {
+        final Map<String, SegmentRecord> byId = new HashMap<>();
+        records.forEach(record -> byId.put(record.segmentId(), record));
+        final Set<SegmentKind> kept = book.brief().alsoTranslate().keptKinds();
+        final List<Paragraph> paragraphs = new ArrayList<>();
+        for (final Segment segment : MarkList.storySegments(book.document())) {
+            final SegmentRecord record = byId.get(segment.id());
+            if (record != null && MarkList.isListed(record, kept)) {
+                final String target = Objects.requireNonNull(MarkList.maskedTarget(record), "target");
+                paragraphs.add(new Paragraph(segment.id(), DisplayText.of(segment.masked()), DisplayText.of(target)));
+            }
+        }
+        log.debug("Rendering tally reads {} of {} stored records", paragraphs.size(), records.size());
+        return paragraphs;
+    }
+
+    // The run's learner is not reachable here, so the tally learns its own over the same paragraphs it counts.
+    private static CooccurrenceLearner learner(
+            final MarkList.Book book, final String language, final List<Paragraph> paragraphs) {
+        final CooccurrenceLearner learner = new CooccurrenceLearner(
+                LanguageRules.bundled().obliqueEndings(language), book.brief().sourceLanguage(), language);
+        book.glossary().stream().filter(RenderingBases::isOneWordName).forEach(entry -> {
+            if (entry.type() == TermType.TITLE) {
+                learner.trackTitle(entry.term());
+            } else {
+                learner.trackName(entry.term());
+            }
+        });
+        paragraphs.forEach(paragraph -> learner.observe(paragraph.source(), paragraph.target()));
+        return learner;
+    }
+
+    private static Row rowOf(
+            final GlossaryEntry entry, final List<Paragraph> paragraphs, final Function<String, Set<String>> finder) {
+        final Map<String, List<String>> byBase = new LinkedHashMap<>();
+        int named = 0;
+        int rendered = 0;
+        for (final Paragraph paragraph : paragraphs) {
+            if (TermMatch.occursIn(entry.names(), paragraph.source())) {
+                named++;
+                final Set<String> found = finder.apply(paragraph.target());
+                rendered += found.isEmpty() ? 0 : 1;
+                found.forEach(base ->
+                        byBase.computeIfAbsent(base, any -> new ArrayList<>()).add(paragraph.id()));
+            }
+        }
+        final List<Group> groups = groupsOf(byBase);
+        log.debug(
+                "Rendering tally row type={} named={} rendered={} groups={}",
+                entry.type(),
+                named,
+                rendered,
+                groups.size());
+        return new Row(entry, named, rendered, groups);
+    }
+
+    // Most paragraphs first; the sort is stable, so a tie keeps the order the book first used the spellings.
+    private static List<Group> groupsOf(final Map<String, List<String>> byBase) {
+        final List<Group> groups = byBase.entrySet().stream()
+                .map(base -> new Group(base.getKey(), base.getValue()))
+                .sorted(Comparator.comparingInt(Group::paragraphs).reversed())
+                .toList();
+        if (log.isTraceEnabled()) {
+            log.trace(
+                    "Rendering tally groups {}",
+                    groups.stream()
+                            .map(group -> group.base() + " " + group.paragraphs())
+                            .toList());
+        }
+        return groups;
+    }
+}

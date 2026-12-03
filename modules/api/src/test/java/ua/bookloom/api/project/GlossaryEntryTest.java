@@ -30,6 +30,23 @@ class GlossaryEntryTest {
         assertThat(locked.withSuggestedTarget("Велз")).isEqualTo(locked);
     }
 
+    @Test
+    void withPinnedTarget_suggestedEntry_isPinnedWithTheStatedOrigin() {
+        final GlossaryEntry pinned = suggested().withPinnedTarget("Велз", Origin.BOOK);
+
+        assertThat(pinned)
+                .extracting(GlossaryEntry::target, GlossaryEntry::targetState, GlossaryEntry::targetOrigin)
+                .containsExactly("Велз", TargetState.PINNED, Origin.BOOK);
+    }
+
+    @Test
+    void withPinnedTarget_lockedEntry_staysTheSame() {
+        final GlossaryEntry locked =
+                GlossaryEntry.of("e1", "p1", "Wales", "Уельс", TermType.PLACE, Gender.UNKNOWN, true);
+
+        assertThat(locked.withPinnedTarget("Велз", Origin.BOOK)).isEqualTo(locked);
+    }
+
     @ParameterizedTest
     @CsvSource(
             value = {"true,Уельс", "false,NULL", "false,'  '"},
