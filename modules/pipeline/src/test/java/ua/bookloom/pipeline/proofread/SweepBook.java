@@ -7,6 +7,7 @@ import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.BookFormat;
+import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.project.Deferral;
@@ -47,14 +48,20 @@ final class SweepBook {
         return desk;
     }
 
+    /** The opened book the sweep reads its sources from. */
+    Document document() {
+        return Objects.requireNonNull(desk.openProjects().get(desk.projectId()), "open book");
+    }
+
+    /** The document gate with the typography step, as the run builds it. */
+    GateFunction gate() {
+        return TypographyGate.around(GateFunction.of(desk.documents(), BookFormat.EPUB), "uk");
+    }
+
     /** Runs the Proofread stage's code sweep over the book. */
     Result<TermSweep.Swept> sweep() {
         return new CodeSweep(desk.segments(), desk.deferrals(), desk.glossary())
-                .run(
-                        desk.projectId(),
-                        Objects.requireNonNull(desk.openProjects().get(desk.projectId()), "open book"),
-                        TypographyGate.around(GateFunction.of(desk.documents(), BookFormat.EPUB), "uk"),
-                        "uk");
+                .run(desk.projectId(), document(), gate(), "uk");
     }
 
     GlossaryEntry character(

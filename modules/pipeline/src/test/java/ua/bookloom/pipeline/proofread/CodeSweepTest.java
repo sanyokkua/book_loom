@@ -50,8 +50,19 @@ class CodeSweepTest {
         assertThat(record.machineTarget()).isEqualTo("Гейл пішов.");
         assertThat(record.maskedMachineTarget()).isEqualTo("Гейл пішов.");
         assertThat(record.status()).isEqualTo(SegmentStatus.ACCEPTED);
-        assertThat(swept).isEqualTo(new TermSweep.Swept(1, 0));
+        assertThat(swept).isEqualTo(new TermSweep.Swept(1, 1, 0, 0));
         assertThat(book.openDeferrals()).isEmpty();
+    }
+
+    // The stored target lost its tags, so the gate refuses the swept text and the segment keeps what it had.
+    @Test
+    void sweep_gateRefuses_countsRefused() {
+        final GlossaryEntry hale = book.add(book.character("Hale", "Хейл", Gender.MALE, true));
+        book.decide(SAM_DOOR, "Хейл відчинив старі двері.", "Хейл відчинив старі двері.");
+        book.change(hale, book.character("Hale", "Гейл", Gender.MALE, true));
+
+        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, 0, 0, 1));
+        assertThat(book.stored(SAM_DOOR).machineTarget()).isEqualTo("Хейл відчинив старі двері.");
     }
 
     // A pinned name declines, so its genitive is replaced by the new target's genitive.
@@ -75,7 +86,7 @@ class CodeSweepTest {
         book.change(hale, book.character("Hale", "Гейл", Gender.MALE, false));
         book.glossaryUpdate(book.character("Hale", null, Gender.MALE, false).withSuggestedTarget("Гейл"));
 
-        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, 0));
+        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, 0, 0, 0));
 
         assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Хейл пішов.");
         assertThat(book.openDeferrals()).isEmpty();
@@ -88,7 +99,7 @@ class CodeSweepTest {
         book.edit(HALE_LEFT, "Хейл тихо пішов.", "Хейл тихо пішов.");
         book.change(hale, book.character("Hale", "Гейл", Gender.MALE, true));
 
-        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, 1));
+        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, 0, 1, 0));
 
         assertThat(book.stored(HALE_LEFT).userTarget()).isEqualTo("Хейл тихо пішов.");
         assertThat(book.openDeferrals())
@@ -104,7 +115,7 @@ class CodeSweepTest {
         book.decide(HALE_LEFT, "Хейл прийшов.", "Хейл прийшов.");
         book.change(hale, book.character("Hale", "Гейл", Gender.MALE, true));
 
-        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, 0));
+        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, 0, 0, 0));
 
         assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Хейл прийшов.");
         assertThat(book.stored(HALE_LEFT).status()).isEqualTo(SegmentStatus.ACCEPTED);
@@ -153,7 +164,7 @@ class CodeSweepTest {
         final TermSweep.Swept swept = ok(book.sweep());
 
         assertThat(book.stored(HALE_LEFT).maskedMachineTarget()).isEqualTo("Гейл вийшов.");
-        assertThat(swept).isEqualTo(new TermSweep.Swept(2, 0));
+        assertThat(swept).isEqualTo(new TermSweep.Swept(2, 1, 0, 0));
     }
 
     // A swept term keeps the segment's placeholders: the plain form is restored from the swept masked form.

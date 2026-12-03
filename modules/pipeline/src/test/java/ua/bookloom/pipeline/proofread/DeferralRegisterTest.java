@@ -55,6 +55,18 @@ class DeferralRegisterTest {
                         term("Hale", "Хейл", false)));
     }
 
+    @Test
+    void termMinority_idMatchesTheIdOfTermChanged() {
+        final Deferral changed = DeferralRegister.termChanged(
+                        term("Hale", "Хейл", true), term("Hale", "Гейл", true), List.of(decided("s1", "Хейл пішов.")))
+                .getFirst();
+
+        final Deferral minority = DeferralRegister.termMinority(PROJECT, "s1", "Hale", "Хейл");
+
+        assertThat(minority).isEqualTo(changed);
+        assertThat(minority.reason()).isEqualTo(DeferralReason.TERM);
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("changesThatRecordNothing")
     void termChanged_changeThatDoesNotQualify_recordsNothing(

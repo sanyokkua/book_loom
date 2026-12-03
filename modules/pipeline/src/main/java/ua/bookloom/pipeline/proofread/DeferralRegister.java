@@ -278,13 +278,32 @@ public final class DeferralRegister {
     }
 
     private static Deferral termDeferral(final GlossaryEntry after, final SegmentRecord record, final String previous) {
+        return termMinority(record.projectId(), record.segmentId(), after.term(), previous);
+    }
+
+    /**
+     * The TERM deferral for a paragraph that holds another rendering of a pinned row; its id is the one
+     * {@link #termChanged} gives the same paragraph and row, so the two never stack.
+     *
+     * @param projectId the owning project's id; never null
+     * @param segmentId the paragraph; never null
+     * @param term the row's term; never null
+     * @param minorityBase the base spelling the paragraph holds, replaced by the row's target; never null
+     * @return the deferral; never null
+     */
+    public static Deferral termMinority(
+            final String projectId, final String segmentId, final String term, final String minorityBase) {
+        Objects.requireNonNull(projectId, "projectId");
+        Objects.requireNonNull(segmentId, "segmentId");
+        Objects.requireNonNull(term, "term");
+        Objects.requireNonNull(minorityBase, "minorityBase");
         return new Deferral(
-                record.projectId() + ":" + record.segmentId() + ":" + DeferralReason.TERM.name() + ":" + after.term(),
-                record.projectId(),
-                record.segmentId(),
+                projectId + ":" + segmentId + ":" + DeferralReason.TERM.name() + ":" + term,
+                projectId,
+                segmentId,
                 DeferralReason.TERM,
-                after.term(),
-                previous,
+                term,
+                minorityBase,
                 null,
                 null);
     }

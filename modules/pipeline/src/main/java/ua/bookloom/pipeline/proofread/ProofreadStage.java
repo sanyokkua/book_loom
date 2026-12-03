@@ -241,12 +241,14 @@ public final class ProofreadStage {
                 .filter(mark -> mark.tier() == Mark.Tier.MARKED)
                 .count();
         log.info(
-                "Proofread stage ended project={} dial coverage={} swept={} proposals={} deferralsResolved={} "
-                        + "deferralsMismatched={} marked={} doubtful={}",
+                "Proofread stage ended project={} dial coverage={} swept={} sweptParagraphs={} proposals={} sweepRefused={} "
+                        + "deferralsResolved={} deferralsMismatched={} marked={} doubtful={}",
                 projectId,
                 settings.dial().proofreadCoverage(),
                 done.swept().substitutions(),
+                done.swept().paragraphs(),
                 done.swept().proposals(),
+                done.swept().refused(),
                 done.settled().resolved(),
                 done.settled().mismatches(),
                 marked,

@@ -45,18 +45,27 @@ public final class TermSweep {
      * What one sweep changed.
      *
      * @param substitutions how many term deferrals were swept into a machine target
+     * @param paragraphs how many paragraphs got a new machine target
      * @param proposals how many swept texts wait as a proposal on a segment the person edited
+     * @param refused how many swept texts the document gate refused, so the paragraph kept its target
      */
-    public record Swept(int substitutions, int proposals) {}
+    public record Swept(int substitutions, int paragraphs, int proposals, int refused) {}
 
     /** The counts of one sweep as it goes; used from the sweep's own thread only. */
     private static final class Counts {
 
         private int substitutions;
+        private int paragraphs;
         private int proposals;
+        private int refused;
 
         void swept(final int terms) {
             substitutions += terms;
+            paragraphs++;
+        }
+
+        void refused() {
+            refused++;
         }
 
         void proposed() {
@@ -64,7 +73,7 @@ public final class TermSweep {
         }
 
         Swept done() {
-            return new Swept(substitutions, proposals);
+            return new Swept(substitutions, paragraphs, proposals, refused);
         }
     }
 
@@ -222,10 +231,11 @@ public final class TermSweep {
         return switch (inputs.gate().restore(source, candidate)) {
             case GateResult.Restored restored -> store(source.id(), base, restored, sweep, tally);
             case GateResult.GateFailed failed -> {
-                log.debug(
+                log.warn(
                         "Swept target kept unstored segmentId={}: the gate refused it raisedBy={}",
                         source.id(),
                         failed.finding().raisedBy());
+                tally.refused();
                 yield Result.ok(false);
             }
             case GateResult.StepError(var error) -> Result.err(error);

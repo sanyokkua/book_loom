@@ -6,12 +6,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
+import ua.bookloom.api.document.Document;
+import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
+import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.Origin;
+import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.proofread.RenderingAgreement.Decision;
 import ua.bookloom.pipeline.proofread.RenderingAgreement.Minority;
 
@@ -37,11 +43,28 @@ final class ConsistencyPass {
         }
     }
 
+    /**
+     * What the sweep step did, in paragraphs.
+     *
+     * @param fixed the paragraphs that got a new machine target
+     * @param proposed the paragraphs the person edited, which got a proposal instead
+     * @param refused the paragraphs whose swept text the document gate refused, which kept their target
+     */
+    record Fixed(int fixed, int proposed, int refused) {}
+
     private final GlossaryRepository glossary;
+    private final DeferralRepository deferrals;
+    private final CodeSweep sweep;
     private final String projectId;
 
-    ConsistencyPass(final GlossaryRepository glossary, final String projectId) {
+    ConsistencyPass(
+            final GlossaryRepository glossary,
+            final DeferralRepository deferrals,
+            final CodeSweep sweep,
+            final String projectId) {
         this.glossary = Objects.requireNonNull(glossary, "glossary");
+        this.deferrals = Objects.requireNonNull(deferrals, "deferrals");
+        this.sweep = Objects.requireNonNull(sweep, "sweep");
         this.projectId = Objects.requireNonNull(projectId, "projectId");
     }
 
@@ -78,6 +101,83 @@ final class ConsistencyPass {
                     minorities.size());
             return new Pinned(changed, minorities);
         });
+    }
+
+    /**
+     * Replaces each minority rendering of a pinned row by code: registers one TERM deferral per paragraph and row,
+     * then runs the term sweep once, which also carries out the deferrals the person's glossary edits left.
+     *
+     * @param minorities the paragraphs holding another rendering of a row, from {@link #pin}; never null
+     * @param document the run's own book; never null
+     * @param gate the document gate a swept target is restored through; never null
+     * @param targetLanguage the BCP 47 tag whose forms a pinned target declines in; never null
+     * @return what the sweep stored, proposed and the gate refused, or the first storage or gate error
+     */
+    Result<Fixed> sweep(
+            final List<Minority> minorities,
+            final Document document,
+            final GateFunction gate,
+            final String targetLanguage) {
+        Objects.requireNonNull(minorities, "minorities");
+        Objects.requireNonNull(document, "document");
+        Objects.requireNonNull(gate, "gate");
+        Objects.requireNonNull(targetLanguage, "targetLanguage");
+        log.debug("Consistency sweep project={} minorities={}", projectId, minorities.size());
+        final Result<List<GlossaryEntry>> rows = glossary.all(projectId);
+        if (rows.isErr()) {
+            return Result.err(Objects.requireNonNull(rows.error(), "error"));
+        }
+        final Result<Boolean> registered = registerAll(minorities, Objects.requireNonNull(rows.data(), "rows"));
+        if (registered.isErr()) {
+            return Result.err(Objects.requireNonNull(registered.error(), "error"));
+        }
+        return sweep.run(projectId, document, gate, targetLanguage).map(swept -> {
+            log.debug(
+                    "Consistency sweep project={} fixed={} proposed={} refused={}",
+                    projectId,
+                    swept.paragraphs(),
+                    swept.proposals(),
+                    swept.refused());
+            return new Fixed(swept.paragraphs(), swept.proposals(), swept.refused());
+        });
+    }
+
+    private Result<Boolean> registerAll(final List<Minority> minorities, final List<GlossaryEntry> rows) {
+        final Set<String> locked = rows.stream()
+                .filter(GlossaryEntry::locked)
+                .map(GlossaryEntry::term)
+                .collect(Collectors.toSet());
+        for (final Minority minority : minorities) {
+            final Result<Optional<Deferral>> added = register(minority, locked);
+            if (added.isErr()) {
+                log.warn("Consistency sweep project={}: a deferral could not be stored", projectId);
+                return Result.err(Objects.requireNonNull(added.error(), "error"));
+            }
+        }
+        return Result.ok(true);
+    }
+
+    // A locked row yields no deferral: its minority stays and the report shows it split.
+    private Result<Optional<Deferral>> register(final Minority minority, final Set<String> locked) {
+        if (locked.contains(minority.term())) {
+            // shortcut: a locked target is swapped as exact text, so its case forms would not be found; locked
+            // minorities stay and the report shows them split — upgrade if locked rows return to the run
+            log.trace(
+                    "Consistency sweep skipped a locked row term={} segmentId={}",
+                    minority.term(),
+                    minority.segmentId());
+            return Result.ok(Optional.empty());
+        }
+        final Result<Deferral> added = deferrals.add(
+                DeferralRegister.termMinority(projectId, minority.segmentId(), minority.term(), minority.rendering()));
+        if (added.isOk()
+                && !minority.rendering()
+                        .equals(Objects.requireNonNull(added.data(), "added").replacedRendering())) {
+            log.debug(
+                    "Consistency sweep kept an open deferral with its own rendering segmentId={}",
+                    minority.segmentId());
+        }
+        return added.map(Optional::of);
     }
 
     // The change is decided on the row as stored at that instant; applied records whether it changed the row.

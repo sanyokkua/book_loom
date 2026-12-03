@@ -863,7 +863,7 @@ pass again; with every row already agreed and swept it changes nothing.
 3. **Sweep.** For each paragraph that holds a minority rendering of a pinned row, register a `DeferralReason.TERM`
    deferral whose previous rendering is the minority word (`DeferralRegister`), then run the term sweep: it replaces
    form by form through `PinnedForms.renamings`, restores through the document gate, stores through `RevisionWriter`
-   (a person-edited paragraph gets a proposal). `TermSweep.notSwept` needs no change: the rows are pinned by then.
+   (a person-edited paragraph gets a proposal). Rows the person locked are skipped (a locked target is swapped as exact text, so its case forms would not be found; they stay split in the report). One deferral is registered per paragraph per row; a same-id open deferral is kept as it is, so a person's own open rename wins. The sweep reports the paragraphs it stored, proposed and the gate refused. `TermSweep.notSwept` needs no change: the rows are pinned by then.
 4. Dialogue style (D18). The pass builds no report: the rendering report is counted when the Proofread stage ends
    and when the Export screen reads its figures (D19).
 

@@ -1,13 +1,24 @@
 package ua.bookloom.pipeline.proofread;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static ua.bookloom.pipeline.proofread.SweepBook.HALE_LEFT;
+import static ua.bookloom.pipeline.proofread.SweepBook.SAM_DOOR;
+import static ua.bookloom.pipeline.proofread.SweepBook.SAM_MET_HALE;
+import static ua.bookloom.pipeline.proofread.SweepBook.ok;
 
 import com.google.inject.Guice;
+import com.google.inject.Injector;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
+import ua.bookloom.api.persistence.SegmentRepository;
+import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.Origin;
@@ -16,9 +27,21 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.proofread.RenderingTally.Group;
 import ua.bookloom.pipeline.proofread.RenderingTally.Row;
+import ua.bookloom.pipeline.review.ReviewFixtures.Desk;
 
 /** Invented names only; the glossary is the in-memory store, so the pin is read back as stored. */
 class ConsistencyPassTest {
+
+    private static ConsistencyPass passOver(final Injector injector) {
+        return new ConsistencyPass(
+                injector.getInstance(GlossaryRepository.class),
+                injector.getInstance(DeferralRepository.class),
+                new CodeSweep(
+                        injector.getInstance(SegmentRepository.class),
+                        injector.getInstance(DeferralRepository.class),
+                        injector.getInstance(GlossaryRepository.class)),
+                "p");
+    }
 
     private static List<String> ids(final int from, final int to) {
         return IntStream.range(from, to).mapToObj(at -> "c:" + at).toList();
@@ -26,8 +49,8 @@ class ConsistencyPassTest {
 
     @Test
     void pin_agreedSuggestedRow_isStoredPinnedWithBookOrigin() {
-        final GlossaryRepository glossary =
-                Guice.createInjector(new InMemoryPersistenceModule()).getInstance(GlossaryRepository.class);
+        final Injector injector = Guice.createInjector(new InMemoryPersistenceModule());
+        final GlossaryRepository glossary = injector.getInstance(GlossaryRepository.class);
         final GlossaryEntry suggested = GlossaryEntry.of(
                         "id-Hale", "p", "Hale", null, TermType.CHARACTER, Gender.UNKNOWN, false)
                 .withSuggestedTarget("Хейл");
@@ -35,8 +58,8 @@ class ConsistencyPassTest {
         final RenderingTally tally = new RenderingTally(List.of(new Row(
                 suggested, 20, 20, List.of(new Group("Гейл", ids(0, 19)), new Group("Хейл", ids(19, 20))))));
 
-        final ConsistencyPass.Pinned pinned = Objects.requireNonNull(
-                new ConsistencyPass(glossary, "p").pin(tally).data(), "pinned");
+        final ConsistencyPass.Pinned pinned =
+                Objects.requireNonNull(passOver(injector).pin(tally).data(), "pinned");
 
         assertThat(glossary.findByTerm("p", "Hale").data())
                 .hasValueSatisfying(stored -> assertThat(stored)
@@ -53,14 +76,14 @@ class ConsistencyPassTest {
     private record Run(ConsistencyPass.Pinned pinned, GlossaryEntry stored) {}
 
     private static Run pin(final GlossaryEntry counted, final GlossaryEntry stored, final Group... groups) {
-        final GlossaryRepository glossary =
-                Guice.createInjector(new InMemoryPersistenceModule()).getInstance(GlossaryRepository.class);
+        final Injector injector = Guice.createInjector(new InMemoryPersistenceModule());
+        final GlossaryRepository glossary = injector.getInstance(GlossaryRepository.class);
         glossary.add(stored);
         final int rendered =
                 List.of(groups).stream().mapToInt(Group::paragraphs).sum();
         final RenderingTally tally = new RenderingTally(List.of(new Row(counted, rendered, rendered, List.of(groups))));
-        final ConsistencyPass.Pinned pinned = Objects.requireNonNull(
-                new ConsistencyPass(glossary, "p").pin(tally).data(), "pinned");
+        final ConsistencyPass.Pinned pinned =
+                Objects.requireNonNull(passOver(injector).pin(tally).data(), "pinned");
         return new Run(
                 pinned,
                 Objects.requireNonNull(glossary.findByTerm("p", counted.term()).data(), "found")
@@ -101,5 +124,114 @@ class ConsistencyPassTest {
 
         assertThat(run.stored()).isEqualTo(suggested);
         assertThat(run.pinned().changed()).isEmpty();
+    }
+
+    @TempDir
+    private Path tempDir;
+
+    private SweepBook book;
+    private ConsistencyPass pass;
+
+    @BeforeEach
+    void openBook() {
+        book = SweepBook.open(tempDir);
+        final Desk desk = book.desk();
+        pass = new ConsistencyPass(
+                desk.glossary(),
+                desk.deferrals(),
+                new CodeSweep(desk.segments(), desk.deferrals(), desk.glossary()),
+                desk.projectId());
+    }
+
+    private void pinBrenz() {
+        book.add(book.character("Brenz", "Бренз", Gender.MALE, false));
+    }
+
+    private ConsistencyPass.Fixed sweep(final RenderingAgreement.Minority... minorities) {
+        return ok(pass.sweep(List.of(minorities), book.document(), book.gate(), "uk"));
+    }
+
+    private static RenderingAgreement.Minority minority(final String segmentId) {
+        return new RenderingAgreement.Minority("Brenz", segmentId, "Бренс");
+    }
+
+    @Test
+    void sweep_secondSpellingInGenitive_isReplacedInTheSameCase() {
+        pinBrenz();
+        book.decide(HALE_LEFT, "Бренса не було вдома.", "Бренса не було вдома.");
+
+        final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
+
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(1, 0, 0));
+        assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Бренза не було вдома.");
+        assertThat(book.openDeferrals()).isEmpty();
+    }
+
+    @Test
+    void sweep_personEditedParagraph_getsAProposal() {
+        pinBrenz();
+        book.edit(HALE_LEFT, "Бренса не було вдома.", "Бренса не було вдома.");
+
+        final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
+
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(0, 1, 0));
+        assertThat(book.stored(HALE_LEFT).userTarget()).isEqualTo("Бренса не було вдома.");
+        assertThat(book.openDeferrals())
+                .singleElement()
+                .extracting(Deferral::proposal)
+                .isEqualTo("Бренза не було вдома.");
+    }
+
+    @Test
+    void sweep_sourceDoesNotNameTheRow_isUntouched() {
+        pinBrenz();
+        book.decide(HALE_LEFT, "Бренса не було вдома.", "Бренса не було вдома.");
+        book.decide(SAM_MET_HALE, "Бренса не було вдома.", "Бренса не було вдома.");
+
+        final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
+
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(1, 0, 0));
+        assertThat(book.stored(SAM_MET_HALE).machineTarget()).isEqualTo("Бренса не було вдома.");
+        assertThat(book.openDeferrals()).isEmpty();
+    }
+
+    // The stored target lost its tags, so the real gate refuses the swept text.
+    @Test
+    void sweep_gateRefuses_countsNotFixed() {
+        pinBrenz();
+        book.decide(SAM_DOOR, "Бренса відчинив старі двері.", "Бренса відчинив старі двері.");
+
+        final ConsistencyPass.Fixed fixed = sweep(minority(SAM_DOOR));
+
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(0, 0, 1));
+        assertThat(book.stored(SAM_DOOR).machineTarget()).isEqualTo("Бренса відчинив старі двері.");
+    }
+
+    @Test
+    void sweep_minorityThatFoldsEqualToThePinnedSpelling_isReplaced() {
+        pinBrenz();
+        final List<String> ids = IntStream.range(0, 14)
+                .mapToObj(at -> (at < 9 ? "ch01.xhtml:" + at : "ch02.xhtml:" + (at - 9)))
+                .toList();
+        ids.forEach(id -> book.decide(id, "Бренс і Бренса там були.", "Бренс і Бренса там були."));
+
+        final ConsistencyPass.Fixed fixed =
+                sweep(ids.stream().map(ConsistencyPassTest::minority).toArray(RenderingAgreement.Minority[]::new));
+
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(14, 0, 0));
+        assertThat(ids)
+                .allSatisfy(id -> assertThat(book.stored(id).machineTarget()).isEqualTo("Бренз і Бренза там були."));
+    }
+
+    @Test
+    void sweep_lockedRow_isNotSwept() {
+        book.add(book.character("Brenz", "Бренз", Gender.MALE, true));
+        book.decide(HALE_LEFT, "Бренса не було вдома.", "Бренса не було вдома.");
+
+        final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
+
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(0, 0, 0));
+        assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Бренса не було вдома.");
+        assertThat(book.openDeferrals()).isEmpty();
     }
 }
