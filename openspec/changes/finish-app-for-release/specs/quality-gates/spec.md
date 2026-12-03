@@ -84,11 +84,11 @@ WHEN the Translate stage of a run ends, the application SHALL count the decided 
 
 IF a dialogue-style rewrite would add, remove or change any letter, digit or placeholder token, would leave the paragraph with a quote-balance finding it did not have, or the person edited the paragraph, THEN the application SHALL keep the paragraph as it was.
 
-**Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `design.md#d18--one-dialogue-style-per-book`. In plain words: the step exists to settle dashes and quotation marks, never wording. The code proves that by comparing the letters, digits and tokens before and after, in order; anything else is left for a person. That keeps the promise the review found true of the code after the model: it changes punctuation and case only.
+**Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `design.md#d18--one-dialogue-style-per-book`. In plain words: the step exists to settle dashes and quotation marks, never wording. The code proves that by comparing the letters, digits and tokens before and after, in order; anything else is left for a person. That keeps the promise the review found true of the code after the model: it changes punctuation and case only. A quotation inside the speech changes level with the outer quotes, as Ukrainian orthography §164 sets: `„ні“` inside `«…»` becomes `«ні»` once the speech opens with a dash.
 
 #### Scenario: The words are the same before and after
 
-- **WHEN** `«Він сказав „ні“ і пішов», — мовила вона.` is rewritten to `— Він сказав „ні“ і пішов, — мовила вона.`
+- **WHEN** `«Він сказав „ні“ і пішов», — мовила вона.` is rewritten to `— Він сказав «ні» і пішов, — мовила вона.`, the nested quote moving up a level with the outer quotes gone
 - **THEN** the letters, digits and tokens of both texts are equal in order, and the rewrite is stored
 
 #### Scenario: A rewrite that would unbalance the quotes is dropped
