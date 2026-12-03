@@ -538,3 +538,30 @@ counts above are complete.
 `normalised`, an auto-restored placeholder or a recurring term are confirmed from `book-run.json` of the four runs. The
 equal-score rule is kept (1 better / 2 same / 0 worse). Misses reported to the owner: the en-uk e4b panel, the edit-reply
 output size, and the 26b ru-uk model seconds.
+
+### Why en-uk e4b fell — the removed blocks are cleared {#lean-run-en-uk-e4b-cause}
+
+**Method.** No new model run. Two more blind sheets over the same 100 ids and seed `20261114`, read by the same two
+readers: `bisect-en-uk-e4b-baseline-vs-step1` (app arm at `d4b2234` against `a31543f`; 81 read, 19 ties) and
+`bisect-en-uk-e4b-step1-vs-step2` (`a31543f` against `5991105`; 69 read, 31 ties). Step 1 still sent the
+recently-present card, the dialogue reminder and the earlier-chapter summaries (the baseline TRACE log holds 897 card
+lines, 533 summary headings and 432 dialogue reminders; step 2 holds none), so the second sheet isolates their removal.
+A noise sheet, `bisect-en-uk-e4b-plain-baseline-vs-step2`, holds the plain arm of the baseline and step 2: the same
+prompt (40 of 40 calls checked) gave the same reply in only 13 of 40 calls, so Ollama does not repeat a reply run to run.
+
+| Sheet (A vs B) | claude-opus | openai-gpt-6.2-sol | mean of readers |
+|---|---|---|---|
+| baseline app vs step-1 app | −0.39 [−0.57, −0.22] | −0.22 [−0.35, −0.10] | −0.30 [−0.45, −0.17] |
+| step-1 app vs step-2 app (the three blocks removed) | −0.04 [−0.16, +0.08] | +0.02 [−0.05, +0.09] | −0.01 [−0.10, +0.08] |
+| baseline plain vs step-2 plain (noise, same prompt) | +0.09 [+0.01, +0.16] | not read | +0.09 |
+
+**Cause.** The whole drop is in paragraphs that name the book's main character. Of the 100 ids, 21 hold that name;
+B − A on baseline against step 2 is −1.71 (claude-opus) and −0.86 (openai) on those 21, and −0.09 and −0.04 on the other
+79. From step 1 on, the glossary renders the name as «Гарро», a copy of the names prompt's own example (`Harrow →
+Гарроу`), not the sound of the name. The baseline model gave the same reply, but the opening-letter refusal answered it
+(`it does not begin the way the name sounds`), the name was left without a target, and the draft wrote the correct
+form. Task 3.1 (commit `9433208`, design D8) removed that refusal so a translated nickname is kept; nothing else now
+catches a target that shares no sound with its name. 26b gave the correct form in step 2 and is unaffected.
+
+**Verdict.** The recently-present card, the dialogue reminder and the chapter summaries cost no measurable quality on
+en-uk e4b (−0.01, inside the noise); they stay removed. The miss is a names regression from group 3, not from group 4.
