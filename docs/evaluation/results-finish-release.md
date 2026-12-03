@@ -618,3 +618,16 @@ alphabet check did catch `Еркуль Пuаро`, `Пואро` and `Мефіс�
 check (D47): on the survey's one-word answers a crude back-transliteration score passes `Пуаро` (0.80) and `Еркюль`
 (0.86), fails `Гард` (0.33), `Гарро` (0.36), `Гвардійо` (0.29), and flags 4–7 of about 135 correct answers per model,
 mostly translated ordinary words, which the check skips.
+
+**Result with the sound check (task 4.13).** en-uk e4b app arm at `b72bac5` (eval history
+`20261203-162431-panel-app-gemma4_e4b-nvfp4-panel-en-uk`) against the baseline app arm at `d4b2234`, sheet
+`names-sound-en-uk-e4b-app-baseline-vs-sound` (seed `20261114`, 100 ids, 81 read, 19 ties):
+
+| Reader | Better | Same | Worse | Mean B−A [95 %] |
+|---|---|---|---|---|
+| claude-opus | 17 | 65 | 18 | −0.01 [−0.15, +0.13] |
+| openai-gpt-6.2-sol | 8 | 75 | 17 | −0.09 [−0.18, +0.01] |
+| readers mean | 19 | 60 | 21 | **−0.05** [−0.15, +0.06] |
+
+The model still answered `Гард` first; the sound check refused it twice, the row was left empty and the drafts'
+agreement wrote `Пуаро` into the glossary. The step-2 miss of −0.32 is gone: −0.05 is within D15's 0.15.

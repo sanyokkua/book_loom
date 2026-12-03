@@ -443,7 +443,7 @@ move code, so find the symbol named beside the number.
   - **Depends on:** 4.11
   - **Change:** `TargetValidator` (or the reply reader) refuses a target equal to, or a cut-short of, an example target given for another term in the request; `uk.properties` `names.convention` keeps its rule without the name pairs; golden prompts updated by hand
   - **Test first:** `Моссгроув` and `Моссгро` for `Pellier` refused, `Моссгроув` for `Mossgrove` passes; the convention text holds no `→`
-  - **Done when:** the tests were seen red and pass; the en-uk e4b panel is run again and read blind against its baseline, with the figure on the results page (code and tests done; the panel rerun needs a model and is left to the owner)
+  - **Done when:** the tests were seen red and pass; the en-uk e4b panel is run again and read blind against its baseline, with the figure on the results page (met after task 4.13: −0.05, `results-finish-release.md#name-survey`)
 
 - [x] 4.13 Refuse a name spelled by sound that sounds nothing like the original, ask once more, and leave it to the drafts if refused again. The small model wrote `Гард` for the hero in a list, and the drafts were held to it in 21 paragraphs. → :pipeline
   - **Satisfies:** `specs/glossary/spec.md` "Refuse a sounded-out name that does not sound like the term"; design D47 (sound check)
