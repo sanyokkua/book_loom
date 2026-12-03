@@ -37,8 +37,8 @@ canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUni
 
 - In progress: `finish-app-for-release` (`openspec/changes/finish-app-for-release/`), work list `tasks.md`. Groups
   1–4 are done; the en-uk e4b panel miss is fixed by the name checks of tasks 4.10–4.13 (−0.05,
-  `docs/evaluation/results-finish-release.md#name-survey`); the other measured misses wait for the owner
-  (`#lean-run-step2`).
+  `docs/evaluation/results-finish-release.md#name-survey`); the owner accepted the 26b ru-uk model seconds and
+  moved the proofread edit-reply size to task 5.9 (`#lean-run-step2`). Next: group 5.
 - Built and accepted: `redesign-translation-pipeline`, archived 2026-11-12. What each module does today, the accepted
   known limits and the closing-run figures: `docs/architecture/overview.md#what-is-built`.
 - The whole workflow runs from the window and the command line on a stored project (SQLite `bookloom.db`).

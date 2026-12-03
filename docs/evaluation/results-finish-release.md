@@ -539,6 +539,11 @@ counts above are complete.
 equal-score rule is kept (1 better / 2 same / 0 worse). Misses reported to the owner: the en-uk e4b panel, the edit-reply
 output size, and the 26b ru-uk model seconds.
 
+**Owner's decisions (2026-12-03).** The 26b ru-uk model seconds are accepted: the saving holds per model (e4b −31.3 %,
+26b −22.5 %). The edit-reply output size moves to group 5 as task 5.9 (ask for only the changed words in `find`, never a
+no-change edit; measured again on the panel). The en-uk e4b panel miss is fixed by the name checks
+(`#name-survey`, −0.05).
+
 ### Why en-uk e4b fell — the removed blocks are cleared {#lean-run-en-uk-e4b-cause}
 
 **Method.** No new model run. Two more blind sheets over the same 100 ids and seed `20261114`, read by the same two

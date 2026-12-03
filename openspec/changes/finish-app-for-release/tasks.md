@@ -521,6 +521,14 @@ move code, so find the symbol named beside the number.
   - **Test first:** none new (a measurement); TRACE logs kept under `.temporary_context/`.
   - **Done when:** the table is committed; by reading, 0 of 20 pinned-by-book rows is a wrong pin and 0 of 40 converted dialogue paragraphs changed a word or a meaning; if either fails, the constant is changed, the run repeated and the change noted in the table, with the same change made in design D17 or D18 and in the two `glossary` requirements' scenarios
 
+- [ ] 5.9 Ask Proofread for only the changed words in each edit, and never for an edit that changes nothing. Group 4's lean run cut no Proofread output: the model copied whole sentences into `find`, and 9 of 23 edits had `find` equal to `replace` (dropped by code, but paid for in model time). → :pipeline
+  - **Satisfies:** design D11 (the edit list); `docs/evaluation/results-finish-release.md#lean-run-step2` (the missed "output tokens per item at least 5× below step 1", moved here by the owner on 2026-12-03)
+  - **Depends on:** group 4 (independent of 5.1–5.8)
+  - **Read:** `PR/prompt/proofread.user.prompt`, `P/prompt/ProofreadSchema.java`, `P/proofread/ProofreadCall.java` (`applied`: an empty `find`, `find` = `replace`, an absent or repeated `find` are already refused), `PT/proofread/ProofreadCallEditTest.java`, the golden prompts that hold the proofread request
+  - **Change:** the prompt's edit line asks for `find` as the shortest run of words that changes (a few words, not the sentence) and says an edit whose `replace` equals `find` is never sent; the golden prompts are edited by hand. No code change unless the measurement shows one is needed.
+  - **Test first:** the prompt-shape test of the proofread request asserts the new wording (seen red first)
+  - **Done when:** the test was seen red and passes; `./gradlew :pipeline:check` is green; a panel run on `gemma4:e4b-nvfp4` (en-uk and ru-uk) shows Proofread output tokens per item at least 5× below group 4's step 1 and 0 no-change edits, recorded in `results-finish-release.md`; if the target is still missed, the measured value is reported to the owner
+
 ## 6. autonomous-run — the brief suggestion and the names pass run inside the run, and Start asks nothing about the book (after group 5)
 
 - [ ] 6.1 Store which Prepare steps a project has finished, and store the names pass's result with its mark in one all-or-nothing write. A continued run must know what it already has, and a crash between two repository calls must not leave half a glossary with no mark. → :api, :persistence, :pipeline
