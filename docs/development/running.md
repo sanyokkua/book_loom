@@ -160,9 +160,15 @@ an outage by itself** with the window's schedule and probe (below) for up to `--
 missing model, a refused request, an outage past the limit — stops the run with `Stopping the run: <reason>`. A run that
 did not complete, Ctrl+C included, **still exports what it translated** (the rest in the source) and prints
 `Partial: <path> (accepted=…, flagged=…, pending=…) — the run ended <state>: <reason>`; `--no-partial` writes nothing
-instead. `--report <file>` writes a JSON summary: provider, model, dial and names, phase timings and model calls, how
-the run ended and why, every flagged segment with its reason and finding kinds, each outage, the names review counts and
-what the export wrote, source fallbacks included. `modelCallsByKind` in it holds, per call kind (draft, repair, proofread …), the attempts and failures, prompt and completion tokens, the tokens the server says its cache served, and the
+instead. A completed run then prints its rendering report (counted when the Proofread stage ended): one line
+`renderings agreed=41 split=1 none=0 dash=1380 quotes=46 fixed=14 notFixed=1` — rows agreed, split and without a
+rendering, dash and quoted speech paragraphs, spellings the consistency pass fixed and could not fix — then one
+`renderings split Velk: Велк 15 · Вельк 11` line per split row and one `renderings none <term>: paragraphs=<n>` line
+per row with no rendering; a partial run has no report and prints none. `--report <file>` writes a JSON summary: provider, model, dial and names, phase timings and model calls, how
+the run ended and why, every flagged segment with its reason and finding kinds, each outage, the names review counts,
+what the export wrote, source fallbacks included, and the whole rendering report under `renderings` (`agreed`, `split`,
+`none`, `dash`, `quotes`, `fixed`, `notFixed`, and `rows` of `{term, kind, paragraphs, state, renderings:[{text,
+count}]}` — the one section that holds glossary terms and their spellings). `modelCallsByKind` in it holds, per call kind (draft, repair, proofread …), the attempts and failures, prompt and completion tokens, the tokens the server says its cache served, and the
 elapsed, prompt-evaluation and generation seconds — counts and times only, never book text, each figure summed from
 what the calls reported (the call ledger) and left out when no call reported it; the final `run summary` log line
 carries the same totals as `byKind[…]`, and the names pass, the brief suggestion and the export each end with one

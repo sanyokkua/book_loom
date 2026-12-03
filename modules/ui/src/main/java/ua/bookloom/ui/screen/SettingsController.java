@@ -3,7 +3,6 @@ package ua.bookloom.ui.screen;
 import com.google.inject.Inject;
 import java.util.List;
 import java.util.Objects;
-import javafx.application.Platform;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
@@ -13,15 +12,14 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.collections.WeakListChangeListener;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.ui.MemorySource;
+import ua.bookloom.ui.control.ScrollHost;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
 import ua.bookloom.ui.control.Wrapped;
@@ -106,7 +104,7 @@ public final class SettingsController {
     private Label deleteReason;
 
     @FXML
-    private ScrollPane formScroll;
+    private ScrollHost formScroll;
 
     @FXML
     private VBox formBody;
@@ -358,22 +356,8 @@ public final class SettingsController {
 
     private void onFocusRequested(final ProviderForm.Spot spot) {
         if (spot == ProviderForm.Spot.MODEL) {
-            scrollTo(formView.model().combo());
+            formScroll.reveal(formView.model().combo());
         }
-    }
-
-    private void scrollTo(final Node target) {
-        Platform.runLater(() -> {
-            final Node content = formScroll.getContent();
-            final double height = content.getBoundsInLocal().getHeight();
-            final double view = formScroll.getViewportBounds().getHeight();
-            if (height > view) {
-                final double top = target.localToScene(target.getBoundsInLocal())
-                                .getMinY()
-                        - content.localToScene(content.getBoundsInLocal()).getMinY();
-                formScroll.setVvalue(Math.clamp(top / (height - view), 0, 1));
-            }
-        });
     }
 
     private void open(final String id) {

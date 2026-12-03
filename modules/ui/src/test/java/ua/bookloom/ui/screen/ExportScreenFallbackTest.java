@@ -37,7 +37,7 @@ class ExportScreenFallbackTest extends TranslatingScreenTestBase {
         onFx(() -> shell.activate(ViewNames.EXPORT));
         desk.willAnswerCounts(new ReviewCounts(10, 9, 0, 1, 0, 0, 0, 1, 0));
         ((ScriptedExportService) injector.getInstance(ExportService.class))
-                .openWorkIs(new ExportOpenWork(0, 0, List.of(), 1));
+                .openWorkIs(new ExportOpenWork(0, 0, List.of(), 1, null));
         onFx(() -> injector.getInstance(ExportViewModel.class).refreshStatement());
         awaitFx(() ->
                 injector.getInstance(ExportViewModel.class).exportAvailable().get());

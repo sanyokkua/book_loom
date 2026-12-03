@@ -6,14 +6,20 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeoutException;
+import javafx.scene.control.TitledPane;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.pipeline.ExportOpenWork;
 import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.ProofreadSummary;
 import ua.bookloom.api.pipeline.ProofreadTally;
+import ua.bookloom.api.pipeline.RenderingReport;
+import ua.bookloom.api.pipeline.RenderingReport.Rendering;
+import ua.bookloom.api.pipeline.RenderingReport.Row;
+import ua.bookloom.api.pipeline.RenderingReport.State;
 import ua.bookloom.api.pipeline.ReviewCounts;
 import ua.bookloom.api.pipeline.SourceFallback;
+import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.FitProbe;
 import ua.bookloom.ui.ThemeTestSupport;
 
@@ -66,7 +72,7 @@ class ExportFitTest extends ExportScreenTestBase {
             throws TimeoutException {
         useLocale(Locale.forLanguageTag(language));
         proofread.tallyIs(new ProofreadTally(1, 120, 40, 41));
-        exportService().openWorkIs(new ExportOpenWork(4, 3, List.of("Велемир", "Mara Quill"), 2));
+        exportService().openWorkIs(new ExportOpenWork(4, 3, List.of("Велемир", "Mara Quill"), 2, null));
         desk.willAnswerCounts(new ReviewCounts(142, 50, 0, 2, 6, 30, 2, 2, 0));
         openAndShowExport(EPUB);
         awaitFx(() -> exports().exportAvailable().get());
@@ -79,5 +85,56 @@ class ExportFitTest extends ExportScreenTestBase {
         assertThat(isShown("export-banner-waiting-fact")).isTrue();
         assertThat(isShown("export-banner-no-translation")).isTrue();
         assertThat(cut).as("parts drawn shorter than their words").isEmpty();
+    }
+
+    // IF the fold's long summary or a long row were cut, THEN the person would not see which name is spelled two ways.
+    @ParameterizedTest(name = "{0} at {1} x {2}, open {3}")
+    @CsvSource({
+        "en, 944, 600, false",
+        "uk, 944, 600, false",
+        "en, 944, 600, true",
+        "uk, 944, 600, true",
+        "uk, 1920, 700, true"
+    })
+    void screen_renderingsFold_cutsNothing(
+            final String language, final double width, final double height, final boolean open)
+            throws TimeoutException {
+        useLocale(Locale.forLanguageTag(language));
+        exportService().openWorkIs(new ExportOpenWork(0, 0, List.of(), 0, longReport()));
+        desk.willAnswerCounts(new ReviewCounts(142, 50, 0, 2, 6, 30, 2, 2, 0));
+        openAndShowExport(EPUB);
+        awaitFx(() -> isShown("export-renderings"));
+        resizeScene(width, height);
+        onFx(() -> ((TitledPane) required("export-renderings")).setExpanded(open));
+
+        final List<String> cut = ThemeTestSupport.onFx(() -> FitProbe.cutParts(scene.getRoot()));
+
+        assertThat(cut).as("parts drawn shorter than their words").isEmpty();
+    }
+
+    private static RenderingReport longReport() {
+        return new RenderingReport(
+                List.of(
+                        new Row(
+                                "Velk",
+                                TermType.PLACE,
+                                1426,
+                                List.of(
+                                        new Rendering("Велк", 1015),
+                                        new Rendering("Вельк", 311),
+                                        new Rendering("Велька", 100)),
+                                State.SPLIT),
+                        new Row("Marrow Lane of the Seven Bridges", TermType.PLACE, 12, List.of(), State.NONE),
+                        new Row(
+                                "Mara Quill",
+                                TermType.CHARACTER,
+                                40,
+                                List.of(new Rendering("Мара Квілл", 40)),
+                                State.AGREED),
+                        new Row("Orrin", TermType.CHARACTER, 31, List.of(new Rendering("Оррін", 31)), State.AGREED)),
+                1380,
+                46,
+                0,
+                0);
     }
 }

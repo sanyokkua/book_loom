@@ -30,7 +30,7 @@ class ExportStatementTest extends ExportViewModelTestBase {
     }
 
     private void storedCountIs(final int count) {
-        exportService.openWorkIs(new ExportOpenWork(0, 0, List.of(), count));
+        exportService.openWorkIs(new ExportOpenWork(0, 0, List.of(), count, null));
     }
 
     // IF the figures were read only when a book opened, THEN a paragraph the person accepts on the review desk would

@@ -72,6 +72,7 @@ class ConsistencyPassTest {
         final RenderingTally tally = new RenderingTally(
                 List.of(new Row(
                         suggested, 20, 20, List.of(new Group("Гейл", ids(0, 19)), new Group("Хейл", ids(19, 20))))),
+                20,
                 0,
                 0);
 
@@ -99,7 +100,7 @@ class ConsistencyPassTest {
         final int rendered =
                 List.of(groups).stream().mapToInt(Group::paragraphs).sum();
         final RenderingTally tally =
-                new RenderingTally(List.of(new Row(counted, rendered, rendered, List.of(groups))), 0, 0);
+                new RenderingTally(List.of(new Row(counted, rendered, rendered, List.of(groups))), rendered, 0, 0);
         final ConsistencyPass.Pinned pinned =
                 Objects.requireNonNull(passOver(injector).pin(tally).data(), "pinned");
         return new Run(

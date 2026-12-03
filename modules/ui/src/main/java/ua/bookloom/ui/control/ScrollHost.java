@@ -1,6 +1,10 @@
 package ua.bookloom.ui.control;
 
+import java.util.Objects;
+import java.util.Optional;
+import javafx.application.Platform;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.ScrollPane;
 
 /**
@@ -38,5 +42,40 @@ public class ScrollHost extends ScrollPane {
         setFitToWidth(true);
         setHbarPolicy(ScrollBarPolicy.NEVER);
         setVbarPolicy(ScrollBarPolicy.AS_NEEDED);
+    }
+
+    /**
+     * The host that scrolls {@code node}.
+     *
+     * @param node a node inside a screen, a tab or a dialog body
+     * @return the nearest host around it if found, or empty if none holds it
+     */
+    public static Optional<ScrollHost> around(final Node node) {
+        Parent at = Objects.requireNonNull(node, "node").getParent();
+        while (at != null && !(at instanceof ScrollHost)) {
+            at = at.getParent();
+        }
+        return Optional.ofNullable((ScrollHost) at);
+    }
+
+    /**
+     * Scrolls so that {@code target} starts at the top of the viewport, or as near as the content allows, once the
+     * pending layout has placed it; nothing moves while all the content fits.
+     *
+     * @param target a node inside this host's content
+     */
+    public void reveal(final Node target) {
+        Objects.requireNonNull(target, "target");
+        Platform.runLater(() -> {
+            final Node content = getContent();
+            final double height = content.getBoundsInLocal().getHeight();
+            final double view = getViewportBounds().getHeight();
+            if (height > view) {
+                final double top = target.localToScene(target.getBoundsInLocal())
+                                .getMinY()
+                        - content.localToScene(content.getBoundsInLocal()).getMinY();
+                setVvalue(Math.clamp(top / (height - view), 0, 1));
+            }
+        });
     }
 }

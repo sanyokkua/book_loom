@@ -58,7 +58,7 @@ class ExportViewModelRunEndTest extends ExportViewModelTestBase {
     @Test
     void run_completesWithParagraphsExportWouldWriteInSource_raisesOneWarningToastNamingThem() {
         desk.willAnswerCounts(new ReviewCounts(10, 7, 0, 3, 0, 0, 0, 3, 0));
-        exportService.openWorkIs(new ExportOpenWork(0, 0, List.of(), 2));
+        exportService.openWorkIs(new ExportOpenWork(0, 0, List.of(), 2, null));
         openBook(Path.of("Frankenstein.epub"), BookFixtures.frankensteinImport());
 
         complete(report(7, 3));

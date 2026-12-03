@@ -6,12 +6,14 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Supplier;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +50,7 @@ public final class NamesStyleViewModel {
     private final ChangeMarks marks = new ChangeMarks();
     private final ChangeLog changeLog;
     private final ResultsReview review = new ResultsReview();
+    private final ObjectProperty<@Nullable String> requestedRow = new SimpleObjectProperty<>();
     private final AutoEstimate autoEstimate;
     private String projectId = "";
     private final InFlight loads = new InFlight();
@@ -158,6 +161,16 @@ public final class NamesStyleViewModel {
     /** {@return the results of a pass that ended in the background, from the message that offers them to their opening} */
     public ResultsReview resultsReview() {
         return review;
+    }
+
+    /**
+     * The term another screen asked this one to select, held until the screen's table selects it, because the
+     * screen is built and its rows loaded after the request.
+     *
+     * @return a property holding the glossary term, or {@code null} when none is asked for
+     */
+    public ObjectProperty<@Nullable String> requestedRow() {
+        return requestedRow;
     }
 
     /** {@return the marks of the rows the last operation added or changed, which the next operation clears} */

@@ -106,6 +106,7 @@ final class NamesStyleView {
                 card,
                 footer());
         new ResultsOpener(glossary, modalHost, messages).attach(screen);
+        new RequestedRowSelector(glossary, card.table()).attach(screen);
         return screen;
     }
 

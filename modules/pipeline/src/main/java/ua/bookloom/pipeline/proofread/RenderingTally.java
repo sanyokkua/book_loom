@@ -78,11 +78,13 @@ public final class RenderingTally {
     static final int REPORTED_MIN = 3;
 
     private final List<Row> rows;
+    private final int paragraphs;
     private final int dash;
     private final int quotes;
 
-    RenderingTally(final List<Row> rows, final int dash, final int quotes) {
+    RenderingTally(final List<Row> rows, final int paragraphs, final int dash, final int quotes) {
         this.rows = List.copyOf(rows);
+        this.paragraphs = paragraphs;
         this.dash = dash;
         this.quotes = quotes;
     }
@@ -100,7 +102,7 @@ public final class RenderingTally {
         final String language = book.brief().targetLanguage();
         if (language == null) {
             log.debug("Rendering tally skipped: no target language");
-            return new RenderingTally(List.of(), 0, 0);
+            return new RenderingTally(List.of(), 0, 0, 0);
         }
         final List<Paragraph> paragraphs = paragraphs(book, records, language);
         final RenderingBases bases = new RenderingBases(
@@ -122,12 +124,17 @@ public final class RenderingTally {
                 rows.stream().filter(row -> !row.groups().isEmpty()).count(),
                 dash,
                 quotes);
-        return new RenderingTally(rows, dash, quotes);
+        return new RenderingTally(rows, paragraphs.size(), dash, quotes);
     }
 
     /** {@return the rows, in glossary order; never null} */
     public List<Row> rows() {
         return rows;
+    }
+
+    /** {@return how many decided body paragraphs were counted; 0 when the project holds none} */
+    public int paragraphs() {
+        return paragraphs;
     }
 
     /**

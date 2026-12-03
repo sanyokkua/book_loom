@@ -108,7 +108,7 @@ class RunStateSourceTest extends TranslatingScreenTestBase {
         readyToStart();
         desk.willAnswerCounts(new ReviewCounts(142, 140, 0, 2, 0, 0, 0, 2, 0));
         ((ScriptedExportService) injector.getInstance(ExportService.class))
-                .openWorkIs(new ExportOpenWork(0, 0, List.of(), 1));
+                .openWorkIs(new ExportOpenWork(0, 0, List.of(), 1, null));
         onFx(() -> injector.getInstance(ExportViewModel.class).refreshStatement());
         awaitFx(() -> injector.getInstance(ExportViewModel.class).figures().get() != null);
 

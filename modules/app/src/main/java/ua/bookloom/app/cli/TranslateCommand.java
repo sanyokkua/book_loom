@@ -215,6 +215,7 @@ public final class TranslateCommand {
 
     private int exportAndReport(
             JobReport run, boolean completed, Target target, RunReport report, PrintStream out, UnattendedRun watch) {
+        final List<String> renderings = report.renderings(run.renderingReport());
         final Result<ExportReport> exported =
                 timed(report, "export", () -> export(target.projectId(), target.destination(), target.arguments()));
         if (exported.isErr()) {
@@ -227,12 +228,14 @@ public final class TranslateCommand {
         if (completed) {
             out.println("Completed: " + written.destination() + " (accepted=" + run.accepted() + ", flagged="
                     + run.flagged() + ")");
+            renderings.forEach(out::println);
             return 0;
         }
         final AppError ending = endingError(run, watch);
         out.println("Partial: " + written.destination() + " (accepted=" + run.accepted() + ", flagged="
                 + run.flagged() + ", pending=" + written.pending() + ") — the run ended " + run.end() + ": "
                 + ending.title());
+        renderings.forEach(out::println);
         return PARTIAL_EXIT;
     }
 

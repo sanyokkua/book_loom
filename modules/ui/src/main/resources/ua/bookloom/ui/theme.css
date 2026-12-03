@@ -938,6 +938,14 @@
     -fx-text-fill: -color-info-fg;
 }
 
+/* The base rule above clears Modena's dashed focus border, so a link reached by Tab gets the focus ring buttons have. */
+.hyperlink:focus-visible {
+    -fx-border-color: -color-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: -3px;
+    -fx-border-radius: 4px;
+}
+
 /* The chip's "open" link on hidden work: title-bar words, underlined as a link. */
 .activity-chip-open {
     -fx-text-fill: -color-title-fg;
@@ -2887,6 +2895,17 @@
     -fx-text-fill: -color-text-strong;
     -fx-font-weight: bold;
     -fx-graphic-text-gap: 8px;
+}
+
+/* Export's renderings fold carries its title and summary as one header: the title reads as the fold's own title, and
+   the summary under it as a plain muted line, not in the title's bold. */
+.renderings-fold-title {
+    -fx-text-fill: -color-text-strong;
+    -fx-font-weight: bold;
+}
+
+.renderings-fold > .title .muted {
+    -fx-font-weight: normal;
 }
 
 .import-fold > .title > .arrow-button > .arrow,

@@ -21,6 +21,7 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -147,6 +148,7 @@ final class TermTableCard<R> extends VBox {
     private final FileChooserPort files;
     private final String id;
     private final Toolbar bar;
+    private final TableView<R> table;
     private @Nullable Button scan;
 
     TermTableCard(
@@ -167,10 +169,15 @@ final class TermTableCard<R> extends VBox {
         final TextField search = search();
         getChildren().addAll(CardHeading.of(messages, id, texts, rows.items()));
         final PriorityRow tools = toolbar(search, texts, rows.marks());
-        getChildren()
-                .addAll(tools, blockedNote(), TermTables.of(messages, id, search, texts, rows, emptyActions(texts)));
+        table = TermTables.of(messages, id, search, texts, rows, emptyActions(texts));
+        getChildren().addAll(tools, blockedNote(), table);
         setId(id + "-card");
         getStyleClass().add("card");
+    }
+
+    /** {@return the card's table, its rows filtered and sorted as shown} */
+    TableView<R> table() {
+        return table;
     }
 
     /**

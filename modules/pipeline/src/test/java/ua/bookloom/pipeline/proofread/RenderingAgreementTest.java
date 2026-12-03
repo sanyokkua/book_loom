@@ -37,7 +37,7 @@ class RenderingAgreementTest {
                                 .mapToObj(any -> "c:" + next.getAndIncrement())
                                 .toList()))
                 .toList();
-        return new RenderingTally(List.of(new Row(entry, named, next.get(), groups)), 0, 0);
+        return new RenderingTally(List.of(new Row(entry, named, next.get(), groups)), named, 0, 0);
     }
 
     private static List<Decision> decide(final GlossaryEntry entry, final int named, final Object... baseAndCount) {

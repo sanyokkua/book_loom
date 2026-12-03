@@ -2508,6 +2508,24 @@ public enum MessageKey {
     EXPORT_BANNER_WAITING_FACT_GENDER("export.banner.waitingFact.gender"),
     /** Banner before Export book: argument 0 is how many segments still carry a proofread mark. */
     EXPORT_BANNER_OPEN_MARKS("export.banner.openMarks"),
+    /** Title of the fold that shows how the book renders its names and speech. */
+    EXPORT_RENDERINGS("export.renderings"),
+    /** The fold's summary line: arguments 0–2 are the rows agreed, split and without a rendering, 3 and 4 the dash and quoted speech paragraphs. */
+    EXPORT_RENDERINGS_SUMMARY("export.renderings.summary"),
+    /** One rendering of a row: argument 0 is the spelling, argument 1 the paragraphs holding it. */
+    EXPORT_RENDERINGS_RENDERING("export.renderings.rendering"),
+    /** A split row: argument 0 is the term, argument 1 its renderings, joined. */
+    EXPORT_RENDERINGS_ROW_SPLIT("export.renderings.row.split"),
+    /** A row with no rendering: argument 0 is the term, argument 1 the paragraphs naming it. */
+    EXPORT_RENDERINGS_ROW_NONE("export.renderings.row.none"),
+    /** The agreed rows: argument 0 is their terms, joined. */
+    EXPORT_RENDERINGS_AGREED("export.renderings.agreed"),
+    /** Hover explanation of the fold titled by {@link #EXPORT_RENDERINGS}. */
+    EXPORT_RENDERINGS_TIP("export.renderings.tip"),
+    /** Hover explanation of a split row, labelled by {@link #EXPORT_RENDERINGS_ROW_SPLIT}, which opens Names &amp; style. */
+    EXPORT_RENDERINGS_ROW_SPLIT_TIP("export.renderings.row.split.tip"),
+    /** Hover explanation of a row with no rendering, labelled by {@link #EXPORT_RENDERINGS_ROW_NONE}. */
+    EXPORT_RENDERINGS_ROW_NONE_TIP("export.renderings.row.none.tip"),
     /** The Proofread summary of a written export: argument 0 is the segments re-read, argument 1 those waiting. */
     EXPORT_PROOFREAD_SUMMARY("export.proofread.summary"),
     /** Label of the original title. */

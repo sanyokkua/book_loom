@@ -20,7 +20,7 @@ class ExportBannersTest extends ExportScreenTestBase {
     private static final Path EPUB = Path.of("Frankenstein.epub");
 
     private static ExportOpenWork untranslated(final int count) {
-        return new ExportOpenWork(0, 0, List.of(), count);
+        return new ExportOpenWork(0, 0, List.of(), count, null);
     }
 
     private void showWith(final ReviewCounts counts) throws TimeoutException {
@@ -147,7 +147,7 @@ class ExportBannersTest extends ExportScreenTestBase {
 
     @Test
     void waitingFact_twoFacts_namesBoth() throws TimeoutException {
-        showWithWork(new ExportOpenWork(0, 3, List.of("Велемир", "Mara Quill"), 0));
+        showWithWork(new ExportOpenWork(0, 3, List.of("Велемир", "Mara Quill"), 0, null));
         awaitFx(() -> isShown("export-banner-waiting-fact"));
 
         assertThat(textOf("export-banner-waiting-fact"))
@@ -172,7 +172,7 @@ class ExportBannersTest extends ExportScreenTestBase {
     void waitingFact_ukrainianCounts_useTheirPluralForm(final int count, final String start) throws TimeoutException {
         useLocale(Locale.forLanguageTag("uk"));
 
-        showWithWork(new ExportOpenWork(0, count, List.of("Велемир"), 0));
+        showWithWork(new ExportOpenWork(0, count, List.of("Велемир"), 0, null));
         awaitFx(() -> isShown("export-banner-waiting-fact"));
 
         assertThat(textOf("export-banner-waiting-fact")).contains(start).contains("(рід Велемир)");
@@ -180,7 +180,7 @@ class ExportBannersTest extends ExportScreenTestBase {
 
     @Test
     void openMarks_four_pluralBanner() throws TimeoutException {
-        showWithWork(new ExportOpenWork(4, 0, List.of(), 0));
+        showWithWork(new ExportOpenWork(4, 0, List.of(), 0, null));
         awaitFx(() -> isShown("export-banner-open-marks"));
 
         assertThat(textOf("export-banner-open-marks"))
@@ -190,7 +190,7 @@ class ExportBannersTest extends ExportScreenTestBase {
 
     @Test
     void openMarks_one_singularBanner() throws TimeoutException {
-        showWithWork(new ExportOpenWork(1, 0, List.of(), 0));
+        showWithWork(new ExportOpenWork(1, 0, List.of(), 0, null));
         awaitFx(() -> isShown("export-banner-open-marks"));
 
         assertThat(textOf("export-banner-open-marks"))
@@ -199,7 +199,7 @@ class ExportBannersTest extends ExportScreenTestBase {
 
     @Test
     void openMarks_runRunning_noBanner() throws TimeoutException {
-        showWithWork(new ExportOpenWork(4, 0, List.of(), 0));
+        showWithWork(new ExportOpenWork(4, 0, List.of(), 0, null));
         awaitFx(() -> isShown("export-banner-open-marks"));
 
         publish(RunState.RUNNING);
@@ -217,7 +217,7 @@ class ExportBannersTest extends ExportScreenTestBase {
     void openMarks_ukrainianCounts_useTheirPluralForm(final int count, final String start) throws TimeoutException {
         useLocale(Locale.forLanguageTag("uk"));
 
-        showWithWork(new ExportOpenWork(count, 0, List.of(), 0));
+        showWithWork(new ExportOpenWork(count, 0, List.of(), 0, null));
         awaitFx(() -> isShown("export-banner-open-marks"));
 
         assertThat(textOf("export-banner-open-marks")).contains(start);

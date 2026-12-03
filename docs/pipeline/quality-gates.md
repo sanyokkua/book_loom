@@ -160,6 +160,15 @@ replaced, speech rewritten) and `notFixedParagraphs` (swaps the gate refused, pr
 speech left). One INFO line carries the counts only:
 `renderings agreed=… split=… none=… dash=… quotes=… fixed=… notFixed=… project=…`.
 
+The command line prints the run's report at its end and writes it whole into `--report`
+(`docs/development/running.md`). The Export screen does not read the run's copy: each time it reads its figures (a
+project opens, a run ends, a review-desk action is stored, a book is exported) `ExportService.openWork` counts the
+stored records again with a `RenderingTally` into `ExportOpenWork.renderings` (null when the project holds no decided
+body paragraph; the fixed and not-fixed counts are 0 there, as they belong to a run), so an edit made after the run is
+in the next reading. The fold "Names and dialogue in the book" shows it: closed, with the summary line under its title;
+opened, the split rows and the rows without a rendering, most paragraphs first, each a link that opens Names & style
+with that row selected, then the agreed rows on one line.
+
 ## The final audit
 
 `run/RunAudit` with `audit/FinalAudit` reruns the cheap checks once, when Translate ends and the consistency pass has

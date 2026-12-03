@@ -2,6 +2,7 @@ package ua.bookloom.api.pipeline;
 
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The open work the Export screen's banners name before a book is written, read from the stored records, verdicts and
@@ -14,11 +15,18 @@ import java.util.Objects;
  *     translation, decided by the code that writes the book; never negative
  * @param facts the names of the given facts those segments wait on, in the order the deferrals were recorded, each
  *     once; never null, empty when no segment waits on one
+ * @param renderings the names and speech counted again from the stored texts at this read (design D19), with no
+ *     consistency-pass counts; null when the project holds no decided body paragraph
  */
-public record ExportOpenWork(int openMarks, int waitingOnFact, List<String> facts, int untranslated) {
+public record ExportOpenWork(
+        int openMarks,
+        int waitingOnFact,
+        List<String> facts,
+        int untranslated,
+        @Nullable RenderingReport renderings) {
 
     /** Nothing open. */
-    public static final ExportOpenWork NONE = new ExportOpenWork(0, 0, List.of(), 0);
+    public static final ExportOpenWork NONE = new ExportOpenWork(0, 0, List.of(), 0, null);
 
     /** Rejects a negative count and copies the list. */
     public ExportOpenWork {

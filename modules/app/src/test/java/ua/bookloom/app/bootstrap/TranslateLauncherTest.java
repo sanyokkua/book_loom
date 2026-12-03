@@ -101,7 +101,8 @@ class TranslateLauncherTest {
         final List<String> logLines = readLog(dataDir.resolve("logs/bookloom.log"));
 
         assertThat(exit).isZero();
-        assertThat(consoleText(console).lines()).hasSize(1);
+        // The completed line and the rendering report's summary line.
+        assertThat(consoleText(console).lines()).hasSize(2);
         assertLauncherInfo(logLines, source, dataDir);
         assertParserSuccess(logLines, source);
         assertCommandCompletion(logLines, source);
@@ -231,7 +232,8 @@ class TranslateLauncherTest {
         final List<String> logLines = readLog(dataDir.resolve("logs/bookloom.log"));
 
         assertThat(exit).isZero();
-        assertThat(consoleText(console).lines()).hasSize(1);
+        // The completed line and the rendering report's summary line.
+        assertThat(consoleText(console).lines()).hasSize(2);
         assertThat(logLines)
                 .filteredOn(line -> line.contains("review mode ignored by the command line"))
                 .hasSize(1)

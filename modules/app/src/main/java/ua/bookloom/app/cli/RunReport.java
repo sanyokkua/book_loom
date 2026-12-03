@@ -10,8 +10,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
@@ -22,6 +25,7 @@ import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobProgress;
 import ua.bookloom.api.pipeline.JobReport;
+import ua.bookloom.api.pipeline.RenderingReport;
 import ua.bookloom.api.pipeline.SourceFallback;
 import ua.bookloom.api.pipeline.SuspiciousSegment;
 import ua.bookloom.api.project.BookBrief;
@@ -29,7 +33,9 @@ import ua.bookloom.api.project.BookBrief;
 /**
  * The command's JSON summary of one run, for a script or a person comparing runs: what was translated with what, how
  * long each phase took, how the run ended and why, every flagged segment with its reason, each outage waited through,
- * the names review, what the export wrote and the accepted segments the final audit doubts. It holds counts, ids, codes and timings only — never book text.
+ * the names review, what the export wrote, the accepted segments the final audit doubts and the rendering report. It
+ * holds counts, ids, codes and timings only — never book text — except the rendering report's section, which names
+ * each reported glossary term and its renderings, as the command's printed lines do.
  */
 @Slf4j
 final class RunReport {
@@ -132,6 +138,63 @@ final class RunReport {
                     .put("locator", fallback.locator())
                     .put(REASON, fallback.reason().name());
         }
+    }
+
+    /**
+     * Writes the run's rendering report into the file and words the lines the command prints: the summary, then one
+     * line per split row and per row without a rendering.
+     *
+     * @param report the report counted when the run's Proofread stage ended, or null for a run that did not complete
+     * @return the lines to print; never null, empty when there is no report
+     */
+    List<String> renderings(@Nullable RenderingReport report) {
+        if (report == null) {
+            log.debug("translate command renderings: the run has no report");
+            return List.of();
+        }
+        final ObjectNode node = root.putObject("renderings");
+        node.put("agreed", report.count(RenderingReport.State.AGREED));
+        node.put("split", report.count(RenderingReport.State.SPLIT));
+        node.put("none", report.count(RenderingReport.State.NONE));
+        node.put("dash", report.dashParagraphs());
+        node.put("quotes", report.quoteParagraphs());
+        node.put("fixed", report.fixedParagraphs());
+        node.put("notFixed", report.notFixedParagraphs());
+        final ArrayNode rows = node.putArray("rows");
+        report.rows().forEach(row -> renderingRow(rows.addObject(), row));
+        final List<String> lines = new ArrayList<>();
+        lines.add("renderings agreed=" + report.count(RenderingReport.State.AGREED) + " split="
+                + report.count(RenderingReport.State.SPLIT) + " none=" + report.count(RenderingReport.State.NONE)
+                + " dash=" + report.dashParagraphs() + " quotes=" + report.quoteParagraphs() + " fixed="
+                + report.fixedParagraphs() + " notFixed=" + report.notFixedParagraphs());
+        report.rows().stream().map(RunReport::rowLine).flatMap(Optional::stream).forEach(lines::add);
+        log.debug(
+                "translate command renderings rows={} printed={}", report.rows().size(), lines.size());
+        return lines;
+    }
+
+    private static void renderingRow(ObjectNode node, RenderingReport.Row row) {
+        node.put("term", row.term());
+        node.put("kind", row.kind().name());
+        node.put("paragraphs", row.paragraphs());
+        node.put("state", row.state().name());
+        final ArrayNode renderings = node.putArray("renderings");
+        row.renderings()
+                .forEach(rendering ->
+                        renderings.addObject().put("text", rendering.text()).put("count", rendering.count()));
+    }
+
+    // An agreed row needs no decision, so only a split row and a row without a rendering get a line.
+    private static Optional<String> rowLine(RenderingReport.Row row) {
+        return switch (row.state()) {
+            case AGREED -> Optional.empty();
+            case SPLIT ->
+                Optional.of("renderings split " + row.term() + ": "
+                        + row.renderings().stream()
+                                .map(rendering -> rendering.text() + " " + rendering.count())
+                                .collect(Collectors.joining(" · ")));
+            case NONE -> Optional.of("renderings none " + row.term() + ": paragraphs=" + row.paragraphs());
+        };
     }
 
     /** Records what the final audit doubts: how many accepted segments, and for each its id, locator and checks. */

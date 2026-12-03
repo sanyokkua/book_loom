@@ -37,7 +37,7 @@ Numbered workflow steps, shown with a provider and model footer:
 | 2 | Book Brief | Languages (any language the JDK can name, not only the offered list), who narrates, name policy, quality dial, the "Also translate" switches. Read-only while a translation is at work; languages lock once a segment is decided. |
 | 3 | Names & style | The glossary (one entry per name with its forms), Scan, Review, Translate and Stop, CSV import and export, an autonomous names pass with Undo all. |
 | 4 | Translating | Summary strip, live card with Simple and Detailed rows and each call's prompt and reply, the activity log, provider-error banners (Skip segment, Retry now), Proofread stage chips, and the review desk (accept, edit, revert, skip, apply a proposal, Changed by proofread, Undo proofread, Try again with the context rebuilt from the current glossary and settings). |
-| 5 | Export | Save as, side files, tiles from the project and the stored last export, banners for a translating, partial or empty book, and the export-complete dialog. |
+| 5 | Export | Save as, side files, tiles from the project and the stored last export, banners for a translating, partial or empty book, the closed fold "Names and dialogue in the book" (the rendering report counted again from the stored texts at each read; a split row opens Names & style with that row selected, `RenderingsFold`, `RequestedRowSelector`), and the export-complete dialog. |
 
 Outside the numbered steps:
 

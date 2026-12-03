@@ -16,6 +16,7 @@ import ua.bookloom.ui.state.BookTitleViewModel;
 import ua.bookloom.ui.state.CurrentProject;
 import ua.bookloom.ui.state.ExportOutcome;
 import ua.bookloom.ui.state.ExportViewModel;
+import ua.bookloom.ui.state.NamesStyleViewModel;
 import ua.bookloom.ui.state.OpenedBook;
 import ua.bookloom.ui.state.TranslatingViewModel;
 
@@ -53,6 +54,7 @@ public final class ExportController {
      *     the route from the no-book state lead
      * @param files the save dialog behind Browse, and what Open folder and Open book ask of the system
      * @param translating the run, which the banner's Pause pauses
+     * @param names the glossary screen's state, which a pressed row of the renderings fold asks to select that row
      */
     // The FXML loader assigns the labelled fields after construction, which NullAway cannot see.
     @SuppressWarnings("NullAway.Init")
@@ -62,11 +64,12 @@ public final class ExportController {
             final BookTitleViewModel titles,
             final ScreenContext context,
             final FilePicker files,
-            final TranslatingViewModel translating) {
+            final TranslatingViewModel translating,
+            final NamesStyleViewModel names) {
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
         this.project = Objects.requireNonNull(context, "context").project();
         this.messages = context.messages();
-        this.view = new ExportView(viewModel, titles, context, files, translating);
+        this.view = new ExportView(viewModel, titles, context, files, translating, names);
     }
 
     @FXML
