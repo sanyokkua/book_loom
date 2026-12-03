@@ -1354,14 +1354,34 @@ WHEN a names pass ends, the application SHALL write one INFO line to the run log
 
 ### Requirement: Check a suggested target against the target language's rules
 
-WHEN a target is suggested or Accept all is pressed, the application SHALL reject the target, with a reason, if it holds a letter the target language's file forbids, has no capital letter where the term has one, or has a different number of words than the term (a hyphenated word counting as its parts on both sides). It SHALL NOT reject a target for the letter it writes where the target language declares two spellings of one sound.
+WHEN a target is suggested or Accept all is pressed, the application SHALL reject the target, with a reason, if it holds a letter, accent mark or digit outside the target language's alphabet that the term does not hold in a word kept whole, mixes two alphabets in one word, repeats, whole or cut short, the rendering a prompt example gives another term, has no capital letter where the term has one, or has a different number of words than the term.
 
-**Source**: `design.md#d26--the-book-brief-has-no-language-specific-rows`, `research/review-digest.md#owner-decisions`. In plain words: a suggestion that a small model writes with a Russian letter in a Ukrainian name, or a lost word reads right and matches nothing, so the code refuses it before it can be accepted and says why. A translated common word may stand in lower case (`місто` for `City`) and the later part of a hyphenated name may too (`Бейкер-стріт`), so only a target with no capital at all for a capitalised term is refused for its capitals. Every rule reads a key the target language's file may set; a language that sets none is not judged by it. The Book Brief no longer stores a hard-g choice, so no suggestion is refused for it; the two letters still count as one when forms are compared.
+**Source**: `design.md#d47--a-name-is-checked-against-the-target-alphabet-and-the-model-is-trusted`, `design.md#d26--the-book-brief-has-no-language-specific-rows`, `research/review-digest.md#owner-decisions`. In plain words: a small model sometimes writes a stray letter from another alphabet (`Бі숍`, `Малcolm`) or copies a prompt example (`Гарро` for a name that sounds nothing like it); the code refuses it before it can be accepted and says why. Each target language's file lists its whole alphabet, so the check is the same for every language; a language whose file lists none is checked only for Latin letters in a non-Latin target. What the term already holds is the author's choice and stays: a symbol (`D@vid` → `Д@від`), a digit, or a word kept whole (`Star хаус`, `UH-60`) — but never one word that mixes alphabets (`Софiя` with a Latin `i`). Punctuation and quote marks are never judged. A hyphenated word counts as its parts on both sides; the letter a language writes for one of two spellings of one sound is never refused. A translated common word may stand in lower case (`місто` for `City`) and the later part of a hyphenated name may too (`Бейкер-стріт`), so only a target with no capital at all for a capitalised term is refused for its capitals. Every rule reads a key the target language's file may set; a language that sets none is not judged by it. The Book Brief no longer stores a hard-g choice, so no suggestion is refused for it; the two letters still count as one when forms are compared.
 
 #### Scenario: A forbidden letter is rejected
 
 - **WHEN** the target is Ukrainian and the suggestion for `Sinn` is `Сын`, whose `ы` the file forbids
 - **THEN** it is rejected with the reason "letter not in the target alphabet"
+
+#### Scenario: A letter from another alphabet is rejected and named
+
+- **WHEN** the target is Ukrainian and the suggestion for `Bishop Arno Velt` is `Бі숍 Арно Вельт`
+- **THEN** it is rejected, and the retry's row says the rendering has characters outside the Ukrainian alphabet: `"숍"`
+
+#### Scenario: What the term already holds is kept
+
+- **WHEN** the target is Ukrainian and the suggestions are `Д@від` for `D@vid`, `Star хаус` for `Star хаус` and `Мірра «Ліс»` for `Mirra Wood`
+- **THEN** none is rejected
+
+#### Scenario: One word may not mix alphabets
+
+- **WHEN** the target is Ukrainian and the suggestion for `Софiя` (Latin `i`) is `Софiя`
+- **THEN** it is rejected with the reason "letter not in the target alphabet", and `Софія` passes
+
+#### Scenario: A prompt example is not a rendering
+
+- **WHEN** the target is Ukrainian, the request's example renders `Mossgrove` as `Моссгроув`, and the suggestions for `Pellier` are `Моссгроув` and `Моссгро`
+- **THEN** both are rejected with the reason "it copies an example from the instructions", while `Моссгроув` for a book's own `Mossgrove` passes
 
 #### Scenario: A lost word is rejected
 

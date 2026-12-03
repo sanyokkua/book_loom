@@ -423,6 +423,28 @@ move code, so find the symbol named beside the number.
   - **Test first:** none; a measurement
   - **Done when:** the section holds every figure of the pass rule of design D15 with "met" or the measured miss; 0 chapter-summary calls and 0 proofread items for a `normalised`, auto-restored or recurring-term reason are confirmed from `book-run.json`; the equal-score rule is recorded as kept or removed with its better / same / worse counts; `OPENSPEC_TELEMETRY=0 openspec validate finish-app-for-release --strict` passes; when the rule was removed, `NeverWorseTest` holds the "cleared or lower" cases again and `./gradlew :pipeline:check` is green; the section is on the list of the owner checklist (task 12.4), and nothing waits for the owner to read it
 
+- [x] 4.10 Survey the shapes of real names and how the local models spell them, so the name checks are built on the owner's library and not on guesses. → repository (test-side runners, docs)
+  - **Satisfies:** design D47 "A name is checked against the target alphabet, and the model is trusted"
+  - **Depends on:** 4.9
+  - **Change:** test-side `PT/eval/NameSurveyTest` (the app's own name scan over every book of a folder, local only, tag `corpus`) and `PT/eval/NameSpellingSurveyTest` (the production suggestion call over a list of terms, tag `promptEval`); `docs/evaluation/results-finish-release.md#name-survey` with the shape counts, the faults found per model and the retry probe — invented examples only, no book name
+  - **Test first:** none; a measurement
+  - **Done when:** the section holds the counts and the decisions they led to; raw lists stay in `.temporary_context/name-survey/`
+
+- [ ] 4.11 Check a suggested name against the target language's whole alphabet, keep what the term itself holds, and name the refused characters in the retry. A stray letter from another script passed or was dropped with no retry. → :pipeline
+  - **Satisfies:** `specs/glossary/spec.md` "Check a suggested target against the target language's rules"; design D47
+  - **Depends on:** 4.10
+  - **Read:** `P/glossary/TargetValidator.java`, `P/glossary/SuggestionReplies.java` (why a reply with a foreign character is dropped without a retry), `P/glossary/SuggestTargets.java` (`runBatch`), `P/prompt/LanguageRules.java` (`forbiddenLetters`), `PR/prompt/languages/*.properties`
+  - **Change:** a `letters=` key in each target language file (cs, de, en, es, fr, hr, pl, pt, ru, sk, sl, uk); `LanguageRules.letters`; `TargetValidator` refuses by the rule of D47 and returns the refused characters; the retry row quotes them; a reply holding such characters is refused and retried, never dropped
+  - **Test first:** `TargetValidatorTest` cases with invented names: `Бі숍 Арно Вельт` refused naming `숍`; `Д@від` for `D@vid`, `Star хаус`, `Мірра «Ліс»` pass; `Софiя` refused; a Polish `Søren` passes for `Søren`; each language file's `letters` spells a sample of that language's ordinary words with no refusal
+  - **Done when:** the tests were seen red and pass; `scripts/test-focused.sh --full-module` is green
+
+- [ ] 4.12 Refuse a rendering that copies an example of the request, and take the example name pairs out of the Ukrainian spelling rule. The small model wrote the example's «Гарро» for the book's main character. → :pipeline
+  - **Satisfies:** `specs/glossary/spec.md` "Check a suggested target against the target language's rules"; design D47
+  - **Depends on:** 4.11
+  - **Change:** `TargetValidator` (or the reply reader) refuses a target equal to, or a cut-short of, an example target given for another term in the request; `uk.properties` `names.convention` keeps its rule without the name pairs; golden prompts updated by hand
+  - **Test first:** `Моссгроув` and `Моссгро` for `Pellier` refused, `Моссгроув` for `Mossgrove` passes; the convention text holds no `→`
+  - **Done when:** the tests were seen red and pass; the en-uk e4b panel is run again and read blind against its baseline, with the figure on the results page
+
 ## 5. consistency-by-code — one spelling for each name, one dialogue style and a rendering report, with no model call (after group 4)
 
 - [ ] 5.1 Propose the book's titles as glossary rows and give them their pair rendering, pinned. A title held in a separate locked list was never shown to the model (0 of 14 requests). → :pipeline

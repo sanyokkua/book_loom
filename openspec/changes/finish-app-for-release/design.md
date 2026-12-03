@@ -2267,3 +2267,35 @@ heading), and no stale title was left. The titles are renamed in the main specs 
 - `translation-pipeline` — "Map the quality dial to the run's mechanics": scenario "Every model gets the same dial"
 - `translation-pipeline` — "Write each injected map item as one line of its target, type and settled gender": scenario "A name the person chose to gloss carries its meaning at its first use"
 - `translation-pipeline` — "Write each injected map item as one line of its target, type and settled gender": scenario "A rule's gender is sent but not enforced"
+
+### D47 — A name is checked against the target alphabet, and the model is trusted
+
+**Decision.** A suggested rendering is judged by code only for what code can prove; the spelling itself is the
+model's. Each target language's file gets a `letters=` key holding its whole alphabet (lower case; upper case is
+derived), and `TargetValidator` refuses a rendering with a letter, an accent mark or a digit outside it, unless the
+term already holds that character: a symbol or digit the term has (`D@vid` → `Д@від`), or a word of the term kept
+whole in one alphabet (`Star хаус`, `UH-60`). One word that mixes two alphabets is always refused (`Софiя` with a
+Latin `i`). Punctuation and quote marks are never judged (`Таверна «Старе Сонце»`). A language with no `letters=`
+key keeps today's rule (no Latin letter in a non-Latin target). The retry's row names the refused characters
+(`it has characters outside the Ukrainian alphabet: "숍"`). A rendering that repeats, whole or cut short, the target
+an example of the request gives a different term is refused ("it copies an example from the instructions"): the
+example targets are read from the request's own examples (`nameExample*`, the `→` pairs of `names.convention`), so
+no second list is kept. The two name pairs of `uk.properties` `names.convention` are removed; its rule words stay.
+The draft-side alphabet check (`AlphabetCheck`, `NeverWorseVetoes`) keeps `forbiddenLetters`: running text may hold
+kept foreign words, so a whole-alphabet rule there would refuse correct drafts.
+
+**Why.** The en-uk e4b panel fell by 0.32 because the model copied the convention's example and wrote «Гарро» for a
+name that sounds nothing like it (`docs/evaluation/results-finish-release.md#lean-run-en-uk-e4b-cause`). The owner's
+goal: a consistent, close rendering from the model, generic rules for every language, and code checks where they are
+cheap — never per-language spelling rules, which are contested and change (new Ukrainian orthography). The name
+survey (`docs/evaluation/results-finish-release.md#name-survey`) of 555 books and about 2,500 answers of three local
+models found few alphabet faults (6), all from another script (`Бі숍`, `Дьюк оф Етеन्स`, `S웜`, `Малcolm`), two of
+them dropped today without a retry; a retry that names the characters fixed 14 of 18 for e4b against 10 of 18 with
+today's words, and 18 of 18 for 26b either way.
+
+**Reuses.** `TargetValidator`'s standings and the one retry of `SuggestTargets`; `LanguageRules` for the new key.
+**Rejected.** A sound check by back-transliteration (it judges spelling, which the owner leaves to the model); asking
+the model whether it knows the name (it said "yes" and still wrote a broken spelling); per-language spelling rules.
+**Risks.** A wrong but well-formed spelling (`Геркулес` for `Hercule`) passes; consistency, not correctness, is the
+aim, and the person's table remains the remedy. A rendering refused twice is left empty and the drafts' agreement
+(D17, task 5.2) fills it.

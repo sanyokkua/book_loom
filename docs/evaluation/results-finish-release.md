@@ -565,3 +565,46 @@ catches a target that shares no sound with its name. 26b gave the correct form i
 
 **Verdict.** The recently-present card, the dialogue reminder and the chapter summaries cost no measurable quality on
 en-uk e4b (−0.01, inside the noise); they stay removed. The miss is a names regression from group 3, not from group 4.
+
+## Name survey — real name shapes and how the local models spell them {#name-survey}
+
+Why: the en-uk e4b miss came from a copied prompt example (`#lean-run-en-uk-e4b-cause`). Before changing the name
+checks (design D47), the owner's library was surveyed so the rules rest on real names, not guesses. Raw lists stay in
+`.temporary_context/name-survey/` (git-ignored); every example below is invented or generic.
+
+**Step 1 — shapes.** `NameSurveyTest` ran the app's own name scan over 557 books (555 read, 2 refused on import):
+96,984 candidate lines, about 36,600 distinct terms.
+
+| Shape | Distinct terms | What they are |
+|---|---|---|
+| hyphenated | ~1,200 | `X-on-the-Y` places, double surnames |
+| three words or more | ~1,260 | `Sir X Y`, `Tower of X`, nicknames |
+| apostrophe (`'`, `’`, `ʼ`) | ~330 | `O’X` surnames, invented names |
+| accented Latin | ~280 | invented-world names (`ë`, `û`), French and Czech names |
+| two alphabets | ~110 | mostly a Latin `i` typed for Cyrillic `і` in Ukrainian books; a few on purpose (Roman numerals, a Latin model code after a Cyrillic word) |
+| symbols or digits | ~20 | `&` in company names, digits in nicknames and model codes, combining marks |
+
+Found on the way: drop-cap artefacts (`C APTAIN`, `E VIDENCE`) are listed as names; and about 150 books whose package
+says `uk` or `ru` get `en` preselected, because a generated title page is the only document that declares a language
+(the evidence rule counts only declaring documents) — reported to the owner.
+
+**Step 2 — the models.** `NameSpellingSurveyTest` sent a stratified sample (234 English, 147 Ukrainian, 87 Russian
+terms) through the production suggestion call. Every term is asked as a person with no book context, so the
+word-count and copy refusals below are higher than in a run (a place or thing with ordinary words is exempt there).
+
+| Model | Pairs | Answers | Faults of another script | Copied example |
+|---|---|---|---|---|
+| e4b | en→uk, en→pl, en→de, uk→en, uk→pl, ru→uk | 1,083 | 3 (`Малcolm`, `Бі숍`, `Слэм`) | 0 |
+| 12b | en→uk, en→pl, ru→uk | 555 | 0 | 0 |
+| 26b | en→uk, en→pl, ru→uk | 555 | 3 (`Етеन्स`, `S웜`, `Hợp`) | 0 |
+
+Two of the six were dropped by today's reader without a retry; the whole-alphabet check of D47 catches all six, and
+punctuation must stay free (`«…»` was flagged by a first draft of the check).
+
+**Step 3 — the retry.** The six faults were asked again, three times each, with today's reason and with the
+characters named. e4b fixed 10 of 18 with today's words and 14 of 18 with the characters named (quoting no broken
+rendering: 11 of 18); 26b fixed 18 of 18 either way. A name still refused stays empty and the drafts' agreement
+fills it.
+
+**Decision.** D47: a whole-alphabet check with what the term holds kept, a retry that names the characters, and a
+refusal of copied examples; spelling is left to the model.
