@@ -162,7 +162,8 @@ did not complete, Ctrl+C included, **still exports what it translated** (the res
 `Partial: <path> (accepted=…, flagged=…, pending=…) — the run ended <state>: <reason>`; `--no-partial` writes nothing
 instead. A completed run then prints its rendering report (counted when the Proofread stage ended): one line
 `renderings agreed=41 split=1 none=0 dash=1380 quotes=46 fixed=14 notFixed=1` — rows agreed, split and without a
-rendering, dash and quoted speech paragraphs, spellings the consistency pass fixed and could not fix — then one
+rendering, dash and quoted speech paragraphs, paragraphs whose spelling the consistency pass fixed and could not fix
+(each paragraph once; speech is counted only by `dash` and `quotes`) — then one
 `renderings split Velk: Велк 15 · Вельк 11` line per split row and one `renderings none <term>: paragraphs=<n>` line
 per row with no rendering; a partial run has no report and prints none. `--report <file>` writes a JSON summary: provider, model, dial and names, phase timings and model calls, how
 the run ended and why, every flagged segment with its reason and finding kinds, each outage, the names review counts,

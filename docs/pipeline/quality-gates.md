@@ -142,9 +142,11 @@ audit reads the text it left). It calls its parts in order and honours a stop be
    10 gets the leading rendering. Rows the person pinned or locked are never changed.
 3. **Term sweep** (`proofread/CodeSweep`, run once here): each paragraph holding another spelling of a pinned row gets a
    `TERM` deferral, and every open `TERM` deferral — the person's renames too — is replaced form by form and stored
-   through the revision writer; a person-edited paragraph gets a proposal; the document gate may refuse a swap.
+   through the revision writer; a paragraph the person edited or reviewed (accepted, reverted, undid a rewrite of) gets
+   a proposal, since its text is never changed silently; the document gate may refuse a swap.
 4. **Dialogue style** (`proofread/DialogueSweep`): the style most paragraphs use wins (the language's default on a tie or
-   under 10 speech paragraphs) and the other style's paragraphs are rewritten when only punctuation changes.
+   under 10 speech paragraphs) and the other style's paragraphs are rewritten when only punctuation changes; a
+   paragraph the person edited or reviewed is left as it is.
 
 A storage error fails the run. A stop ends it Cancelled before the audit; a continued run runs the pass again.
 
@@ -155,9 +157,10 @@ When the Proofread stage ends, after its last stored change, `ProofreadStage` co
 only) and never stored. It lists every row named in at least 3 decided body paragraphs with its renderings and counts
 and a state a reader would see — `AGREED` with one rendering group, `SPLIT` with more, `NONE` with none; the 80 %
 pinning rule plays no part, so a pinned row whose other spelling the sweep could not replace reads `SPLIT`. It also
-counts the dash and the quoted speech paragraphs, and carries the pass's own counts: `fixedParagraphs` (spellings
-replaced, speech rewritten) and `notFixedParagraphs` (swaps the gate refused, proposals waiting on a person's edit,
-speech left). One INFO line carries the counts only:
+counts the dash and the quoted speech paragraphs, and carries the pass's own counts of spellings, each paragraph
+once: `fixedParagraphs` (spellings the term sweep stored) and `notFixedParagraphs` (swaps the gate refused, proposals
+waiting on a paragraph the person edited or reviewed). Speech is reported by the dash and quotes counts only. One INFO
+line carries the counts only:
 `renderings agreed=… split=… none=… dash=… quotes=… fixed=… notFixed=… project=…`.
 
 The command line prints the run's report at its end and writes it whole into `--report`

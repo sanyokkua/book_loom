@@ -189,6 +189,58 @@ class ConsistencyPassReportTest {
         assertThat(report.notFixedParagraphs()).isEqualTo(1);
     }
 
+    // Speech is reported by the dash and quotes counts only, so a paragraph whose spelling and speech both changed is
+    // one fixed paragraph.
+    @Test
+    void report_spellingAndSpeechFixedInOneParagraph_countsOneFixed() {
+        final SweepBook book = SweepBook.openWith(
+                tempDir,
+                List.of(Stream.concat(Collections.nCopies(12, "\"Hale nodded.\"").stream(), Stream.of("\"Hale left.\""))
+                        .toList()));
+        book.add(book.character("Hale", null, Gender.MALE, false).withSuggestedTarget("Гейл"));
+        IntStream.range(0, 12).forEach(at -> book.decide("ch01.xhtml:" + at, "— Гейл кивнув.", "— Гейл кивнув."));
+        book.decide("ch01.xhtml:12", "«Хейл пішов.»", "«Хейл пішов.»");
+
+        final RenderingReport report = passAndRecount(book, book.gate());
+
+        assertThat(book.stored("ch01.xhtml:12").machineTarget()).isEqualTo("— Гейл пішов.");
+        assertThat(List.of(report.dashParagraphs(), report.fixedParagraphs(), report.notFixedParagraphs()))
+                .containsExactly(13, 1, 0);
+    }
+
+    // The spec scenario "The dialogue counts and the fixes are reported": the 46 quoted paragraphs have a shape the
+    // dialogue sweep leaves, and they are reported by the quotes count, not as paragraphs not fixed.
+    @Test
+    void report_dialogueCountsAndSpellingFixes_readAsTheScenario() {
+        final SweepBook book = SweepBook.openWith(tempDir, List.of(scenarioSources()));
+        book.add(book.character("Hale", null, Gender.MALE, false).withSuggestedTarget("Гейл"));
+        final String narrated = "Він озирнувся й тихо спитав: «Де ключ?» Ніхто не відповів.";
+        IntStream.range(0, 1380).forEach(at -> book.decide("ch01.xhtml:" + at, "— Де ключ?", "— Де ключ?"));
+        IntStream.range(1380, 1426).forEach(at -> book.decide("ch01.xhtml:" + at, narrated, narrated));
+        IntStream.range(1426, 1526).forEach(at -> book.decide("ch01.xhtml:" + at, "Гейл кивнув.", "Гейл кивнув."));
+        IntStream.range(1526, 1540).forEach(at -> book.decide("ch01.xhtml:" + at, "Хейл пішов.", "Хейл пішов."));
+        book.edit("ch01.xhtml:1540", "Хейл пішов.", "Хейл пішов.");
+
+        final RenderingReport report = passAndRecount(book, book.gate());
+
+        assertThat(List.of(
+                        report.dashParagraphs(),
+                        report.quoteParagraphs(),
+                        report.fixedParagraphs(),
+                        report.notFixedParagraphs()))
+                .containsExactly(1380, 46, 14, 1);
+    }
+
+    /** 1,426 speech paragraphs, 100 naming {@code Hale} in agreement, then 15 holding its second spelling. */
+    private static List<String> scenarioSources() {
+        return Stream.of(
+                        Collections.nCopies(1426, "\"Where is the key?\""),
+                        Collections.nCopies(100, "Hale nodded."),
+                        Collections.nCopies(15, "Hale left."))
+                .flatMap(List::stream)
+                .toList();
+    }
+
     /** {@code agreeing} paragraphs read «Гейл», the last one «Хейл»; the row is suggested «Гейл». */
     private SweepBook haleBook(final int agreeing) {
         final SweepBook book = SweepBook.openWith(

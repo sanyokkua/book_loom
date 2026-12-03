@@ -218,7 +218,8 @@ Also recorded during the run:
 1. **Consistency pass** (`proofread/ConsistencyPass`, `quality-gates.md#the-consistency-pass`): with no model call, the
    rows the book agrees on are pinned, their other spellings are replaced through the one **term sweep**
    (`proofread/TermSweep`: each open `TERM` deferral's old rendering is replaced by code, whole-word for locked
-   entries, form by form for pinned ones, never for suggested ones; a person-edited segment gets a proposal), which
+   entries, form by form for pinned ones, never for suggested ones; a segment the person edited or reviewed gets a
+   proposal), which
    also carries out the person's renames, and the book gets one dialogue style. A stop is honoured between its steps.
 2. **Final audit** (`run/RunAudit`, `audit/FinalAudit`): the cheap checks again over every accepted segment no person
    reviewed, on the text the pass left; its doubts become audit marks. It is not rerun after Proofread.

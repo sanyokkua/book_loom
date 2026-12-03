@@ -140,8 +140,8 @@ public final class RenderingTally {
     /**
      * The rendering report of these counts (design D19).
      *
-     * @param fixedParagraphs the paragraphs the consistency pass rewrote; 0 for a recount outside a run
-     * @param notFixedParagraphs the paragraphs the pass could not rewrite; 0 for a recount outside a run
+     * @param fixedParagraphs the paragraphs whose spelling the consistency pass replaced; 0 for a recount outside a run
+     * @param notFixedParagraphs the paragraphs whose spelling it could not replace; 0 for a recount outside a run
      * @return the report; never null
      */
     public RenderingReport report(final int fixedParagraphs, final int notFixedParagraphs) {

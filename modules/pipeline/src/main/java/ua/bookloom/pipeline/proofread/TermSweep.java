@@ -3,11 +3,13 @@ package ua.bookloom.pipeline.proofread;
 import static ua.bookloom.util.contract.ArgNames.ERROR;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -30,8 +32,8 @@ import ua.bookloom.pipeline.heal.GateResult;
  * entry's current target, and form by form by the same case of a pinned entry's (a suggested entry is never swept) —
  * and the plain form is restored from it through the document gate, so both forms stay consistent and no tag or token
  * is touched. Every term deferral of one segment is swept into one new target, so two renamed terms in one sentence
- * both arrive. A person-edited segment is swept from the proposal already waiting on it, which the new one supersedes,
- * so an earlier fix is never lost and one proposal waits. No model call is made.
+ * both arrive. A segment the person edited or reviewed is swept from the proposal already waiting on it, which the new
+ * one supersedes, so an earlier fix is never lost and one proposal waits. No model call is made.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -42,38 +44,46 @@ public final class TermSweep {
     private final RevisionWriter writer;
 
     /**
-     * What one sweep changed.
+     * What one sweep changed, by segment id, so a caller counts each paragraph once.
      *
      * @param substitutions how many term deferrals were swept into a machine target
-     * @param paragraphs how many paragraphs got a new machine target
-     * @param proposals how many swept texts wait as a proposal on a segment the person edited
-     * @param refused how many swept texts the document gate refused, so the paragraph kept its target
+     * @param stored the paragraphs that got a new machine target; never null
+     * @param proposed the paragraphs the person edited or reviewed, whose swept text waits as a proposal; never null
+     * @param refused the paragraphs whose swept text the document gate refused, so they kept their target; never null
      */
-    public record Swept(int substitutions, int paragraphs, int proposals, int refused) {}
+    public record Swept(int substitutions, Set<String> stored, Set<String> proposed, Set<String> refused) {
+
+        /** Copies the sets. */
+        public Swept {
+            stored = Set.copyOf(stored);
+            proposed = Set.copyOf(proposed);
+            refused = Set.copyOf(refused);
+        }
+    }
 
     /** The counts of one sweep as it goes; used from the sweep's own thread only. */
     private static final class Counts {
 
         private int substitutions;
-        private int paragraphs;
-        private int proposals;
-        private int refused;
+        private final Set<String> stored = new HashSet<>();
+        private final Set<String> proposed = new HashSet<>();
+        private final Set<String> refused = new HashSet<>();
 
-        void swept(final int terms) {
+        void swept(final String segmentId, final int terms) {
             substitutions += terms;
-            paragraphs++;
+            stored.add(segmentId);
         }
 
-        void refused() {
-            refused++;
+        void refused(final String segmentId) {
+            refused.add(segmentId);
         }
 
-        void proposed() {
-            proposals++;
+        void proposed(final String segmentId) {
+            proposed.add(segmentId);
         }
 
         Swept done() {
-            return new Swept(substitutions, paragraphs, proposals, refused);
+            return new Swept(substitutions, stored, proposed, refused);
         }
     }
 
@@ -235,7 +245,7 @@ public final class TermSweep {
                         "Swept target kept unstored segmentId={}: the gate refused it raisedBy={}",
                         source.id(),
                         failed.finding().raisedBy());
-                tally.refused();
+                tally.refused(source.id());
                 yield Result.ok(false);
             }
             case GateResult.StepError(var error) -> Result.err(error);
@@ -261,10 +271,12 @@ public final class TermSweep {
                 how);
         log.trace("Term sweep segmentId={} before={} after={}", segmentId, base.masked(), restored.maskedForm());
         switch (how) {
-            case MACHINE_TARGET -> tally.swept(sweep.swept().size());
+            case MACHINE_TARGET -> tally.swept(segmentId, sweep.swept().size());
             case PROPOSAL -> {
-                log.warn("Term sweep stored a proposal segmentId={}: the person edited the segment", segmentId);
-                tally.proposed();
+                log.warn(
+                        "Term sweep stored a proposal segmentId={}: the person edited or reviewed the segment",
+                        segmentId);
+                tally.proposed(segmentId);
             }
             // The sweep makes no model call, so only a truly concurrent action gets here; the next pass sweeps again.
             case STALE ->

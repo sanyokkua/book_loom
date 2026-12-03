@@ -932,9 +932,11 @@ reads it; no copy is kept anywhere, so none can go stale.
 So a row the sweep corrected reads agreed, a row left split keeps its counts, and a paragraph the person edits after
 the run is in the next reading of the Export screen. `fixedParagraphs` and `notFixedParagraphs` are the consistency
 pass's own counts and are carried into the run's report; the Export recount shows names and speech only.
-`fixedParagraphs` is the paragraphs the term sweep stored plus the speech paragraphs rewritten; `notFixedParagraphs`
-is the swaps the gate refused, the proposals waiting on a person-edited paragraph (which keeps its minority spelling
-until the person decides) and the speech paragraphs left.
+Both count spellings only, as distinct paragraphs, so one paragraph is never counted twice: `fixedParagraphs` is the
+paragraphs whose spelling the term sweep stored; `notFixedParagraphs` is the swaps the gate refused and the proposals
+waiting on a paragraph the person edited or reviewed (which keeps its minority spelling until the person decides).
+Speech is reported by the dash and quotes counts alone, so a paragraph whose spelling and speech both changed is one
+fixed paragraph, and a speech paragraph the dialogue sweep left is not counted as not fixed.
 
 **Why.** `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book` option (a), first in the review's order of value; `research/review-digest.md#f7--the-evals-cannot-see-translation-quality`:
 a consistently wrong term scored 100 % on the old figure.

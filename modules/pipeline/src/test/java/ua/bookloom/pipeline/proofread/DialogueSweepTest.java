@@ -96,6 +96,19 @@ class DialogueSweepTest {
         assertThat(book.openDeferrals()).isEmpty();
     }
 
+    // The owner's rule: machine text the person reviewed is never changed silently.
+    @Test
+    void unify_reviewedParagraph_keepsItsQuotesAndIsLeft() {
+        final SweepBook book = open(15);
+        decideAll(book, mixed(12, 3));
+        book.review(id(13));
+
+        assertThat(unify(book, "uk")).isEqualTo(new Unified(Style.DASH, 12, 3, 2, 1));
+
+        assertThat(book.stored(id(13)).machineTarget()).isEqualTo(QUOTED);
+        assertThat(book.openDeferrals()).isEmpty();
+    }
+
     @Test
     void unify_rewriteWouldUnbalanceQuotes_isLeft() {
         final SweepBook book = open(13);

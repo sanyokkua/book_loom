@@ -69,12 +69,12 @@ public final class CodeSweep {
 
     private static TermSweep.Swept logged(final String projectId, final TermSweep.Swept swept) {
         log.debug(
-                "Term sweep done project={} substitutions={} paragraphs={} proposals={} refused={}",
+                "Term sweep done project={} substitutions={} stored={} proposed={} refused={}",
                 projectId,
                 swept.substitutions(),
-                swept.paragraphs(),
-                swept.proposals(),
-                swept.refused());
+                swept.stored().size(),
+                swept.proposed().size(),
+                swept.refused().size());
         return swept;
     }
 

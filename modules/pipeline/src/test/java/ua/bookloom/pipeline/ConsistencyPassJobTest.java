@@ -132,7 +132,8 @@ class ConsistencyPassJobTest {
                                 "Hale", TermType.CHARACTER, 24, List.of(new Rendering("Гейл", 24)), State.AGREED)),
                         15,
                         0,
-                        5,
+                        // the two second spellings; the three rewritten speech paragraphs are in the dash count only
+                        2,
                         0));
         assertThat(model.requests()).as("no call after the last draft").hasSize(callsAtLastDraft.get());
     }

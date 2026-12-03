@@ -16,8 +16,8 @@ import ua.bookloom.pipeline.heal.GateResult;
 
 /**
  * Stores one revised target: a machine-owned segment takes it as its machine target in both forms; a segment the
- * person edited keeps their text and gets it as a proposal in both forms instead, so an accepted proposal can be edited
- * again with its placeholders. The segment is checked and written in one step against the record the revision was
+ * person edited or reviewed ({@link RevisionBase#isPersons}) keeps its text and gets it as a proposal in both forms
+ * instead, so an accepted proposal can be edited again with its placeholders. The segment is checked and written in one step against the record the revision was
  * built from: if the person reverted, retried or edited it meanwhile — a revision call may wait through a whole pause —
  * the answer was written for text that is gone, so nothing is stored and the person's action stands.
  */
@@ -144,7 +144,12 @@ public final class RevisionWriter {
         if (!readsAs(base, current)) {
             return current;
         }
-        if (current.userTarget() != null) {
+        if (RevisionBase.isPersons(current)) {
+            log.debug(
+                    "Revision kept as a proposal segmentId={} edited={} reviewed={}",
+                    current.segmentId(),
+                    current.userTarget() != null,
+                    current.reviewed());
             how.set(Stored.PROPOSAL);
             return current;
         }

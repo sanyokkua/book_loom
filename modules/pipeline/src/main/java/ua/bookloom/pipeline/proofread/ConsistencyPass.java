@@ -2,6 +2,7 @@ package ua.bookloom.pipeline.proofread;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -49,30 +50,41 @@ final class ConsistencyPass {
     }
 
     /**
-     * What the sweep step did, in paragraphs.
+     * What the sweep step did, by segment id.
      *
-     * @param fixed the paragraphs that got a new machine target
-     * @param proposed the paragraphs the person edited, which got a proposal instead
-     * @param refused the paragraphs whose swept text the document gate refused, which kept their target
+     * @param fixed the paragraphs that got a new machine target; never null
+     * @param proposed the paragraphs the person edited or reviewed, which got a proposal instead; never null
+     * @param refused the paragraphs whose swept text the document gate refused, which kept their target; never null
      */
-    record Fixed(int fixed, int proposed, int refused) {}
+    record Fixed(Set<String> fixed, Set<String> proposed, Set<String> refused) {
+
+        /** Copies the sets. */
+        Fixed {
+            fixed = Set.copyOf(fixed);
+            proposed = Set.copyOf(proposed);
+            refused = Set.copyOf(refused);
+        }
+    }
 
     /**
-     * What the whole pass did.
+     * What the whole pass did. The fixed and not-fixed counts are of spellings only (design D19): speech is reported by
+     * the dash and quotes counts, so a paragraph whose spelling and speech both changed is one fixed paragraph.
      *
      * @param fixed what the term sweep stored, proposed and the gate refused
      * @param unified what the dialogue sweep found and rewrote
      */
     record Passed(Fixed fixed, DialogueSweep.Unified unified) {
 
-        /** {@return the paragraphs the pass rewrote: a second spelling replaced or a speech style changed} */
+        /** {@return the distinct paragraphs whose second spelling the term sweep replaced} */
         int fixedParagraphs() {
-            return fixed.fixed() + unified.rewritten();
+            return fixed.fixed().size();
         }
 
-        /** {@return the paragraphs the pass could not rewrite; a person-edited one keeps its spelling and style} */
+        /** {@return the distinct paragraphs whose spelling was refused by the gate or waits as a proposal} */
         int notFixedParagraphs() {
-            return fixed.refused() + fixed.proposed() + unified.left();
+            final Set<String> notFixed = new HashSet<>(fixed.refused());
+            notFixed.addAll(fixed.proposed());
+            return notFixed.size();
         }
     }
 
@@ -231,10 +243,10 @@ final class ConsistencyPass {
             log.debug(
                     "Consistency sweep project={} fixed={} proposed={} refused={}",
                     projectId,
-                    swept.paragraphs(),
-                    swept.proposals(),
-                    swept.refused());
-            return new Fixed(swept.paragraphs(), swept.proposals(), swept.refused());
+                    swept.stored().size(),
+                    swept.proposed().size(),
+                    swept.refused().size());
+            return new Fixed(swept.stored(), swept.proposed(), swept.refused());
         });
     }
 

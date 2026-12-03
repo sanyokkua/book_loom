@@ -11,8 +11,10 @@ import ua.bookloom.api.project.TermType;
  * @param rows every glossary row named in at least three decided body paragraphs, in glossary order; never null
  * @param dashParagraphs the decided body paragraphs written as dash speech
  * @param quoteParagraphs the decided body paragraphs written as quoted speech, a quoted dash included
- * @param fixedParagraphs the paragraphs the consistency pass rewrote: a second spelling replaced, a speech style changed
- * @param notFixedParagraphs the paragraphs the pass could not rewrite: a refused or proposed spelling, a speech left
+ * @param fixedParagraphs the distinct paragraphs whose second spelling the consistency pass replaced; speech is
+ *     reported by the dash and quotes counts only
+ * @param notFixedParagraphs the distinct paragraphs whose spelling the pass could not replace: a swap the gate refused,
+ *     or one waiting as a proposal on a paragraph the person edited or reviewed
  */
 public record RenderingReport(
         List<Row> rows, int dashParagraphs, int quoteParagraphs, int fixedParagraphs, int notFixedParagraphs) {

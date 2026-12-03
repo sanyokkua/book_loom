@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,10 +25,12 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
+import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.Origin;
+import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.TargetState;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
@@ -182,7 +185,7 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(1, 0, 0));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(HALE_LEFT), Set.of(), Set.of()));
         assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Бренза не було вдома.");
         assertThat(book.openDeferrals()).isEmpty();
     }
@@ -194,12 +197,44 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(0, 1, 0));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(HALE_LEFT), Set.of()));
         assertThat(book.stored(HALE_LEFT).userTarget()).isEqualTo("Бренса не було вдома.");
         assertThat(book.openDeferrals())
                 .singleElement()
                 .extracting(Deferral::proposal)
                 .isEqualTo("Бренза не було вдома.");
+    }
+
+    // The owner's rule: machine text the person reviewed is never changed silently, so the fix waits as a proposal.
+    @Test
+    void sweep_reviewedParagraph_getsAProposalAndKeepsItsText() {
+        pinBrenz();
+        book.decide(HALE_LEFT, "Бренса не було вдома.", "Бренса не було вдома.");
+        book.review(HALE_LEFT);
+
+        final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
+
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(HALE_LEFT), Set.of()));
+        assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Бренса не було вдома.");
+        assertThat(book.openDeferrals())
+                .singleElement()
+                .extracting(Deferral::proposal)
+                .isEqualTo("Бренза не було вдома.");
+    }
+
+    @Test
+    void acceptProposal_reviewedParagraphWithASweptSpelling_appliesItAsTheEdit() {
+        pinBrenz();
+        book.decide(HALE_LEFT, "Бренса не було вдома.", "Бренса не було вдома.");
+        book.review(HALE_LEFT);
+        sweep(minority(HALE_LEFT));
+
+        final SegmentRecord applied = ok(book.desk()
+                .reviewDesk(ReviewMode.ASSISTED)
+                .acceptProposal(book.desk().projectId(), HALE_LEFT));
+
+        assertThat(applied.userTarget()).isEqualTo("Бренза не було вдома.");
+        assertThat(book.openDeferrals()).isEmpty();
     }
 
     @Test
@@ -210,7 +245,7 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(1, 0, 0));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(HALE_LEFT), Set.of(), Set.of()));
         assertThat(book.stored(SAM_MET_HALE).machineTarget()).isEqualTo("Бренса не було вдома.");
         assertThat(book.openDeferrals()).isEmpty();
     }
@@ -223,7 +258,7 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(SAM_DOOR));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(0, 0, 1));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(), Set.of(SAM_DOOR)));
         assertThat(book.stored(SAM_DOOR).machineTarget()).isEqualTo("Бренса відчинив старі двері.");
     }
 
@@ -238,7 +273,7 @@ class ConsistencyPassTest {
         final ConsistencyPass.Fixed fixed =
                 sweep(ids.stream().map(ConsistencyPassTest::minority).toArray(RenderingAgreement.Minority[]::new));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(14, 0, 0));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.copyOf(ids), Set.of(), Set.of()));
         assertThat(ids)
                 .allSatisfy(id -> assertThat(book.stored(id).machineTarget()).isEqualTo("Бренз і Бренза там були."));
     }
@@ -250,7 +285,7 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(0, 0, 0));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(), Set.of()));
         assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Бренса не було вдома.");
         assertThat(book.openDeferrals()).isEmpty();
     }

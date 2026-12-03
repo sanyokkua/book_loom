@@ -26,20 +26,33 @@ import ua.bookloom.pipeline.review.Proposals;
 public record RevisionBase(String masked, @Nullable Deferral proposal, SegmentRecord read) {
 
     /**
+     * Whether the segment's text is the person's: they edited it, or they reviewed its machine text — accepted it,
+     * reverted to it or undid a rewrite of it — which a stored revision would change silently (the owner's rule, as
+     * {@link MarkList#isFocusable} applies it). A revision of such a segment only ever waits as a proposal.
+     *
+     * @param record the non-null stored segment
+     * @return {@code true} if the person edited or reviewed it, {@code false} if the machine still owns it
+     */
+    public static boolean isPersons(final SegmentRecord record) {
+        return record.userTarget() != null || (record.reviewed() && record.maskedUserTarget() == null);
+    }
+
+    /**
      * Picks the text a revision of {@code record} starts from.
      *
      * @param record the stored segment
      * @param open the project's open deferrals
-     * @return the machine target for a machine-owned segment; for a person-edited one the waiting proposal, else the
-     *     person's own text; null when that text has no masked form
+     * @return the machine target for a machine-owned segment; for the person's one the waiting proposal, else the
+     *     text they edited or reviewed; null when that text has no masked form
      */
     public static @Nullable RevisionBase of(final SegmentRecord record, final List<Deferral> open) {
-        if (record.userTarget() == null) {
+        if (!isPersons(record)) {
             final String machine = record.maskedMachineTarget();
             return machine == null ? null : new RevisionBase(machine, null, record);
         }
+        final String own = record.userTarget() == null ? record.maskedMachineTarget() : record.maskedUserTarget();
         final Optional<Deferral> proposal = Proposals.waitingOn(open, record.segmentId());
-        final String masked = proposal.map(Deferral::maskedProposal).orElse(record.maskedUserTarget());
+        final String masked = proposal.map(Deferral::maskedProposal).orElse(own);
         return masked == null ? null : new RevisionBase(masked, proposal.orElse(null), record);
     }
 

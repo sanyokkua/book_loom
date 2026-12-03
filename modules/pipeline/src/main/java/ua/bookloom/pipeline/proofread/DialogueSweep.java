@@ -27,8 +27,9 @@ import ua.bookloom.pipeline.typography.DialogueStyle.Style;
 /**
  * Gives the book one dialogue style by code (design D18): the style most paragraphs use wins, the language's default
  * on a tie or under {@value #MIN_SPEECH} speech paragraphs, and every paragraph of the other style is rewritten and
- * stored through the revision writer. A paragraph is left as it is when the person edited it, when its shape is not one
- * the converter knows, or when the rewrite would change a word or unbalance the quotes. No model call is made.
+ * stored through the revision writer. A paragraph is left as it is when the person edited or reviewed it, when its
+ * shape is not one the converter knows, or when the rewrite would change a word or unbalance the quotes. No model call
+ * is made.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -155,8 +156,12 @@ final class DialogueSweep {
             log.debug("Dialogue sweep segmentId={}: already in the book's style", segmentId);
             return Result.ok(Optional.empty());
         }
-        if (paragraph.record().userTarget() != null) {
-            log.debug("Dialogue sweep left segmentId={}: the person edited it", segmentId);
+        if (RevisionBase.isPersons(paragraph.record())) {
+            log.debug(
+                    "Dialogue sweep left segmentId={}: the person's text edited={} reviewed={}",
+                    segmentId,
+                    paragraph.record().userTarget() != null,
+                    paragraph.record().reviewed());
             return Result.ok(Optional.of(false));
         }
         if (converted.isEmpty() || !DialogueStyle.sameWords(paragraph.text(), converted.get())) {

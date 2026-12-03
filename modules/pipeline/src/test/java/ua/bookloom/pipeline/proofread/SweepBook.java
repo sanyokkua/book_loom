@@ -159,6 +159,14 @@ final class SweepBook {
                         .withUserTarget(plain, masked));
     }
 
+    /** Marks the segment reviewed as the person's Accept leaves it: ACCEPTED, reviewed, the machine text kept. */
+    void review(final String segmentId) {
+        ReviewFixtures.update(
+                desk,
+                segmentId,
+                record -> record.withStatus(SegmentStatus.ACCEPTED).withReviewed(true));
+    }
+
     void findings(final String segmentId, final List<ua.bookloom.api.project.QaFinding> findings) {
         ReviewFixtures.update(desk, segmentId, record -> record.withFindings(findings));
     }

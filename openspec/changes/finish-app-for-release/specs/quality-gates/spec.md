@@ -4,7 +4,7 @@
 
 WHEN the Translate stage of a run ends and a decided body paragraph whose source names a pinned character, place or title row holds another spelling of that row's target, the application SHALL, with no model call, replace that word by the same case form of the pinned target and store the result only when it passes the placeholder gates.
 
-**Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `research/review-digest.md#consistency-numbers`, `design.md#d17--the-consistency-pass-agreement-pinning-and-the-sweep`. In plain words: where a row has a right target the model keeps it in 98–100 % of paragraphs, and what is left is a handful of slips nobody fixes. Another spelling is the same word once doubled letters are collapsed and the target language's voiced and voiceless pairs are folded, or a form of the rendering the book did not agree on: 14 paragraphs with a second spelling of the main character in one book. The whole-book check that finds them only reported them. Code can put them right, because the fix is one word for another with the ending kept, and it needs no model. A paragraph the person edited is never overwritten; the fix waits on it as a proposal.
+**Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `research/review-digest.md#consistency-numbers`, `design.md#d17--the-consistency-pass-agreement-pinning-and-the-sweep`. In plain words: where a row has a right target the model keeps it in 98–100 % of paragraphs, and what is left is a handful of slips nobody fixes. Another spelling is the same word once doubled letters are collapsed and the target language's voiced and voiceless pairs are folded, or a form of the rendering the book did not agree on: 14 paragraphs with a second spelling of the main character in one book. The whole-book check that finds them only reported them. Code can put them right, because the fix is one word for another with the ending kept, and it needs no model. A paragraph the person edited, or whose machine text they reviewed, is never overwritten; the fix waits on it as a proposal.
 
 #### Scenario: A second spelling of the main character is replaced
 
@@ -25,6 +25,11 @@ WHEN the Translate stage of a run ends and a decided body paragraph whose source
 
 - **WHEN** the person edited the paragraph `ch04 · p12`, which holds `Бренс`
 - **THEN** its text is unchanged and the fixed text waits on it as a proposal
+
+#### Scenario: A paragraph the person reviewed is not overwritten
+
+- **WHEN** the person accepted the machine text of `ch04 · p13`, which holds `Бренса не було вдома.`, without editing it
+- **THEN** it still reads `Бренса не було вдома.`, `Бренза не було вдома.` waits on it as a proposal, and it is counted as not fixed in the rendering report
 
 #### Scenario: A fix the gates refuse is not stored
 
@@ -82,7 +87,7 @@ WHEN the Translate stage of a run ends, the application SHALL count the decided 
 
 ### Requirement: Change only punctuation when the dialogue style is unified
 
-IF a dialogue-style rewrite would add, remove or change any letter, digit or placeholder token, would leave the paragraph with a quote-balance finding it did not have, or the person edited the paragraph, THEN the application SHALL keep the paragraph as it was.
+IF a dialogue-style rewrite would add, remove or change any letter, digit or placeholder token, would leave the paragraph with a quote-balance finding it did not have, or the person edited or reviewed the paragraph, THEN the application SHALL keep the paragraph as it was.
 
 **Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `design.md#d18--one-dialogue-style-per-book`. In plain words: the step exists to settle dashes and quotation marks, never wording. The code proves that by comparing the letters, digits and tokens before and after, in order; anything else is left for a person. That keeps the promise the review found true of the code after the model: it changes punctuation and case only. A quotation inside the speech changes level with the outer quotes, as Ukrainian orthography §164 sets: `„ні“` inside `«…»` becomes `«ні»` once the speech opens with a dash.
 
@@ -101,9 +106,14 @@ IF a dialogue-style rewrite would add, remove or change any letter, digit or pla
 - **WHEN** the person edited `ch02 · p08`, which reads `«Де ключ?»` in a dash book
 - **THEN** it still reads `«Де ключ?»`
 
+#### Scenario: A paragraph the person reviewed is never rewritten
+
+- **WHEN** the person accepted the machine text of `ch02 · p09`, which reads `«Де ключ?»` in a dash book, without editing it
+- **THEN** it still reads `«Де ключ?»` and is counted among the paragraphs of the other style that were left
+
 ### Requirement: Build a whole-book rendering report by code
 
-The application SHALL build the rendering report with no model call, counted from the stored texts as they stand at the moment it is built: for each glossary row named in at least 3 decided body paragraphs, that number and each rendering with its count; the row's state — split while more than one rendering is found, agreed when exactly one is, without a rendering when none is; the dash and quotation-mark speech counts; and the paragraphs the pass fixed and left.
+The application SHALL build the rendering report with no model call, counted from the stored texts as they stand at the moment it is built: for each glossary row named in at least 3 decided body paragraphs, that number and each rendering with its count; the row's state — split while more than one rendering is found, agreed when exactly one is, without a rendering when none is; the dash and quotation-mark speech counts; and the paragraphs whose spelling the pass fixed and could not fix.
 
 **Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `research/review-digest.md#consistency-numbers`, `design.md#d19--the-rendering-report`. In plain words: a consistently wrong name scored 100 % on the old consistency figure, which was counted over the recurring-term list and never over the names. The report is the table the review built by hand: for each name, how the book actually wrote it. It is what tells the person which names to look at, it is the names metric of the evaluation, and it costs no model call. It is always a count of the texts as stored at that moment, never the count the pass took before it changed them, so a spelling the pass corrected is not reported as a second spelling. A row's state in the report is not the rule that pins a name: a name is pinned when one rendering holds 80 % of at least 5 paragraphs (the `glossary` capability's "Pin a name's rendering once the book agrees on it"), but the report calls a row agreed only when the book writes it one way all through — inflected forms of one rendering count as one — so a single paragraph with the other spelling keeps the row among the split ones, where the person sees it.
 
