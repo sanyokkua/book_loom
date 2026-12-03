@@ -2280,7 +2280,9 @@ key keeps today's rule (no Latin letter in a non-Latin target). The retry's row 
 (`it has characters outside the Ukrainian alphabet: "숍"`). A rendering that repeats, whole or cut short, the target
 an example of the request gives a different term is refused ("it copies an example from the instructions"): the
 example targets are read from the request's own examples (`nameExample*`, the `→` pairs of `names.convention`), so
-no second list is kept. The two name pairs of `uk.properties` `names.convention` are removed; its rule words stay.
+no second list is kept. It judges the suggestion and its retry only (Accept all has no request), and a cut-short
+counts only for a one-word example target (`Інститут` is a fair rendering of a shorter term than an example's
+`Інститут Меридіанського зондування`). The two name pairs of `uk.properties` `names.convention` are removed; its rule words stay.
 The draft-side alphabet check (`AlphabetCheck`, `NeverWorseVetoes`) keeps `forbiddenLetters`: running text may hold
 kept foreign words, so a whole-alphabet rule there would refuse correct drafts.
 
