@@ -20,6 +20,7 @@ import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.Severity;
+import ua.bookloom.pipeline.heal.GateResult;
 
 /**
  * A name swap by the code sweep never hides a real problem: a FLAGGED segment takes the swapped name but stays FLAGGED
@@ -100,6 +101,21 @@ class RevisionWriterTest {
         assertThat(book.stored(HALE_LEFT))
                 .extracting(SegmentRecord::machineTarget, SegmentRecord::status)
                 .containsExactly(SWEPT_TARGET, SegmentStatus.FLAGGED);
+    }
+
+    // A punctuation-only rewrite fixes no finding: a glossary finding keeps a FLAGGED segment flagged.
+    @ParameterizedTest
+    @CsvSource({"ACCEPTED, ACCEPTED", "FLAGGED, FLAGGED", "REVISED, REVISED"})
+    void store_dialogueStyleChange_keepsTheStatus(final SegmentStatus before, final SegmentStatus after) {
+        decided(before, new QaFinding("glossary", Severity.LOW, "note", "glossary"));
+        final SegmentRecord base = book.stored(HALE_LEFT);
+        final GateResult.Restored revised =
+                (GateResult.Restored) book.gate().restore(book.segment(HALE_LEFT), "Гейл пішов.");
+
+        ok(new RevisionWriter(book.desk().segments(), book.desk().deferrals())
+                .store(base, revised, List.of(), RevisionWriter.Change.DIALOGUE_STYLE));
+
+        assertThat(book.stored(HALE_LEFT).status()).isEqualTo(after);
     }
 
     private void decided(final SegmentStatus status, @Nullable final QaFinding finding) {

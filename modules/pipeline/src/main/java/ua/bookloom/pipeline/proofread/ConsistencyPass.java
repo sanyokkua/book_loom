@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
+import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.project.Deferral;
@@ -55,16 +56,19 @@ final class ConsistencyPass {
     private final GlossaryRepository glossary;
     private final DeferralRepository deferrals;
     private final CodeSweep sweep;
+    private final DialogueSweep dialogue;
     private final String projectId;
 
     ConsistencyPass(
             final GlossaryRepository glossary,
             final DeferralRepository deferrals,
             final CodeSweep sweep,
+            final DialogueSweep dialogue,
             final String projectId) {
         this.glossary = Objects.requireNonNull(glossary, "glossary");
         this.deferrals = Objects.requireNonNull(deferrals, "deferrals");
         this.sweep = Objects.requireNonNull(sweep, "sweep");
+        this.dialogue = Objects.requireNonNull(dialogue, "dialogue");
         this.projectId = Objects.requireNonNull(projectId, "projectId");
     }
 
@@ -140,6 +144,24 @@ final class ConsistencyPass {
                     swept.refused());
             return new Fixed(swept.paragraphs(), swept.proposals(), swept.refused());
         });
+    }
+
+    /**
+     * Gives the book one dialogue style, after the term sweep has stored its texts.
+     *
+     * @param document the run's own book; never null
+     * @param kept the auxiliary kinds the brief keeps in the source language; never null
+     * @param gate the document gate a rewritten target is restored through; never null
+     * @param targetLanguage the BCP 47 tag of the target language; never null
+     * @return the style and the paragraphs rewritten and left, or the first storage or gate error
+     */
+    Result<DialogueSweep.Unified> unifyDialogue(
+            final Document document,
+            final Set<SegmentKind> kept,
+            final GateFunction gate,
+            final String targetLanguage) {
+        log.debug("Consistency dialogue project={} language={}", projectId, targetLanguage);
+        return dialogue.unify(projectId, document, kept, gate, targetLanguage);
     }
 
     private Result<Boolean> registerAll(final List<Minority> minorities, final List<GlossaryEntry> rows) {

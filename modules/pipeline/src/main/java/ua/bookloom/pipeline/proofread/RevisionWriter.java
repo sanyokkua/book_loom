@@ -60,7 +60,13 @@ public final class RevisionWriter {
         GENDER(false, false),
 
         /** A fix made against the neighbouring paragraphs. It is a repair of unnamed defects, so it fixes no finding. */
-        NEIGHBOUR(false, false);
+        NEIGHBOUR(false, false),
+
+        /**
+         * A paragraph's speech rewritten into the book's one dialogue style: punctuation only, no word changes, so it
+         * fixes no finding and an ACCEPTED segment stays ACCEPTED.
+         */
+        DIALOGUE_STYLE(false, true);
 
         private static final String GLOSSARY_KIND = "glossary";
 

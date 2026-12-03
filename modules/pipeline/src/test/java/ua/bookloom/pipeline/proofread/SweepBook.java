@@ -44,6 +44,11 @@ final class SweepBook {
         return new SweepBook(ReviewFixtures.epubChapters(directory, List.of(chapter(1, 10), chapter(2, 7))));
     }
 
+    /** A book of {@code chapters}, each a list of source paragraphs; the first paragraph of chapter 1 is {@code ch01.xhtml:0}. */
+    static SweepBook openWith(final Path directory, final List<List<String>> chapters) {
+        return new SweepBook(ReviewFixtures.epubChapters(directory, chapters));
+    }
+
     Desk desk() {
         return desk;
     }
@@ -55,7 +60,11 @@ final class SweepBook {
 
     /** The document gate with the typography step, as the run builds it. */
     GateFunction gate() {
-        return TypographyGate.around(GateFunction.of(desk.documents(), BookFormat.EPUB), "uk");
+        return gate("uk");
+    }
+
+    GateFunction gate(final String language) {
+        return TypographyGate.around(GateFunction.of(desk.documents(), BookFormat.EPUB), language);
     }
 
     /** Runs the Proofread stage's code sweep over the book. */
@@ -143,7 +152,7 @@ final class SweepBook {
         return Objects.requireNonNull(result.data(), () -> "expected ok, got " + result.error());
     }
 
-    private Segment segment(final String segmentId) {
+    Segment segment(final String segmentId) {
         return Objects.requireNonNull(desk.openProjects().get(desk.projectId()), "open book").units().stream()
                 .flatMap(unit -> unit.segments().stream())
                 .filter(candidate -> candidate.id().equals(segmentId))

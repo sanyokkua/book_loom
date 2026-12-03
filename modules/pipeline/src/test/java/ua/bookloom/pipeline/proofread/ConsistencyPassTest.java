@@ -40,6 +40,11 @@ class ConsistencyPassTest {
                         injector.getInstance(SegmentRepository.class),
                         injector.getInstance(DeferralRepository.class),
                         injector.getInstance(GlossaryRepository.class)),
+                new DialogueSweep(
+                        injector.getInstance(SegmentRepository.class),
+                        new RevisionWriter(
+                                injector.getInstance(SegmentRepository.class),
+                                injector.getInstance(DeferralRepository.class))),
                 "p");
     }
 
@@ -140,6 +145,7 @@ class ConsistencyPassTest {
                 desk.glossary(),
                 desk.deferrals(),
                 new CodeSweep(desk.segments(), desk.deferrals(), desk.glossary()),
+                new DialogueSweep(desk.segments(), new RevisionWriter(desk.segments(), desk.deferrals())),
                 desk.projectId());
     }
 

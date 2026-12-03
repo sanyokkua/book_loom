@@ -66,6 +66,17 @@ public final class DialogueStyle {
     }
 
     /**
+     * The style a book takes when its paragraphs do not decide one.
+     *
+     * @param languageTag the target language, a BCP 47 tag
+     * @return {@link Style#DASH} where the language writes dialogue with a dash, {@link Style#QUOTES} elsewhere
+     */
+    public static Style languageDefault(final String languageTag) {
+        Objects.requireNonNull(languageTag, "languageTag");
+        return TypographyRules.forLanguage(languageTag).isDialogueDashWritten() ? Style.DASH : Style.QUOTES;
+    }
+
+    /**
      * The paragraph rewritten as dash speech.
      *
      * @param target a quoted-speech paragraph or a {@code «— …»} hybrid, masked
