@@ -36,9 +36,10 @@ canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUni
 ## Where it stands — keep this section current
 
 - In progress: `finish-app-for-release` (`openspec/changes/finish-app-for-release/`), work list `tasks.md`. Groups
-  1–4 are done; the en-uk e4b panel miss is fixed by the name checks of tasks 4.10–4.13 (−0.05,
-  `docs/evaluation/results-finish-release.md#name-survey`); the owner accepted the 26b ru-uk model seconds and
-  moved the proofread edit-reply size to task 5.9 (`#lean-run-step2`). Next: group 5.
+  1–5 are done. Group 5's consistency pass was measured on three whole books, and its thresholds stay
+  (`docs/evaluation/results-finish-release.md#consistency-whole-books`). The proofread edit-size target of task 5.9
+  was missed: 66.9 and 36.4 tokens per item against ≤ 19.7 and ≤ 7.7 (`#lean-run-step2-edits`). That result is
+  reported to the owner. Next: group 6.
 - Built and accepted: `redesign-translation-pipeline`, archived 2026-11-12. What each module does today, the accepted
   known limits and the closing-run figures: `docs/architecture/overview.md#what-is-built`.
 - The whole workflow runs from the window and the command line on a stored project (SQLite `bookloom.db`).
