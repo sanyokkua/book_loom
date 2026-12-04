@@ -310,6 +310,17 @@ The system SHALL cap the output of every draft, repair and proofread call at a r
 - **WHEN** the reply to the draft of `ch07.xhtml:41` alone ends cut off by length, and the reply to its one retry with twice the cap does too
 - **THEN** `ch07.xhtml:41` is FLAGGED with `ErrorCode.validation` and the draft of `ch07.xhtml:42` is still sent
 
+### Requirement: Ask the proofreader for only the words that change
+
+WHEN the system asks for a proofread of a window, the request SHALL ask for each edit's `find` as the shortest run of words that changes, never the whole sentence, and SHALL say that an edit whose `replace` equals its `find` is never sent.
+
+**Source**: `docs/evaluation/results-finish-release.md#lean-run-step2`, `design.md#d11--a-proofread-reply-is-a-list-of-edits-each-judged-alone`. In plain words: in group 4's lean run the model copied whole sentences into `find` and 9 of 23 edits changed nothing; code already drops those, but the model still spent time writing them, so the request now asks for a few words and no empty edits.
+
+#### Scenario: The request asks for a few words
+
+- **WHEN** the proofread request for the window of `ch04.md:8` is built
+- **THEN** it holds "the shortest run of words that changes", "never the whole sentence" and "Never send an edit whose "replace" equals its "find""
+
 ### Requirement: Read a proofread reply as a list of edits
 
 WHEN a proofread reply arrives, the system SHALL read it as one JSON object `{"edits":[{"id","find","replace"}]}`, an empty list meaning no change for every focus segment; it SHALL apply an edit only when its `id` is a focus id and its `find` occurs exactly once in that segment's current translation, replacing those words with `replace`, SHALL drop every other edit and an edit whose `find` equals its `replace`, and SHALL treat a focus id with no applied edit as unchanged, never as a failure.

@@ -544,6 +544,35 @@ output size, and the 26b ru-uk model seconds.
 no-change edit; measured again on the panel). The en-uk e4b panel miss is fixed by the name checks
 (`#name-survey`, −0.05).
 
+### Task 5.9 — the edit asks for only the changed words {#lean-run-step2-edits}
+
+**Method.** Code at `b966a6b` (task 5.9: the proofread prompt's edit line asks for the shortest run of words that
+changes and says an edit whose `replace` equals `find` is never sent). Run 2026-12-04 with the same slices, dial,
+window and command as step 2, on `gemma4:e4b-nvfp4` only. Outputs and TRACE logs are under
+`.temporary_context/eval-artifacts/runs/finish-5.9-e4b/<panel>/`. Edits are counted from the TRACE `Proofread reply`
+lines.
+
+| | en-uk step 1 | en-uk step 2 | en-uk 5.9 | ru-uk step 1 | ru-uk step 2 | ru-uk 5.9 |
+|---|---|---|---|---|---|---|
+| proofread calls | 5 | 5 | 7 | 7 | 10 | 13 |
+| proofread output tokens | 492 | 457 | 468 | 270 | 445 | 473 |
+| items read (outcomes) | 5 | 5 | 7 | 7 | 10 | 13 |
+| output tokens per item read | 98.4 | 91.4 | **66.9** | 38.6 | 44.5 | **36.4** |
+| target (5× below step 1) | — | — | ≤ 19.7 | — | — | ≤ 7.7 |
+| edits sent / `find` = `replace` | — | — | 8 / **2** | — | — | 12 / **5** |
+| mean `find` length | whole sentences | whole sentences | 3.6 words | — | — | 2.4 words |
+| outcomes | kept 1, refused 2, unchanged 2 | kept 1, proposed 1, refused 1, unchanged 2 | kept 1, proposed 1, refused 2, unchanged 3 | refused 1, unchanged 6 | kept 2, refused 2, unchanged 6 | kept 2, refused 5, unchanged 6 |
+
+**Result: both targets missed.**
+- The `find` text is now a few words instead of a sentence.
+- Output per item fell 32 % on en-uk and 6 % on ru-uk, not 5×.
+- 7 of 20 edits still changed nothing (group 4: 9 of 23). The code drops them, as before.
+
+**Why 5× cannot be reached by wording.** The reply is the JSON edit list, so each edit costs its segment id (about
+15 tokens, for example `OEBPS/005_chapter01.html:54`) plus the keys, before any word of `find` or `replace`. An item
+with no edit still costs the empty list. At about one edit per item, that floor alone is above the ru-uk target of
+7.7 tokens. Reported to the owner with these values.
+
 ### Why en-uk e4b fell — the removed blocks are cleared {#lean-run-en-uk-e4b-cause}
 
 **Method.** No new model run. Two more blind sheets over the same 100 ids and seed `20261114`, read by the same two

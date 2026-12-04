@@ -102,6 +102,15 @@ class PromptShapeTest {
                 .isLessThanOrEqualTo(large ? LARGE_SYSTEM_BUDGET : SYSTEM_BUDGET);
     }
 
+    // IF the edit line let the model copy a whole sentence into "find", THEN each edit paid for the sentence twice;
+    // IF it allowed find = replace, THEN the model sent edits that change nothing (9 of 23 in the lean run).
+    @Test
+    void render_proofread_asksForTheShortestChangedWordsAndNoEditThatChangesNothing() {
+        assertThat(prompt(PromptName.PROOFREAD))
+                .contains("the shortest run of words that changes", "never the whole sentence")
+                .contains("Never send an edit whose \"replace\" equals its \"find\"");
+    }
+
     // IF the brief call invited the model's memory of a famous book, THEN its answer could not be checked against the
     // text; IF its example named a gender, THEN a small model would copy it.
     @Test

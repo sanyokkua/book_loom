@@ -585,7 +585,9 @@ only (`research/review-digest.md#what-the-evidence-supports-keeping`).
 
 **Decision.** The reply is `{"edits":[{"id","find","replace"}]}`; `{"edits":[]}` means nothing to change. An edit is
 applied only when `id` is a focus id and `find` occurs exactly once in the segment's current masked text. Edits of one
-segment are applied in order, each judged by `ProofreadJudge` against the text the kept edits left. At an equal score
+segment are applied in order, each judged by `ProofreadJudge` against the text the kept edits left. The prompt asks for `find` as the
+shortest run of words that changes (never the whole sentence) and never for an edit whose `replace` equals its `find`
+(task 5.9: group 4's lean run had whole sentences in `find` and 9 of 23 edits that changed nothing). At an equal score
 a candidate within the rewrite cap is kept for a marked paragraph too (the equal-score rule; it stays only if the
 measurement below keeps it).
 
