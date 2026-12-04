@@ -136,17 +136,25 @@ that lost a sentence or missed a length band is written and flagged, and one tha
 audit reads the text it left). It calls its parts in order and honours a stop between them:
 
 1. **Tally** (`proofread/RenderingTally`): per glossary row, the decided body paragraphs whose source names it and the
-   renderings their targets hold; each base spelling with its inflected forms is one rendering group.
+   renderings their targets hold; each base spelling with its inflected forms is one rendering group. A learned word
+   that is a case of a base (a form its table generates, or one a reading of gives the base back: `майстра` of
+   `майстер`) counts with that base — a shared stem alone never does (`Ізабела`, `Ізабель`), and a word far from a pinned or locked
+   target is not counted for it.
 2. **Pin** (`proofread/RenderingAgreement`): a suggested one-word character, place, title or other (not yet classified) row named in at least 5
    paragraphs, one rendering holding at least 80 % of them, is pinned with origin `BOOK`; an empty one named in at least
-   10 gets the leading rendering. Rows the person pinned or locked are never changed.
+   10 gets the leading rendering — only a word some paragraph writes that reads as a dictionary form, never a stem
+   the book only declines or an oblique case. Rows the person pinned or locked are never changed.
 3. **Term sweep** (`proofread/CodeSweep`, run once here): each paragraph holding another spelling of a pinned row gets a
    `TERM` deferral, and every open `TERM` deferral — the person's renames too — is replaced form by form and stored
    through the revision writer; a paragraph the person edited or reviewed (accepted, reverted, undid a rewrite of) gets
-   a proposal, since its text is never changed silently; the document gate may refuse a swap.
+   a proposal, since its text is never changed silently; the document gate may refuse a swap. A minority whose forms
+   pair with no case form of the pinned target is not swept (the swap could not keep the case). Each minority
+   paragraph counts once: fixed only when every minority spelling in it was swept, otherwise not fixed.
 4. **Dialogue style** (`proofread/DialogueSweep`): the style most paragraphs use wins (the language's default on a tie or
    under 10 speech paragraphs) and the other style's paragraphs are rewritten when only punctuation changes; a
-   paragraph the person edited or reviewed is left as it is.
+   paragraph the person edited or reviewed is left as it is, and so is a rewrite to quotes that would end at its
+   closing quote when the source has narration after its own last closing quote (the narration would land inside the
+   quotes).
 
 A storage error fails the run. A stop ends it Cancelled before the audit; a continued run runs the pass again.
 
@@ -159,7 +167,7 @@ and a state a reader would see — `AGREED` with one rendering group, `SPLIT` wi
 pinning rule plays no part, so a pinned row whose other spelling the sweep could not replace reads `SPLIT`. It also
 counts the dash and the quoted speech paragraphs, and carries the pass's own counts of spellings, each paragraph
 once: `fixedParagraphs` (spellings the term sweep stored) and `notFixedParagraphs` (swaps the gate refused, proposals
-waiting on a paragraph the person edited or reviewed). Speech is reported by the dash and quotes counts only. One INFO
+waiting on a paragraph the person edited or reviewed, spellings left because no case form matched). Speech is reported by the dash and quotes counts only. One INFO
 line carries the counts only:
 `renderings agreed=… split=… none=… dash=… quotes=… fixed=… notFixed=… project=…`.
 

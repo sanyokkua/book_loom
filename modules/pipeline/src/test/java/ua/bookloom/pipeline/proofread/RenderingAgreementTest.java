@@ -35,7 +35,8 @@ class RenderingAgreementTest {
                         (String) baseAndCount[2 * at],
                         IntStream.range(0, (Integer) baseAndCount[2 * at + 1])
                                 .mapToObj(any -> "c:" + next.getAndIncrement())
-                                .toList()))
+                                .toList(),
+                        true))
                 .toList();
         return new RenderingTally(List.of(new Row(entry, named, next.get(), groups)), named, 0, 0);
     }

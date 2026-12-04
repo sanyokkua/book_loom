@@ -852,7 +852,18 @@ pass again; with every row already agreed and swept it changes nothing.
    together never take each other's rendering); when only its own near spellings hold the gate back (`Велк` 15 beside
    `Вельк` 11) the gate is read again without them. An empty row with no leader has no group. A word belongs to a base when
    `NameForms.forms(base, gender, language).all()` holds it, and a capitalised word that folds like such a form and is
-   no common word gets the nominative `NameForms.declensions` gives it, else itself, as its own base. Rows of the remaining
+   no common word gets the nominative `NameForms.declensions` gives it, else itself, as its own base. **A case form is not
+   a rival spelling** (task 5.8): a learned leader or candidate that is a case of a base already held — a form the
+   base's `NameForms.forms` table generates (`пана` of `пан`), or a word one of whose `NameForms.declensions` readings
+   gives the base back: a lemma that folds like the base, or the base with one of the two letters before its last
+   letter dropped (`майстра` reads as a case of `майстр`, `майстер` without its fleeting vowel, which no table
+   generates) — counts with that base as the word itself only (its own forms could be another row's words:
+   `пані`), never as a group of its own. A shared stem is never enough: `Ізабела` beside `Ізабель` stays a second
+   spelling and `старого` beside `старець` is another word. A word that folds like the base (`Бренс` beside `Бренз`) is still a second
+   spelling. **A far leader of a held row is no base**: when the row's target is pinned or locked (a rule's, the
+   person's or an earlier pin of the book), a leader neither near the target nor a case of it is another word the
+   sentences carry (`браслет` beside `герцог`) and is not counted; only an open (suggested or empty) row takes a far
+   leader (`Smith`/`Коваль`). Rows of the remaining
    kinds, and rows of several words, are counted by their own target only (report only).
 2. **Agree (the pinning rule).** "Agrees" here is the rule for pinning and filling only; what the report calls
    "agreed" is a different, stricter thing (D19). A row agrees when it is named in ≥ 5 paragraphs and one rendering holds ≥ 80 % of those that hold any.
@@ -860,11 +871,22 @@ pass again; with every row already agreed and swept it changes nothing.
    are only reported. A suggested row that agrees becomes pinned with `Origin.BOOK`, its target the agreed rendering (also when that
    differs from the suggestion). A one-word row with no target named in ≥ 10 paragraphs gets the leading rendering
    (the one in most paragraphs): pinned when it agrees, suggested otherwise — 15 against 11 over 26 paragraphs gives a
-   suggestion, not a pin. Rows the person pinned or locked are never changed.
+   suggestion, not a pin. A rendering is pinned or filled only when a paragraph writes it as a word and the language's
+   table reads it as a dictionary form (a nominative reading in `NameForms.declensions`; a language without a table
+   reads every word so): a suggestion the book only declines (`Темз`, while the book writes `Темза`, `Темзи`, `Темзу`)
+   is a cut-off stem, and a leader the book writes mostly in one oblique case (`Вельмі`) is no dictionary form; either
+   row stays as stored (task 5.8). The cost is accepted: an empty row the book writes only in oblique cases
+   (`Бренза`, `Брензу`, never `Бренз`) is no longer filled. Rows the person pinned or locked are never changed.
 3. **Sweep.** For each paragraph that holds a minority rendering of a pinned row, register a `DeferralReason.TERM`
    deferral whose previous rendering is the minority word (`DeferralRegister`), then run the term sweep: it replaces
    form by form through `PinnedForms.renamings`, restores through the document gate, stores through `RevisionWriter`
-   (a person-edited paragraph gets a proposal). Rows the person locked are skipped (a locked target is swapped as exact text, so its case forms would not be found; they stay split in the report). One deferral is registered per paragraph per row; a same-id open deferral is kept as it is, so a person's own open rename wins. The sweep reports the paragraphs it stored, proposed and the gate refused. `TermSweep.notSwept` needs no change: the rows are pinned by then.
+   (a person-edited paragraph gets a proposal). **No sweep without a case match** (task 5.8): a minority is
+   registered only when `PinnedForms.renamings(minority, target, gender, language)` pairs at least one case form; with
+   the bare pair alone every case of the word would become the target's nominative (`свого майстер` in a whole-book
+   run), so the paragraph is left and counted not fixed. **Each minority paragraph counts once**: fixed only when every
+   minority spelling in it was swept into a stored machine target; otherwise not fixed — the gate refused it, it waits
+   as a proposal, the pass left it (no case match, or a locked row), or its deferral was resolved without a swap
+   because the text no longer holds the spelling (`TermSweep.Swept.unswept`). `MinorityCounts` does this count. Rows the person locked are skipped (a locked target is swapped as exact text, so its case forms would not be found; they stay split in the report). One deferral is registered per paragraph per row; a same-id open deferral is kept as it is, so a person's own open rename wins. The sweep reports the paragraphs it stored, proposed and the gate refused. `TermSweep.notSwept` needs no change: the rows are pinned by then.
 4. Dialogue style (D18). The pass builds no report: the rendering report is counted when the Proofread stage ends
    and when the Export screen reads its figures (D19).
 
@@ -890,14 +912,21 @@ keep the old text when the swap fails.
 ### D18 — One dialogue style per book
 
 **Decision.** `P/typography/DialogueStyle` (new, pure functions) classifies a target paragraph as dash speech
-(starts with `— `), quoted speech (holds a primary quote pair of `P/checks/QuoteConventions` and its source holds
+(any of its lines starts with `— `: the segment's start or the start after a newline, past `⟦gN⟧` tokens and spaces,
+because a `<br/>` line keeps its newline — `\n— Так.` — and a segment may hold several lines; such a paragraph is dash
+even when another line quotes a word, task 5.8), quoted speech (holds a primary quote pair of `P/checks/QuoteConventions` and its source holds
 quoted speech or a leading dash) or none, and converts between the two for four shapes only: one speech; speech +
 attribution; speech split by its attribution; the hybrid `«— …»`. `P/proofread/DialogueSweep` (new; the part of the
 consistency pass that stores, D17) counts the two styles over the decided body paragraphs, takes the larger (on a tie or under 10 speech paragraphs: dash where
 `typography-rules.properties` sets `dialogue-dash`, quotes elsewhere), converts the other style's paragraphs and
 stores each through `RevisionWriter` with a new `RevisionWriter.Change.DIALOGUE_STYLE`, only when (a) the sequence
-of letters, digits and `⟦gN⟧` tokens is identical before and after, (b) `QuoteBalanceCheck` raises nothing new, and
-(c) no person edited the paragraph. The conversion runs only for a language whose `typography-rules.properties` line sets `dialogue-dash` and whose quote line of its own has a primary and a nested pair (uk, ru today); other languages are counted but never converted (`// shortcut:` in `DialogueStyle`). A quotation inside the speech moves with the outer quotes (Ukrainian orthography §164): `„ні“` inside `«…»` becomes `«ні»` in the dash form, and back. A statement's full stop goes after the closing quote, `?` `!` `…` stay inside (§167). `DialogueStyle.languageDefault` gives the tie/under-10 style (dash where the language writes dialogue with a dash, else quotes). A hybrid `«— …»` counts as quotes, so in a quote book it is converted by `toQuotes`; a plain quoted paragraph it cannot convert is not "left". A person-edited paragraph is left, never proposed. The per-draft `TypographyNormalizer` is unchanged ("a dash dialogue stays a dash
+of letters, digits and `⟦gN⟧` tokens is identical before and after, (b) `QuoteBalanceCheck` raises nothing new,
+(c) no person edited the paragraph, and (d) for a rewrite to quotes, when the source has a letter after its last
+closing quote mark (narration after the speech; `⟦gN⟧` tokens and spaces aside), the rewrite has a letter after its
+last primary closing quote too (`DialogueStyle.keepsNarrationEnd`, task 5.8): a dash line whose model folded the
+narration into the speech would otherwise come out all inside the quotes, and the target alone cannot show where the
+speech ends. The conversion runs only for a language whose `typography-rules.properties` line sets `dialogue-dash` and whose quote line of its own has a primary and a nested pair (uk, ru today); other languages are counted but never converted (`// shortcut:` in `DialogueStyle`). A quotation inside the speech moves with the outer quotes (Ukrainian orthography §164): `„ні“` inside `«…»` becomes `«ні»` in the dash form, and back. A statement's full stop goes after the closing quote, `?` `!` `…` stay inside (§167). `DialogueStyle.languageDefault` gives the tie/under-10 style (dash where the language writes dialogue with a dash, else quotes). A hybrid `«— …»` counts as quotes, so in a quote book it is converted by `toQuotes`; a plain quoted paragraph it cannot convert is not "left". A person-edited paragraph is left, never proposed. The conversion is unchanged by the line reading: a paragraph of
+several lines matches none of the four shapes and is never rewritten. The per-draft `TypographyNormalizer` is unchanged ("a dash dialogue stays a dash
 dialogue" stays true for a draft).
 
 **Why.** `research/review-digest.md#consistency-numbers`: dash 897, quotes 529, 161 hybrids, both inside 27 of 39 chapters, in one book.
@@ -906,7 +935,10 @@ dialogue" stays true for a draft).
 A prompt line asking for one style: the dialogue reminder is being removed as irrelevant, and prompts are not
 reworded. Converting every shape: narration around speech needs to know where speech ends; guessing would touch
 words. **Risks.** Dash → quotes is ambiguous when an attribution could be speech; the four shapes and the
-letter-equality check bound it, and what is left is counted in the report. Task 5.8 reads 40 converted paragraphs.
+letter-equality check bound it, and what is left is counted in the report. Task 5.8 reads 40 converted paragraphs; on a whole English book 38 of 41 read right, 1 swallowed
+the narration into the quotes (now refused by (d)), and the other 2 were a misread of the reading script, whose
+paragraph index lags the segment index by 5 in that chapter (the paragraphs it showed, narration then a mid-line dash,
+are style none and are never rewritten).
 
 ### D19 — The rendering report
 

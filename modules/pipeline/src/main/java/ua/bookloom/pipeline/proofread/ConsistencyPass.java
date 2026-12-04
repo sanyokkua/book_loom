@@ -1,6 +1,7 @@
 package ua.bookloom.pipeline.proofread;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -17,6 +18,7 @@ import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
+import ua.bookloom.api.pipeline.RenderingReport;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.Origin;
@@ -55,14 +57,18 @@ final class ConsistencyPass {
      * @param fixed the paragraphs that got a new machine target; never null
      * @param proposed the paragraphs the person edited or reviewed, which got a proposal instead; never null
      * @param refused the paragraphs whose swept text the document gate refused, which kept their target; never null
+     * @param notFixed every paragraph holding a minority spelling that is not wholly fixed — refused, proposed, left
+     *     because its case could not be kept, of a locked row, or no longer holding the spelling — each once and never
+     *     also in {@code fixed}; never null
      */
-    record Fixed(Set<String> fixed, Set<String> proposed, Set<String> refused) {
+    record Fixed(Set<String> fixed, Set<String> proposed, Set<String> refused, Set<String> notFixed) {
 
         /** Copies the sets. */
         Fixed {
             fixed = Set.copyOf(fixed);
             proposed = Set.copyOf(proposed);
             refused = Set.copyOf(refused);
+            notFixed = Set.copyOf(notFixed);
         }
     }
 
@@ -80,11 +86,9 @@ final class ConsistencyPass {
             return fixed.fixed().size();
         }
 
-        /** {@return the distinct paragraphs whose spelling was refused by the gate or waits as a proposal} */
+        /** {@return the distinct paragraphs holding a minority spelling the pass did not wholly replace} */
         int notFixedParagraphs() {
-            final Set<String> notFixed = new HashSet<>(fixed.refused());
-            notFixed.addAll(fixed.proposed());
-            return notFixed.size();
+            return fixed.notFixed().size();
         }
     }
 
@@ -137,8 +141,38 @@ final class ConsistencyPass {
         if (stopped.test("the consistency pass")) {
             return Result.ok(Optional.empty());
         }
-        return pin(RenderingTally.of(book, records))
-                .flatMap(pinned -> afterPin(pinned, book, gate, targetLanguage, stopped));
+        final RenderingTally tally = RenderingTally.of(book, records);
+        logBefore(tally.report(0, 0));
+        return pin(tally).flatMap(pinned -> afterPin(pinned, book, gate, targetLanguage, stopped));
+    }
+
+    // The counts before anything is pinned or swept: the "before" column of the whole-book check (task 5.8).
+    private void logBefore(final RenderingReport before) {
+        final Optional<RenderingReport.Row> top =
+                before.rows().stream().max(Comparator.comparingInt(RenderingReport.Row::paragraphs));
+        final int topSecond = top.map(row -> row.renderings().stream()
+                        .mapToInt(RenderingReport.Rendering::count)
+                        .sorted()
+                        .limit(Math.max(0, row.renderings().size() - 1L))
+                        .sum())
+                .orElse(0);
+        final long frequentEmpty = before.rows().stream()
+                .filter(row -> row.state() == RenderingReport.State.NONE
+                        && row.paragraphs() >= RenderingAgreement.FREQUENT_EMPTY)
+                .count();
+        log.info(
+                "Consistency before project={} agreed={} split={} none={} frequentEmpty={} topParagraphs={} "
+                        + "topSecondSpellings={} dash={} quotes={}",
+                projectId,
+                before.count(RenderingReport.State.AGREED),
+                before.count(RenderingReport.State.SPLIT),
+                before.count(RenderingReport.State.NONE),
+                frequentEmpty,
+                top.map(RenderingReport.Row::paragraphs).orElse(0),
+                topSecond,
+                before.dashParagraphs(),
+                before.quoteParagraphs());
+        log.trace("Consistency before project={} report={}", projectId, before);
     }
 
     // The term sweep always runs once the rows are pinned: it also carries out the person's own renames.
@@ -235,19 +269,16 @@ final class ConsistencyPass {
         if (rows.isErr()) {
             return Result.err(Objects.requireNonNull(rows.error(), "error"));
         }
-        final Result<Boolean> registered = registerAll(minorities, Objects.requireNonNull(rows.data(), "rows"));
+        final Result<Set<String>> registered =
+                registerAll(minorities, Objects.requireNonNull(rows.data(), "rows"), targetLanguage);
         if (registered.isErr()) {
             return Result.err(Objects.requireNonNull(registered.error(), "error"));
         }
-        return sweep.run(projectId, document, gate, targetLanguage).map(swept -> {
-            log.debug(
-                    "Consistency sweep project={} fixed={} proposed={} refused={}",
-                    projectId,
-                    swept.stored().size(),
-                    swept.proposed().size(),
-                    swept.refused().size());
-            return new Fixed(swept.stored(), swept.proposed(), swept.refused());
-        });
+        final Set<String> left = Objects.requireNonNull(registered.data(), "left");
+        final Set<String> paragraphs =
+                minorities.stream().map(Minority::segmentId).collect(Collectors.toSet());
+        return sweep.run(projectId, document, gate, targetLanguage)
+                .map(swept -> MinorityCounts.of(paragraphs, left, swept));
     }
 
     /**
@@ -268,32 +299,52 @@ final class ConsistencyPass {
         return dialogue.unify(projectId, document, kept, gate, targetLanguage);
     }
 
-    private Result<Boolean> registerAll(final List<Minority> minorities, final List<GlossaryEntry> rows) {
-        final Set<String> locked = rows.stream()
-                .filter(GlossaryEntry::locked)
-                .map(GlossaryEntry::term)
-                .collect(Collectors.toSet());
+    // Registers a deferral for each minority the swap can keep the case of; answers the paragraphs it left: a locked
+    // row's (its target is swapped as exact text, so its case forms would not be found) and those no case matches.
+    private Result<Set<String>> registerAll(
+            final List<Minority> minorities, final List<GlossaryEntry> rows, final String targetLanguage) {
+        final Map<String, GlossaryEntry> byTerm = new HashMap<>();
+        rows.forEach(row -> byTerm.put(row.term(), row));
+        final Set<String> left = new HashSet<>();
         for (final Minority minority : minorities) {
-            final Result<Optional<Deferral>> added = register(minority, locked);
+            final GlossaryEntry row = byTerm.get(minority.term());
+            if (row != null && (row.locked() || !keepsCase(minority, row, targetLanguage))) {
+                left.add(minority.segmentId());
+                continue;
+            }
+            final Result<Deferral> added = register(minority);
             if (added.isErr()) {
                 log.warn("Consistency sweep project={}: a deferral could not be stored", projectId);
                 return Result.err(Objects.requireNonNull(added.error(), "error"));
             }
         }
-        return Result.ok(true);
+        log.debug(
+                "Consistency sweep project={} left {} paragraphs locked or with no case match", projectId, left.size());
+        return Result.ok(left);
     }
 
-    // A locked row yields no deferral: its minority stays and the report shows it split.
-    private Result<Optional<Deferral>> register(final Minority minority, final Set<String> locked) {
-        if (locked.contains(minority.term())) {
-            // shortcut: a locked target is swapped as exact text, so its case forms would not be found; locked
-            // minorities stay and the report shows them split — upgrade if locked rows return to the run
-            log.trace(
-                    "Consistency sweep skipped a locked row term={} segmentId={}",
-                    minority.term(),
-                    minority.segmentId());
-            return Result.ok(Optional.empty());
+    // The swap keeps a word's case only through the pairs of forms PinnedForms finds; with the bare pair alone, a word
+    // in any case would become the target's nominative (свого Бренза → свого Бренз), so the paragraph is left.
+    private static boolean keepsCase(final Minority minority, final GlossaryEntry row, final String targetLanguage) {
+        final String target = row.target();
+        if (target == null || target.isBlank()) {
+            return true;
         }
+        final boolean keeps = PinnedForms.renamings(minority.rendering(), target.strip(), row.gender(), targetLanguage)
+                        .size()
+                > 1;
+        if (!keeps) {
+            log.trace(
+                    "Consistency sweep leaves segmentId={} term={}: no case of {} pairs with {}",
+                    minority.segmentId(),
+                    minority.term(),
+                    minority.rendering(),
+                    target);
+        }
+        return keeps;
+    }
+
+    private Result<Deferral> register(final Minority minority) {
         final Result<Deferral> added = deferrals.add(
                 DeferralRegister.termMinority(projectId, minority.segmentId(), minority.term(), minority.rendering()));
         if (added.isOk()
@@ -303,7 +354,7 @@ final class ConsistencyPass {
                     "Consistency sweep kept an open deferral with its own rendering segmentId={}",
                     minority.segmentId());
         }
-        return added.map(Optional::of);
+        return added;
     }
 
     // The change is decided on the row as stored at that instant; applied records whether it changed the row.

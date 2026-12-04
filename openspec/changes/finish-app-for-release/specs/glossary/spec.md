@@ -103,6 +103,26 @@ WHEN the Translate stage of a run ends, the application SHALL, with no model cal
 - **WHEN** `Milton` → `Мілтон` is pinned by the person and 9 of 10 paragraphs hold `Мільтон`
 - **THEN** the row still reads `Мілтон`, pinned, with the origin person
 
+#### Scenario: A rendering the book never writes as a word is not pinned
+
+- **WHEN** the place `Velma` → `Вельм` is suggested and the 15 paragraphs that name `Velma` hold only `Вельма`, `Вельму` and `Вельми`, never `Вельм` itself
+- **THEN** the row stays suggested `Вельм`, and no paragraph is swept
+
+#### Scenario: Another spelling of the same first letters stays a rival
+
+- **WHEN** `Isabel` → `Ізабель` is suggested, 8 paragraphs hold `Ізабель` and 12 hold `Ізабела`
+- **THEN** the tally counts `Ізабель` and `Ізабела` as two renderings
+
+#### Scenario: A name the book writes mostly in an oblique case is not filled
+
+- **WHEN** the empty place row `Velma` is named in 21 paragraphs holding `на Вельмі` 10 times, `Вельми` 6, `Вельму` 3 and `Вельма` 2
+- **THEN** the row stays empty: `Вельмі` reads only as an oblique case and is never pinned
+
+#### Scenario: A genitive is counted with its title
+
+- **WHEN** the title `sir` → `пан` is pinned, 10 paragraphs hold `пан`, 5 hold `пана` and 4 hold `пан і пані`
+- **THEN** the tally counts one rendering `пан` in 19 paragraphs and no rendering `пана`
+
 ### Requirement: Fill a frequent row that has no target from the book's own rendering
 
 WHEN the Translate stage of a run ends and a one-word character, place, title or other row with no target is named in at least 10 decided body paragraphs, the application SHALL, with no model call, give the row the rendering most of those paragraphs use: pinned with the origin book WHERE the paragraphs agree on it by the rule of "Pin a name's rendering once the book agrees on it", and as a suggested target otherwise.

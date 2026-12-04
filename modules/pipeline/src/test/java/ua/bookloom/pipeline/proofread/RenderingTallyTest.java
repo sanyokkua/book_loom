@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -13,9 +14,11 @@ import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
+import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.proofread.RenderingAgreement.Decision;
+import ua.bookloom.pipeline.proofread.RenderingAgreement.Minority;
 import ua.bookloom.pipeline.proofread.RenderingTally.Group;
 import ua.bookloom.pipeline.proofread.RenderingTally.Row;
 
@@ -28,9 +31,38 @@ class RenderingTallyTest {
     private static final String UNRELATED_SOURCE = "The rain kept on.";
     private static final String UNRELATED_TARGET = "Дощ не вщухав.";
 
+    /** Words that change from paragraph to paragraph, so no word but the rendering keeps company with the term. */
+    private static final List<String> FILLERS = List.of(
+            "ранок", "вечір", "річка", "камінь", "вітер", "поле", "хата", "двері", "сонце", "хмара", "гора", "ліс",
+            "трава", "вогонь", "вода", "сіль", "хліб", "ніч", "зима", "весна", "літо", "осінь", "дорога", "міст", "сад",
+            "озеро", "небо", "зоря", "пісок", "лист");
+
     /** {@code count} paragraphs pairing {@code source} with {@code target}. */
     private static List<Map.Entry<String, String>> times(final int count, final String source, final String target) {
         return Collections.nCopies(count, Map.entry(source, target));
+    }
+
+    /**
+     * {@code count} paragraphs pairing a numbered {@code source} with {@code target}, whose {@code %s} takes a filler
+     * word, starting at filler {@code from}.
+     */
+    private static List<Map.Entry<String, String>> varied(
+            final int count, final String source, final String target, final int from) {
+        return IntStream.range(0, count)
+                .mapToObj(
+                        at -> Map.entry(source + " " + at, target.formatted(FILLERS.get((from + at) % FILLERS.size()))))
+                .toList();
+    }
+
+    private static GlossaryEntry title(final String term, final String target) {
+        return GlossaryEntry.of("id-" + term, "p", term, null, TermType.TITLE, Gender.UNKNOWN, false)
+                .withPinnedTarget(target, Origin.RULE);
+    }
+
+    private static List<Minority> minorities(final RenderingTally tally) {
+        final Map<String, GlossaryEntry> current = new HashMap<>();
+        tally.rows().forEach(row -> current.put(row.entry().term(), row.entry()));
+        return RenderingAgreement.minorities(tally, current);
     }
 
     private static Row tally(final GlossaryEntry entry, final List<List<Map.Entry<String, String>>> parts) {
@@ -161,5 +193,121 @@ class RenderingTallyTest {
                 .extracting(Group::base, Group::paragraphs)
                 .containsExactly(tuple("Ворн", 12));
         assertThat(RenderingAgreement.decide(tally)).containsExactly(new Decision("Vorn", "Ворн", true));
+    }
+
+    // The learner's leader is the genitive (майстра), whose dropped vowel the forms table does not know: it is a case
+    // of the title, not a second spelling, so nothing is left to sweep.
+    @Test
+    void of_titleWhoseGenitiveDropsAVowel_isOneGroupWithNoMinority() {
+        final RenderingTally tally = tallyOf(
+                List.of(title("craftsman", "майстер")),
+                List.of(
+                        varied(6, "The craftsman nodded.", "%s, і майстер.", 0),
+                        varied(13, "She saw the craftsman.", "%s, і майстра.", 6)));
+
+        assertThat(tally.rows().getFirst().groups())
+                .extracting(Group::base, Group::paragraphs)
+                .containsExactly(tuple("майстер", 19));
+        assertThat(minorities(tally)).isEmpty();
+    }
+
+    // старого shares the first letters of старець but is another word: a shared stem never makes a case form.
+    @Test
+    void of_heldTitleBesideAnotherWordOfTheSameStem_doesNotCountIt() {
+        final RenderingTally tally = tallyOf(
+                List.of(title("elder", "старець")),
+                List.of(
+                        varied(6, "The elder nodded.", "%s, і старець.", 0),
+                        varied(13, "She saw the elder at the old house.", "%s, і старого дому.", 6)));
+
+        assertThat(tally.rows().getFirst().groups())
+                .extracting(Group::base, Group::paragraphs)
+                .containsExactly(tuple("старець", 6));
+        assertThat(minorities(tally)).isEmpty();
+    }
+
+    // Ізабела is another spelling of the name, not a case of Ізабель, so the row stays split for the person to see.
+    @Test
+    void of_nameAndAnotherSpellingOfTheSameStem_areTwoGroups() {
+        final RenderingTally tally = tallyOf(
+                List.of(row("Isabel", "Ізабель", TermType.CHARACTER)),
+                List.of(
+                        varied(8, "Isabel laughed.", "%s, і Ізабель.", 0),
+                        varied(12, "Isabel ran.", "%s, і Ізабела.", 8)));
+
+        assertThat(tally.rows().getFirst().groups())
+                .extracting(Group::base)
+                .containsExactlyInAnyOrder("Ізабела", "Ізабель");
+    }
+
+    // The leader пана is a case of пан; its own forms (пані) are another title's and are not counted for this one.
+    @Test
+    void of_titleWhoseLeaderIsItsGenitive_countsNoOtherTitlesWord() {
+        final RenderingTally tally = tallyOf(
+                List.of(title("sir", "пан"), title("madam", "пані")),
+                List.of(
+                        varied(10, "Sir Vorn came.", "%s, і пан Ворн.", 0),
+                        varied(5, "They saw sir Vorn.", "%s, і пана Ворна.", 10),
+                        varied(4, "Sir and madam Vorn came.", "%s, і пан і пані Ворн.", 15)));
+
+        assertThat(tally.rows().getFirst().groups())
+                .extracting(Group::base, Group::paragraphs)
+                .containsExactly(tuple("пан", 19));
+        assertThat(minorities(tally)).isEmpty();
+    }
+
+    // A word far from a held target (a rule's title) is no spelling of it: it is neither counted nor swept.
+    @Test
+    void of_heldTitleBesideAFarWordTheBookWritesMore_listsNoRival() {
+        final RenderingTally tally = tallyOf(
+                List.of(title("duke", "герцог")),
+                List.of(
+                        varied(3, "The duke came.", "%s, і Герцог.", 0),
+                        varied(9, "The duke wore an anklet.", "%s, і браслет.", 12)));
+
+        assertThat(tally.rows().getFirst().groups())
+                .extracting(Group::base, Group::paragraphs)
+                .containsExactly(tuple("герцог", 3));
+        assertThat(minorities(tally)).isEmpty();
+    }
+
+    // A suggestion the book never writes as a word (a cut-off stem) is not pinned, even when its forms agree.
+    @Test
+    void of_suggestionTheBookNeverWritesAsAWord_isNotPinned() {
+        final RenderingTally tally = tallyOf(
+                List.of(row("Velma", "Вельм", TermType.PLACE)),
+                List.of(
+                        varied(2, "Velma lay ahead.", "%s, і Вельма.", 0),
+                        varied(10, "They crossed Velma.", "%s, і Вельму.", 2),
+                        varied(3, "The banks of Velma.", "%s, і Вельми.", 12)));
+
+        assertThat(tally.rows().getFirst().groups()).extracting(Group::base).containsExactly("Вельм");
+        assertThat(RenderingAgreement.decide(tally)).isEmpty();
+    }
+
+    @Test
+    void of_emptyFeminineNameInThreeCases_isFilledWithItsNominative() {
+        final RenderingTally tally = tallyOf(
+                List.of(row("Velma", "", TermType.PLACE)),
+                List.of(
+                        varied(4, "Velma lay ahead.", "%s, і Вельма.", 0),
+                        varied(5, "They crossed Velma.", "%s, і Вельму.", 4),
+                        varied(6, "The banks of Velma.", "%s, і Вельми.", 9)));
+
+        assertThat(RenderingAgreement.decide(tally)).containsExactly(new Decision("Velma", "Вельма", true));
+    }
+
+    // The book writes the name mostly in the locative; an oblique form is never pinned, so the row stays empty.
+    @Test
+    void of_emptyNameTheBookWritesMostlyInAnObliqueCase_isLeftEmpty() {
+        final RenderingTally tally = tallyOf(
+                List.of(row("Velma", "", TermType.PLACE)),
+                List.of(
+                        varied(2, "Velma lay ahead.", "%s, і Вельма.", 0),
+                        varied(3, "They crossed Velma.", "%s, і Вельму.", 2),
+                        varied(10, "They lived on Velma.", "%s, і на Вельмі.", 5),
+                        varied(6, "The banks of Velma.", "%s, і Вельми.", 15)));
+
+        assertThat(RenderingAgreement.decide(tally)).isEmpty();
     }
 }

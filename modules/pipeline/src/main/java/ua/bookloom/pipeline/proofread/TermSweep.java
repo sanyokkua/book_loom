@@ -50,14 +50,18 @@ public final class TermSweep {
      * @param stored the paragraphs that got a new machine target; never null
      * @param proposed the paragraphs the person edited or reviewed, whose swept text waits as a proposal; never null
      * @param refused the paragraphs whose swept text the document gate refused, so they kept their target; never null
+     * @param unswept the paragraphs with a term deferral resolved without a swap (its entry gone or only suggested, or
+     *     the text no longer holding the old rendering), whatever happened to their other deferrals; never null
      */
-    public record Swept(int substitutions, Set<String> stored, Set<String> proposed, Set<String> refused) {
+    public record Swept(
+            int substitutions, Set<String> stored, Set<String> proposed, Set<String> refused, Set<String> unswept) {
 
         /** Copies the sets. */
         public Swept {
             stored = Set.copyOf(stored);
             proposed = Set.copyOf(proposed);
             refused = Set.copyOf(refused);
+            unswept = Set.copyOf(unswept);
         }
     }
 
@@ -68,6 +72,7 @@ public final class TermSweep {
         private final Set<String> stored = new HashSet<>();
         private final Set<String> proposed = new HashSet<>();
         private final Set<String> refused = new HashSet<>();
+        private final Set<String> unswept = new HashSet<>();
 
         void swept(final String segmentId, final int terms) {
             substitutions += terms;
@@ -82,8 +87,12 @@ public final class TermSweep {
             proposed.add(segmentId);
         }
 
+        void unswept(final String segmentId) {
+            unswept.add(segmentId);
+        }
+
         Swept done() {
-            return new Swept(substitutions, stored, proposed, refused);
+            return new Swept(substitutions, stored, proposed, refused, unswept);
         }
     }
 
@@ -127,6 +136,7 @@ public final class TermSweep {
         final List<Deferral> pending = unswept(terms, base);
         if (base == null || source == null) {
             log.debug("Term deferrals resolved unswept segmentId={}: no stored target or no such segment", segmentId);
+            tally.unswept(segmentId);
             return writer.resolveAll(pending);
         }
         final Result<Sweep> applied = substitute(inputs, segmentId, base.masked(), pending);
@@ -134,6 +144,9 @@ public final class TermSweep {
             return Result.err(Objects.requireNonNull(applied.error(), ERROR));
         }
         final Sweep sweep = Objects.requireNonNull(applied.data(), "sweep");
+        if (sweep.swept().size() < pending.size()) {
+            tally.unswept(segmentId);
+        }
         return sweep.swept().isEmpty() ? Result.ok(true) : restoreAndStore(inputs, source, base, sweep, tally);
     }
 

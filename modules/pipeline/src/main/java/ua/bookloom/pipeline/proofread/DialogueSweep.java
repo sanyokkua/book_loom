@@ -201,14 +201,20 @@ final class DialogueSweep {
         final String after = restored.maskedForm();
         final boolean isUnbalanced =
                 QuoteConventions.isBalanced(before, language) && !QuoteConventions.isBalanced(after, language);
+        final String source = paragraph.source().masked();
+        // Only a rewrite to quotes can swallow the source's closing narration into the speech.
+        final boolean isNarrationKept =
+                style != Style.QUOTES || DialogueStyle.keepsNarrationEnd(source, after, language);
         final boolean isSafe = DialogueStyle.sameWords(before, after)
                 && !isUnbalanced
-                && DialogueStyle.styleOf(after, paragraph.source().masked(), language) == style;
+                && isNarrationKept
+                && DialogueStyle.styleOf(after, source, language) == style;
         log.debug(
-                "Dialogue sweep segmentId={} safe={} unbalanced={}",
+                "Dialogue sweep segmentId={} safe={} unbalanced={} narrationKept={}",
                 paragraph.source().id(),
                 isSafe,
-                isUnbalanced);
+                isUnbalanced,
+                isNarrationKept);
         return isSafe;
     }
 

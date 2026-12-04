@@ -74,7 +74,10 @@ class ConsistencyPassTest {
         glossary.add(suggested);
         final RenderingTally tally = new RenderingTally(
                 List.of(new Row(
-                        suggested, 20, 20, List.of(new Group("Гейл", ids(0, 19)), new Group("Хейл", ids(19, 20))))),
+                        suggested,
+                        20,
+                        20,
+                        List.of(new Group("Гейл", ids(0, 19), true), new Group("Хейл", ids(19, 20), true)))),
                 20,
                 0,
                 0);
@@ -116,7 +119,7 @@ class ConsistencyPassTest {
     void pin_lockedRow_isLeftAloneAndNotCounted() {
         final GlossaryEntry locked = hale().withTarget("Хейл").withLocked(true);
 
-        final Run run = pin(locked, locked, new Group("Гейл", ids(0, 19)), new Group("Хейл", ids(19, 20)));
+        final Run run = pin(locked, locked, new Group("Гейл", ids(0, 19), true), new Group("Хейл", ids(19, 20), true));
 
         assertThat(run.stored()).isEqualTo(locked);
         assertThat(run.pinned().changed()).isEmpty();
@@ -129,8 +132,8 @@ class ConsistencyPassTest {
         final Run run = pin(
                 hale().withSuggestedTarget("Хейл"),
                 personsPin,
-                new Group("Гейл", ids(0, 19)),
-                new Group("Хейл", ids(19, 20)));
+                new Group("Гейл", ids(0, 19), true),
+                new Group("Хейл", ids(19, 20), true));
 
         assertThat(run.stored()).isEqualTo(personsPin);
         assertThat(run.pinned().changed()).isEmpty();
@@ -142,7 +145,8 @@ class ConsistencyPassTest {
                 GlossaryEntry.of("id-Velk", "p", "Velk", null, TermType.PLACE, Gender.UNKNOWN, false);
         final GlossaryEntry suggested = velk.withSuggestedTarget("Велк");
 
-        final Run run = pin(velk, suggested, new Group("Велк", ids(0, 15)), new Group("Вельк", ids(15, 26)));
+        final Run run =
+                pin(velk, suggested, new Group("Велк", ids(0, 15), true), new Group("Вельк", ids(15, 26), true));
 
         assertThat(run.stored()).isEqualTo(suggested);
         assertThat(run.pinned().changed()).isEmpty();
@@ -185,7 +189,7 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(HALE_LEFT), Set.of(), Set.of()));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(HALE_LEFT), Set.of(), Set.of(), Set.of()));
         assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Бренза не було вдома.");
         assertThat(book.openDeferrals()).isEmpty();
     }
@@ -197,7 +201,8 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(HALE_LEFT), Set.of()));
+        assertThat(fixed)
+                .isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(HALE_LEFT), Set.of(), Set.of(HALE_LEFT)));
         assertThat(book.stored(HALE_LEFT).userTarget()).isEqualTo("Бренса не було вдома.");
         assertThat(book.openDeferrals())
                 .singleElement()
@@ -214,7 +219,8 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(HALE_LEFT), Set.of()));
+        assertThat(fixed)
+                .isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(HALE_LEFT), Set.of(), Set.of(HALE_LEFT)));
         assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Бренса не було вдома.");
         assertThat(book.openDeferrals())
                 .singleElement()
@@ -245,7 +251,7 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(HALE_LEFT), Set.of(), Set.of()));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(HALE_LEFT), Set.of(), Set.of(), Set.of()));
         assertThat(book.stored(SAM_MET_HALE).machineTarget()).isEqualTo("Бренса не було вдома.");
         assertThat(book.openDeferrals()).isEmpty();
     }
@@ -258,7 +264,7 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(SAM_DOOR));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(), Set.of(SAM_DOOR)));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(), Set.of(SAM_DOOR), Set.of(SAM_DOOR)));
         assertThat(book.stored(SAM_DOOR).machineTarget()).isEqualTo("Бренса відчинив старі двері.");
     }
 
@@ -273,9 +279,48 @@ class ConsistencyPassTest {
         final ConsistencyPass.Fixed fixed =
                 sweep(ids.stream().map(ConsistencyPassTest::minority).toArray(RenderingAgreement.Minority[]::new));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.copyOf(ids), Set.of(), Set.of()));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.copyOf(ids), Set.of(), Set.of(), Set.of()));
         assertThat(ids)
                 .allSatisfy(id -> assertThat(book.stored(id).machineTarget()).isEqualTo("Бренз і Бренза там були."));
+    }
+
+    // A minority whose forms hold no case of the pinned target would be replaced by the bare target whatever its case
+    // (свого Бренз), so the paragraph is left and counted not fixed.
+    @Test
+    void sweep_minorityWithNoCaseOfThePinnedTarget_isLeftAndCountedNotFixed() {
+        pinBrenz();
+        book.decide(HALE_LEFT, "Бренса не було вдома.", "Бренса не було вдома.");
+
+        final ConsistencyPass.Fixed fixed = sweep(new RenderingAgreement.Minority("Brenz", HALE_LEFT, "Бренса"));
+
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(), Set.of(), Set.of(HALE_LEFT)));
+        assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Бренса не було вдома.");
+        assertThat(book.openDeferrals()).isEmpty();
+    }
+
+    // One paragraph, two rows: the swept spelling does not make it fixed while the other is left; it counts once.
+    @Test
+    void sweep_paragraphWithASweptAndALeftMinority_countsOnceNotFixed() {
+        pinBrenz();
+        book.add(book.character("Vorn", "Ворн", Gender.MALE, false));
+        book.decide(HALE_LEFT, "Бренс і Ворна не було вдома.", "Бренс і Ворна не було вдома.");
+
+        final ConsistencyPass.Fixed fixed =
+                sweep(minority(HALE_LEFT), new RenderingAgreement.Minority("Vorn", HALE_LEFT, "Ворна"));
+
+        assertThat(fixed.fixed()).isEmpty();
+        assertThat(fixed.notFixed()).containsExactly(HALE_LEFT);
+    }
+
+    // The deferral is resolved unswept when the paragraph no longer holds the spelling; it still counts, as not fixed.
+    @Test
+    void sweep_minorityTheParagraphNoLongerHolds_countsNotFixed() {
+        pinBrenz();
+        book.decide(HALE_LEFT, "Його не було вдома.", "Його не було вдома.");
+
+        final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
+
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(), Set.of(), Set.of(HALE_LEFT)));
     }
 
     @Test
@@ -285,7 +330,7 @@ class ConsistencyPassTest {
 
         final ConsistencyPass.Fixed fixed = sweep(minority(HALE_LEFT));
 
-        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(), Set.of()));
+        assertThat(fixed).isEqualTo(new ConsistencyPass.Fixed(Set.of(), Set.of(), Set.of(), Set.of(HALE_LEFT)));
         assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Бренса не було вдома.");
         assertThat(book.openDeferrals()).isEmpty();
     }

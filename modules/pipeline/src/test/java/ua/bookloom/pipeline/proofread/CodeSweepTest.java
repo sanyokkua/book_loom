@@ -51,7 +51,7 @@ class CodeSweepTest {
         assertThat(record.machineTarget()).isEqualTo("Гейл пішов.");
         assertThat(record.maskedMachineTarget()).isEqualTo("Гейл пішов.");
         assertThat(record.status()).isEqualTo(SegmentStatus.ACCEPTED);
-        assertThat(swept).isEqualTo(new TermSweep.Swept(1, Set.of(HALE_LEFT), Set.of(), Set.of()));
+        assertThat(swept).isEqualTo(new TermSweep.Swept(1, Set.of(HALE_LEFT), Set.of(), Set.of(), Set.of()));
         assertThat(book.openDeferrals()).isEmpty();
     }
 
@@ -62,7 +62,7 @@ class CodeSweepTest {
         book.decide(SAM_DOOR, "Хейл відчинив старі двері.", "Хейл відчинив старі двері.");
         book.change(hale, book.character("Hale", "Гейл", Gender.MALE, true));
 
-        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, Set.of(), Set.of(), Set.of(SAM_DOOR)));
+        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, Set.of(), Set.of(), Set.of(SAM_DOOR), Set.of()));
         assertThat(book.stored(SAM_DOOR).machineTarget()).isEqualTo("Хейл відчинив старі двері.");
     }
 
@@ -87,7 +87,7 @@ class CodeSweepTest {
         book.change(hale, book.character("Hale", "Гейл", Gender.MALE, false));
         book.glossaryUpdate(book.character("Hale", null, Gender.MALE, false).withSuggestedTarget("Гейл"));
 
-        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, Set.of(), Set.of(), Set.of()));
+        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, Set.of(), Set.of(), Set.of(), Set.of(HALE_LEFT)));
 
         assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Хейл пішов.");
         assertThat(book.openDeferrals()).isEmpty();
@@ -100,7 +100,7 @@ class CodeSweepTest {
         book.edit(HALE_LEFT, "Хейл тихо пішов.", "Хейл тихо пішов.");
         book.change(hale, book.character("Hale", "Гейл", Gender.MALE, true));
 
-        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, Set.of(), Set.of(HALE_LEFT), Set.of()));
+        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, Set.of(), Set.of(HALE_LEFT), Set.of(), Set.of()));
 
         assertThat(book.stored(HALE_LEFT).userTarget()).isEqualTo("Хейл тихо пішов.");
         assertThat(book.openDeferrals())
@@ -116,7 +116,7 @@ class CodeSweepTest {
         book.decide(HALE_LEFT, "Хейл прийшов.", "Хейл прийшов.");
         book.change(hale, book.character("Hale", "Гейл", Gender.MALE, true));
 
-        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, Set.of(), Set.of(), Set.of()));
+        assertThat(ok(book.sweep())).isEqualTo(new TermSweep.Swept(0, Set.of(), Set.of(), Set.of(), Set.of()));
 
         assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Хейл прийшов.");
         assertThat(book.stored(HALE_LEFT).status()).isEqualTo(SegmentStatus.ACCEPTED);
@@ -165,7 +165,7 @@ class CodeSweepTest {
         final TermSweep.Swept swept = ok(book.sweep());
 
         assertThat(book.stored(HALE_LEFT).maskedMachineTarget()).isEqualTo("Гейл вийшов.");
-        assertThat(swept).isEqualTo(new TermSweep.Swept(2, Set.of(HALE_LEFT), Set.of(), Set.of()));
+        assertThat(swept).isEqualTo(new TermSweep.Swept(2, Set.of(HALE_LEFT), Set.of(), Set.of(), Set.of()));
     }
 
     // A swept term keeps the segment's placeholders: the plain form is restored from the swept masked form.

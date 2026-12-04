@@ -32,13 +32,25 @@ public final class DialogueStyle {
         NONE
     }
 
-    private static final Pattern LEADING_DASH = Pattern.compile("^[—–―][ \\u00A0]");
+    /**
+     * A dialogue dash opening any line of the segment: its start or the start after a newline, past line-break tokens
+     * and spaces. A {@code <br/>} line keeps its newline ({@code \n— Так.}), and a segment may hold several lines.
+     */
+    private static final Pattern LINE_DASH = Pattern.compile("(?m)^(?:⟦g\\d+⟧|\\s)*[—–―][ \\u00A0]");
+
     private static final Pattern SOURCE_SPEECH = Pattern.compile("[\"«»„“”‹›]|^\\s*[—–―]\\s");
     private static final Pattern WORD_UNIT = Pattern.compile("⟦g\\d+⟧|[\\p{L}\\p{N}\\p{M}]");
 
+    /** The closing marks a source may end its speech with, in any of the source languages' quote styles. */
+    private static final String SOURCE_CLOSERS = "\"”»›“";
+
+    private static final Pattern TOKEN = Pattern.compile("⟦g\\d+⟧");
+    private static final Pattern LETTER = Pattern.compile("\\p{L}");
+
     /**
-     * The speech style of a target paragraph. Quoted speech is counted only when the source has speech too, so a
-     * quoted title in narration is not taken for dialogue.
+     * The speech style of a target paragraph. A dash opening any of its lines makes it a dash paragraph, whatever its
+     * other lines quote. Quoted speech is counted only when the source has speech too, so a quoted title in narration
+     * is not taken for dialogue.
      *
      * @param target the translated paragraph, masked
      * @param source its source paragraph, masked
@@ -51,7 +63,7 @@ public final class DialogueStyle {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(languageTag, "languageTag");
         final Style style;
-        if (LEADING_DASH.matcher(target).find()) {
+        if (LINE_DASH.matcher(target).find()) {
             style = Style.DASH;
         } else {
             style = QuoteConventions.ownLine(languageTag)
@@ -128,6 +140,46 @@ public final class DialogueStyle {
         final boolean isSame = words(before).equals(words(after));
         log.debug("Dialogue words before={} after={} same={}", before.length(), after.length(), isSame);
         return isSame;
+    }
+
+    /**
+     * Whether a rewrite to quotes keeps the narration the source ends with outside the quotes. The target alone cannot
+     * show where a dash line's speech ends, but the source can: when the source has a letter after its last closing
+     * quote mark, the rewrite must have one after its last primary closing quote too, or the narration was swallowed.
+     * {@code ⟦gN⟧} tokens and spaces are not letters.
+     *
+     * @param source the source paragraph, masked
+     * @param converted the paragraph rewritten to quotes, masked
+     * @param languageTag the target language, a BCP 47 tag
+     * @return {@code false} if the source ends in narration and the rewrite ends at its closing quote, {@code true}
+     *     otherwise, a source with no closing quote mark or a language with no quote pair included
+     */
+    public static boolean keepsNarrationEnd(final String source, final String converted, final String languageTag) {
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(converted, "converted");
+        Objects.requireNonNull(languageTag, "languageTag");
+        final List<QuotePair> pairs = TypographyRules.forLanguage(languageTag).quotes();
+        final boolean isSourceNarrationEnd = hasLetterAfterLast(source, SOURCE_CLOSERS);
+        final boolean isKept = !isSourceNarrationEnd
+                || pairs.isEmpty()
+                || hasLetterAfterLast(converted, String.valueOf(pairs.getFirst().close()));
+        log.debug(
+                "Dialogue narration end language={} sourceEndsInNarration={} kept={}",
+                languageTag,
+                isSourceNarrationEnd,
+                isKept);
+        return isKept;
+    }
+
+    // False when the text has none of the marks.
+    private static boolean hasLetterAfterLast(final String text, final String marks) {
+        int last = -1;
+        for (int index = 0; index < marks.length(); index++) {
+            last = Math.max(last, text.lastIndexOf(marks.charAt(index)));
+        }
+        return last >= 0
+                && LETTER.matcher(TOKEN.matcher(text.substring(last + 1)).replaceAll(""))
+                        .find();
     }
 
     private static Optional<String> convert(

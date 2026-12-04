@@ -133,4 +133,81 @@ class DialogueSweepTest {
 
         assertThat(book.stored(id(12)).machineTarget()).isEqualTo(narrated);
     }
+
+    // A real parse of lines joined by <br />: each line after a break is a segment that starts with a newline.
+    @Test
+    void unify_dashLinesAfterLineBreaks_countAsDash() {
+        final SweepBook book = SweepBook.openWith(
+                tempDir,
+                List.of(List.of("He was silent."
+                        + "<br />\n— Where is the key?".repeat(12)
+                        + "<br />\n\"Where is the key?\"".repeat(11))));
+        assertThat(book.segment(id(1)).masked()).isEqualTo("\n— Where is the key?");
+        IntStream.rangeClosed(1, 23).forEach(index -> {
+            final String text = index <= 12 ? "\n— Де ключ?" : "\n«Де ключ?»";
+            book.decide(id(index), text, text);
+        });
+
+        final Unified unified = unify(book, "uk");
+
+        assertThat(List.of(unified.style(), unified.dashParagraphs())).containsExactly(Style.DASH, 12);
+    }
+
+    private static SweepBook quoteBookWith(final Path directory, final String lastSource) {
+        final List<String> sources =
+                new java.util.ArrayList<>(java.util.Collections.nCopies(12, "\"Where is the key?\""));
+        sources.add(lastSource);
+        return SweepBook.openWith(directory, List.of(sources));
+    }
+
+    private static void decideQuotedAndLast(final SweepBook book, final String last) {
+        final List<String> texts = new java.util.ArrayList<>(mixed(0, 12));
+        texts.add(last);
+        decideAll(book, texts);
+    }
+
+    // The source ends in narration after its closing quote; quoting the whole dash line would swallow that narration.
+    @Test
+    void unify_sourceEndsInNarrationButTheQuotesWouldEndTheParagraph_isLeft() {
+        final SweepBook book =
+                quoteBookWith(tempDir, "\"Not now.\" Gathering my courage, I opened the door. It creaked!");
+        final String dash = "— Не зараз. Зібравши мужність, я відчинив двері. Вони рипнули!";
+        decideQuotedAndLast(book, dash);
+
+        assertThat(unify(book, "uk")).isEqualTo(new Unified(Style.QUOTES, 1, 12, 0, 1));
+
+        assertThat(book.stored(id(12)).machineTarget()).isEqualTo(dash);
+    }
+
+    @Test
+    void unify_sourceEndsInNarrationAndTheQuotesKeepIt_isRewritten() {
+        final SweepBook book = quoteBookWith(tempDir, "\"Too much noise spoils sleep,\" she said.");
+        decideQuotedAndLast(book, "— Забагато шуму псує сон, — сказала вона.");
+
+        assertThat(unify(book, "uk")).isEqualTo(new Unified(Style.QUOTES, 1, 12, 1, 0));
+
+        assertThat(book.stored(id(12)).machineTarget()).isEqualTo("«Забагато шуму псує сон», — сказала вона.");
+    }
+
+    @Test
+    void unify_sourceEndsInAQuote_isRewrittenAsBefore() {
+        final SweepBook book = quoteBookWith(tempDir, "\"Not now. The door is locked!\"");
+        decideQuotedAndLast(book, "— Не зараз. Двері замкнені!");
+
+        assertThat(unify(book, "uk")).isEqualTo(new Unified(Style.QUOTES, 1, 12, 1, 0));
+
+        assertThat(book.stored(id(12)).machineTarget()).isEqualTo("«Не зараз. Двері замкнені!»");
+    }
+
+    // Narration, then speech after a dash on the same line: no line opens with a dash, so it is neither style.
+    @Test
+    void unify_narrationThenMidLineDash_isNeitherCountedNorRewritten() {
+        final SweepBook book = quoteBookWith(tempDir, "He sighed. \"Where is the key? I have looked everywhere.\"");
+        final String narrated = "Він зітхнув. — Де ключ? Я шукав усюди.";
+        decideQuotedAndLast(book, narrated);
+
+        assertThat(unify(book, "uk")).isEqualTo(new Unified(Style.QUOTES, 0, 12, 0, 0));
+
+        assertThat(book.stored(id(12)).machineTarget()).isEqualTo(narrated);
+    }
 }

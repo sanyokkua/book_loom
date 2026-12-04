@@ -3,6 +3,7 @@ package ua.bookloom.pipeline.proofread;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.DisplayText;
 import ua.bookloom.pipeline.checks.NameSpelling;
+import ua.bookloom.pipeline.glossary.NameForms;
 import ua.bookloom.pipeline.lexicon.CooccurrenceLearner;
 import ua.bookloom.pipeline.lexicon.TermMatch;
 import ua.bookloom.pipeline.prompt.LanguageRules;
@@ -36,10 +38,14 @@ public final class RenderingTally {
     /**
      * One rendering of a row: a base spelling and the paragraphs holding it or one of its inflected forms.
      *
-     * @param base the base spelling as the book writes it
+     * @param base the base spelling: as the book writes it, or the nominative of a case form it writes
      * @param segmentIds the paragraphs holding it, in reading order; never null
+     * @param pinnable {@code true} if a paragraph holds the base itself as a word and the language's table reads it as
+     *     a dictionary form; {@code false} for a base the paragraphs hold only in other forms (a cut-off stem,
+     *     {@code Темз} for {@code Темза}) or that reads only as an oblique case ({@code Вельмі}), which is never pinned
+     *     or filled
      */
-    public record Group(String base, List<String> segmentIds) {
+    public record Group(String base, List<String> segmentIds, boolean pinnable) {
 
         /** Rejects a missing part and copies the list. */
         public Group {
@@ -112,7 +118,7 @@ public final class RenderingTally {
                 NameSpelling.lowerCaseWords(
                         paragraphs.stream().map(Paragraph::target).toList()));
         final List<Row> rows = book.glossary().stream()
-                .map(entry -> rowOf(entry, paragraphs, bases.finder(entry)))
+                .map(entry -> rowOf(entry, paragraphs, bases.finder(entry), language))
                 .toList();
         final int dash = styled(paragraphs, Style.DASH);
         final int quotes = styled(paragraphs, Style.QUOTES);
@@ -220,8 +226,12 @@ public final class RenderingTally {
     }
 
     private static Row rowOf(
-            final GlossaryEntry entry, final List<Paragraph> paragraphs, final Function<String, Set<String>> finder) {
+            final GlossaryEntry entry,
+            final List<Paragraph> paragraphs,
+            final Function<String, Set<String>> finder,
+            final String language) {
         final Map<String, List<String>> byBase = new LinkedHashMap<>();
+        final Set<String> written = new HashSet<>();
         int named = 0;
         int rendered = 0;
         for (final Paragraph paragraph : paragraphs) {
@@ -229,11 +239,15 @@ public final class RenderingTally {
                 named++;
                 final Set<String> found = finder.apply(paragraph.target());
                 rendered += found.isEmpty() ? 0 : 1;
-                found.forEach(base ->
-                        byBase.computeIfAbsent(base, any -> new ArrayList<>()).add(paragraph.id()));
+                found.forEach(base -> {
+                    byBase.computeIfAbsent(base, any -> new ArrayList<>()).add(paragraph.id());
+                    if (TermMatch.occursIn(base, paragraph.target())) {
+                        written.add(base);
+                    }
+                });
             }
         }
-        final List<Group> groups = groupsOf(byBase);
+        final List<Group> groups = groupsOf(byBase, written, language);
         log.debug(
                 "Rendering tally row type={} named={} rendered={} groups={}",
                 entry.type(),
@@ -244,18 +258,28 @@ public final class RenderingTally {
     }
 
     // Most paragraphs first; the sort is stable, so a tie keeps the order the book first used the spellings.
-    private static List<Group> groupsOf(final Map<String, List<String>> byBase) {
+    private static List<Group> groupsOf(
+            final Map<String, List<String>> byBase, final Set<String> written, final String language) {
         final List<Group> groups = byBase.entrySet().stream()
-                .map(base -> new Group(base.getKey(), base.getValue()))
+                .map(base -> new Group(
+                        base.getKey(),
+                        base.getValue(),
+                        written.contains(base.getKey()) && isDictionaryForm(base.getKey(), language)))
                 .sorted(Comparator.comparingInt(Group::paragraphs).reversed())
                 .toList();
         if (log.isTraceEnabled()) {
             log.trace(
                     "Rendering tally groups {}",
                     groups.stream()
-                            .map(group -> group.base() + " " + group.paragraphs())
+                            .map(group ->
+                                    group.base() + " " + group.paragraphs() + (group.pinnable() ? "" : " unpinnable"))
                             .toList());
         }
         return groups;
+    }
+
+    // A language with no table reads every word as its own dictionary form.
+    private static boolean isDictionaryForm(final String base, final String language) {
+        return NameForms.declensions(base, language).stream().anyMatch(NameForms.Declension::nominative);
     }
 }

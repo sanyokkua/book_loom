@@ -636,3 +636,65 @@ mostly translated ordinary words, which the check skips.
 
 The model still answered `Гард` first; the sound check refused it twice, the row was left empty and the drafts'
 agreement wrote `Пуаро` into the glossary. The step-2 miss of −0.32 is gone: −0.05 is within D15's 0.15.
+
+## Consistency pass on whole books {#consistency-whole-books}
+
+Task 5.8. Two whole local books on `gemma4:e4b-nvfp4`, one English and one Russian source, and the English book again
+on `gemma4:26b-mlx`. All three translate into Ukrainian with `--quality balanced --names transliterate --review-names`
+on the command line, from a frozen class path (logs and books stay in `.temporary_context/`, git-ignored). The
+"before" figures are the INFO line `Consistency before …`, counted after Translate and before the pass. The "after"
+figures are the run's rendering report (`renderings agreed=…`), counted when the Proofread stage ends.
+
+| Book · model · seconds | Agreed | Split | Empty | Empty with ≥ 10 uses | 2nd spellings of the top name | Dash · quotes | Fixed · not fixed |
+|---|---|---|---|---|---|---|---|
+| English · e4b · 11,301 — before | 116 | 5 | 11 | 3 | 0 of 642 | 1 · 1,906 | — |
+| English · e4b — after | 118 | 5 | 9 | — | — | 1 · 1,906 | 0 · 6 |
+| Russian · e4b · 4,047 — before | 40 | 0 | 1 | 0 | 0 of 284 | 797 · 67 | — |
+| Russian · e4b — after | 40 | 0 | 1 | — | — | 797 · 67 | 0 · 0 |
+| English · 26b · 15,833 — before | 112 | 7 | 12 | 3 | 0 of 642 | 67 · 1,809 | — |
+| English · 26b — after | 114 | 5 | 12 | — | — | 26 · 1,850 | 1 · 8 |
+
+The English e4b row is the run on `0f1b84b`. The Russian run is on `e8188e8`. The English 26b run is on `0f1b84b`:
+its dialogue figures come from code before `78b7542`, which only adds lines with a dash after a line break, and none
+of that book's quoted paragraphs is such a line. **Fixed** counts paragraphs whose minority spelling was replaced.
+**Not fixed** counts minority paragraphs the pass left alone: the person's own text, a locked row, or a case form it
+could not pair.
+
+**What the runs changed in the code** (each step seen red first, in `feature/finish-app-for-release`):
+
+1. The first English e4b run swept 114 paragraphs, and most swaps put the dictionary form where the sentence needed
+   another case. Now:
+   - a swap happens only when the case form pairs;
+   - a case form counts with its base spelling;
+   - a row is pinned only to a written form that reads as a dictionary form (`e0e3d9d`, `0f1b84b`).
+2. The Russian book's dialogue was counted as 0 dash paragraphs, because its dash lines follow a line break inside a
+   paragraph. Now a dash opening any line counts (`78b7542`).
+3. On the 26b book, one dash line ran from speech straight into narration with no closing dash, and the rewrite put
+   the narration inside the quotes. A rewrite to quotes is now refused when the source ends in narration after its
+   last closing quote and the rewrite would not (`e8188e8`).
+
+**Readings.**
+
+- **Pinned rows.** The three books pinned 6 rows, not 20:
+  - English e4b pinned 4. All 4 were read and are right: each is now held to the spelling the book uses most.
+  - English 26b pinned 2. Those were not read row by row: the DEBUG log does not name a pinned row, and the TRACE file
+    had rotated past the pass.
+  - The Russian book pinned 0.
+- **Converted dialogue paragraphs.** 41, all on the 26b book, from dash to the book's quotes:
+  - 40 are right, with every word kept (the pass's own word check). 2 of those 40 were first misread by the reading
+    script, which counts paragraphs rather than segment ids; checking their lengths proved them right.
+  - 1 put narration inside the quotes, which step 3 now refuses.
+  - The Russian book is a dash book and converted none of its 67 quoted paragraphs. All 67 are narration that quotes
+    a word, a thought or a note, so leaving them is right. The English e4b book had 1 dash paragraph and left it.
+
+**Thresholds.** 80 %, 5 paragraphs and 10 uses are kept. Every split row left after the pass is a real split, not a
+missed agreement:
+- a stutter;
+- a hyphenated case form;
+- a spelling variant;
+- a title mistranslated as another case (`пана` for Mrs);
+- a title key that also matches an ordinary adjective (`general`).
+
+None of these would be fixed by a different constant. The pass is a no-op on a book the model already spells
+consistently (the Russian run). The "quotes" count of a dash book includes narration that quotes a word, so it is an
+upper bound on quoted speech, not a count of dialogue lines.

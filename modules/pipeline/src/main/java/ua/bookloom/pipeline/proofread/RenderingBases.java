@@ -41,6 +41,9 @@ final class RenderingBases {
      */
     static final double NEAR = 0.75;
 
+    /** How many letters at a base's end hold the vowel a fleeting-vowel case drops: the two before the last letter. */
+    private static final int FLEETING_SPAN = 3;
+
     private static final Pattern WORD = Pattern.compile("\\p{L}[\\p{L}\\p{M}'’ʼ-]*");
     // OTHER is a name the Names step never classified (the scan's default kind); the run's learner tracks it too.
     private static final Set<TermType> NAME_TYPES =
@@ -105,14 +108,103 @@ final class RenderingBases {
         }
         final Set<String> bases = new LinkedHashSet<>();
         bases.add(anchor);
-        if (leader != null) {
-            bases.add(leader);
-        }
-        candidates.stream().filter(candidate -> isNear(candidate, anchor)).forEach(bases::add);
-        log.debug("Rendering bases type={} candidates={} bases={}", entry.type(), candidates.size(), bases.size());
-        log.trace("Rendering bases {} → {}", entry.term(), bases);
-        final Spellings spellings = new Spellings(entry, bases);
+        final Map<String, String> caseForms = new HashMap<>();
+        addLearned(entry, anchor, leader, candidates, bases, caseForms);
+        log.debug(
+                "Rendering bases type={} candidates={} bases={} caseForms={}",
+                entry.type(),
+                candidates.size(),
+                bases.size(),
+                caseForms.size());
+        log.trace("Rendering bases {} → {} caseForms={}", entry.term(), bases, caseForms);
+        final Spellings spellings = new Spellings(entry, bases, caseForms);
         return spellings::basesIn;
+    }
+
+    private void addLearned(
+            final GlossaryEntry entry,
+            final String anchor,
+            @Nullable final String leader,
+            final List<String> candidates,
+            final Set<String> bases,
+            final Map<String, String> caseForms) {
+        if (leader != null) {
+            addLeader(entry, anchor, leader, bases, caseForms);
+        }
+        candidates.stream()
+                .filter(candidate -> isNear(candidate, anchor))
+                .forEach(candidate -> addSpelling(entry, candidate, bases, caseForms));
+    }
+
+    // A leader far from a target the row already holds (a rule's, the person's or an earlier pin) is another word the
+    // source's sentences carry (браслет beside герцог), never a spelling to sweep; only an open row may take it.
+    private void addLeader(
+            final GlossaryEntry entry,
+            final String anchor,
+            final String leader,
+            final Set<String> bases,
+            final Map<String, String> caseForms) {
+        if (caseOf(entry, leader, bases).isEmpty() && !RenderingAgreement.isOpen(entry) && !isNear(leader, anchor)) {
+            log.debug("Rendering bases type={}: a leader far from the held target is no base", entry.type());
+            log.trace("Rendering bases {}: leader {} far from {}", entry.term(), leader, anchor);
+            return;
+        }
+        addSpelling(entry, leader, bases, caseForms);
+    }
+
+    // A learned word that is a case of a base counts with that base, as the word itself only: its own forms could be
+    // another row's words (the forms of пана hold пані).
+    private void addSpelling(
+            final GlossaryEntry entry,
+            final String word,
+            final Set<String> bases,
+            final Map<String, String> caseForms) {
+        final Optional<String> base = caseOf(entry, word, bases);
+        log.debug("Rendering bases type={}: a learned word is a case form={}", entry.type(), base.isPresent());
+        if (base.isPresent()) {
+            caseForms.putIfAbsent(word.toLowerCase(Locale.ROOT), base.get());
+        } else {
+            bases.add(word);
+        }
+    }
+
+    // A case of a base: a form its table generates, or a word a reading of which gives the base back (майстра reads as
+    // a case of майстр, the base with the vowel of its last syllable dropped, which no table generates). A shared stem
+    // is never enough (Ізабела beside Ізабель, старого beside старець). A word that folds like the base is a second
+    // spelling of it (Бренс beside Бренз), never a case.
+    private Optional<String> caseOf(final GlossaryEntry entry, final String word, final Set<String> bases) {
+        final String lower = word.toLowerCase(Locale.ROOT);
+        return bases.stream()
+                .filter(base -> !fold(base).equals(fold(word)))
+                .filter(base -> isFormOf(entry, lower, base) || readsAsCaseOf(word, base))
+                .findFirst();
+    }
+
+    private boolean isFormOf(final GlossaryEntry entry, final String lower, final String base) {
+        return NameForms.forms(base, entry.gender(), language).all().stream()
+                .anyMatch(form -> form.toLowerCase(Locale.ROOT).equals(lower));
+    }
+
+    private boolean readsAsCaseOf(final String word, final String base) {
+        return NameForms.declensions(word, language).stream()
+                .map(NameForms.Declension::lemma)
+                .anyMatch(lemma -> fold(lemma).equals(fold(base)) || dropsFleetingVowel(lemma, base));
+    }
+
+    // Whether the lemma is the base with one letter of its last syllable dropped: one of the two letters before the
+    // base's last letter, so a dropped final soft sign (Ізабел of Ізабель) never counts.
+    static boolean dropsFleetingVowel(final String lemma, final String base) {
+        final String shorter = lemma.toLowerCase(Locale.ROOT);
+        final String longer = base.toLowerCase(Locale.ROOT);
+        if (longer.length() != shorter.length() + 1) {
+            return false;
+        }
+        for (int at = Math.max(0, longer.length() - FLEETING_SPAN); at < longer.length() - 1; at++) {
+            if ((longer.substring(0, at) + longer.substring(at + 1)).equals(shorter)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // The rendering the book mostly uses for each one-word name: the learner's gated leader, the words other rows hold
@@ -192,7 +284,10 @@ final class RenderingBases {
         return text == null || text.isBlank();
     }
 
-    /** The forms of one row's known bases, and the rule that gives an unknown fold-equal word its own base. */
+    /**
+     * The forms of one row's known bases, the learned words that are cases of them, and the rule that gives an unknown
+     * fold-equal word its own base.
+     */
     private final class Spellings {
 
         private final Map<String, String> formToBase = new HashMap<>();
@@ -200,7 +295,7 @@ final class RenderingBases {
         private final Set<String> baseFolds = new HashSet<>();
         private final boolean discovers;
 
-        Spellings(final GlossaryEntry entry, final Set<String> bases) {
+        Spellings(final GlossaryEntry entry, final Set<String> bases, final Map<String, String> caseForms) {
             this.discovers = entry.type() != TermType.TITLE;
             bases.forEach(base -> {
                 baseFolds.add(fold(base));
@@ -209,6 +304,7 @@ final class RenderingBases {
                     foldedForms.add(fold(form));
                 });
             });
+            caseForms.forEach(formToBase::putIfAbsent);
         }
 
         Set<String> basesIn(final String text) {

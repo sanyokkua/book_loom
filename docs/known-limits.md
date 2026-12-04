@@ -32,6 +32,10 @@ Measured in the closing run of `redesign-translation-pipeline` (archived 2026-11
 - **Log volume.** DEBUG is verbose on purpose (about 37 lines per segment). For large books set
   `BOOKLOOM_LOG_LEVEL=INFO`; the run log and the detailed log are bounded
   ([logging](architecture/overview.md)).
+- **Hyphenated words in the term sweep.** `WholeWord` treats a hyphen as a word boundary, so sweeping a row `Ігл` would
+  also rewrite the `Ігл` inside `Ігл-бік`. An older bug, recorded and not fixed.
+- **Consistency pass fills.** A row is pinned or filled only with a word the book writes that reads as a dictionary
+  form, so an empty row the book writes only in oblique cases (`Бренза`, `Брензу`) stays empty.
 - **Command line.** Translating every book of a folder is a non-goal; run the command once per book.
 - **Book Brief labels.** Long Ukrainian option labels may truncate at a 1024 px window width (cosmetic).
 - **Windows.** The reveal-in-folder action handles the odd `explorer.exe` exit code, but the quoting of its

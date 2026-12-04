@@ -2,6 +2,7 @@ package ua.bookloom.pipeline.typography;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.pipeline.typography.DialogueStyle.Style;
@@ -263,5 +264,50 @@ class DialogueStyleTest {
         assertThat(DialogueStyle.toQuotes(dash, "uk")).contains(quoted);
         assertThat(DialogueStyle.toDash(dash, "uk")).isEmpty();
         assertThat(DialogueStyle.toQuotes(quoted, "uk")).isEmpty();
+    }
+
+    // A <br/> line keeps its newline at the start of the segment; the dash after it still opens speech.
+    @Test
+    void styleOf_dashAfterALeadingLineBreak_isDash() {
+        assertThat(DialogueStyle.styleOf("\n— Де ключ? — спитала вона.", "\n— Where is the key? she asked.", "uk"))
+                .isEqualTo(Style.DASH);
+    }
+
+    @Test
+    void styleOf_dashLineAfterALineBreakTokenInsideTheSegment_isDash() {
+        assertThat(DialogueStyle.styleOf(
+                        "Він мовчав.⟦g0⟧\n— Де ключ?", "He was silent.⟦g0⟧\n— Where is the key?", "uk"))
+                .isEqualTo(Style.DASH);
+    }
+
+    // Dash lines decide the segment even when another of its lines quotes a word.
+    @Test
+    void styleOf_dashLinesAndAQuotedWord_isDash() {
+        assertThat(DialogueStyle.styleOf(
+                        "Він читав «Вісті».⟦g0⟧\n— Де ключ?", "He read \"News\".⟦g0⟧\n— Where is the key?", "uk"))
+                .isEqualTo(Style.DASH);
+    }
+
+    // Counting reads every line; a rewrite still never touches a segment of several lines.
+    @Test
+    void toQuotes_segmentOfSeveralLines_isNotRewritten() {
+        assertThat(DialogueStyle.toQuotes("Він мовчав.⟦g0⟧\n— Де ключ?", "uk")).isEmpty();
+    }
+
+    // The source's narration after its last closing quote must stay outside the quotes of the rewrite.
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "\"Not now.\" I opened the door.|«Не зараз. Я відчинив двері.»|false",
+                "\"Not now.\" ⟦g1⟧I left.⟦g2⟧|«Не зараз. Я пішов.»⟦g1⟧|false",
+                "“Not now,” I said.|«Не зараз», — сказав я.|true",
+                "\"Not now.\"|«Не зараз».|true",
+                "“Not now.”⟦g0⟧ |«Не зараз».⟦g0⟧|true",
+                "— Not now. I left.|«Не зараз. Я пішов.»|true",
+            })
+    void keepsNarrationEnd_sourceAndRewrite_comparesWhatFollowsTheLastClosingQuote(
+            final String source, final String converted, final boolean expected) {
+        assertThat(DialogueStyle.keepsNarrationEnd(source, converted, "uk")).isEqualTo(expected);
     }
 }

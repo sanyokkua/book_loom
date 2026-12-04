@@ -36,6 +36,36 @@ WHEN the Translate stage of a run ends and a decided body paragraph whose source
 - **WHEN** replacing `Бренс` in `ch07 · p03` would leave the paragraph failing the placeholder gate
 - **THEN** the paragraph is unchanged and is counted as not fixed in the rendering report
 
+#### Scenario: A spelling whose case cannot be kept is left and counted not fixed
+
+- **WHEN** `Brenz` → `Бренз` is pinned for a male character and a paragraph whose source names `Brenz` holds the minority spelling `Бренса`, whose forms hold no case that pairs with a form of `Бренз`
+- **THEN** the paragraph still reads `Бренса не було вдома.`, no deferral is left open, and it is counted as not fixed in the rendering report
+
+#### Scenario: A case form of the pinned title is not a second spelling
+
+- **WHEN** the title `craftsman` → `майстер` is pinned by the pair's rule, 6 paragraphs hold `майстер` and 13 hold its genitive `майстра`
+- **THEN** the tally counts one rendering `майстер` in 19 paragraphs, no paragraph is swept and none reads `свого майстер`
+
+#### Scenario: A word of the same first letters is not a case form
+
+- **WHEN** the title `elder` → `старець` is pinned by the pair's rule, 6 paragraphs hold `старець` and 13 paragraphs whose source names `elder` hold `старого`
+- **THEN** the tally counts `старець` in 6 paragraphs and `старого` is no rendering of the row
+
+#### Scenario: A paragraph counts once
+
+- **WHEN** one paragraph holds the minority `Бренс` of the pinned `Бренз`, which is swept, and the minority `Ворна` of the pinned `Ворн`, which no case form matches
+- **THEN** it reads `Бренз і Ворна не було вдома.` and is counted once, as not fixed
+
+#### Scenario: A spelling the paragraph no longer holds counts not fixed
+
+- **WHEN** `ch01 · p03` is registered with the minority `Бренс` but its text reads `Його не було вдома.` when the sweep runs
+- **THEN** the paragraph is unchanged and counted as not fixed
+
+#### Scenario: A word far from a held target is not swept
+
+- **WHEN** the title `duke` → `герцог` is pinned by the pair's rule, 3 paragraphs hold `Герцог` and 9 paragraphs whose source names `duke` hold `браслет`
+- **THEN** `браслет` is no rendering of the row: the tally counts only `герцог` in 3 paragraphs and no paragraph is changed
+
 #### Scenario: A paragraph whose source does not name the row is not read
 
 - **WHEN** a paragraph holds the word `Бренс` and its source does not hold `Brenz`
@@ -51,6 +81,16 @@ WHEN the Translate stage of a run ends, the application SHALL count the decided 
 
 - **WHEN** a Ukrainian translation holds 897 paragraphs that open speech with a dash and 529 that write it in «…»
 - **THEN** the book's style is the dash, and the quoted paragraphs of the listed shapes are rewritten
+
+#### Scenario: A dash line after a line break counts as dash
+
+- **WHEN** a Ukrainian book's lines are joined by `<br />`, so 12 paragraphs read `\n— Де ключ?` and 11 read `\n«Де ключ?»`
+- **THEN** 12 paragraphs are counted in dash style and the book's style is dash
+
+#### Scenario: A paragraph of several lines with a dash line counts as dash
+
+- **WHEN** a paragraph reads `Він читав «Вісті».⟦g0⟧\n— Де ключ?`
+- **THEN** it is counted in dash style, not quotes, and it is never rewritten
 
 #### Scenario: A tie takes the language's default
 
@@ -87,7 +127,7 @@ WHEN the Translate stage of a run ends, the application SHALL count the decided 
 
 ### Requirement: Change only punctuation when the dialogue style is unified
 
-IF a dialogue-style rewrite would add, remove or change any letter, digit or placeholder token, would leave the paragraph with a quote-balance finding it did not have, or the person edited or reviewed the paragraph, THEN the application SHALL keep the paragraph as it was.
+IF a dialogue-style rewrite would add, remove or change any letter, digit or placeholder token, would leave the paragraph with a quote-balance finding it did not have, would put inside the quotes the narration the source has after its last closing quote mark, or the person edited or reviewed the paragraph, THEN the application SHALL keep the paragraph as it was.
 
 **Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `design.md#d18--one-dialogue-style-per-book`. In plain words: the step exists to settle dashes and quotation marks, never wording. The code proves that by comparing the letters, digits and tokens before and after, in order; anything else is left for a person. That keeps the promise the review found true of the code after the model: it changes punctuation and case only. A quotation inside the speech changes level with the outer quotes, as Ukrainian orthography §164 sets: `„ні“` inside `«…»` becomes `«ні»` once the speech opens with a dash.
 
@@ -95,6 +135,16 @@ IF a dialogue-style rewrite would add, remove or change any letter, digit or pla
 
 - **WHEN** `«Він сказав „ні“ і пішов», — мовила вона.` is rewritten to `— Він сказав «ні» і пішов, — мовила вона.`, the nested quote moving up a level with the outer quotes gone
 - **THEN** the letters, digits and tokens of both texts are equal in order, and the rewrite is stored
+
+#### Scenario: Narration after the speech is never put inside the quotes
+
+- **WHEN** in a quote book the source reads `"Not now." Gathering my courage, I opened the door. It creaked!` and the target is the one dash line `— Не зараз. Зібравши мужність, я відчинив двері. Вони рипнули!`
+- **THEN** the paragraph is unchanged and counted among those left, because the source has letters after its last closing quote mark and `«Не зараз. Зібравши мужність, я відчинив двері. Вони рипнули!»` has none after its own
+
+#### Scenario: Narration the rewrite keeps outside the quotes is rewritten
+
+- **WHEN** in a quote book the source reads `"Too much noise spoils sleep," she said.` and the target is `— Забагато шуму псує сон, — сказала вона.`
+- **THEN** the stored text is `«Забагато шуму псує сон», — сказала вона.`
 
 #### Scenario: A rewrite that would unbalance the quotes is dropped
 

@@ -87,7 +87,10 @@ final class RenderingAgreement {
     static List<Decision> decide(final RenderingTally tally) {
         Objects.requireNonNull(tally, "tally");
         final List<Decision> decisions = new ArrayList<>();
-        tally.rows().forEach(row -> decisionOf(row).ifPresent(decisions::add));
+        tally.rows()
+                .forEach(row -> decisionOf(row)
+                        .filter(decision -> isPinnable(row, decision))
+                        .ifPresent(decisions::add));
         log.debug("Rendering agreement rows={} decisions={}", tally.rows().size(), decisions.size());
         return List.copyOf(decisions);
     }
@@ -134,6 +137,20 @@ final class RenderingAgreement {
                 .filter(group -> !group.base().equals(target.strip()))
                 .flatMap(group -> group.segmentIds().stream().map(id -> new Minority(now.term(), id, group.base())))
                 .toList();
+    }
+
+    // Only a rendering the book writes as a word that reads as a dictionary form is pinned or filled: a cut-off stem
+    // (Темз) or an oblique case (Вельмі) would go into every later prompt and sweep. Otherwise the row stays as stored.
+    private static boolean isPinnable(final Row row, final Decision decision) {
+        final boolean pinnable = row.groups().stream()
+                .anyMatch(group -> group.pinnable() && group.base().equals(decision.target()));
+        if (!pinnable) {
+            log.debug(
+                    "Rendering agreement leaves a row type={}: its rendering is no written dictionary form",
+                    row.entry().type());
+            log.trace("Rendering agreement leaves {} → {}: not pinnable", decision.term(), decision.target());
+        }
+        return pinnable;
     }
 
     private static Optional<Decision> decisionOf(final Row row) {
