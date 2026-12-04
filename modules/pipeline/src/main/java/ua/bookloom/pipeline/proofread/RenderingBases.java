@@ -42,7 +42,9 @@ final class RenderingBases {
     static final double NEAR = 0.75;
 
     private static final Pattern WORD = Pattern.compile("\\p{L}[\\p{L}\\p{M}'’ʼ-]*");
-    private static final Set<TermType> NAME_TYPES = Set.of(TermType.CHARACTER, TermType.PLACE, TermType.TITLE);
+    // OTHER is a name the Names step never classified (the scan's default kind); the run's learner tracks it too.
+    private static final Set<TermType> NAME_TYPES =
+            Set.of(TermType.CHARACTER, TermType.PLACE, TermType.TITLE, TermType.OTHER);
 
     private final String language;
     private final List<String> pairs;
@@ -72,7 +74,7 @@ final class RenderingBases {
     }
 
     /**
-     * Whether a row is a one-word character, place or title: the rows whose spellings are learned and searched.
+     * Whether a row is a one-word character, place, title or not-yet-classified (other) name: the rows whose spellings are learned and searched.
      *
      * @param entry the non-null row
      * @return {@code true} if its term is one word of those kinds, {@code false} otherwise

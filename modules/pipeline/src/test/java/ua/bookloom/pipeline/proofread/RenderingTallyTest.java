@@ -15,6 +15,7 @@ import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.TermType;
+import ua.bookloom.pipeline.proofread.RenderingAgreement.Decision;
 import ua.bookloom.pipeline.proofread.RenderingTally.Group;
 import ua.bookloom.pipeline.proofread.RenderingTally.Row;
 
@@ -145,5 +146,20 @@ class RenderingTallyTest {
                 .extracting(Row::named, found -> found.groups().size())
                 .containsExactly(12, 0);
         assertThat(RenderingAgreement.decide(tally)).isEmpty();
+    }
+
+    // A name the Names step never classified stays kind other; the book's spelling still fills and pins it.
+    @Test
+    void of_emptyOneWordRowOfKindOther_isFilledFromTheBook() {
+        final RenderingTally tally = tallyOf(
+                List.of(row("Vorn", "", TermType.OTHER)),
+                List.of(
+                        times(8, "Vorn smiled.", "Ворн усміхнувся."),
+                        times(4, "They waited for Vorn.", "Вони чекали на Ворна.")));
+
+        assertThat(tally.rows().getFirst().groups())
+                .extracting(Group::base, Group::paragraphs)
+                .containsExactly(tuple("Ворн", 12));
+        assertThat(RenderingAgreement.decide(tally)).containsExactly(new Decision("Vorn", "Ворн", true));
     }
 }

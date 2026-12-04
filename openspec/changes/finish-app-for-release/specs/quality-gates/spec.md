@@ -2,7 +2,7 @@
 
 ### Requirement: Replace another spelling of a pinned name by code after the Translate stage
 
-WHEN the Translate stage of a run ends and a decided body paragraph whose source names a pinned character, place or title row holds another spelling of that row's target, the application SHALL, with no model call, replace that word by the same case form of the pinned target and store the result only when it passes the placeholder gates.
+WHEN the Translate stage of a run ends and a decided body paragraph whose source names a pinned character, place, title or other row holds another spelling of that row's target, the application SHALL, with no model call, replace that word by the same case form of the pinned target and store the result only when it passes the placeholder gates.
 
 **Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `research/review-digest.md#consistency-numbers`, `design.md#d17--the-consistency-pass-agreement-pinning-and-the-sweep`. In plain words: where a row has a right target the model keeps it in 98–100 % of paragraphs, and what is left is a handful of slips nobody fixes. Another spelling is the same word once doubled letters are collapsed and the target language's voiced and voiceless pairs are folded, or a form of the rendering the book did not agree on: 14 paragraphs with a second spelling of the main character in one book. The whole-book check that finds them only reported them. Code can put them right, because the fix is one word for another with the ending kept, and it needs no model. A paragraph the person edited, or whose machine text they reviewed, is never overwritten; the fix waits on it as a proposal.
 

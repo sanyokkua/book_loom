@@ -137,7 +137,7 @@ audit reads the text it left). It calls its parts in order and honours a stop be
 
 1. **Tally** (`proofread/RenderingTally`): per glossary row, the decided body paragraphs whose source names it and the
    renderings their targets hold; each base spelling with its inflected forms is one rendering group.
-2. **Pin** (`proofread/RenderingAgreement`): a suggested one-word character, place or title row named in at least 5
+2. **Pin** (`proofread/RenderingAgreement`): a suggested one-word character, place, title or other (not yet classified) row named in at least 5
    paragraphs, one rendering holding at least 80 % of them, is pinned with origin `BOOK`; an empty one named in at least
    10 gets the leading rendering. Rows the person pinned or locked are never changed.
 3. **Term sweep** (`proofread/CodeSweep`, run once here): each paragraph holding another spelling of a pinned row gets a

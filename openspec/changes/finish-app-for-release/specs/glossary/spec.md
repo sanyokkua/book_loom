@@ -74,7 +74,7 @@ WHEN the deterministic scan runs and the book's running text uses a word of the 
 
 ### Requirement: Pin a name's rendering once the book agrees on it
 
-WHEN the Translate stage of a run ends, the application SHALL, with no model call, pin with the origin book the rendering of each one-word character, place or title row whose target is suggested, WHERE the row's source is named in at least 5 decided body paragraphs and at least 80 % of those that hold any rendering of it hold one rendering or a form of it; that rendering SHALL become the row's target.
+WHEN the Translate stage of a run ends, the application SHALL, with no model call, pin with the origin book the rendering of each one-word character, place, title or other row whose target is suggested, WHERE the row's source is named in at least 5 decided body paragraphs and at least 80 % of those that hold any rendering of it hold one rendering or a form of it; that rendering SHALL become the row's target.
 
 **Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `research/review-digest.md#consistency-numbers`, `design.md#d17--the-consistency-pass-agreement-pinning-and-the-sweep`. In plain words: almost every name of a real run stays "suggested", and nothing holds the book to a suggestion: one whole book spelled its main character a second way in 14 of 637 paragraphs. Rows with a right rendering are kept in 98–100 % of paragraphs, while the rows that really are undecided sit at 58 % and 75 %, so 80 % separates the two groups; 5 paragraphs keep a rare name from being pinned on one or two uses. Both numbers are starting values, confirmed on whole books before they are kept (`design.md#d17--the-consistency-pass-agreement-pinning-and-the-sweep`). The book's own majority wins over the unconfirmed suggestion because it is what the reader will see in most places.
 
@@ -105,7 +105,7 @@ WHEN the Translate stage of a run ends, the application SHALL, with no model cal
 
 ### Requirement: Fill a frequent row that has no target from the book's own rendering
 
-WHEN the Translate stage of a run ends and a one-word character, place or title row with no target is named in at least 10 decided body paragraphs, the application SHALL, with no model call, give the row the rendering most of those paragraphs use: pinned with the origin book WHERE the paragraphs agree on it by the rule of "Pin a name's rendering once the book agrees on it", and as a suggested target otherwise.
+WHEN the Translate stage of a run ends and a one-word character, place, title or other row with no target is named in at least 10 decided body paragraphs, the application SHALL, with no model call, give the row the rendering most of those paragraphs use: pinned with the origin book WHERE the paragraphs agree on it by the rule of "Pin a name's rendering once the book agrees on it", and as a suggested target otherwise.
 
 **Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `research/review-digest.md#consistency-numbers`, `design.md#d17--the-consistency-pass-agreement-pinning-and-the-sweep`. In plain words: a row with no target tells the model only the kind of the word, so each paragraph spells the name afresh: a place with an empty row came out two ways, 23 and 4 times in one run and 15 and 11 in another. A row the book uses ten times or more must not stay empty; the book's own most used spelling is the cheapest right answer, and where the book is split the spelling is stored only as a hint for the next call and the review. Ten uses is the review's figure and a starting value, confirmed on whole books in the same way as the agreement bar.
 
@@ -113,6 +113,11 @@ WHEN the Translate stage of a run ends and a one-word character, place or title 
 
 - **WHEN** the row `Harrowgate` has no target, 27 decided paragraphs name it, 23 hold `Гарроуґейт` and 4 hold `Харроугейт`
 - **THEN** the row reads `Гарроуґейт`, pinned, with the origin book (85 %)
+
+#### Scenario: A name the Names step never classified is filled the same way
+
+- **WHEN** the person skipped the Names step, so the row `Vorn` has kind other and no target, and 12 decided paragraphs name it, all holding `Ворн` or a form such as `Ворна`
+- **THEN** the row reads `Ворн`, pinned, with the origin book, and Export lists `Vorn` as the same all through
 
 #### Scenario: A split spelling is stored as a hint
 
