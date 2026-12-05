@@ -140,7 +140,7 @@ how a run went, then the evidence file for why one segment was flagged.
 ```bash
 ./gradlew -q :app:translate --args="'<book>' [--to <lang>] [--from <lang>] [--overwrite] \
   [--provider pseudo|ollama|lmstudio|openai-compatible] [--model <id>] [--base-url <url>] [--timeout <seconds>] \
-  [--quality fast|balanced|max] [--names translate|transliterate|keep] [--review-names] \
+  [--quality fast|balanced|max] [--names translate|transliterate|keep] [--code-prepare] \
   [--max-outage <duration>] [--report <file>] [--stop-after <segments>] [--no-partial]"
 ```
 
@@ -152,9 +152,7 @@ out of the way, so the command's preflight and completion lines are what you see
 existing destination.
 
 It is the headless proof tool, so it runs a book the way a window run does. `--quality` and `--names` are saved on the
-brief (defaults Balanced and Transliterate; `keep` is Keep original). `--review-names` runs the names scan, Review with
-model and the validated Accept all before translating and prints one `names: …` line ending in the accepted and
-rejected counts (`… 34 accepted, 3 rejected`): a suggestion that fails the target language's checks stays a hint. The run pauses on an error and **recovers from
+brief (defaults Balanced and Transliterate; `keep` is Keep original). The run's Prepare stage asks the model for the brief suggestion and the names pass, as the window does, and the report lists them under `prepare` (`brief` and `names`, each with `calls`, `failed` and `seconds`). `--code-prepare` skips both calls and prepares by the code's scans alone; `prepare` then reads zeros. The run pauses on an error and **recovers from
 an outage by itself** with the window's schedule and probe (below) for up to `--max-outage` (default `12h`; `90m`,
 `1h30m`, `45s` or ISO `PT2H`), printing a line when an outage begins; a pause only a person could end — a wrong key, a
 missing model, a refused request, an outage past the limit — stops the run with `Stopping the run: <reason>`. A run that
@@ -201,9 +199,9 @@ exits with. Through Gradle they collapse: the `translate` task fails on any non-
 starts a usage error, `Partial: …` a partial export).
 
 **The headless end-to-end proof** — `scripts/e2e-fixture.sh <epub|fb2|md|txt|all> [--provider ollama|lmstudio]
-[--model <id>] [--quality fast|balanced|max] [--names …] [--no-review-names] [--out <dir>] [-- <more flags>]` —
+[--model <id>] [--quality fast|balanced|max] [--names …] [--code-prepare] [--out <dir>] [-- <more flags>]` —
 translates the earth-gravity fixture (`modules/app/src/test/resources/fixtures/earth-gravity/`) through this command
-with a real local model, the way a window run would (`--names transliterate --review-names` by default), then checks the
+with a real local model, with `--names transliterate`; the run prepares with the model unless `--code-prepare` is given, then checks the
 written book with `scripts/validate-translated-book.py --lang uk` and prints one line per format: time, exit code,
 segment counts (accepted, flagged and its share, auto-accepted, repaired, kept verbatim, pending, source fallbacks,
 outages) and the validator's result with each FAIL line under it. Per format it keeps the book, the `--report` JSON,

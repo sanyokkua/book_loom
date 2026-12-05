@@ -12,8 +12,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -21,6 +23,7 @@ import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ModelSelection;
+import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobProgress;
@@ -29,11 +32,12 @@ import ua.bookloom.api.pipeline.RenderingReport;
 import ua.bookloom.api.pipeline.SourceFallback;
 import ua.bookloom.api.pipeline.SuspiciousSegment;
 import ua.bookloom.api.project.BookBrief;
+import ua.bookloom.pipeline.CallKindTotals;
 
 /**
  * The command's JSON summary of one run, for a script or a person comparing runs: what was translated with what, how
  * long each phase took, how the run ended and why, every flagged segment with its reason, each outage waited through,
- * the names review, what the export wrote, the accepted segments the final audit doubts and the rendering report. It
+ * the Prepare stage's calls, what the export wrote, the accepted segments the final audit doubts and the rendering report. It
  * holds counts, ids, codes and timings only — never book text — except the rendering report's section, which names
  * each reported glossary term and its renderings, as the command's printed lines do.
  */
@@ -42,6 +46,11 @@ final class RunReport {
 
     private static final String REASON = "reason";
     private static final String SEGMENT_ID = "segmentId";
+
+    private static final Set<CallKind> BRIEF_KINDS =
+            Set.of(CallKind.BRIEF_SUGGESTION, CallKind.BOOK_KNOWLEDGE, CallKind.BRIEF_SYNTHESIS);
+    private static final Set<CallKind> NAMES_KINDS =
+            Set.of(CallKind.TERM_READING, CallKind.NAME_KNOWLEDGE, CallKind.REVIEW_TERMS, CallKind.SUGGEST_TARGETS);
 
     private static final double MILLIS_PER_SECOND = 1000.0;
 
@@ -79,17 +88,6 @@ final class RunReport {
         timings.put(name + "Seconds", seconds(took));
     }
 
-    void names(NameReview.Counts counts) {
-        final ObjectNode names = root.putObject("namesReview");
-        names.put("found", counts.scanned());
-        names.put("removed", counts.removed());
-        names.put("typed", counts.updated());
-        names.put("suggested", counts.suggested());
-        names.put("accepted", counts.accepted());
-        names.put("rejected", counts.rejected());
-        names.put("failed", counts.error());
-    }
-
     void run(Result<JobReport> result, UnattendedRun watch) {
         final ObjectNode run = root.putObject("run");
         run.put("stoppedBecause", watch.stopReason());
@@ -97,6 +95,7 @@ final class RunReport {
         timings.put("modelSeconds", seconds(watch.modelTime()));
         stageTimes(watch);
         modelCallsByKind(watch);
+        prepare(watch);
         recovery(watch);
         flagged(watch);
         progress(run, watch.lastProgress());
@@ -258,6 +257,31 @@ final class RunReport {
             totals.meanFirstToken().ifPresent(mean -> node.put("meanFirstTokenSeconds", seconds(mean)));
             totals.prefillShare().ifPresent(share -> node.put("prefillShare", share));
         });
+    }
+
+    // The Prepare stage's two steps, read off the call kinds each makes; both are always written, zeros under
+    // --code-prepare.
+    private void prepare(UnattendedRun watch) {
+        final ObjectNode prepare = root.putObject("prepare");
+        prepareStep(prepare.putObject("brief"), watch, BRIEF_KINDS);
+        prepareStep(prepare.putObject("names"), watch, NAMES_KINDS);
+    }
+
+    private static void prepareStep(ObjectNode node, UnattendedRun watch, Set<CallKind> kinds) {
+        int calls = 0;
+        int failed = 0;
+        Duration elapsed = Duration.ZERO;
+        for (final Map.Entry<CallKind, CallKindTotals.Totals> entry :
+                watch.kindTotals().totals().entrySet()) {
+            if (kinds.contains(entry.getKey())) {
+                calls += entry.getValue().attempts();
+                failed += entry.getValue().failed();
+                elapsed = elapsed.plus(entry.getValue().elapsed());
+            }
+        }
+        node.put("calls", calls);
+        node.put("failed", failed);
+        node.put("seconds", seconds(elapsed));
     }
 
     private void recovery(UnattendedRun watch) {

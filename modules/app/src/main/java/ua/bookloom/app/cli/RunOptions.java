@@ -9,14 +9,14 @@ import ua.bookloom.api.pipeline.TranslationJob;
 import ua.bookloom.api.project.NamePolicy;
 
 /**
- * How the command runs a book beyond which book and which model: the brief's quality dial and name policy, the names
- * review before translating, how long an outage is waited through, whether a run that did not complete still writes
+ * How the command runs a book beyond which book and which model: the brief's quality dial and name policy, whether the
+ * model prepares the book, how long an outage is waited through, whether a run that did not complete still writes
  * what it has, and where its JSON report goes.
  *
  * @param quality the quality dial, or {@code null} to keep the brief's
  * @param names the name policy, or {@code null} to keep the brief's
- * @param reviewNames whether the names are scanned, reviewed by the model and every suggested target accepted before
- *     translating
+ * @param codePrepare whether the run's Prepare stage prepares the book by the code's scans alone, with no brief or
+ *     names call to the model
  * @param maxOutage the longest provider outage the run waits through by itself; positive
  * @param partialExport whether a run that ended failed, cancelled or interrupted still exports what it translated
  * @param report the file the JSON run report is written to, or {@code null} for none
@@ -26,7 +26,7 @@ import ua.bookloom.api.project.NamePolicy;
 record RunOptions(
         @Nullable QualityDial quality,
         @Nullable NamePolicy names,
-        boolean reviewNames,
+        boolean codePrepare,
         Duration maxOutage,
         boolean partialExport,
         @Nullable Path report,

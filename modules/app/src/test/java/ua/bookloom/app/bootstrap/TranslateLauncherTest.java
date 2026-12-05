@@ -27,7 +27,7 @@ class TranslateLauncherTest {
     private static final String USAGE = "Usage: translate <book> [--to <lang>] [--from <lang>] [--overwrite] "
             + "[--provider pseudo|ollama|lmstudio|openai-compatible] [--model <id>] "
             + "[--base-url <url>] [--timeout <seconds>] [--quality fast|balanced|max] "
-            + "[--names translate|transliterate|keep] [--review-names] [--max-outage <duration>] [--report <file>] "
+            + "[--names translate|transliterate|keep] [--code-prepare] [--max-outage <duration>] [--report <file>] "
             + "[--stop-after <segments>] [--no-partial]";
 
     @TempDir

@@ -37,7 +37,7 @@ import ua.bookloom.util.paths.DestinationPath;
 
 /**
  * Parses and executes the one-book translation command behind the public launcher — the headless proof tool: it checks
- * the provider, opens the book with the brief the flags ask for, optionally reviews its names, runs it unattended
+ * the provider, opens the book with the brief the flags ask for, runs it unattended
  * (recovering from outages like a window run) and exports. A run that did not complete — failed, stopped, or
  * interrupted with Ctrl+C — still exports what it translated unless {@code --no-partial} is given.
  *
@@ -57,13 +57,12 @@ public final class TranslateCommand {
     private static final String USAGE = "Usage: translate <book> [--to <lang>] [--from <lang>] [--overwrite] "
             + "[--provider pseudo|ollama|lmstudio|openai-compatible] [--model <id>] [--base-url <url>] "
             + "[--timeout <seconds>] [--quality fast|balanced|max] [--names translate|transliterate|keep] "
-            + "[--review-names] [--max-outage <duration>] [--report <file>] [--stop-after <segments>] [--no-partial]";
+            + "[--code-prepare] [--max-outage <duration>] [--report <file>] [--stop-after <segments>] [--no-partial]";
 
     private final TranslationEngine engine;
     private final ChatModelFactory models;
     private final ProviderSetup providers;
     private final BookOpener opener;
-    private final NameReview names;
     private final ExportService exports;
     private final ShutdownCancellation shutdown;
     private final Clock clock;
@@ -159,13 +158,16 @@ public final class TranslateCommand {
         }
         final String projectId = dataOf(opened).projectId();
         report.brief(dataOf(opened).brief());
-        if (arguments.options().reviewNames()) {
-            report.names(timed(report, "names", () -> names.review(projectId, dataOf(model), out)));
-        }
         final Integer detected = capabilities.detectedTokens(selection).orElse(null);
         log.debug("translate command detectedContext={}", detected);
         final Result<TranslationJob> job = engine.newJob(
-                new RunRequest(projectId, ReviewMode.UNATTENDED, detected, selection.modelId(), selection, true),
+                new RunRequest(
+                        projectId,
+                        ReviewMode.UNATTENDED,
+                        detected,
+                        selection.modelId(),
+                        selection,
+                        !arguments.options().codePrepare()),
                 dataOf(model));
         if (job.isErr()) {
             return printError(errorOf(job), out);

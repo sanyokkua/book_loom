@@ -575,11 +575,11 @@ move code, so find the symbol named beside the number.
   - **Test first:** `BookRunnerOfflineTest.run_miniBook_makesItsBriefAndNamesCallsInsideTheJob` (the scripted model receives the brief and names calls after `StageStarted(PREP)` and no prescan call; `/preparation` reads `run`); `PanelRunnerOfflineTest` stays green
   - **Done when:** the test was seen red and passes; `./gradlew :pipeline:fastTest` is green; `grep -n "suggestBrief\|recheckNarrator" modules/pipeline/src/test/java/ua/bookloom/pipeline/eval/BookRunner.java` finds nothing
 
-- [ ] 6.5 Run both steps from the command line, add `--code-prepare`, and delete `--review-names`. A headless run must measure what a person gets, and the fixture runs need a way to make no preparation call. → :app
+- [x] 6.5 Run both steps from the command line, add `--code-prepare`, and delete `--review-names`. A headless run must measure what a person gets, and the fixture runs need a way to make no preparation call. → :app
   - **Satisfies:** `specs/translation-pipeline/spec.md` "Run the Prepare steps from the command line unless told not to"; `specs/translation-pipeline/spec.md` "Translate one book from the command line"
   - **Depends on:** 6.3
   - **Read:** `C/TranslateCommand.java` (lines 150–175), `C/NameReview.java`, `C/RunOptions.java`, `RunOptionsParser.java`, `C/RunReport.java`, `C/StageTimes.java`; `scripts/e2e-fixture.sh`; `modules/app/src/test/java/ua/bookloom/app/cli/TranslateCommandNamesReviewTest.java`, `TranslateArgumentsTest.java`; `docs/evaluation/results-finish-release.md` (created by task 1.7) (command-line options).
-  - **Change:** delete `NameReview` and the `reviewNames` option; `RunOptionsParser` reads `--code-prepare` into `RunRequest.modelPrepare = false`; `RunReport` lists the brief and names steps with their calls and seconds; `scripts/e2e-fixture.sh` passes `--code-prepare`; the docs' option list is updated.
+  - **Change:** delete `NameReview` and the `reviewNames` option; `RunOptionsParser` reads `--code-prepare` into `RunRequest.modelPrepare = false`; `RunReport` lists the brief and names steps with their calls and seconds; `scripts/e2e-fixture.sh` runs the model Prepare by default and passes `--code-prepare` when given it; the docs' option list is updated.
   - **Test first:** `TranslateArgumentsTest.parse_codePrepare_turnsModelPrepareOff`, `parse_reviewNames_isAnUnknownOption`; replace `TranslateCommandNamesReviewTest` with `TranslateCommandPrepareTest.run_plain_reportsBriefAndNamesCalls` (WireMock).
   - **Done when:** `:app:check` is green; `scripts/e2e-fixture.sh` passes.
 

@@ -32,7 +32,7 @@ final class TranslateCommandTestFakes {
     static final String USAGE = "Usage: translate <book> [--to <lang>] [--from <lang>] [--overwrite] "
             + "[--provider pseudo|ollama|lmstudio|openai-compatible] [--model <id>] [--base-url <url>] "
             + "[--timeout <seconds>] [--quality fast|balanced|max] [--names translate|transliterate|keep] "
-            + "[--review-names] [--max-outage <duration>] [--report <file>] [--stop-after <segments>] [--no-partial]";
+            + "[--code-prepare] [--max-outage <duration>] [--report <file>] [--stop-after <segments>] [--no-partial]";
 
     private TranslateCommandTestFakes() {}
 
@@ -54,7 +54,6 @@ final class TranslateCommandTestFakes {
                 models,
                 new ProviderSetup(configs, verifier),
                 core.getInstance(BookOpener.class),
-                core.getInstance(NameReview.class),
                 exports,
                 core.getInstance(ShutdownCancellation.class),
                 core.getInstance(Clock.class),
