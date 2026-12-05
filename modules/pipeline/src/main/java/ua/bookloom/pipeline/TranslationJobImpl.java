@@ -22,11 +22,14 @@ import ua.bookloom.api.pipeline.JobStage;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.PausePoint;
 import ua.bookloom.api.pipeline.ProviderProbe;
+import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.RenderingReport;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.pipeline.StageStarted;
 import ua.bookloom.api.pipeline.Subscription;
 import ua.bookloom.api.pipeline.TranslationJob;
+import ua.bookloom.api.project.BookBrief;
+import ua.bookloom.api.project.Project;
 import ua.bookloom.pipeline.prompt.StyleSheet;
 import ua.bookloom.pipeline.run.MemoryEvents;
 import ua.bookloom.pipeline.run.PendingCommit;
@@ -230,8 +233,7 @@ final class TranslationJobImpl implements TranslationJob {
         if (stopped.isPresent()) {
             return finish(stopped.get().state(), run, stopped.get().error(), null);
         }
-        // Task 6.9 resolves the quality dial here, before the project is read again.
-        final Result<RunStart.Started> ready = settled(run);
+        final Result<RunStart.Started> ready = settled(run).flatMap(found -> withDialOfTheModel(found, work));
         if (ready.isErr()) {
             return finish(JobState.FAILED, run, errorOf(ready), null);
         }
@@ -269,6 +271,30 @@ final class TranslationJobImpl implements TranslationJob {
                 .flatMap(found -> found.map(run::withProject)
                         .<Result<RunStart.Started>>map(Result::ok)
                         .orElseGet(() -> Result.err(TranslationJobErrors.projectGone())));
+    }
+
+    // Resolved before the frame and the settings are built, so a run that starts at Fast plans no proofread.
+    private Result<RunStart.Started> withDialOfTheModel(final RunStart.Started ready, final WorkList work) {
+        final Project project = ready.project();
+        final BookBrief brief = project.brief();
+        final int decided = work.decidedSegments().size();
+        if (!brief.dialByModel() || decided > 0) {
+            log.debug(
+                    "Quality dial kept project={} dial={} byModel={} decided={}",
+                    request.projectId(),
+                    brief.dial(),
+                    brief.dialByModel(),
+                    decided);
+            return Result.ok(ready);
+        }
+        final ModelProfile.Tier tier = model.profile().tier();
+        final QualityDial dial = QualityDial.forTier(tier);
+        return stores.projects()
+                .save(project.withBrief(brief.withDialByModel(dial)))
+                .map(saved -> {
+                    log.info("quality chosen by the model dial={} tier={}", dial, tier);
+                    return ready.withProject(saved);
+                });
     }
 
     // The model's first profile ask is the run's start: it writes the profile line beside the start line.

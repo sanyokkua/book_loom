@@ -206,4 +206,10 @@ class StoredShapesTest {
                 .contains("meaning:java.lang.String")
                 .doesNotContain("meaningChoice:", "TRANSCRIBE_GLOSS");
     }
+
+    // A brief marks a quality the AI model chooses at the first start, so a database from before is set aside (D9).
+    @Test
+    void describe_afterDialByModel_listsItOnTheBrief() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS)).contains("dialByModel:boolean");
+    }
 }

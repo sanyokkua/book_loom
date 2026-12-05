@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.control.Label;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,9 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.pipeline.BriefField;
 import ua.bookloom.api.pipeline.BriefSuggestion;
 import ua.bookloom.api.pipeline.FieldEvidence;
+import ua.bookloom.api.pipeline.ImportedBook;
 import ua.bookloom.api.pipeline.SetupAssistant;
+import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Register;
@@ -351,5 +354,23 @@ class BookBriefScreenTest extends BookBriefScreenTestBase {
         onFx(() -> briefModel().setNarratorGender(Gender.FEMALE));
 
         assertThat(isShown("brief-tone-narrator-gender-origin")).isFalse();
+    }
+
+    // IF the screen showed Balanced as if the person chose it, THEN nobody would know the model picks at the start.
+    @Test
+    void quality_dialByModel_saysTheModelChooses() throws TimeoutException {
+        openBookThenShowBrief(FRANKENSTEIN, leftToTheModel(BookFixtures.frankensteinImport()));
+
+        assertThat(isShown("brief-quality-by-model")).isTrue();
+        assertThat(textOf("brief-quality-by-model"))
+                .isEqualTo("Chosen for the AI model when the translation starts: Fast on a small model, Balanced"
+                        + " otherwise.");
+        assertThat(segmented("brief-quality").getButtons().get(1).isSelected()).isTrue();
+    }
+
+    private static ImportedBook leftToTheModel(final ImportedBook book) {
+        final BookBrief brief = Objects.requireNonNull(book.brief());
+        return new ImportedBook(
+                book.projectId(), book.inspection(), book.profile(), brief.withDialByModel(brief.dial()));
     }
 }

@@ -9,7 +9,7 @@ WHEN a segmented control is shown for a setting that has a value, the applicatio
 #### Scenario: Automation shows its defaults
 
 - **WHEN** Settings › Automation is opened on a fresh data folder
-- **THEN** "When to stop and ask you" shows `Unattended` selected and "Quality new books start at" shows "By the AI model (Fast on a small model, Balanced otherwise)" selected (the default the `settings` capability's "Let new books take their quality from the AI model" states), each with the selected fill and the 2-pixel bar
+- **THEN** "When to stop and ask you" shows `Unattended` selected and "Quality new books start at" shows "By the AI model" selected (the default the `settings` capability's "Let new books take their quality from the AI model" states), each with the selected fill and the 2-pixel bar
 
 #### Scenario: A stored choice is shown after a restart
 

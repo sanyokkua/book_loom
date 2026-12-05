@@ -21,6 +21,7 @@ public final class BriefLock {
 
     private final BooleanBinding readOnly;
     private final BooleanBinding languagesLocked;
+    private final BooleanBinding anyDecided;
 
     /**
      * Follows the run.
@@ -36,13 +37,13 @@ public final class BriefLock {
         Objects.requireNonNull(follower, "follower");
         this.readOnly = Bindings.createBooleanBinding(
                 () -> runs.view().get().isAtWork() || follower.adopting().get(), runs.view(), follower.adopting());
-        this.languagesLocked = Bindings.createBooleanBinding(
+        this.anyDecided = Bindings.createBooleanBinding(
                 () -> runs.decidedSegments().get() > 0
-                        || stored.decidedSegments().get() > 0
-                        || runs.view().get().isAtWork(),
+                        || stored.decidedSegments().get() > 0,
                 runs.decidedSegments(),
-                stored.decidedSegments(),
-                runs.view());
+                stored.decidedSegments());
+        this.languagesLocked = Bindings.createBooleanBinding(
+                () -> anyDecided.get() || runs.view().get().isAtWork(), anyDecided, runs.view());
         readOnly.addListener((observed, was, now) -> log.debug("the brief is read-only: {}", now));
         languagesLocked.addListener((observed, was, now) -> log.debug("the brief's languages are locked: {}", now));
     }
@@ -50,6 +51,11 @@ public final class BriefLock {
     /** {@return a binding that is {@code true} while the brief cannot be changed at all} */
     public BooleanBinding readOnly() {
         return readOnly;
+    }
+
+    /** {@return a binding that is {@code true} once a segment of the project is decided, by this run or an earlier one} */
+    public BooleanBinding anyDecided() {
+        return anyDecided;
     }
 
     /** {@return a binding that is {@code true} while the two language boxes cannot be changed} */

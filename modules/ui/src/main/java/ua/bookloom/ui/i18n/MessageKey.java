@@ -1099,6 +1099,10 @@ public enum MessageKey {
     SETTINGS_AUTOMATION_QUALITY("settings.automation.quality"),
     /** Line under the default quality choice. */
     SETTINGS_AUTOMATION_QUALITY_HINT("settings.automation.quality.hint"),
+    /** Default quality choice: left to the AI model, Fast on a small model and Balanced otherwise. */
+    SETTINGS_AUTOMATION_QUALITY_BY_MODEL("settings.automation.quality.byModel"),
+    /** Hover explanation of the control labelled by {@link #SETTINGS_AUTOMATION_QUALITY_BY_MODEL}. */
+    SETTINGS_AUTOMATION_QUALITY_BY_MODEL_TIP("settings.automation.quality.byModel.tip"),
     /** Default quality choice: Fast. */
     SETTINGS_AUTOMATION_QUALITY_FAST("settings.automation.quality.fast"),
     /** Hover explanation of the control labelled by {@link #SETTINGS_AUTOMATION_QUALITY_FAST}. */
@@ -1701,6 +1705,10 @@ public enum MessageKey {
     BRIEF_QUALITY_MAX("brief.quality.max"),
     /** Hint of the quality card; arguments: the dial's name, then the fixing, proofread and extra-calls words. */
     BRIEF_QUALITY_HINT("brief.quality.hint"),
+    /** Line under the dial while the AI model chooses the quality when the translation starts. */
+    BRIEF_QUALITY_BY_MODEL("brief.quality.byModel"),
+    /** Line under the dial once the AI model's quality is fixed; argument 0 is {@code fast} or {@code balanced}. */
+    BRIEF_QUALITY_BY_MODEL_CHOSEN("brief.quality.byModel.chosen"),
     /** Label of the row naming the model a run will use. */
     BRIEF_MODEL_LABEL("brief.model.label"),
     /** The model row's value; argument 0 is the model, argument 1 the provider's name. */

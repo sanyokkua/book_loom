@@ -76,14 +76,15 @@ The Generation quality table SHALL give its three answer columns at least as muc
 
 ### Requirement: Let new books take their quality from the AI model
 
-The Automation tab's "Quality new books start at" SHALL offer "By the AI model (Fast on a small model, Balanced otherwise)" before Fast, Balanced and Max, SHALL have it chosen until the person chooses another, and a book imported while it is chosen SHALL get a brief whose quality is marked "by the model".
+The Automation tab's "Quality new books start at" SHALL offer "By the AI model" before Fast, Balanced and Max, with the line "By the AI model: Fast on a small model, Balanced otherwise." under the choice, SHALL have it chosen until the person chooses another (choosing it again forgets a stored quality), and a book imported while it is chosen SHALL get a brief whose quality is marked "by the model".
 
-**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `design.md#d21--defaults-instead-of-questions`. In plain words: Balanced for every model made the first run on a small model a quarter longer for about 1 % of changed text. The default now follows the model, and a person who always wants one quality still sets it here once.
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `design.md#d21--defaults-instead-of-questions`. In plain words: Balanced for every model made the first run on a small model a quarter longer for about 1 % of changed text. The default now follows the model, and a person who always wants one quality still sets it here once. The segment says only "By the AI model" and the line under it says what that means, because a segmented control cannot wrap and the long label did not fit beside the other three in Ukrainian.
 
 #### Scenario: A fresh installation follows the model
 
 - **WHEN** Settings › Automation is opened on a fresh database
-- **THEN** "By the AI model (Fast on a small model, Balanced otherwise)" is chosen
+- **THEN** "By the AI model" is chosen and the line under the choice starts "By the AI model: Fast on a small model, Balanced otherwise."
+
 
 #### Scenario: A fixed choice is used as before
 

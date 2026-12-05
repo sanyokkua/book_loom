@@ -1,7 +1,9 @@
 package ua.bookloom.ui.screen;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Pos;
@@ -18,13 +20,16 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.ui.Navigator;
 import ua.bookloom.ui.ViewNames;
 import ua.bookloom.ui.control.Tips;
+import ua.bookloom.ui.control.Visibility;
+import ua.bookloom.ui.control.Wrapped;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.BookBriefViewModel;
 import ua.bookloom.ui.state.SettingsViewModel;
 
 /**
- * The Quality vs speed card: the dial, a hint naming what the chosen position turns on, and the model the run will use
+ * The Quality vs speed card: the dial, the line that says the AI model chooses it while the brief leaves it to the
+ * model, a hint naming what the chosen position turns on, and the model the run will use
  * with a link to the settings where it is changed. The row carries no readiness badge, because no verification result
  * is kept between checks.
  */
@@ -39,12 +44,16 @@ final class BriefQualityCard {
     private final QualityWords quality;
     private final Label hint = new Label();
     private final Label same = new Label();
+    private final Label byModel = new Label();
+    private final BooleanBinding anyDecided;
     private QualityDial shown = QualityDial.BALANCED;
+    private boolean shownByModel;
     private final Label model = new Label();
     private final Node node;
     // The settings are held by the view model, which outlives this card; the listeners reach it through weak
     // references.
     private final ChangeListener<Object> onSettings = (observed, was, now) -> showModel();
+    private final ChangeListener<Boolean> onDecided = (observed, was, now) -> showByModel();
 
     BriefQualityCard(final BriefParts parts) {
         final BookBriefViewModel viewModel = parts.viewModel();
@@ -67,6 +76,8 @@ final class BriefQualityCard {
         same.getStyleClass().add("hint");
         same.setWrapText(true);
         same.setText(messages.get(MessageKey.SETTINGS_GENERATION_QUALITY_SAME));
+        anyDecided = parts.lock().anyDecided();
+        followByModel();
         model.setId("brief-model");
         settings.model().addListener(new WeakChangeListener<>(onSettings));
         settings.selectedProviderId().addListener(new WeakChangeListener<>(onSettings));
@@ -80,6 +91,7 @@ final class BriefQualityCard {
                 messages,
                 MessageKey.BRIEF_CARD_QUALITY,
                 dial.node(),
+                byModel,
                 hint,
                 same,
                 new BriefEstimateLines(messages, parts.estimate()).node(),
@@ -94,7 +106,9 @@ final class BriefQualityCard {
     void show(final BookBrief brief) {
         dial.show(brief.dial());
         shown = brief.dial();
+        shownByModel = brief.dialByModel();
         showHint();
+        showByModel();
     }
 
     private Node modelRow(final Navigator navigator) {
@@ -122,6 +136,30 @@ final class BriefQualityCard {
 
     private void showHint() {
         hint.setText(quality.hint(shown));
+    }
+
+    private void followByModel() {
+        byModel.setId("brief-quality-by-model");
+        byModel.getStyleClass().add("hint");
+        Wrapped.wholeLines(byModel);
+        anyDecided.addListener(new WeakChangeListener<>(onDecided));
+        showByModel();
+    }
+
+    // Until a segment is decided a new start may choose again, so the line names the rule; afterwards, the choice.
+    private void showByModel() {
+        Visibility.show(byModel, shownByModel);
+        if (!shownByModel) {
+            return;
+        }
+        final boolean fixed = anyDecided.get();
+        log.debug("quality chosen by the model dial={} fixed={}", shown, fixed);
+        byModel.setText(
+                fixed
+                        ? messages.get(
+                                MessageKey.BRIEF_QUALITY_BY_MODEL_CHOSEN,
+                                shown.name().toLowerCase(Locale.ROOT))
+                        : messages.get(MessageKey.BRIEF_QUALITY_BY_MODEL));
     }
 
     private void showModel() {

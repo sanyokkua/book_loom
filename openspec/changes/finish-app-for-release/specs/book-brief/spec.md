@@ -44,9 +44,9 @@ WHEN a book is imported and a target language was used before, the application S
 
 ### Requirement: Say that the quality is chosen by the model until the person chooses one
 
-WHILE a brief's quality is marked "by the model", the Book Brief SHALL show under the quality control the line "Chosen for the AI model when the translation starts: Fast on a small model, Balanced otherwise.", and WHEN the person chooses a quality the mark SHALL be removed and the line no longer shown.
+WHILE a brief's quality is marked "by the model", the Book Brief SHALL show under the quality control the line "Chosen for the AI model when the translation starts: Fast on a small model, Balanced otherwise." until a segment of the project is decided and "Chosen for the AI model: Fast on a small model." (or "Balanced on a large model.") afterwards, and WHEN the person chooses a quality the mark SHALL be removed and the line no longer shown.
 
-**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: the app picks the quality from the model's size at the first start (the translation-pipeline capability's rule), so the screen must not pretend the person chose Balanced. The person's own choice always wins and is never changed by the app.
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: the app picks the quality from the model's size at the first start (the translation-pipeline capability's rule), so the screen must not pretend the person chose Balanced. The person's own choice always wins and is never changed by the app. Until a segment is decided a later start, perhaps on another model, may still choose again, so the line names the rule until then and the choice afterwards.
 
 #### Scenario: A new brief says the quality is chosen by the model
 
@@ -60,7 +60,7 @@ WHILE a brief's quality is marked "by the model", the Book Brief SHALL show unde
 
 #### Scenario: After the first start the control shows what was chosen
 
-- **WHEN** the first run started on `gemma4:e4b`
+- **WHEN** the first run started on `gemma4:e4b` and decided its first segment
 - **THEN** the control shows Fast and the line reads "Chosen for the AI model: Fast on a small model."
 
 ### Requirement: Fill the brief from the run's own suggestion

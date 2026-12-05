@@ -31,7 +31,8 @@ import ua.bookloom.ui.i18n.Messages;
  * The choice's minimum width is the width of its labels on two lines, so a layout that decides from minimum widths
  * (two columns that stack) gives it at least that room whichever form it shows at the moment.
  * Pressing the selected segment again does not clear the choice. A value the view model publishes is written with
- * {@link #show} without being handed back as if the person had picked it.
+ * {@link #show} without being handed back as if the person had picked it, and neither is the shown value selected
+ * again when the skin is built.
  *
  * @param <E> the choice's value type
  */
@@ -74,6 +75,8 @@ final class BriefChoice<E> {
     private final Label help = new Label();
     // True while a value from the view model is written into the segments. FX thread only.
     private boolean applying;
+    // The value the segments show, written or picked. FX thread only.
+    private @Nullable E selected;
 
     BriefChoice(final String id, final Messages messages, final List<Option<E>> options, final Consumer<E> onPick) {
         this(
@@ -125,6 +128,7 @@ final class BriefChoice<E> {
         } finally {
             applying = false;
         }
+        selected = value;
         showHelp(value);
     }
 
@@ -243,6 +247,12 @@ final class BriefChoice<E> {
             return;
         }
         final E value = Objects.requireNonNull(values.get(now), "a segment of this choice");
+        // The skin puts the segments into the group again when it is built, which selects the shown one anew.
+        if (value.equals(selected)) {
+            log.debug("choice {} selected {} again: not a pick", node.getId(), value);
+            return;
+        }
+        selected = value;
         log.debug("choice {} picked {}", node.getId(), value);
         showHelp(value);
         onPick.accept(value);

@@ -45,7 +45,7 @@ public final class AutomationSettings {
     private final ReviewModeChoice reviewModeChoice;
     private final KeepAwakeGate gate;
     private final ObjectProperty<ReviewMode> reviewMode = new SimpleObjectProperty<>(ReviewMode.UNATTENDED);
-    private final ObjectProperty<QualityDial> defaultDial = new SimpleObjectProperty<>(QualityDial.BALANCED);
+    private final ObjectProperty<DefaultQuality> defaultQuality = new SimpleObjectProperty<>(DefaultQuality.BY_MODEL);
     private final BooleanProperty openReviewDesk = new SimpleBooleanProperty(true);
     private final BooleanProperty keepAwake = new SimpleBooleanProperty(true);
     private final BooleanProperty reopenLastProject = new SimpleBooleanProperty(true);
@@ -74,7 +74,7 @@ public final class AutomationSettings {
         writer.load(
                 () -> new Stored(
                         writer.read(AppSetting.REVIEW_MODE),
-                        writer.read(AppSetting.DEFAULT_DIAL),
+                        DefaultQuality.of(writer.stored(AppSetting.DEFAULT_DIAL).orElse(null)),
                         writer.read(AppSetting.OPEN_REVIEW_DESK),
                         writer.read(AppSetting.KEEP_AWAKE),
                         writer.read(AppSetting.REOPEN_LAST_PROJECT),
@@ -85,7 +85,7 @@ public final class AutomationSettings {
     /** What the store holds, read off the FX thread and published together. */
     private record Stored(
             ReviewMode reviewMode,
-            QualityDial dial,
+            DefaultQuality quality,
             boolean openDesk,
             boolean keepAwake,
             boolean reopen,
@@ -94,7 +94,7 @@ public final class AutomationSettings {
     // A choice made before the stored values arrived wins over them.
     private void publish(final Stored stored) {
         setUnlessChosen(Choice.REVIEW_MODE, reviewMode, stored.reviewMode());
-        setUnlessChosen(Choice.DIAL, defaultDial, stored.dial());
+        setUnlessChosen(Choice.DIAL, defaultQuality, stored.quality());
         setUnlessChosen(Choice.OPEN_DESK, openReviewDesk, stored.openDesk());
         setUnlessChosen(Choice.KEEP_AWAKE, keepAwake, stored.keepAwake());
         setUnlessChosen(Choice.REOPEN, reopenLastProject, stored.reopen());
@@ -123,16 +123,21 @@ public final class AutomationSettings {
     }
 
     /**
-     * Holds and stores the quality new books start at.
+     * Holds and stores the quality new books start at; "by the AI model" is stored as no value at all.
      *
-     * @param dial the non-null quality
+     * @param quality the non-null choice
      */
-    public void chooseDial(final QualityDial dial) {
-        Objects.requireNonNull(dial, "dial");
-        log.debug("default quality choice {} -> {}", defaultDial.get(), dial);
+    public void chooseDefaultQuality(final DefaultQuality quality) {
+        Objects.requireNonNull(quality, "quality");
+        log.debug("default quality choice {} -> {}", defaultQuality.get(), quality);
         hold(Choice.DIAL);
-        defaultDial.set(dial);
-        writer.put(AppSetting.DEFAULT_DIAL, dial);
+        defaultQuality.set(quality);
+        final QualityDial dial = quality.dial();
+        if (dial == null) {
+            writer.remove(AppSetting.DEFAULT_DIAL);
+        } else {
+            writer.put(AppSetting.DEFAULT_DIAL, dial);
+        }
     }
 
     /**
@@ -181,9 +186,9 @@ public final class AutomationSettings {
         return reviewMode;
     }
 
-    /** {@return the quality new books start at} */
-    public ObjectProperty<QualityDial> defaultDialProperty() {
-        return defaultDial;
+    /** {@return the quality new books start at, or {@link DefaultQuality#BY_MODEL} to leave it to the AI model} */
+    public ObjectProperty<DefaultQuality> defaultQualityProperty() {
+        return defaultQuality;
     }
 
     /** {@return whether the review desk opens by itself when a run ends with segments to review} */

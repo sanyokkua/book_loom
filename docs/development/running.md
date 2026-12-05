@@ -152,7 +152,7 @@ out of the way, so the command's preflight and completion lines are what you see
 existing destination.
 
 It is the headless proof tool, so it runs a book the way a window run does. `--quality` and `--names` are saved on the
-brief (defaults Balanced and Transliterate; `keep` is Keep original). The run's Prepare stage asks the model for the brief suggestion and the names pass, as the window does, and the report lists them under `prepare` (`brief` and `names`, each with `calls`, `failed` and `seconds`). `--code-prepare` skips both calls and prepares by the code's scans alone; `prepare` then reads zeros. The run pauses on an error and **recovers from
+brief (without `--quality` the quality is left to the AI model — Fast on a small model, Balanced otherwise, chosen when the run starts — and the names default to Transliterate; `keep` is Keep original). The run's Prepare stage asks the model for the brief suggestion and the names pass, as the window does, and the report lists them under `prepare` (`brief` and `names`, each with `calls`, `failed` and `seconds`). `--code-prepare` skips both calls and prepares by the code's scans alone; `prepare` then reads zeros. The run pauses on an error and **recovers from
 an outage by itself** with the window's schedule and probe (below) for up to `--max-outage` (default `12h`; `90m`,
 `1h30m`, `45s` or ISO `PT2H`), printing a line when an outage begins; a pause only a person could end — a wrong key, a
 missing model, a refused request, an outage past the limit — stops the run with `Stopping the run: <reason>`. A run that

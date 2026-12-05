@@ -1143,7 +1143,11 @@ checks it in the running app.
   — and saves the brief, before the run's frame and settings are built from the stored project (D20); the window
   takes the saved dial through `StoredBriefFollower` (D20). `Tier` is the existing class
   (`L/profile/IdentityPattern.LARGE_FROM_B = 14.0`; an unknown model is `SMALL`). Choosing a dial on the Book Brief
-  clears the flag.
+  clears the flag; the run keeps it when it sets the dial (`BookBrief.withDialByModel`), so a start before any segment
+  is decided, perhaps on another model, chooses again, and the Book Brief names the rule until a segment is decided and
+  the choice afterwards. Settings › Automation shows the choice as a first segment, "By the AI model", with its meaning
+  in the line under the control; choosing it removes the stored `run.defaultDial`. A command-line run without
+  `--quality` keeps the mark too.
 - **Recommendation** (owner decision of 2026-11-15). The app recommends any large model the computer can run and
   only suggests one by name. The one line all three places show (`U/control/RecommendationLine`, used by the
   provider form's `U/screen/ModelField`, `U/dialog/ModelPickDialog` and `U/screen/ProjectsEmptyView`) says: choose

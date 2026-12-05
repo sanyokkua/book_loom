@@ -36,6 +36,8 @@
             <Label styleClass="muted" text="%settings.automation.quality"/>
             <SegmentedButton fx:id="quality" id="automation-quality" maxWidth="-Infinity">
                 <buttons>
+                    <ToggleButton fx:id="qualityByModel" id="automation-quality-by-model"
+                                  text="%settings.automation.quality.byModel"/>
                     <ToggleButton fx:id="qualityFast" id="automation-quality-fast" text="%settings.automation.quality.fast"/>
                     <ToggleButton fx:id="qualityBalanced" id="automation-quality-balanced"
                                   text="%settings.automation.quality.balanced"/>

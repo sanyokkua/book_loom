@@ -287,6 +287,17 @@ class JsonCodecTest {
                 true);
     }
 
+    // A brief whose quality the AI model chooses keeps the mark, so the next start still chooses.
+    @Test
+    void roundTrip_briefWithDialByModel_keepsTheMark() {
+        final BookBrief byModel = brief().withDialByModel(QualityDial.FAST);
+
+        final BookBrief back = codec.read(codec.write(byModel), BookBrief.class);
+
+        assertThat(back).isEqualTo(byModel);
+        assertThat(back.dialByModel()).isTrue();
+    }
+
     // The person's overrides and a refusal scoped to one call kind come back as written.
     @Test
     void roundTrip_overridesAndScopedRefusal_readsBackEqual() {

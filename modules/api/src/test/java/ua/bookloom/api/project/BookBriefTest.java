@@ -137,4 +137,21 @@ class BookBriefTest {
         assertThat(base.conventions()).isEmpty();
         assertThat(base.likely()).isEmpty();
     }
+
+    // Every other change keeps the mark, so the run still chooses; only the person's own dial removes it.
+    @Test
+    void withDialByModel_thenOtherChanges_keepsTheMarkUntilTheDialIsChosen() {
+        final BookBrief byModel = BookBrief.defaults("en").withDialByModel(QualityDial.FAST);
+
+        final BookBrief edited = byModel.withLanguages("en", "uk")
+                .withNarrator(new Narrator(NarratorPerson.FIRST, Gender.FEMALE))
+                .withGenre("fantasy")
+                .withApostrophe("\u2019")
+                .withLikely(Set.of(BriefField.GENRE));
+
+        assertThat(edited.dialByModel()).isTrue();
+        assertThat(edited.dial()).isEqualTo(QualityDial.FAST);
+        assertThat(edited.withDial(QualityDial.MAX).dialByModel()).isFalse();
+        assertThat(BookBrief.defaults("en").dialByModel()).isFalse();
+    }
 }

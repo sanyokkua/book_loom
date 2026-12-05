@@ -28,12 +28,15 @@ import org.slf4j.LoggerFactory;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
+import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.ProviderConfig;
 import ua.bookloom.api.llm.ProviderKind;
+import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.pipeline.TranslationJob;
+import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.persistence.memory.InMemoryProviderConfigs;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
@@ -113,6 +116,21 @@ class RunStartLogTest {
                         .contains("mode=UNATTENDED")
                         .contains("names pass entries=" + entries + " proposed=" + entries));
         assertThat(infoAndAbove()).noneMatch(line -> BOOK_WORDS.stream().anyMatch(line::contains));
+    }
+
+    // The quality the model's size chose is a start decision: one INFO line with the choice and the size class only.
+    @Test
+    void start_dialByModelOnSmallTier_logsTheChoiceAndTheSizeClass() {
+        final BookBrief byModel = brief("en", "uk", QualityDial.BALANCED).withDialByModel(QualityDial.BALANCED);
+        final TestProject project = project(TestBooks.markdown(tempDir.resolve("Book.md"), "One."), byModel);
+
+        TranslationJobTestSupport.job(
+                        project, TranslationJobTestSupport.replies("ONE.").withTier(ModelProfile.Tier.SMALL))
+                .run();
+
+        assertThat(infoAndAbove())
+                .filteredOn(line -> line.startsWith("quality chosen by the model"))
+                .containsExactly("quality chosen by the model dial=FAST tier=SMALL");
     }
 
     private static InMemoryProviderConfigs ollamaProvider() {

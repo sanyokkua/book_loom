@@ -12,6 +12,7 @@ import static ua.bookloom.pipeline.TranslationJobTestSupport.stored;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -27,11 +28,15 @@ import ua.bookloom.api.llm.ChatMessage;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
+import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
+import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.SegmentDecided;
+import ua.bookloom.api.project.BookBrief;
+import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentCounts;
 import ua.bookloom.api.project.SegmentRecord;
@@ -271,6 +276,76 @@ class TranslationJobStartTest {
                 .extracting(QaFinding::kind, QaFinding::severity, QaFinding::raisedBy)
                 .containsExactly("validation", Severity.HIGH, "reply");
         assertThat(completed.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:0", ErrorCode.validation));
+    }
+
+    // A small model's proofread costs a quarter of the run for about 1 % of changed text, so it starts at Fast; the
+    // INFO line is RunStartLogTest's.
+    @Test
+    void run_dialByModelOnSmallTier_startsAtFast() {
+        final TestProject project = project(markdown("One."), byModel());
+
+        job(project, replies("ONE.").withTier(ModelProfile.Tier.SMALL)).run();
+
+        assertThat(storedBrief(project))
+                .extracting(BookBrief::dial, BookBrief::dialByModel)
+                .containsExactly(QualityDial.FAST, true);
+    }
+
+    @Test
+    void run_dialByModelOnLargeTier_startsAtBalanced() {
+        final TestProject project = project(markdown("One."), byModel().withDialByModel(QualityDial.FAST));
+
+        job(project, replies("ONE.").withTier(ModelProfile.Tier.LARGE)).run();
+
+        assertThat(storedBrief(project).dial()).isEqualTo(QualityDial.BALANCED);
+    }
+
+    // The person's own choice always wins, whatever the model.
+    @Test
+    void run_dialChosenByThePerson_isKept() {
+        final TestProject project = project(markdown("One."), brief("en", "uk", QualityDial.MAX));
+
+        job(project, replies("ONE.").withTier(ModelProfile.Tier.SMALL)).run();
+
+        assertThat(storedBrief(project))
+                .extracting(BookBrief::dial, BookBrief::dialByModel)
+                .containsExactly(QualityDial.MAX, false);
+    }
+
+    // Once a paragraph is decided the quality is not changed by the app, even on another model.
+    @Test
+    void run_continuedWithDecidedSegments_keepsItsDial() {
+        final TestProject project = project(twelveParagraphs(), byModel());
+        stopAfterFiveDecisions(project);
+        assertThat(storedBrief(project).dial()).isEqualTo(QualityDial.FAST);
+
+        job(project, replies(upperCased(DECIDED_BEFORE_STOP, PARAGRAPHS)).withTier(ModelProfile.Tier.LARGE))
+                .run();
+
+        assertThat(storedBrief(project).dial()).isEqualTo(QualityDial.FAST);
+    }
+
+    // The settings are built from the resolved dial: a Balanced draft would get a repair call, a Fast one gets none.
+    @Test
+    void run_dialByModelOnSmallTier_firstDraftRunsWithTheFastSettings() {
+        final String reply = "Відчинив";
+        final ScriptedChatModel model = replies(reply, reply, reply).withTier(ModelProfile.Tier.SMALL);
+        final TestProject project =
+                project(TestBooks.markdown(tempDir.resolve("Book.md"), "He opened the *old* door."), byModel());
+
+        job(project, model).run();
+
+        assertThat(ChunkRunFixtures.formats(model)).containsOnly(ChunkRunFixtures.DRAFT);
+    }
+
+    private static BookBrief byModel() {
+        return brief("en", "uk", QualityDial.BALANCED).withDialByModel(QualityDial.BALANCED);
+    }
+
+    private static BookBrief storedBrief(final TestProject project) {
+        final Optional<Project> found = Objects.requireNonNull(
+                project.stores().projects().find(project.id()).data());
+        return found.orElseThrow().brief();
     }
 
     private void stopAfterFiveDecisions(final TestProject project) {

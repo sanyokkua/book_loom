@@ -33,6 +33,8 @@ import ua.bookloom.api.pipeline.QualityDial;
  * @param defaultAddress the default form of address between characters, or null when not declared
  * @param conventions declared language choices by name; copied, never null
  * @param likely the fields the analysis filled that the person has not confirmed; copied, never null
+ * @param dialByModel whether the dial is the AI model's to choose: a run that starts before any segment is decided sets
+ *     it by the model's size; the person's own choice clears it
  */
 public record BookBrief(
         @Nullable String sourceLanguage,
@@ -53,7 +55,8 @@ public record BookBrief(
         @Nullable QuoteStyle quoteStyle,
         @Nullable Address defaultAddress,
         Map<String, String> conventions,
-        Set<BriefField> likely) {
+        Set<BriefField> likely,
+        boolean dialByModel) {
 
     private static final int MIN_BALANCE = 0;
     private static final int MAX_BALANCE = 100;
@@ -115,7 +118,8 @@ public record BookBrief(
                 null,
                 null,
                 Map.of(),
-                Set.of());
+                Set.of(),
+                false);
     }
 
     /** A brief with no narrator stated, which is what every brief made before the narrator existed holds. */
@@ -232,7 +236,24 @@ public record BookBrief(
      * @return a new brief with the quality dial
      */
     public BookBrief withDial(final QualityDial dial) {
-        return copy(sourceLanguage, targetLanguage, genre, voiceEra, audience, dial, narrator);
+        return copy(sourceLanguage, targetLanguage, genre, voiceEra, audience, dial, narrator)
+                .markedByModel(false);
+    }
+
+    /**
+     * Returns this brief with the dial the AI model's size chose, still marked as the model's to choose, so a later
+     * start before any segment is decided may choose again.
+     *
+     * @param dial the dial chosen for the model
+     * @return a new brief with the dial, marked as chosen by the model
+     */
+    public BookBrief withDialByModel(final QualityDial dial) {
+        return copy(sourceLanguage, targetLanguage, genre, voiceEra, audience, dial, narrator)
+                .markedByModel(true);
+    }
+
+    private BookBrief markedByModel(final boolean byModel) {
+        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, byModel);
     }
 
     /**
@@ -242,7 +263,7 @@ public record BookBrief(
      * @return a new brief with the apostrophe
      */
     public BookBrief withApostrophe(@Nullable final String apostrophe) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely);
+        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, dialByModel);
     }
 
     /**
@@ -252,7 +273,7 @@ public record BookBrief(
      * @return a new brief with the quotation marks
      */
     public BookBrief withQuoteStyle(@Nullable final QuoteStyle quoteStyle) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely);
+        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, dialByModel);
     }
 
     /**
@@ -262,7 +283,7 @@ public record BookBrief(
      * @return a new brief with the address
      */
     public BookBrief withDefaultAddress(@Nullable final Address defaultAddress) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely);
+        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, dialByModel);
     }
 
     /**
@@ -272,7 +293,7 @@ public record BookBrief(
      * @return a new brief with the conventions
      */
     public BookBrief withConventions(final Map<String, String> conventions) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely);
+        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, dialByModel);
     }
 
     /**
@@ -282,18 +303,25 @@ public record BookBrief(
      * @return a new brief with the set
      */
     public BookBrief withLikely(final Set<BriefField> fields) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, fields);
+        return keys(apostrophe, quoteStyle, defaultAddress, conventions, fields, dialByModel);
     }
 
     /**
-     * Returns this brief with another brief's keys and likely marks, for one the 14-argument constructor rebuilt.
+     * Returns this brief with another brief's keys, likely marks and dial mark, for one the 14-argument constructor
+     * rebuilt.
      *
-     * @param other the non-null brief whose keys and likely set to take
+     * @param other the non-null brief whose keys, likely set and dial mark to take
      * @return a new brief with those parts of {@code other}
      */
     public BookBrief withKeysOf(final BookBrief other) {
         Objects.requireNonNull(other, "other");
-        return keys(other.apostrophe, other.quoteStyle, other.defaultAddress, other.conventions, other.likely);
+        return keys(
+                other.apostrophe,
+                other.quoteStyle,
+                other.defaultAddress,
+                other.conventions,
+                other.likely,
+                other.dialByModel);
     }
 
     private BookBrief keys(
@@ -301,7 +329,8 @@ public record BookBrief(
             @Nullable final QuoteStyle quoteStyle,
             @Nullable final Address defaultAddress,
             final Map<String, String> conventions,
-            final Set<BriefField> likely) {
+            final Set<BriefField> likely,
+            final boolean byModel) {
         return new BookBrief(
                 sourceLanguage,
                 targetLanguage,
@@ -321,7 +350,8 @@ public record BookBrief(
                 quoteStyle,
                 defaultAddress,
                 conventions,
-                likely);
+                likely,
+                byModel);
     }
 
     private BookBrief copy(

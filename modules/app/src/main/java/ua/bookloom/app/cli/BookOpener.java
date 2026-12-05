@@ -99,7 +99,7 @@ final class BookOpener {
         final RunOptions options = arguments.options();
         final NamePolicy names = Objects.requireNonNullElse(options.names(), languages.names());
         final QualityDial dial = Objects.requireNonNullElse(options.quality(), languages.dial());
-        return new BookBrief(
+        final BookBrief brief = new BookBrief(
                 languages.sourceLanguage(),
                 languages.targetLanguage(),
                 languages.genre(),
@@ -114,6 +114,10 @@ final class BookOpener {
                 languages.alsoTranslate(),
                 dial,
                 languages.narrator());
+        // With no --quality, a brief that leaves the quality to the AI model keeps that mark for the run to resolve.
+        final boolean byModel = options.quality() == null && languages.dialByModel();
+        log.debug("command-line quality dial={} byModel={}", dial, byModel);
+        return byModel ? brief.withDialByModel(dial) : brief;
     }
 
     private static AppError refusal(InspectionVerdict verdict) {

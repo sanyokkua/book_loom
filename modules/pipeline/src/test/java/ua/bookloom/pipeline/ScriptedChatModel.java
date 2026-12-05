@@ -67,6 +67,23 @@ public final class ScriptedChatModel implements ChatModel {
         return this;
     }
 
+    /** Makes this model declare a profile of the given size class, as a profiled real model would. */
+    public ScriptedChatModel withTier(final ModelProfile.Tier tier) {
+        final ModelProfile base = profile;
+        profile = new ModelProfile(
+                base.reasoning(),
+                base.markupFilters(),
+                base.systemRole(),
+                base.quirks(),
+                base.sampling(),
+                base.thinking(),
+                base.context(),
+                base.templateOverhead(),
+                base.batchSize(),
+                tier);
+        return this;
+    }
+
     @Override
     public ModelProfile profile() {
         return profile;
