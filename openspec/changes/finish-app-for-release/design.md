@@ -1075,8 +1075,9 @@ before, no deferral, `namesDone` false) and after a good one.
 window holds its own copy in `U/state/CurrentProject`; the next save from the window would write the old brief over
 it. The precedent is `U/state/StoredNarratorFollower`, which takes the narrator the run inferred when the run ends.
 It is widened to the whole brief and renamed `StoredBriefFollower`: when the run leaves the Prepare stage (the first
-`StageStarted` of the Translate stage reaches the state mirror) and when the run ends, it reads the stored project's
-brief off the FX thread (`ProjectService.open`) and replaces the window's copy with `CurrentProject.replaceBrief`.
+`StageStarted` of the Translate stage reaches the state mirror) and when the run stops working (paused or ended), it
+reads the stored project's brief off the FX thread (`ProjectRepository.find`; `ProjectService.open` would close the
+open document and cancel a running run) and replaces the window's copy with `CurrentProject.replaceBrief`.
 The Book Brief is read-only while a translation is at work, so the stored brief is the newer one; the follower still
 takes nothing when another book is open. The Book Brief then shows the run's fields with their likely marks, and a
 later edit saves on top of them.
@@ -1086,22 +1087,24 @@ becomes editable the moment the run leaves "at work" (`U/state/BriefLock.readOnl
 `RunStateSource.view().isAtWork()`), so an edit made before a delayed reading arrives would be undone by the whole-
 brief replacement and the next save would store that. The rule: the Book Brief stays read-only until the stored
 brief has been adopted. `StoredBriefFollower` holds one FX-thread boolean property, `adopting`: it is set in the
-same listener call that starts a reading — the follower listens to the `RunStateSource.view()` the lock reads, so
-the lock never opens in between — and cleared when the reading is delivered on the FX thread, adopted, refused
+same listener call that starts a reading — the follower listens to the state mirror and is an eager singleton built
+with the injector, before the `RunStateSource` the lock reads (built lazily, as `ReviewDeskLauncher` keeps it), so its
+listener runs first and the lock never opens in between — and cleared when the reading is delivered on the FX thread, adopted, refused
 (another book is open) or failed. `BriefLock.readOnly` becomes "at work or adopting". A pause during the Translate
 stage is covered the same way: the reading started at the end of Prepare keeps the brief read-only until it
 arrives. Rejected: dropping a delayed result when the brief was edited meanwhile and reading again — it needs an
 edit counter on `CurrentProject` and a retry path, where the existing lock needs one more term.
 
-While the names step runs, Names & style is read-only exactly as under a hidden names pass (the `app-shell`
-requirement "Make the screen that hidden work writes to read-only"; task 6.6).
+While the run's Prepare stage is at work, Names & style is read-only exactly as under a hidden names pass (the
+`app-shell` requirement "Make the screen that hidden work writes to read-only"; task 6.6): the window cannot see which
+Prepare step runs, so the whole stage counts (`RunStateSource.preparing()`), and Show progress opens Translating.
 
 **Why.** `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`: the window's shortest path and the command line never ran these steps; every measured run that had
 them came from the harness (`BookRunner` lines 101–104). Traced cost: brief 6 calls 48 s, names 104 calls 377 s, of
 which 204 s go with D7.
 **Reuses.** `SetupAssistantImpl`, `NamesPassImpl`, `StoppableModel` (no call after an interrupt), `JobBoundaries`
 and `UnattendedRecovery` for the retryable case, `MemoryEvents.namesAdded`, `CheckpointPort` and its two adapters,
-`StoredNarratorFollower`.
+`StoredNarratorFollower` (renamed `StoredBriefFollower`).
 **Rejected.** Promoting the test mirror `BriefAcceptance`: it writes no likely marks, so the Book Brief could not show
 them. A port method `SetupAssistant.accept`: a pure function over two records needs no service. A new storage port
 for the names commit: the checkpoint port already is the "all or none" boundary. A generic transaction over several

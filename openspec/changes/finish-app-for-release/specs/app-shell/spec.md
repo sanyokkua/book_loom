@@ -327,16 +327,16 @@ WHILE long model work runs in the background, other model work SHALL be refused 
 - **WHEN** `Fill in from the book` is used while the names pass is hidden
 - **THEN** nothing starts and a warning message with `Show progress` is raised
 
-### Requirement: Make Names & style read-only while the names step of a run works
+### Requirement: Make Names & style read-only while the Prepare stage of a run works
 
-WHILE the Prepare stage of a run is running its names step, Names & style SHALL be read-only in the same way, with "Show progress" leading to Translating.
+WHILE the run's Prepare stage is at work, Names & style SHALL be read-only in the same way, with "Show progress" leading to Translating.
 
-**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: the names step of a run writes the same glossary as a hidden names pass, so the same read-only rule holds there.
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: the names step of a run writes the same glossary as a hidden names pass, so the same read-only rule holds there; the window cannot tell which Prepare step runs, so the whole stage counts.
 
-#### Scenario: The names step of a run makes Names & style read-only
+#### Scenario: The Prepare stage of a run makes Names & style read-only
 
-- **WHEN** a run is in its Prepare stage, its names step has answered 25 requests, and Names & style is opened
-- **THEN** Names & style is read-only under the banner `Names is running in the background`, `Show progress` opens Translating, and the screen is editable again when the step ends
+- **WHEN** a run's Prepare stage is at work, its names step has answered 25 requests, and Names & style is opened
+- **THEN** Names & style is read-only under the banner `Names is running in the background`, `Show progress` opens Translating, and the screen is editable again when the Prepare stage ends
 
 ### Requirement: End hidden work without opening anything by itself
 
@@ -712,10 +712,10 @@ WHILE long model work runs in the background, the screen it writes to SHALL be r
 - **WHEN** the hidden names pass ends
 - **THEN** the chip is gone, a message offers `Review the results`, and no dialog opens by itself
 
-#### Scenario: The names step of a run makes Names & style read-only
+#### Scenario: The Prepare stage of a run makes Names & style read-only
 
-- **WHEN** a run is in its Prepare stage, its names step has answered 25 requests, and Names & style is opened
-- **THEN** Names & style is read-only under the banner `Names is running in the background`, `Show progress` opens Translating, and the screen is editable again when the step ends
+- **WHEN** a run's Prepare stage is at work, its names step has answered 25 requests, and Names & style is opened
+- **THEN** Names & style is read-only under the banner `Names is running in the background`, `Show progress` opens Translating, and the screen is editable again when the Prepare stage ends
 
 ## REMOVED Requirements
 

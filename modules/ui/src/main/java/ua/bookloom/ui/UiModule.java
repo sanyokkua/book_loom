@@ -104,7 +104,7 @@ import ua.bookloom.ui.state.StateMirror;
 import ua.bookloom.ui.state.StepAvailability;
 import ua.bookloom.ui.state.StepLocks;
 import ua.bookloom.ui.state.StorageSettings;
-import ua.bookloom.ui.state.StoredNarratorFollower;
+import ua.bookloom.ui.state.StoredBriefFollower;
 import ua.bookloom.ui.state.StructuredAnswers;
 import ua.bookloom.ui.state.SystemFileChooser;
 import ua.bookloom.ui.state.TranslatingViewModel;
@@ -215,8 +215,10 @@ public final class UiModule extends AbstractModule {
         bind(LastProjectRecorder.class).asEagerSingleton();
         // Eager, so the first book opened is told to the detailed log before any screen asks for the reporter.
         bind(SessionReporter.class).asEagerSingleton();
-        // Eager, so a narrator the run inferred reaches the brief even when no brief screen exists when the run ends.
-        bind(StoredNarratorFollower.class).asEagerSingleton();
+        // Eager, so the brief the run stored reaches the window even when no brief screen exists when the run writes
+        // it,
+        // and so its listener on the mirror runs before the run-state source's (see StoredBriefFollower).
+        bind(StoredBriefFollower.class).asEagerSingleton();
         bindAnnouncers();
     }
 

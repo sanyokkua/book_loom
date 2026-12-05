@@ -15,7 +15,10 @@ import java.util.Locale;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.Result;
+import ua.bookloom.api.pipeline.NamesPassStage;
 import ua.bookloom.api.pipeline.StepKind;
 import ua.bookloom.ui.AutoNamesFixture;
 import ua.bookloom.ui.FxTestBase;
@@ -25,6 +28,9 @@ import ua.bookloom.ui.ScriptedChatModelFactory;
 import ua.bookloom.ui.ScriptedGlossaryService;
 import ua.bookloom.ui.ScriptedNamesPass;
 import ua.bookloom.ui.UiTestInjector;
+import ua.bookloom.ui.i18n.LocaleProvider;
+import ua.bookloom.ui.i18n.MessageKey;
+import ua.bookloom.ui.i18n.Messages;
 
 /**
  * What the results of "Prepare names automatically" keep of the run for the Results view: the steps the pass
@@ -90,6 +96,27 @@ class NamesStyleAutoStepsTest extends FxTestBase {
                         .count())
                 .isEqualTo(12);
         assertThat(results().endedHidden()).isFalse();
+    }
+
+    // IF the second step kept its old name, THEN the person could not see that the model removes what is not a name.
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {"en|Check which candidates are names", "uk|Перевірити, які кандидати є іменами"})
+    void steps_secondStep_readsCheckWhichCandidatesAreNames(final String language, final String words) {
+        PassEvents.upTo(new int[] {0, 6, 2, 4, 0, 0}, 6, 49).forEach(namesPass::willReport);
+
+        prepare();
+
+        assertThat(results().steps().entries().stream()
+                        .filter(entry -> entry.kind() == StepKind.STAGE)
+                        .map(StepEntry::label)
+                        .toList()
+                        .get(1))
+                .isEqualTo(NamesPassStage.NAMES.code());
+        assertThat(new Messages((LocaleProvider) () -> Locale.forLanguageTag(language))
+                        .get(MessageKey.PROGRESS_NAMES_STEP_NAMES))
+                .isEqualTo(words);
     }
 
     // IF a pass that ended in the background looked like a visible one, THEN its Results view would open by itself.

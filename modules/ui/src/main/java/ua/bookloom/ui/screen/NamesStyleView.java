@@ -91,7 +91,8 @@ final class NamesStyleView {
         Objects.requireNonNull(projectId, "projectId");
         log.debug("showing the glossary of project {}", projectId);
         glossary.show(projectId);
-        final BooleanBinding frozen = hiddenWork.freezes(ViewNames.NAMES_STYLE);
+        // The names step of a run's Prepare stage writes the glossary once at its end, as a hidden names pass does.
+        final BooleanBinding frozen = hiddenWork.freezes(ViewNames.NAMES_STYLE).or(runs.preparing());
         final NamesStyleCards parts = new NamesStyleCards(messages, glossary, csvFiles, modalHost, frozen);
         final TermTableCard<GlossaryEntry> card = parts.glossaryCard();
         card.setMaxWidth(Double.MAX_VALUE);
@@ -99,7 +100,7 @@ final class NamesStyleView {
         final VBox screen = new VBox(
                 SCREEN_SPACING,
                 purpose(),
-                runBanner(),
+                runBanner(frozen),
                 hiddenBanner(frozen),
                 noticeBanner(),
                 AutoNamesBar.build(messages, glossary, brief, frozen),
@@ -120,11 +121,13 @@ final class NamesStyleView {
     }
 
     // The table stays editable while a translation is at work: the run reads the glossary as it is when it gets there.
-    private Banner runBanner() {
+    // While the screen is read-only its own banner says so instead.
+    private Banner runBanner(final BooleanBinding frozen) {
         return Visibility.bind(
                 new Banner(
                         "names-style-run-banner", Tone.INFO, "ℹ", "", messages.get(MessageKey.NAMES_STYLE_RUN_BANNER)),
-                Bindings.createBooleanBinding(() -> runs.view().get().isAtWork(), runs.view()));
+                Bindings.createBooleanBinding(
+                        () -> runs.view().get().isAtWork() && !frozen.get(), runs.view(), frozen));
     }
 
     // Work in the background writes to this screen once, at its end, so it may not be edited meanwhile.
@@ -138,9 +141,19 @@ final class NamesStyleView {
                         messages.get(MessageKey.NAMES_STYLE_HIDDEN_NOTE)),
                 frozen);
         final Button show = banner.addTrailingAction(
-                "names-style-hidden-show", messages.get(MessageKey.WORK_HIDDEN_SHOW), hiddenWork::showProgress);
+                "names-style-hidden-show", messages.get(MessageKey.WORK_HIDDEN_SHOW), this::showProgress);
         Tips.install(messages, show, MessageKey.WORK_HIDDEN_SHOW_TIP);
         return banner;
+    }
+
+    // A run's Prepare stage has no progress dialog of its own: its progress is on the Translating screen.
+    private void showProgress() {
+        if (hiddenWork.activity().get() == null) {
+            log.debug("show progress with no hidden work: opening Translating, where the run's Prepare stage is shown");
+            navigator.navigate(ViewNames.TRANSLATING);
+            return;
+        }
+        hiddenWork.showProgress();
     }
 
     private Node noticeBanner() {

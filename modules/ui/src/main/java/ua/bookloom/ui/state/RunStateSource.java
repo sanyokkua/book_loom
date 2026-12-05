@@ -9,6 +9,8 @@ import java.util.Locale;
 import java.util.Objects;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyIntegerProperty;
@@ -60,6 +62,7 @@ public final class RunStateSource {
     private final ReadOnlyIntegerWrapper totalSegments = new ReadOnlyIntegerWrapper();
     private final ReadOnlyStringWrapper projectName = new ReadOnlyStringWrapper("");
     private final InvalidationListener refresh = observed -> refresh();
+    private final BooleanBinding preparing;
 
     /**
      * Follows every input of the run-state table.
@@ -97,6 +100,14 @@ public final class RunStateSource {
         follow();
         current.book().addListener((observed, was, now) -> translating.refreshPending());
         refresh();
+        this.preparing = Bindings.createBooleanBinding(
+                () -> view.get().isAtWork() && isPrep(mirror.live().stage().get()),
+                view,
+                mirror.live().stage());
+    }
+
+    private static boolean isPrep(final @Nullable RunStage stage) {
+        return stage != null && stage.stage() == JobStage.PREP;
     }
 
     private void follow() {
@@ -138,6 +149,16 @@ public final class RunStateSource {
      */
     public ReadOnlyObjectProperty<RunStateView> view() {
         return view.getReadOnlyProperty();
+    }
+
+    /**
+     * Whether the run is at work in its Prepare stage, whose names step writes the glossary. The window cannot tell
+     * which Prepare step runs, so the whole stage counts.
+     *
+     * @return a binding; FX thread only
+     */
+    public BooleanBinding preparing() {
+        return preparing;
     }
 
     /**

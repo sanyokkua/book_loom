@@ -54,6 +54,7 @@ public final class BookBriefViewModel {
     private final NarratorNotice narratorNotice;
     private final StyleSuggestion style;
     private final BriefPolicyKeys policyKeys;
+    private final @Nullable BriefLock lock;
 
     /**
      * Follows the open book's brief.
@@ -64,6 +65,7 @@ public final class BookBriefViewModel {
      * @param languages tells whether the chosen target language has tested translation rules
      * @param setup asks the model for a style, or {@code null} for a window with none
      * @param outcomes hears what each save was answered, so a refused language pair is asked about
+     * @param lock refuses every edit while the brief is read-only, or {@code null} where nothing locks it
      */
     @Inject
     public BookBriefViewModel(
@@ -72,7 +74,9 @@ public final class BookBriefViewModel {
             @BackgroundExecutor final ExecutorService executor,
             final LanguageSupport languages,
             final @Nullable SetupHelper setup,
-            final BriefSaveOutcomes outcomes) {
+            final BriefSaveOutcomes outcomes,
+            final @Nullable BriefLock lock) {
+        this.lock = lock;
         this.style = new StyleSuggestion(project, setup, (what, op) -> change(what, "applied", op));
         this.project = Objects.requireNonNull(project, "project");
         this.flags = new BriefLanguageFlags(languages);
@@ -96,7 +100,7 @@ public final class BookBriefViewModel {
             final ExecutorService executor,
             final LanguageSupport languages,
             final @Nullable SetupHelper setup) {
-        this(project, projects, executor, languages, setup, BriefSaveOutcomes.NONE);
+        this(project, projects, executor, languages, setup, BriefSaveOutcomes.NONE, null);
     }
 
     /** A view model that offers no model-suggested style, for a window with no setup helper. */
@@ -248,11 +252,7 @@ public final class BookBriefViewModel {
         change("audience", text == null ? CLEARED : "set", BriefField.AUDIENCE, brief -> brief.withAudience(text));
     }
 
-    /**
-     * Sets the register.
-     *
-     * @param register the register the translation is written in
-     */
+    /** Sets the register the translation is written in. */
     public void setRegister(final Register register) {
         Objects.requireNonNull(register, "register");
         change("register", register.name(), BriefField.REGISTER, brief -> BriefRebuild.of(brief, register));
@@ -332,11 +332,7 @@ public final class BookBriefViewModel {
         changeNarrator("first-person narrator", gender.name(), narrator -> new Narrator(NarratorPerson.FIRST, gender));
     }
 
-    /**
-     * Sets the quality dial.
-     *
-     * @param dial the speed and quality choice
-     */
+    /** Sets the quality dial, the speed and quality choice. */
     public void setDial(final QualityDial dial) {
         Objects.requireNonNull(dial, "dial");
         change("quality dial", dial.name(), brief -> brief.withDial(dial));
@@ -360,6 +356,10 @@ public final class BookBriefViewModel {
         final BookBrief current = project.brief().get();
         if (book == null || current == null) {
             log.debug("{} not changed: no book is open", field);
+            return;
+        }
+        if (lock != null && lock.readOnly().get()) {
+            log.debug("{} not changed: the brief is read-only", field);
             return;
         }
         final BookBrief changed = BriefRebuild.confirmed(edit.apply(current), edited);

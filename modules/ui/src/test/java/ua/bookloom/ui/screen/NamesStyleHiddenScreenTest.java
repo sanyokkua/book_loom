@@ -13,12 +13,16 @@ import javafx.scene.control.TableRow;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.Result;
+import ua.bookloom.api.pipeline.JobStage;
+import ua.bookloom.api.pipeline.ProofreadCoverage;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.ViewNames;
+import ua.bookloom.ui.state.RunStage;
 
 /**
  * Names &amp; style while "Prepare names automatically" runs in the background: the screen is read-only and says so,
@@ -179,6 +183,23 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
 
         assertThat(isBannerShown()).isFalse();
         assertThat(isDisabled("names-style-add")).isFalse();
+    }
+
+    // IF the names step of a run left the screen editable, THEN an edit would race the step's single write.
+    @Test
+    void namesStyle_runInItsNamesStep_isReadOnlyWithShowProgress() throws Exception {
+        readyToStart();
+        mirror().publishRunStarted("p1", "Frankenstein.epub", null);
+        mirror().live().publishStage(new RunStage(JobStage.PREP, ProofreadCoverage.NONE, 0));
+        WaitForAsyncUtils.waitForFxEvents();
+        glossary.willAnswer(Result.ok(List.of(SUGGESTED, HALE, LOCKED)));
+        onFx(() -> shell.activate(ViewNames.NAMES_STYLE));
+        awaitFx(() -> glossaryTable().getItems().size() == 3);
+
+        assertThat(isDisabled("names-style-add")).isTrue();
+        assertThat(isBannerShown()).isTrue();
+        onFx(() -> button("names-style-hidden-show").fire());
+        assertThat(ThemeTestSupport.onFx(() -> navigator.currentView().get())).isEqualTo(ViewNames.TRANSLATING);
     }
 
     // IF the freeze outlived the pass, THEN the screen would stay read-only with nothing running.
