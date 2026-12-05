@@ -17,6 +17,7 @@ import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.BriefField;
+import ua.bookloom.api.pipeline.BriefMerge;
 import ua.bookloom.api.pipeline.BriefSampleRead;
 import ua.bookloom.api.pipeline.BriefSuggestion;
 import ua.bookloom.api.pipeline.FieldEvidence;
@@ -255,7 +256,7 @@ public final class StyleSuggestion {
         final BriefSuggestion suggestion = held.suggestion();
         final BookBrief before = project.brief().get();
         final BriefSuggestion aligned = before == null ? suggestion : suggestion.alignedTo(before.narrator());
-        change.accept("style suggestion", brief -> SuggestionMerge.withSuggestion(brief, suggestion));
+        change.accept("style suggestion", brief -> BriefMerge.apply(brief, suggestion));
         applied = project.brief().get();
         log.info(
                 "the style suggestion was applied; evidence for {}",

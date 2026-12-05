@@ -20,6 +20,7 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.llm.ChatModel;
+import ua.bookloom.api.pipeline.BriefMerge;
 import ua.bookloom.api.pipeline.BriefSuggestion;
 import ua.bookloom.api.pipeline.ExportJob;
 import ua.bookloom.api.pipeline.ExportReport;
@@ -137,7 +138,8 @@ final class BookRunner {
         return SequenceJobs.importBook(options.book(), initial);
     }
 
-    // The window writes the model's suggestion into the brief when it arrives; a failed suggestion leaves the defaults.
+    // The window and this run write the model's suggestion into the brief with BriefMerge when it arrives; a failed
+    // suggestion leaves the defaults.
     private boolean acceptBrief(final Prepared prepared, final StageProbe probe, final List<String> errors) {
         log.info("Book run stage: brief suggestion");
         final Result<BriefSuggestion> answer = JudgementRunner.assistant(prepared)
@@ -146,8 +148,13 @@ final class BookRunner {
         if (answer.isErr()) {
             return false;
         }
-        final BookBrief accepted = BriefAcceptance.accept(
-                SequenceJobs.storedBrief(prepared), Objects.requireNonNull(answer.data(), "suggestion"));
+        final BriefSuggestion suggestion = Objects.requireNonNull(answer.data(), "suggestion");
+        log.debug(
+                "Brief accepted register={} narrator={} gender={}",
+                suggestion.register(),
+                suggestion.narrator(),
+                suggestion.narratorGender());
+        final BookBrief accepted = BriefMerge.apply(SequenceJobs.storedBrief(prepared), suggestion);
         SequenceJobs.saveBrief(prepared, accepted);
         return true;
     }

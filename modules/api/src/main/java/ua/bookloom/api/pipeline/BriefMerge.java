@@ -1,30 +1,30 @@
-package ua.bookloom.ui.state;
+package ua.bookloom.api.pipeline;
 
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
-import ua.bookloom.api.pipeline.BriefSuggestion;
 import ua.bookloom.api.project.BookBrief;
-import ua.bookloom.api.project.BriefField;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.Genre;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Register;
 
-/** How a held suggestion is written into the brief as it stands when the person applies it. */
-// Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs, so it
-// cannot see the private constructor @NoArgsConstructor generates (ADR-0024).
-@SuppressWarnings("checkstyle:HideUtilityClassConstructor")
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class SuggestionMerge {
+/**
+ * The one rule for writing a suggestion into the brief, so the window's Apply, the run's Prepare stage and the eval
+ * harness cannot drift apart.
+ */
+public final class BriefMerge {
+
+    // :api has no Lombok (api-is-framework-free), so the no-instance constructor is written by hand.
+    private BriefMerge() {}
 
     // The fields the model filled replace the brief's; one it left empty keeps what the person wrote, and the policies,
     // dial and languages are not its business. The policy keys and the likely marks the suggestion does not touch stay.
-    static BookBrief withSuggestion(final BookBrief brief, final BriefSuggestion guess) {
-        final BriefSuggestion suggestion = guess.alignedTo(brief.narrator());
+    public static BookBrief apply(final BookBrief brief, final BriefSuggestion guess) {
+        Objects.requireNonNull(brief, "brief");
+        final BriefSuggestion suggestion =
+                Objects.requireNonNull(guess, "guess").alignedTo(brief.narrator());
         final BookBrief merged = new BookBrief(
                         brief.sourceLanguage(),
                         brief.targetLanguage(),
@@ -46,24 +46,24 @@ final class SuggestionMerge {
 
     // A field the suggestion rewrote is the model's now, so it is marked only when the suggestion says it is a guess;
     // a field it left alone keeps the mark it had.
-    private static Set<BriefField> likelyAfter(
+    private static Set<ua.bookloom.api.project.BriefField> likelyAfter(
             final BookBrief before, final BookBrief merged, final BriefSuggestion suggestion) {
-        final Set<BriefField> likely = EnumSet.noneOf(BriefField.class);
+        final Set<ua.bookloom.api.project.BriefField> likely = EnumSet.noneOf(ua.bookloom.api.project.BriefField.class);
         likely.addAll(before.likely());
         if (!Objects.equals(before.genre(), merged.genre())) {
-            likely.remove(BriefField.GENRE);
+            likely.remove(ua.bookloom.api.project.BriefField.GENRE);
         }
         if (before.register() != merged.register()) {
-            likely.remove(BriefField.REGISTER);
+            likely.remove(ua.bookloom.api.project.BriefField.REGISTER);
         }
         if (!Objects.equals(before.voiceEra(), merged.voiceEra())) {
-            likely.remove(BriefField.VOICE_ERA);
+            likely.remove(ua.bookloom.api.project.BriefField.VOICE_ERA);
         }
         if (!Objects.equals(before.audience(), merged.audience())) {
-            likely.remove(BriefField.AUDIENCE);
+            likely.remove(ua.bookloom.api.project.BriefField.AUDIENCE);
         }
         if (!before.narrator().equals(merged.narrator())) {
-            likely.remove(BriefField.NARRATOR);
+            likely.remove(ua.bookloom.api.project.BriefField.NARRATOR);
         }
         likely.addAll(suggestion.likelyFields());
         return likely;
@@ -72,15 +72,15 @@ final class SuggestionMerge {
     // An uncertain register is not a suggestion: the person's own stays, as the field's tip says.
     private static Register registerFor(final BookBrief brief, final BriefSuggestion suggestion) {
         return suggestion
-                        .evidenceOf(ua.bookloom.api.pipeline.BriefField.REGISTER)
+                        .evidenceOf(BriefField.REGISTER)
                         .filter(proof -> !proof.isKept())
                         .isPresent()
                 ? brief.register()
                 : suggestion.register();
     }
 
-    // The genre as the list names it when the model named one of the predefined genres, else as free text. */
-    static String knownGenre(final String genre) {
+    // The genre as the list names it when the model named one of the predefined genres, else as free text.
+    private static String knownGenre(final String genre) {
         return Genre.ofEnglish(genre).map(Genre::english).orElse(genre.strip());
     }
 
@@ -91,7 +91,7 @@ final class SuggestionMerge {
      * {@link Narrator.GenderOrigin#VERIFIED}; one with no gender takes the pending quotes the suggestion kept
      * (15i.T5). The brief's own when the model could not tell or said the same.
      */
-    static Narrator narratorFor(final BookBrief brief, final BriefSuggestion aligned) {
+    private static Narrator narratorFor(final BookBrief brief, final BriefSuggestion aligned) {
         if (aligned.narrator() == NarratorPerson.UNSPECIFIED) {
             return brief.narrator();
         }
