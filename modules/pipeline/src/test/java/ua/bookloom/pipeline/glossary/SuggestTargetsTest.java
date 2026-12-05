@@ -26,7 +26,6 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.ForeignPassagePolicy;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TargetState;
@@ -190,26 +189,19 @@ class SuggestTargetsTest {
                 .containsExactly(tuple("Брайтвотер", note));
     }
 
-    // A common noun is translated, and a name the person chose to translate is asked under Translate, in a call of
-    // its own: neither takes a meaning note, since the meaning is the target.
+    // A common noun is translated: it takes no meaning note, since the meaning is the target.
     @Test
-    void suggest_nicknamePlainWordOrTranslatedChoice_hasNoNote() {
-        final GlossaryEntry fox = GlossaryEntry.of("p1:fox", "p1", "Fox", null, TermType.CHARACTER, Gender.MALE, false)
-                .withMeaningChoice(MeaningChoice.TRANSLATE);
+    void suggest_commonNoun_hasNoNote() {
         final ScriptedChatModel model = new ScriptedChatModel()
-                .answer(reply(
-                        "{\"suggestions\":[{\"term\":\"Amulet\",\"target\":\"Амулет\"," + "\"meaning\":\"a charm\"}]}"))
-                .answer(reply("{\"suggestions\":[{\"term\":\"Fox\",\"target\":\"Лис\"," + "\"meaning\":\"fox\"}]}"));
+                .answer(reply("{\"suggestions\":[{\"term\":\"Amulet\",\"target\":\"Амулет\","
+                        + "\"meaning\":\"a charm\"}]}"));
 
         final Result<List<GlossaryEntry>> suggested =
-                suggest.suggestOnto(List.of(AMULET, fox), BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model));
+                suggest.suggestOnto(List.of(AMULET), BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model));
 
-        assertThat(model.requests())
-                .extracting(request -> request.messages().getLast().content().contains("translate or adapt names"))
-                .containsExactly(false, true);
         assertThat(suggested.data())
                 .extracting(GlossaryEntry::target, GlossaryEntry::meaning)
-                .containsExactly(tuple("Амулет", null), tuple("Лис", null));
+                .containsExactly(tuple("Амулет", null));
     }
 
     @Test

@@ -20,9 +20,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import ua.bookloom.api.document.Document;
 
 /**
- * Characterisation of the six book readers (name scan, key-term scan, name windows, term evidence, unknown-gender
- * mentions, pronoun tallies) recorded as {@code golden/scans/<book>.json} before they were switched to the book index,
- * which must go on producing the very same files. To record the files again, run {@code BOOKLOOM_WRITE_GOLDENS=1
+ * Characterisation of the book readers (name scan, its first half, name windows, term evidence, pronoun tallies)
+ * recorded as {@code golden/scans/<book>.json} before they were switched to the book index, which must go on producing
+ * the very same files. To record the files again, run {@code BOOKLOOM_WRITE_GOLDENS=1
  * ./gradlew :pipeline:test --tests '*ScanGoldenTest.regenerate*'} — a change to a golden file is a change of behaviour
  * and needs its own reason.
  */
@@ -55,7 +55,6 @@ class ScanGoldenTest {
         assertThat(golden.get("windows")).isNotEmpty();
         assertThat(golden.get("pronouns")).isNotEmpty();
         assertThat(golden.get("termEvidence")).isNotEmpty();
-        assertThat(golden.get("unknownGenderMentions")).isNotEmpty();
         assertThat(golden.get("storySegments").asInt()).isPositive();
     }
 

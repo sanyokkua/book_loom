@@ -9,14 +9,10 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import ua.bookloom.api.document.Unit;
-import ua.bookloom.api.document.UnitRole;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.TermType;
-import ua.bookloom.pipeline.index.IndexTestBooks;
 import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.memory.ProtectedSpan;
 import ua.bookloom.pipeline.qa.CheckName;
@@ -189,32 +185,21 @@ class WindowMapTest {
         assertThat(lines.glossary()).containsExactly("Глафира → Глафіра (character, female)");
     }
 
+    // A name made of ordinary words keeps its meaning as a note on Names & style; the line the model reads names only
+    // the target and its facts, so the meaning is never glossed into the translation.
     @Test
-    void inject_glossChoice_onlyAtFirstUse() {
+    void inject_nameWithAMeaningNote_carriesNoGloss() {
         final GlossaryEntry brightwater = entry("Brightwater", "Брайтвотер", TermType.PLACE, Gender.UNKNOWN)
-                .withMeaning("bright water")
-                .withMeaningChoice(MeaningChoice.TRANSCRIBE_GLOSS);
-        final List<Unit> units = List.of(
-                IndexTestBooks.unit("front", UnitRole.FRONT_MATTER, "Brightwater and Other Tales"),
-                IndexTestBooks.unit(
-                        "ch1", UnitRole.BODY, "Brightwater lay below the hill.", "They walked on to Brightwater."));
-        final BookBrief brief = FrameFixtures.brief("en", "uk");
-        final BookMap map = BookMap.of(List.of(brightwater), brief, units);
+                .withMeaning("bright water");
+        final BookMap map = BookMap.of(List.of(brightwater), FrameFixtures.brief("en", "uk"));
         final Window first = new Window(
                 List.of(),
                 new Focus(List.of(new FocusItem("ch1:0", "Brightwater lay below the hill.")), Map.of()),
-                "They walked on to Brightwater.");
-        final Window later = new Window(
-                List.of(new WindowPair("ch1:0", "Brightwater lay below the hill.", "Брайтвотер лежав під пагорбом.")),
-                new Focus(List.of(new FocusItem("ch1:1", "They walked on to Brightwater.")), Map.of()),
                 null);
 
-        final MapLines atFirst = WindowMap.select(first, List.of(), map, List.of(), "uk");
-        final MapLines afterIt = WindowMap.select(later, List.of(), map, List.of(), "uk");
+        final MapLines lines = WindowMap.select(first, List.of(), map, List.of(), "uk");
 
-        assertThat(map.glossFirstUse()).containsExactly(Map.entry("Brightwater", "ch1:0"));
-        assertThat(atFirst.glossary()).containsExactly("Brightwater → Брайтвотер (place; gloss once: bright water)");
-        assertThat(afterIt.glossary()).containsExactly("Brightwater → Брайтвотер (place)");
+        assertThat(lines.glossary()).containsExactly("Brightwater → Брайтвотер (place)");
     }
 
     @ParameterizedTest(name = "[{index}] {0} in «{1}» -> {2}")

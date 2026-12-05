@@ -288,6 +288,30 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         assertThat(optional("translating-screen")).isNull();
     }
 
+    // IF Start on this screen still asked who narrates, THEN a run of a book told as "I" could not start without a
+    // guess; the run's Prepare stage reads the narrator from the book instead.
+    @Test
+    void start_unstatedNarrator_startsWithNoCard() throws Exception {
+        projects.on(
+                BOOK,
+                ua.bookloom.api.Result.ok(ua.bookloom.ui.BookFixtures.withNarratorHint(
+                        ua.bookloom.ui.BookFixtures.frankensteinImport(),
+                        ua.bookloom.ui.BookFixtures.firstPersonHint())));
+        openImport();
+        openBook(BOOK);
+        chooseTarget();
+        onFx(() -> injector.getInstance(SettingsViewModel.class).model().set(MODEL));
+        desk.willAnswerCounts(new ReviewCounts(1240, 0, 0, 0, 0, 3, 0, 0, 0));
+        showTranslating();
+        awaitFx(() -> "3".equals(labelText("translating-ready-pending")));
+
+        onFx(() -> button("translating-start").fire());
+        job.awaitRunStarted();
+
+        assertThat(scene.getRoot().lookupAll(".dialog-card")).isEmpty();
+        assertThat(engine.requests()).hasSize(1);
+    }
+
     // IF a completed run with segments still pending offered no Start, THEN they could never be translated.
     @Test
     void completed_pendingRemain_offersStartBesideContinueAndStartAsksForANewJobOnTheSameProject() throws Exception {

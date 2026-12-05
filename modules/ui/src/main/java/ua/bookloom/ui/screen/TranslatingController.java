@@ -92,8 +92,7 @@ public final class TranslatingController {
         this.names = Objects.requireNonNull(names, "names");
         this.review = Objects.requireNonNull(reviewAccess, "reviewAccess").review();
         this.dialogs = new TranslatingDialogs(
-                Objects.requireNonNull(tools, "tools").narratorDialog(),
-                tools.confirm(),
+                Objects.requireNonNull(tools, "tools").confirm(),
                 parts.modals(),
                 messages,
                 parts.activities(),

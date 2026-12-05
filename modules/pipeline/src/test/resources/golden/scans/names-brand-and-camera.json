@@ -127,19 +127,6 @@
       "examples" : [ "The camera was a KESSEL OPTIK, heavy as a brick, with a lens cap on a string.", "She wrote to the makers of the Kessel Optik about a stiff shutter." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Anneke",
-    "mentions" : 12
-  }, {
-    "term" : "Orrin & Vale",
-    "mentions" : 6
-  }, {
-    "term" : "Kessel Optik",
-    "mentions" : 4
-  }, {
-    "term" : "June",
-    "mentions" : 1
-  } ],
   "pronouns" : {
     "Anneke" : {
       "female" : [ "she", "she" ],

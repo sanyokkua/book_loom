@@ -50,23 +50,12 @@ public final class CurrentProject {
     }
 
     /**
-     * What the open book's text says about who narrates it. A property of its own, like the brief, because a book that
-     * declares no language is judged only once the person has chosen the source, long after it was opened.
+     * What the open book's text says about who narrates it, as the import judged it.
      *
      * @return a read-only property holding {@code null} while no book is open or its text has not been judged yet
      */
     public ReadOnlyObjectProperty<@Nullable NarratorHint> narratorHint() {
         return narratorHint.getReadOnlyProperty();
-    }
-
-    void replaceNarratorHint(final NarratorHint detected) {
-        Objects.requireNonNull(detected, "detected");
-        if (book.get() == null) {
-            log.debug("the narrator hint is not replaced: no book is open");
-            return;
-        }
-        log.debug("the narrator hint of the open book is now {}", detected.person());
-        narratorHint.set(detected);
     }
 
     void replaceBrief(final BookBrief changed) {

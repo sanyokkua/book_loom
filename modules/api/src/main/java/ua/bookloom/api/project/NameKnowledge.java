@@ -50,15 +50,4 @@ public record NameKnowledge(
     public boolean isLowConfidenceFor(final Gender held, @Nullable final Origin origin) {
         return origin == Origin.LIKELY && held == gender && isLowConfidence();
     }
-
-    /**
-     * Whether an entry holding this answer shows both values ("rule: male · model: female"), the rule's staying chosen.
-     *
-     * @param held the entry's gender
-     * @param origin where the entry's gender came from; null when it is unknown
-     * @return {@code true} when a rule gave the held gender and this answer names another, {@code false} otherwise
-     */
-    public boolean disagreesWithRule(final Gender held, @Nullable final Origin origin) {
-        return origin == Origin.RULE && gender != Gender.UNKNOWN && gender != held;
-    }
 }

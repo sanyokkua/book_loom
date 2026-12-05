@@ -334,7 +334,7 @@ WHEN a book is opened, the application SHALL read its narration chapter by chapt
 #### Scenario: The notice is worded and explained in both languages
 
 - **WHEN** the notice is shown
-- **THEN** it reads `The book is narrated in the first person — choose the narrator's gender.` with a hover explanation, in English and Ukrainian
+- **THEN** it reads `The narrator's gender is not stated. Set it under Who tells the story if you know it.` (Ukrainian `Стать оповідача не вказано. Якщо ви її знаєте, вкажіть у полі «Хто розповідає».`) with a hover explanation that says the gender may be left unset
 
 #### Scenario: A mixed book with few first-person chapters is third person
 
@@ -436,7 +436,7 @@ WHEN the model's style suggestion answers the narrator's gender, the application
 
 - **WHEN** the model answers `female` with a quote that holds neither a known name nor a word of address
 - **THEN** the narrator's gender is female, shown as `Female (likely)` with no quote
-- **AND** Start translation asks nothing; the person may change the gender under "Who narrates?" on the Book Brief
+- **AND** Start translation asks nothing; the person may change the gender under "Who tells the story" on the Book Brief
 
 #### Scenario: A name the narrator says to someone else is no vote
 
@@ -629,7 +629,7 @@ The book-brief screen SHALL offer, in its Quality vs speed card, a dial of `Fast
 
 **Reason**: The default path asks no question at Start: a forced male-or-female answer about the narrator was a coin flip that went into every request (`research/review-digest.md#f5--wrong-facts-from-prepare-go-into-every-later-call`, `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`). A narrator whose gender is not stated, or only likely, is held to no gender.
 
-**Migration**: The person sets the narrator's person and gender in the "Who narrates?" field of the Book Brief, before or during the run.
+**Migration**: The person sets the narrator's person and gender in the "Who tells the story" field of the Book Brief, before or during the run.
 
 ### Requirement: Ask about a meaning-bearing name in Prepare, once, and never during a run
 

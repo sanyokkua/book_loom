@@ -104,8 +104,7 @@ class WindowFingerprintTest {
                 TermType.CHARACTER,
                 Gender.MALE,
                 false);
-        return WindowFingerprint.of(
-                round, window, texts(targets), BookMap.of(List.of(ivar), brief, BOOK.units()), brief);
+        return WindowFingerprint.of(round, window, texts(targets), BookMap.of(List.of(ivar), brief), brief);
     }
 
     private static ProofreadCall.Texts texts(final Map<String, String> targets) {

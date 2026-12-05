@@ -197,4 +197,13 @@ class StoredShapesTest {
                 .contains("noGenderEvidence:boolean")
                 .doesNotContain("genderSeedTried");
     }
+
+    // A glossary entry no longer keeps the answer to the meaning-name question Start used to ask, so a database that
+    // stored it is set aside (design D9).
+    @Test
+    void describe_afterMeaningChoiceGone_holdsNoMeaningChoice() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS))
+                .contains("meaning:java.lang.String")
+                .doesNotContain("meaningChoice:", "TRANSCRIBE_GLOSS");
+    }
 }

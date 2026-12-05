@@ -222,7 +222,6 @@ class GlossaryBookMapScreenTest extends TranslatingScreenTestBase {
                 entry.genderOrigin(),
                 entry.noGenderEvidence(),
                 entry.meaning(),
-                entry.meaningChoice(),
                 knowledge,
                 entry.unsureMentions());
     }

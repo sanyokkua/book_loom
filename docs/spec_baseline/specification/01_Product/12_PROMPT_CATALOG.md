@@ -1143,16 +1143,12 @@ lists apart as a hint (`#draft-translation`, `{{suggestedTerms}}`) until the per
 suggestion never replaces a target of a higher origin (design D3). The reply carries no gender: a person's gender is the
 review's, decided from windows across the book (15h.A2), and one sentence is too little to decide it.
 
-**Meaning note and the once-per-name question (design D5).** Under Transliterate a name made of ordinary words is
+**Meaning note (design D5, D21).** Under Transliterate a name made of ordinary words is
 sounded out and the reply's `meaning` is kept as the entry's note (`GlossaryEntry.meaning`; `Brightwater` → `Брайтвотер`,
 note `bright water`) when the entry holds no note yet — never over one the person typed; a plain-word nickname is
-translated and takes no note, and under Translate or Keep original no note is kept. When the names pass's reading cites
-a window where the book explains or plays on the name (`explainsName`, `#term-reading`), the entry is marked to be asked
-(`MeaningChoice.PENDING`, only for a character or a place under Transliterate whose target nobody accepted), and Start
-translation asks once — sound it out, translate it, or sound it out and explain it at first use (`dialog/MeaningNameDialog`);
-any answer, closing the question included, is stored, so the name is never asked again, and a run never marks a name.
-An entry the person chose to translate is asked in a call of its own under the Translate rule; its suggested target is
-dropped when the person answers, so the next suggestion asks for it by meaning.
+translated and takes no note, and under Translate or Keep original no note is kept. The person is asked nothing about
+such a name (task 6.7 removed the Start question and the gloss at first use it fed); whoever wants another rendering
+types it into the Translation cell.
 
 **Context (15i.N6).** A line carries what the code knows of the name: its type and gender, `speaking name` and `brand`
 when the term reading (`#term-reading`) says so, up to two sentences of the book from the index, and — for one

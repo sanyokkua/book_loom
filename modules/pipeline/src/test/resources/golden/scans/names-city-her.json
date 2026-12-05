@@ -78,13 +78,6 @@
       "examples" : [ "Hale came to Valtern in the spring of his twentieth year.", "Hale found a room above a chandler's shop." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Valtern",
-    "mentions" : 14
-  }, {
-    "term" : "Hale",
-    "mentions" : 13
-  } ],
   "pronouns" : {
     "Valtern" : {
       "female" : [ ],

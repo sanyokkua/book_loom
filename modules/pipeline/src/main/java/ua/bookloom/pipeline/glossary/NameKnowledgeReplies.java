@@ -140,7 +140,6 @@ final class NameKnowledgeReplies {
                 entry.genderOrigin(),
                 entry.noGenderEvidence(),
                 entry.meaning(),
-                entry.meaningChoice(),
                 known,
                 entry.unsureMentions());
     }

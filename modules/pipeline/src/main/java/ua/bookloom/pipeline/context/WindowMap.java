@@ -39,19 +39,12 @@ public final class WindowMap {
     // Texts are joined with a blank line, so no name runs from one segment into the next.
     private static final String TARGET = "target";
     private static final String JOIN = "\n\n";
-    private static final String GLOSS = "; gloss once: ";
 
     /** One chosen line with where the window first names its entry and how often. */
-    private record Placed(int at, String line, boolean gloss, int occurrences, boolean kept) {}
+    private record Placed(int at, String line, int occurrences, boolean kept) {}
 
     /** The glossary's share of one call's lines while they are chosen; used inside {@link #select} only. */
-    private record Glossary(List<Placed> lines, Set<String> locked, List<Placed> suggested) {
-        long glossed() {
-            return Stream.concat(lines.stream(), suggested.stream())
-                    .filter(Placed::gloss)
-                    .count();
-        }
-    }
+    private record Glossary(List<Placed> lines, Set<String> locked, List<Placed> suggested) {}
 
     /** What one call reads its names from. */
     private record Texts(
@@ -105,44 +98,37 @@ public final class WindowMap {
                         JOIN,
                         targets.stream().map(text -> Tokens.replace(text, " ")).toList()),
                 targetLanguage);
-        final Glossary glossary = glossary(window, map, masks, texts);
+        final Glossary glossary = glossary(map, masks, texts);
         final List<MapEntry> entries = new ArrayList<>(ordered(MapEntry.Section.GLOSSARY, glossary.lines()));
         glossary.locked().forEach(line -> entries.add(new MapEntry(MapEntry.Section.LOCKED, line, 1, true)));
         entries.addAll(ordered(MapEntry.Section.SUGGESTED, glossary.suggested()));
-        logLines(MapLines.of(entries), map, glossary.glossed());
+        logLines(MapLines.of(entries), map);
         return List.copyOf(entries);
     }
 
-    private static Glossary glossary(
-            final Window window, final BookMap map, final List<ProtectedMask> masks, final Texts texts) {
+    private static Glossary glossary(final BookMap map, final List<ProtectedMask> masks, final Texts texts) {
         final Glossary glossary = new Glossary(new ArrayList<>(), new LinkedHashSet<>(), new ArrayList<>());
         for (final GlossaryEntry entry : map.entries()) {
             if (entry.locked() && hasTarget(entry)) {
                 glossary.locked().addAll(lockedLines(entry, masks));
             } else {
-                place(glossary, entry, map, window, texts);
+                place(glossary, entry, texts);
             }
         }
         return glossary;
     }
 
-    private static void place(
-            final Glossary glossary,
-            final GlossaryEntry entry,
-            final BookMap map,
-            final Window window,
-            final Texts texts) {
+    private static void place(final Glossary glossary, final GlossaryEntry entry, final Texts texts) {
         final int at = firstAt(entry, texts);
         if (at < 0) {
             log.trace("Window map left out {}: not named in the window", entry.term());
             return;
         }
-        final boolean gloss = glossesHere(entry, map, window);
         final int occurrences = Math.max(1, TermMatch.namedCount(entry.names(), texts.sources()));
         // A pinned name, and a character whose gender the line states, are never dropped to fit the window.
         final boolean kept = !entry.isSuggested() || statesGender(entry);
         (entry.isSuggested() ? glossary.suggested() : glossary.lines())
-                .add(new Placed(at, lineOf(entry, gloss), gloss, occurrences, kept));
+                .add(new Placed(at, lineOf(entry), occurrences, kept));
     }
 
     // Tokens are numbered per segment, so in a batch two items' ⟦g0⟧ differ: a line is prefixed with its item's id.
@@ -203,23 +189,15 @@ public final class WindowMap {
         return earliest;
     }
 
-    // The gloss goes out once: in the window whose focus holds the book's first segment naming the entry.
-    private static boolean glossesHere(final GlossaryEntry entry, final BookMap map, final Window window) {
-        final @Nullable String firstUse = map.glossFirstUse().get(entry.id());
-        return BookMap.isGlossed(entry)
-                && firstUse != null
-                && window.focus().segmentIds().contains(firstUse);
-    }
-
     private static boolean statesGender(final GlossaryEntry entry) {
         return entry.type() == TermType.CHARACTER
                 && entry.gender() != Gender.UNKNOWN
                 && entry.genderOrigin() != Origin.LIKELY;
     }
 
-    private static String lineOf(final GlossaryEntry entry, final boolean gloss) {
-        final String facts = TermFacts.of(entry.type(), entry.gender(), entry.genderOrigin());
-        return MapLines.line(entry.term(), entry.target(), gloss ? facts + GLOSS + entry.meaning() : facts);
+    private static String lineOf(final GlossaryEntry entry) {
+        return MapLines.line(
+                entry.term(), entry.target(), TermFacts.of(entry.type(), entry.gender(), entry.genderOrigin()));
     }
 
     private static List<MapEntry> ordered(final MapEntry.Section section, final List<Placed> placed) {
@@ -229,14 +207,13 @@ public final class WindowMap {
                 .toList();
     }
 
-    private static void logLines(final MapLines lines, final BookMap map, final long glossed) {
+    private static void logLines(final MapLines lines, final BookMap map) {
         log.debug(
-                "Window map glossary={}/{} suggested={} locked={} gloss={}",
+                "Window map glossary={}/{} suggested={} locked={}",
                 lines.glossary().size(),
                 map.entries().size(),
                 lines.suggested().size(),
-                lines.locked().size(),
-                glossed);
+                lines.locked().size());
         if (log.isTraceEnabled()) {
             Stream.of(lines.glossary(), lines.locked(), lines.suggested())
                     .flatMap(List::stream)

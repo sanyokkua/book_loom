@@ -67,7 +67,7 @@ public final class TranslatePlanner {
      * @return the map; never null
      */
     public BookMap map(final List<GlossaryEntry> entries) {
-        return BookMap.of(entries, frame.brief(), units);
+        return BookMap.of(entries, frame.brief());
     }
 
     /**

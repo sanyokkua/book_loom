@@ -49,7 +49,6 @@ import ua.bookloom.api.project.FootnotePolicy;
 import ua.bookloom.api.project.ForeignPassagePolicy;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
@@ -236,7 +235,6 @@ class JsonCodecTest {
                 Origin.BOOK,
                 false,
                 "a note " + UK,
-                MeaningChoice.TRANSCRIBE_GLOSS,
                 null,
                 2);
     }

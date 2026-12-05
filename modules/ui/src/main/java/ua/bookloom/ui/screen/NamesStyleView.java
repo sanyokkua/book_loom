@@ -21,7 +21,6 @@ import ua.bookloom.ui.control.Banner;
 import ua.bookloom.ui.control.StepFooter;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
-import ua.bookloom.ui.dialog.NarratorDialog;
 import ua.bookloom.ui.dialog.NoTargetDialog;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
@@ -62,7 +61,6 @@ final class NamesStyleView {
     private final BookBriefViewModel brief;
     private final ModalHost modalHost;
     private final NoTargetDialog noTargetDialog;
-    private final NarratorDialog narratorDialog;
     private final HiddenWork hiddenWork;
     private final FileChooserPort csvFiles;
 
@@ -82,7 +80,6 @@ final class NamesStyleView {
         this.brief = Objects.requireNonNull(brief, "brief");
         this.modalHost = Objects.requireNonNull(dialogs, "dialogs").modalHost();
         this.noTargetDialog = dialogs.noTargetDialog();
-        this.narratorDialog = dialogs.narratorDialog();
         this.hiddenWork = Objects.requireNonNull(hiddenWork, "hiddenWork");
         this.csvFiles = Objects.requireNonNull(csvFiles, "csvFiles");
     }
@@ -249,14 +246,10 @@ final class NamesStyleView {
                 .toList();
         log.debug("start pressed with {} entries that have no target", missing.size());
         if (missing.isEmpty()) {
-            begin();
+            startRun();
         } else {
-            noTargetDialog.ask(missing, this::begin);
+            noTargetDialog.ask(missing, this::startRun);
         }
-    }
-
-    private void begin() {
-        narratorDialog.startAfterAsking(this::startRun);
     }
 
     private void startRun() {

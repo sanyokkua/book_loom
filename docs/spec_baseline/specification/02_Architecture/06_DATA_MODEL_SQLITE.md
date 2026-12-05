@@ -43,7 +43,7 @@ migrations arrives with the first release; until then no statement here about mi
   book uses for it, `lemmaInferred` (the base form was inferred, not seen), the `target` with its `targetState`
   (`SUGGESTED`, `PINNED` or `LOCKED`) and `targetOrigin`, the `type` (character, place, term, title, organisation,
   product, material, other) with its `typeOrigin` and, for a place, its `placeKind` (city, river, country, region),
-  the `gender` with its `genderOrigin`, `noGenderEvidence`, a free `meaning` note, the `meaningChoice` of a name the book plays on, the `knowledge` the model answered for the bare name (kept on every copy of the entry; a likely value, never enforced) and `unsureMentions`, the count of mentions that also fit another name and were left undecided, which the table shows as the Unsure mark. Every origin is
+  the `gender` with its `genderOrigin`, `noGenderEvidence`, a free `meaning` note, the `knowledge` the model answered for the bare name (kept on every copy of the entry; a likely value, never enforced) and `unsureMentions`, the count of mentions that also fit another name and were left undecided, which the table shows as the Unsure mark. Every origin is
   one of `USER`, `BOOK`, `RULE`, `LIKELY` (highest first): an automatic update never replaces a higher origin, and only
   `USER` and `BOOK` genders are enforced. The id stays `projectId:key(lemma)`.
 - **Errors:** a storage failure is `ErrorCode.internal` with the safe details `storage <operation>`; no SQL, path or
@@ -155,7 +155,7 @@ another `user_version`. A record change therefore needs no hand-raised number: t
 and creates an empty one. The engine fields of `ProviderConfig` and the `probeVerdicts` of `ModelSettings` (ADR-0047)
 changed the fingerprint once, so a database from before them was set aside on its first start; the
 `thinkingOverride` and `samplingOverride` of `ModelSettings` and the `scope` of `RefusedSetting` changed it again. The
-lemma glossary entry (`forms`, `lemmaInferred`, `targetState`, the origins, `placeKind`, `meaning`, `meaningChoice`, `knowledge`, `unsureMentions`) changed it once more (group 7 of `redesign-translation-pipeline`), so a database from before them is set aside.
+lemma glossary entry (`forms`, `lemmaInferred`, `targetState`, the origins, `placeKind`, `meaning`, `meaningChoice`, `knowledge`, `unsureMentions`) changed it once more (group 7 of `redesign-translation-pipeline`), so a database from before them is set aside; task 6.7 of `finish-app-for-release` removed `meaningChoice` again, which sets such a database aside once more.
 Task 3.8 of `finish-app-for-release` removed the `LexiconDocument` root and `DocKind.LEXICON` (the recurring-term store), so a database from before it is set aside with one WARN line; `schema.sql` and its `user_version` are unchanged, as the terms never had a table.
 Group 12 replaced the earlier rolling-summary root with `ChapterSummary` and gave the brief `storyShape` and
 `chapterSummaries`, so a database from before group 12 is set aside too; the brief's `likely` set can name

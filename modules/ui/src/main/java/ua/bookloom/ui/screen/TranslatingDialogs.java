@@ -6,7 +6,6 @@ import ua.bookloom.api.pipeline.CallSnapshot;
 import ua.bookloom.ui.ModalHost;
 import ua.bookloom.ui.control.ProgressDialog;
 import ua.bookloom.ui.dialog.ConfirmPrompt;
-import ua.bookloom.ui.dialog.NarratorDialog;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.ActivityTracker;
 import ua.bookloom.ui.state.CallHistory;
@@ -16,10 +15,8 @@ import ua.bookloom.ui.state.TechnicalDetails;
 import ua.bookloom.ui.state.TranslatingViewModel;
 
 /**
- * The cards the Translating screen asks in or opens: who narrates before a start, whether to stop the run, and the
- * run's kept calls.
+ * The cards the Translating screen asks in or opens: whether to stop the run, and the run's kept calls.
  *
- * @param narrator the question asked before a start when the book is told in the first person
  * @param confirm the yes/no question asked before the run is stopped
  * @param modals where "All calls…" opens
  * @param messages the catalogue the calls dialog is worded from
@@ -28,7 +25,6 @@ import ua.bookloom.ui.state.TranslatingViewModel;
  */
 @Slf4j
 record TranslatingDialogs(
-        NarratorDialog narrator,
         ConfirmPrompt confirm,
         ModalHost modals,
         Messages messages,

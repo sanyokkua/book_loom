@@ -80,7 +80,6 @@ public final class ProjectCopies {
                     entry.genderOrigin(),
                     entry.noGenderEvidence(),
                     entry.meaning(),
-                    entry.meaningChoice(),
                     entry.knowledge(),
                     entry.unsureMentions()));
             if (added.isErr()) {

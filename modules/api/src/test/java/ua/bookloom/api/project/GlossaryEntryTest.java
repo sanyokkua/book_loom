@@ -69,7 +69,6 @@ class GlossaryEntryTest {
                 false,
                 null,
                 null,
-                null,
                 0);
 
         assertThat(entry.isSuggested()).isFalse();
@@ -163,19 +162,17 @@ class GlossaryEntryTest {
         assertThat(entry.genderOrigin()).isNull();
     }
 
-    // A meaning note and the person's answer about it travel with every later copy of the entry (design D5).
+    // A meaning note travels with every later copy of the entry (design D5).
     @Test
-    void withMeaningAndChoice_laterCopies_keepBoth() {
+    void withMeaning_laterCopies_keepIt() {
         final GlossaryEntry entry = GlossaryEntry.of(
                         "e1", "p1", "Brightwater", null, TermType.PLACE, Gender.UNKNOWN, false)
-                .withMeaning("bright water")
-                .withMeaningChoice(MeaningChoice.TRANSCRIBE_GLOSS);
+                .withMeaning("bright water");
 
         final GlossaryEntry later =
                 entry.withSuggestedTarget("Брайтвотер").withLocked(true).withType(TermType.CHARACTER, Origin.USER);
 
         assertThat(later.meaning()).isEqualTo("bright water");
-        assertThat(later.meaningChoice()).isEqualTo(MeaningChoice.TRANSCRIBE_GLOSS);
         assertThat(entry.withMeaning("  ").meaning()).isNull();
     }
 }

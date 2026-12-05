@@ -109,9 +109,7 @@ class TranslatePromptGoldenTest {
 
     private static Book book(final BookBrief brief, final Document document, final List<GlossaryEntry> entries) {
         return new Book(
-                TestPlanners.planner(brief, document, ModelProfile.defaults()),
-                document,
-                BookMap.of(entries, brief, document.units()));
+                TestPlanners.planner(brief, document, ModelProfile.defaults()), document, BookMap.of(entries, brief));
     }
 
     private static Book single() {

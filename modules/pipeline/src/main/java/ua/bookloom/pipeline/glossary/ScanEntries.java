@@ -197,7 +197,6 @@ public final class ScanEntries {
                     base.genderOrigin(),
                     base.noGenderEvidence(),
                     base.meaning(),
-                    base.meaningChoice(),
                     base.knowledge(),
                     base.unsureMentions());
         }

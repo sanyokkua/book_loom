@@ -13,7 +13,7 @@ Packages under `ua.bookloom.ui`:
 | `ua.bookloom.ui` | The shell chrome built in code, navigation, executors' qualifiers, startup helpers | `AppShellView`, `NavColumn`, `Navigator`, `ViewNames`, `GuiceControllerFactory`, `UiModule`, `WindowLaunch`, `SessionInfo`, `DiagnosticLog`, `KeepAwake` |
 | `.screen` | One view plus a thin controller per screen, and the view parts they are built from | `ImportController`, `BookBriefController`, `NamesStyleController`, `TranslatingController`, `ExportController`, `SettingsController`, `ProjectsController`, `ReviewDeskCard` |
 | `.control` | Shared, reusable controls | `StepFooter`, `Banner`, `StatTile`, `SearchableCombo`, `TwoColumns`, `Wrapped`, `Tips`, `Motion`, `SmoothScroll` |
-| `.dialog` | Confirmation and input cards (each dialog with its prompt seam) | `ConfirmDialog`, `OpenAnotherBookDialog`, `NarratorDialog`, `ExportCompleteDialog`, `ModelPickDialog`, `LeaveDialog` |
+| `.dialog` | Confirmation and input cards (each dialog with its prompt seam) | `ConfirmDialog`, `OpenAnotherBookDialog`, `ExportCompleteDialog`, `ModelPickDialog`, `LeaveDialog` |
 | `.state` | The observable state mirror, run session and view models | `StateMirror`, `RunSession`, `TranslationRunner`, `RunStarter`, `CurrentProject`, `BookBriefViewModel`, `ReviewViewModel`, `FxThread` |
 | `.i18n` | Message bundles access and locale selection | `Messages`, `MessageKey`, `LocaleProvider`, `OsLocaleProvider`, `ErrorWords` |
 | `.theme` | Theme mode and the light/dark switch | `ThemeController`, `ThemeMode`, `ThemeBlock`, `ColorSchemeProvider`, `StyleClasses` |

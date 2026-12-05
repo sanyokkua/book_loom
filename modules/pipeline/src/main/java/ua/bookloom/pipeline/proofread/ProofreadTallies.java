@@ -154,7 +154,7 @@ public final class ProofreadTallies implements ProofreadProgress {
                             new MarkList.Book(brief, document, entries),
                             byId,
                             segmentsOf(document),
-                            BookMap.of(entries, brief, document.units()),
+                            BookMap.of(entries, brief),
                             batchSize);
                     return rounds(story, MarkList.of(story.book(), records, left), coverage);
                 }));

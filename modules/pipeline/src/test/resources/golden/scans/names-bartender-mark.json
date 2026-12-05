@@ -37,10 +37,6 @@
       "examples" : [ "Lorna came in out of the rain and shook her coat.", "Lorna drank slowly and watched the door." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Lorna",
-    "mentions" : 8
-  } ],
   "pronouns" : {
     "Lorna" : {
       "female" : [ "she", "she", "she", "she" ],

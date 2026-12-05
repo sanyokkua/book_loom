@@ -6,9 +6,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatModel;
-import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.MeaningChoice;
 
 /**
  * Reads and edits a project's glossary and runs the deterministic and model-assisted scans that propose new terms,
@@ -23,15 +21,6 @@ public interface GlossaryService {
      * @return the entries; never null, empty when the project has none
      */
     Result<List<GlossaryEntry>> entries(String projectId);
-
-    /**
-     * Lists the characters whose gender is unknown or only suggested (each says which) and whom the book names often enough to be worth asking about.
-     *
-     * @param projectId the non-null project id
-     * @param minMentions how many times the body text must name a character for it to be listed; at least one
-     * @return the characters, most mentioned first; never null, empty when none qualifies or the glossary is empty
-     */
-    Result<List<UnknownGender>> unknownGenders(String projectId, int minMentions);
 
     /**
      * Runs the deterministic frequency scan over the project's book and adds any newly proposed term.
@@ -99,40 +88,6 @@ public interface GlossaryService {
      *     target language is chosen
      */
     Result<Map<String, List<TargetIssue>>> reviewFlags(String projectId);
-
-    /**
-     * The names the names pass marked for the once-per-name question about a meaning the book plays on, still
-     * unanswered ({@link MeaningChoice#PENDING}); the question at Start translation lists them.
-     *
-     * @param projectId the non-null project id
-     * @return the entries in glossary order; never null, empty when none waits
-     */
-    Result<List<GlossaryEntry>> meaningQuestions(String projectId);
-
-    /**
-     * Stores the person's answers to the once-per-name question about names whose meaning the book plays on (design
-     * D5). Every answer keeps the target, so a run that starts at once still renders the name; translate leaves an
-     * earlier suggestion for the next suggestion call to replace by asking for the name by its meaning;
-     * {@link MeaningChoice#PENDING}, the question closed unanswered, is
-     * stored as transcribe. No model is called.
-     *
-     * @param projectId the non-null project id
-     * @param answers the non-null answer per entry id; an id the glossary no longer holds is skipped
-     * @return the entries the answers changed, as stored
-     */
-    Result<List<GlossaryEntry>> answerMeaning(String projectId, Map<String, MeaningChoice> answers);
-
-    /**
-     * Stores the genders the person confirmed or changed in the Start question about characters nobody settled
-     * (glossary "Ask at Start for the genders nobody has settled"): each answer becomes the person's value, even one
-     * that only confirms the offered rule's or likely value. A row the person left alone is not in the map and stays a
-     * hint. No model is called.
-     *
-     * @param projectId the non-null project id
-     * @param answers the non-null gender per entry id; an id the glossary no longer holds is skipped
-     * @return the entries the answers changed, as stored
-     */
-    Result<List<GlossaryEntry>> answerGenders(String projectId, Map<String, Gender> answers);
 
     /**
      * Adds a glossary entry.

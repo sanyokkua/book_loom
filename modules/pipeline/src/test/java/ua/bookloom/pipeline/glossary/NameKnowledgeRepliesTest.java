@@ -214,7 +214,6 @@ class NameKnowledgeRepliesTest {
                         tuple(Gender.FEMALE, Origin.RULE));
         final GlossaryEntry ruled = NameKnowledgeReplies.applyTo(ivar, male);
         assertThat(ruled.knowledge()).isEqualTo(male);
-        assertThat(male.disagreesWithRule(ruled.gender(), ruled.genderOrigin())).isTrue();
     }
 
     // A bare-name guess of neuter is no person's gender: a character keeps the gender it held (the hand check's

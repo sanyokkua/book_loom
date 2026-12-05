@@ -59,13 +59,6 @@
       "examples" : [ "Ivo and Mark met at the Great Hall." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Ivo",
-    "mentions" : 4
-  }, {
-    "term" : "Great Hall",
-    "mentions" : 1
-  } ],
   "pronouns" : {
     "Ivo" : {
       "female" : [ ],

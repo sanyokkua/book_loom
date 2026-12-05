@@ -304,7 +304,7 @@ final class TranslatingView {
         final TranslatingDialogs dialogs = exits.dialogs();
         return Map.of(
                 RunStateView.START,
-                () -> dialogs.narrator().startAfterAsking(viewModel::start),
+                viewModel::start,
                 RunStateView.RESUME,
                 viewModel::resume,
                 RunStateView.PAUSE,

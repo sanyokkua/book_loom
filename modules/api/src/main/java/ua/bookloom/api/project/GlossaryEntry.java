@@ -35,8 +35,6 @@ import org.jspecify.annotations.Nullable;
  * @param noGenderEvidence whether the names pass read this person and found no evidence for a gender, so the table
  *     can say "not specified — no evidence in the book" (15i.N5); {@code false} whenever the gender is known
  * @param meaning a note on what the term means, or null
- * @param meaningChoice how a name whose meaning the book plays on is rendered, or null when the book does not play on
- *     it (or nobody was asked)
  * @param knowledge what the model answered for the bare name ({@link NameKnowledge}), or null when never asked; every
  *     copy keeps it
  * @param unsureMentions how many mentions of the entry's names also fit another name the book writes and were left
@@ -58,7 +56,6 @@ public record GlossaryEntry(
         @Nullable Origin genderOrigin,
         boolean noGenderEvidence,
         @Nullable String meaning,
-        @Nullable MeaningChoice meaningChoice,
         @Nullable NameKnowledge knowledge,
         int unsureMentions) {
     private static final String CHANGED = "changed";
@@ -122,7 +119,6 @@ public record GlossaryEntry(
                 gender,
                 Origin.USER,
                 false,
-                null,
                 null,
                 null,
                 0);
@@ -226,7 +222,7 @@ public record GlossaryEntry(
     public GlossaryEntry withType(final TermType changed, final Origin origin) {
         Objects.requireNonNull(changed, CHANGED);
         Objects.requireNonNull(origin, "origin");
-        return described(forms, changed, origin, meaning, meaningChoice, unsureMentions);
+        return described(forms, changed, origin, meaning, unsureMentions);
     }
 
     /**
@@ -297,22 +293,17 @@ public record GlossaryEntry(
 
     /** This entry with the other spellings the book uses for its term; never null. */
     public GlossaryEntry withForms(final List<String> folded) {
-        return described(folded, type, typeOrigin, meaning, meaningChoice, unsureMentions);
+        return described(folded, type, typeOrigin, meaning, unsureMentions);
     }
 
     /** This entry with a note on what its term means; a null or blank note is none. */
     public GlossaryEntry withMeaning(@Nullable final String note) {
-        return described(forms, type, typeOrigin, note, meaningChoice, unsureMentions);
-    }
-
-    /** This entry with how its meaning-bearing name is rendered; null for a name the book does not play on. */
-    public GlossaryEntry withMeaningChoice(@Nullable final MeaningChoice choice) {
-        return described(forms, type, typeOrigin, meaning, choice, unsureMentions);
+        return described(forms, type, typeOrigin, note, unsureMentions);
     }
 
     /** This entry with the count of its mentions the clause left undecided between it and another name. */
     public GlossaryEntry withUnsureMentions(final int count) {
-        return described(forms, type, typeOrigin, meaning, meaningChoice, count);
+        return described(forms, type, typeOrigin, meaning, count);
     }
 
     /**
@@ -330,7 +321,6 @@ public record GlossaryEntry(
             final TermType newType,
             final Origin newTypeOrigin,
             @Nullable final String newMeaning,
-            @Nullable final MeaningChoice newChoice,
             final int newUnsure) {
         return new GlossaryEntry(
                 id,
@@ -348,7 +338,6 @@ public record GlossaryEntry(
                 genderOrigin,
                 noGenderEvidence,
                 newMeaning,
-                newChoice,
                 knowledge,
                 newUnsure);
     }
@@ -389,7 +378,6 @@ public record GlossaryEntry(
                 newGenderOrigin,
                 newNoEvidence,
                 meaning,
-                meaningChoice,
                 knowledge,
                 unsureMentions);
     }

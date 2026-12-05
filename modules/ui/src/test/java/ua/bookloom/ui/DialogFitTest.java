@@ -22,12 +22,9 @@ import ua.bookloom.ui.control.ProgressDialog;
 import ua.bookloom.ui.dialog.ConfirmPrompt;
 import ua.bookloom.ui.dialog.ConfirmPrompt.Question;
 import ua.bookloom.ui.dialog.ContinueDialog;
-import ua.bookloom.ui.dialog.FormCard;
-import ua.bookloom.ui.dialog.ModalCard;
 import ua.bookloom.ui.dialog.ModelPickDialog;
 import ua.bookloom.ui.dialog.ModelPickProviders;
 import ua.bookloom.ui.dialog.RenameDialog;
-import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.ChangeKind;
 import ua.bookloom.ui.state.ChangeOperation;
@@ -117,7 +114,6 @@ class DialogFitTest extends ShellTestBase {
                                         () -> {})),
                 opener("rename", DialogFitTest::askRename),
                 opener("results with names to give a target", DialogFitTest::showResults),
-                opener("genders to confirm", DialogFitTest::askGenders),
                 opener("about", test -> ((javafx.scene.control.Button) test.required("shell-about")).fire()));
     }
 
@@ -159,20 +155,6 @@ class DialogFitTest extends ShellTestBase {
                 ChangeOrigin.MODEL,
                 ChangeSection.NAMES,
                 new EditableTarget("e" + id, target, rest));
-    }
-
-    // The card the character-genders question raises when every character has a suggested gender; only its heading and
-    // its first paragraph matter to the fit, so no character rows are listed.
-    private static void askGenders(final DialogFitTest test) {
-        final Messages messages = test.injector.getInstance(Messages.class);
-        final FormCard card = new FormCard(
-                test.injector.getInstance(ModalHost.class),
-                messages,
-                "genders-fit-card",
-                ModalCard.Size.WIDE,
-                messages.get(MessageKey.DIALOG_GENDERS_SUGGESTED_TITLE));
-        card.text(messages.get(MessageKey.DIALOG_GENDERS_SUGGESTED_TEXT, 4));
-        card.show();
     }
 
     private static void askRename(final DialogFitTest test) {
@@ -250,16 +232,15 @@ class DialogFitTest extends ShellTestBase {
         assertThat(halfHidden).as("buttons a scroll edge cuts in half").isEmpty();
     }
 
-    // IF a heading's text node had no effect, THEN macOS drew its last bold letter clipped to the measured box
-    // ("Genders
-    // to confirm" lost the edge of its m; a snapshot cannot show it, only the screen does). The paint-nothing effect
-    // that cures it must stay on every card heading's text node.
+    // IF a heading's text node had no effect, THEN macOS drew its last bold letter clipped to the measured box (a
+    // card heading once lost the edge of its last "m"; a snapshot cannot show it, only the screen does). The
+    // paint-nothing effect that cures it must stay on every card heading's text node.
     @ParameterizedTest
     @MethodSource("headingLanguages")
-    void heading_ofTheGendersCard_textNodeCarriesTheUnclipEffect(final String language) {
+    void heading_ofTheRenameCard_textNodeCarriesTheUnclipEffect(final String language) {
         useLocale(Locale.forLanguageTag(language));
         resizeScene(1024, 700);
-        onFx(() -> askGenders(this));
+        onFx(() -> askRename(this));
 
         final javafx.scene.effect.Effect effect = ThemeTestSupport.onFx(() -> {
             final javafx.scene.control.Label heading =

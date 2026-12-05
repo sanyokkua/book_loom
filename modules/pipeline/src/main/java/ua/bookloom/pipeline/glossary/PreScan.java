@@ -358,7 +358,6 @@ public final class PreScan {
                 false,
                 null,
                 null,
-                null,
                 0);
     }
 

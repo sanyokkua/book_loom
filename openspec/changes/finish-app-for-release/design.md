@@ -1123,10 +1123,14 @@ checks it in the running app.
 
 **Decision.**
 - **Start cards.** `U/dialog/NarratorDialog`, `CharacterGendersDialog`, `MeaningNameDialog`, `GenderRow`,
-  `U/state/NarratorQuestion`, `UnknownGenders`, `MeaningQuestions`, `NarratorHints.needsGender`,
-  `P/glossary/MeaningQuestions`, `GlossaryService.meaningQuestions`/`answerMeaning`, `A/project/MeaningChoice` and
-  `GlossaryEntry.meaningChoice` are deleted with their message keys. The questions stay answerable where the data
-  lives: "Who narrates?" on the Book Brief, the Gender and Translation columns on Names & style.
+  `U/state/NarratorQuestion`, `UnknownGenders`, `MeaningQuestions`, `NarratorHints` (its notice rule moves into
+  `NarratorNotice`), `NarratorDetection` with `SetupAssistant.detectNarrator`, `P/glossary/MeaningQuestions`,
+  `GlossaryService.meaningQuestions`/`answerMeaning`/`answerGenders`/`unknownGenders`, `A/pipeline/UnknownGender`,
+  `P/glossary/CharacterMentions`, `A/project/MeaningChoice`, `GlossaryEntry.meaningChoice` with the gloss at first
+  use it fed (`BookMap.glossFirstUse`) and `NameKnowledge.disagreesWithRule` are deleted with their message keys.
+  `SetupAssistant.recheckNarrator` stays: the run's Prepare stage calls it after the names step. The questions stay
+  answerable where the data lives: "Who tells the story" on the Book Brief, the Gender and Translation columns on
+  Names & style.
 - **Target language.** New `AppSetting.LAST_TARGET_LANGUAGE` (`brief.lastTarget`), written by `P/run/RunStart` when
   a run starts; `P/project/NewBookBrief.of` pre-fills it unless it equals the source. With no target, the
   automatic translation on Import asks in the small dialog of D23 (`U/dialog/TargetLanguageDialog`); the run that

@@ -36,7 +36,6 @@ class GlossaryEntryKnowledgeTest {
                 null,
                 false,
                 null,
-                null,
                 known,
                 0);
     }
@@ -67,16 +66,6 @@ class GlossaryEntryKnowledgeTest {
         assertThat(person(Gender.MALE, 0.4).isLowConfidenceFor(Gender.MALE, Origin.USER))
                 .isFalse();
         assertThat(person(Gender.MALE, 0.4).isLowConfidenceFor(Gender.FEMALE, Origin.LIKELY))
-                .isFalse();
-    }
-
-    @Test
-    void disagreesWithRule_ruleMaleAndModelFemale_isTrueAndAnAgreeingRuleIsNot() {
-        assertThat(person(Gender.FEMALE, 0.8).disagreesWithRule(Gender.MALE, Origin.RULE))
-                .isTrue();
-        assertThat(person(Gender.MALE, 0.8).disagreesWithRule(Gender.MALE, Origin.RULE))
-                .isFalse();
-        assertThat(person(Gender.FEMALE, 0.8).disagreesWithRule(Gender.MALE, Origin.BOOK))
                 .isFalse();
     }
 

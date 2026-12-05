@@ -73,13 +73,6 @@
       "examples" : [ "Sorrel came up from the engine room with oil on her hands.", "Sorrel watched the sea climb the rail and fall back." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Haldane",
-    "mentions" : 11
-  }, {
-    "term" : "Sorrel",
-    "mentions" : 10
-  } ],
   "pronouns" : {
     "Haldane" : {
       "female" : [ ],

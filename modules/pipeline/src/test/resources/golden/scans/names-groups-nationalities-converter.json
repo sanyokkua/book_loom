@@ -74,13 +74,6 @@
       "examples" : [ "Tamsin crossed the border into Velar on the last day of autumn." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Tamsin",
-    "mentions" : 13
-  }, {
-    "term" : "Velar",
-    "mentions" : 1
-  } ],
   "pronouns" : {
     "Tamsin" : {
       "female" : [ "she", "she", "she" ],

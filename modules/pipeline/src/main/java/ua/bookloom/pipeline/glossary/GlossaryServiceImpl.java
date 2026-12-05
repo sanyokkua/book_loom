@@ -34,11 +34,8 @@ import ua.bookloom.api.pipeline.GlossaryService;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.TargetIssue;
-import ua.bookloom.api.pipeline.UnknownGender;
 import ua.bookloom.api.project.BookBrief;
-import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.pipeline.SourceLanguage;
 import ua.bookloom.pipeline.index.BookIndex;
@@ -66,15 +63,6 @@ public final class GlossaryServiceImpl implements GlossaryService {
     public Result<List<GlossaryEntry>> entries(final String projectId) {
         Objects.requireNonNull(projectId, PROJECT_ID);
         return guarded("entries", projectId, () -> glossary.all(projectId));
-    }
-
-    @Override
-    public Result<List<UnknownGender>> unknownGenders(final String projectId, final int minMentions) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        return guarded(
-                "unknownGenders",
-                projectId,
-                () -> CharacterMentions.read(glossary, openProjects.index(projectId), projectId, minMentions));
     }
 
     @Override
@@ -126,27 +114,6 @@ public final class GlossaryServiceImpl implements GlossaryService {
             final BookBrief brief = briefOf(projectId);
             return ReviewFlags.of(glossary, projectId, brief, analysisOf(projectId, brief));
         });
-    }
-
-    @Override
-    public Result<List<GlossaryEntry>> meaningQuestions(final String projectId) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        return guarded("meaningQuestions", projectId, () -> MeaningQuestions.pending(glossary, projectId));
-    }
-
-    @Override
-    public Result<List<GlossaryEntry>> answerMeaning(final String projectId, final Map<String, MeaningChoice> answers) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        Objects.requireNonNull(answers, "answers");
-        return guarded("answerMeaning", projectId, () -> MeaningQuestions.answer(glossary, projectId, answers));
-    }
-
-    @Override
-    public Result<List<GlossaryEntry>> answerGenders(final String projectId, final Map<String, Gender> answers) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        Objects.requireNonNull(answers, "answers");
-        return guarded(
-                "answerGenders", projectId, () -> GenderAnswers.store(glossary, projectId, answers, this::updateEntry));
     }
 
     @Override

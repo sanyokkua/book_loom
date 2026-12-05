@@ -94,9 +94,13 @@ final class ImportPreparations {
     }
 
     /** Opens a book into Ukrainian, whose language file gives the brief its extra rows. */
+    // The book is found told as "I" with no narrator gender stated, so the brief also shows the narrator notice.
     void openIntoUkrainian() throws TimeoutException {
         final Path source = Path.of("/books/Frankenstein.epub");
-        projects.on(source, Result.ok(BookFixtures.frankensteinImport()));
+        projects.on(
+                source,
+                Result.ok(BookFixtures.withNarratorHint(
+                        BookFixtures.frankensteinImport(), BookFixtures.firstPersonHint())));
         onFx(() -> {
             injector.getInstance(ImportViewModel.class).open(source);
             return null;

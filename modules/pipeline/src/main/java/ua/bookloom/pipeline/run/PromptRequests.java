@@ -159,10 +159,7 @@ public final class PromptRequests {
     /** The book map now: the glossary as it stood when the chunk started. */
     public BookMap map() {
         final BookMap map = planner.map(inputs.glossary());
-        log.debug(
-                "Book map entries={} glossed={}",
-                map.entries().size(),
-                map.glossFirstUse().size());
+        log.debug("Book map entries={}", map.entries().size());
         return map;
     }
 

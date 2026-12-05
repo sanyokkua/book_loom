@@ -9,13 +9,11 @@ import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.pipeline.BatchStarted;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.NamePolicy;
 
 /**
- * The entries one suggestion run asks, grouped by the policy each is asked under: the Book Brief's, except a name whose
- * meaning the book plays on and the person chose to translate, which is asked under Translate in calls of its own
- * (design D5). The groups' batches are announced as one series. One run's calls are made in order on one thread.
+ * The entries one suggestion run asks, grouped by the policy each is asked under, the Book Brief's. The groups'
+ * batches are announced as one series. One run's calls are made in order on one thread.
  */
 @Slf4j
 final class SuggestionGroups {
@@ -42,10 +40,7 @@ final class SuggestionGroups {
         Objects.requireNonNull(policy, "policy");
         final Map<NamePolicy, List<GlossaryEntry>> groups = new LinkedHashMap<>();
         for (final GlossaryEntry entry : asked) {
-            final boolean isTranslatedByChoice =
-                    policy == NamePolicy.TRANSLITERATE && entry.meaningChoice() == MeaningChoice.TRANSLATE;
-            groups.computeIfAbsent(isTranslatedByChoice ? NamePolicy.TRANSLATE : policy, key -> new ArrayList<>())
-                    .add(entry);
+            groups.computeIfAbsent(policy, key -> new ArrayList<>()).add(entry);
         }
         final int total = groups.values().stream()
                 .mapToInt(group -> Math.ceilDiv(group.size(), batchSize))

@@ -57,7 +57,6 @@ class NamesPassKnowledgeTest extends NamesPassTestBase {
         assertThat(held("Tamsin"))
                 .extracting(GlossaryEntry::gender, GlossaryEntry::genderOrigin, GlossaryEntry::knowledge)
                 .containsExactly(Gender.FEMALE, Origin.RULE, tamsin);
-        assertThat(tamsin.disagreesWithRule(Gender.FEMALE, Origin.RULE)).isTrue();
         assertThat(model.kinds()).contains(CallKind.NAME_KNOWLEDGE);
         final List<String> sheet = CharacterSheet.selectIn(List.of(SCENE), fixture.glossaryNow(), "en");
         assertThat(sheet).containsExactlyInAnyOrder("Ivar", "Tamsin");

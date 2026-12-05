@@ -94,7 +94,6 @@ class LegacyMappingTest {
                 true,
                 "  ",
                 null,
-                null,
                 0);
 
         assertThat(entry.targetOrigin()).isEqualTo(Origin.USER);

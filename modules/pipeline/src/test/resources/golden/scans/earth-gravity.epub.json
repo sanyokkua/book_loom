@@ -250,25 +250,6 @@
       "examples" : [ "The Meridian Survey Institute sent its first gravity team to Harrow Vale in the spring, and Dr. Eleanor Vance led it.", "It was a dense brass weight, polished by a century of hands, that the Institute used to calibrate its gravimeters." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Earth",
-    "mentions" : 25
-  }, {
-    "term" : "Reyes",
-    "mentions" : 13
-  }, {
-    "term" : "Institute",
-    "mentions" : 9
-  }, {
-    "term" : "Vance",
-    "mentions" : 9
-  }, {
-    "term" : "Harrow Vale",
-    "mentions" : 7
-  }, {
-    "term" : "Nell",
-    "mentions" : 7
-  } ],
   "pronouns" : {
     "Earth" : {
       "female" : [ ],
