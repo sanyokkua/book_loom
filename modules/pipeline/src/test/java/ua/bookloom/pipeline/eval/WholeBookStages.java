@@ -16,7 +16,8 @@ import ua.bookloom.pipeline.SequenceJobs.Prepared;
 
 /**
  * The stages every whole-book eval runs the way the window does, through the production classes over one prepared
- * book: the autonomous names pass and the unattended translation job. A failed stage is noted in {@code errors} and the
+ * book: the unattended translation job with the run's own Prepare stage, the translation job alone, and the autonomous
+ * names pass for the suites that prepare on their own. A failed stage is noted in {@code errors} and the
  * run goes on, as the window lets it.
  */
 @Slf4j
@@ -54,6 +55,23 @@ final class WholeBookStages {
             final JobListener listener) {
         log.debug("Translation project={} window={}", prepared.projectId(), window);
         final Result<JobReport> result = SequenceJobs.run(prepared, probe, ReviewMode.UNATTENDED, window, listener);
+        note("translation", result, errors);
+        return result.isOk() ? Objects.requireNonNull(result.data()).end() : JobState.FAILED;
+    }
+
+    /**
+     * Runs the translation job to its end with the run's own Prepare stage on, which makes the brief, the names and
+     * the narrator re-check inside the job; a failed run is {@link JobState#FAILED}.
+     */
+    static JobState prepareAndTranslate(
+            final Prepared prepared,
+            final StageProbe probe,
+            @Nullable final Integer window,
+            final List<String> errors,
+            final JobListener listener) {
+        log.debug("Prepare and translation project={} window={}", prepared.projectId(), window);
+        final Result<JobReport> result =
+                SequenceJobs.runPreparing(prepared, probe, ReviewMode.UNATTENDED, window, listener);
         note("translation", result, errors);
         return result.isOk() ? Objects.requireNonNull(result.data()).end() : JobState.FAILED;
     }

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.llm.CallLedger;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.pipeline.ReviewMode;
@@ -12,6 +13,7 @@ import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
 import ua.bookloom.pipeline.batch.BatchDrafter;
 import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
+import ua.bookloom.pipeline.run.PrepPorts;
 
 /** Jobs that draft in batches, as a run does; {@link TranslationJobTestSupport#job} drafts every segment alone. */
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
@@ -46,12 +48,32 @@ final class BatchedJobs {
         return batchedJob(project, model, request, RunPacing.FROM_PROFILE, templates);
     }
 
+    /** As the job above, with the setup and names services a run that prepares with the model needs. */
+    static TranslationJobImpl batchedJob(
+            final TestProject project,
+            final ChatModel model,
+            final RunRequest request,
+            final PromptTemplates templates,
+            @Nullable final PrepPorts prep) {
+        return batchedJob(project, model, request, RunPacing.FROM_PROFILE, templates, prep);
+    }
+
     private static TranslationJobImpl batchedJob(
             final TestProject project,
             final ChatModel model,
             final RunRequest request,
             final int firstBatchSize,
             final PromptTemplates templates) {
+        return batchedJob(project, model, request, firstBatchSize, templates, null);
+    }
+
+    private static TranslationJobImpl batchedJob(
+            final TestProject project,
+            final ChatModel model,
+            final RunRequest request,
+            final int firstBatchSize,
+            final PromptTemplates templates,
+            @Nullable final PrepPorts prep) {
         return new TranslationJobImpl(
                 request,
                 new JobTools(project.documents(), model, new ObjectMapper(), templates),
@@ -63,6 +85,7 @@ final class BatchedJobs {
                         WordValidator.none()),
                 new RunPacing(
                         Clock.systemUTC(), new UuidIdSource(), RecoveryTimer.REAL, RunTicks.DAEMON, firstBatchSize),
-                new RunLogFacts(CallLedger.none(), "unknown"));
+                new RunLogFacts(CallLedger.none(), "unknown"),
+                prep);
     }
 }

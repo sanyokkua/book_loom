@@ -102,6 +102,8 @@ python3 scripts/eval-score.py panel --key $BOOKLOOM_PANEL_DIR/key.json \
   --scores $BOOKLOOM_PANEL_DIR/scores/sheet-claude.json $BOOKLOOM_PANEL_DIR/scores/sheet-openai.json
 ```
 
+Runs after task 6.4 of `finish-app-for-release` are prepared by the run's own Prepare stage (`preparation: run` in `book-run.json`); runs before it were prepared by the harness and have no such field. The recorded baseline stays labelled "harness preparation".
+
 `scripts/eval-matrix.sh --suite panel` checks `BOOKLOOM_PANEL_DIR`, `--panel` and `--out-dir` before it touches a
 model. The out dir holds book text, so it must be under `.temporary_context/`. The
 default timeout is 24 hours; use one `--out-dir` per model and panel, so two runs never share exports; `BOOKLOOM_EVAL_MODEL` and `BOOKLOOM_EVAL_DIAL` pass through. `panel` prints, per reader

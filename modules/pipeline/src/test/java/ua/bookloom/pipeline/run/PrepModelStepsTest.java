@@ -2,9 +2,7 @@ package ua.bookloom.pipeline.run;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -36,8 +34,6 @@ import ua.bookloom.pipeline.PrepareReplies.Ask;
 import ua.bookloom.pipeline.RecordingCheckpoint;
 import ua.bookloom.pipeline.SequenceJobs;
 import ua.bookloom.pipeline.TestBooks;
-import ua.bookloom.pipeline.prompt.PromptTemplates;
-import ua.bookloom.pipeline.setup.SetupAssistantImpl;
 
 /**
  * The Prepare stage's two model steps over the real setup assistant and names pass and the in-memory stores: what each
@@ -171,16 +167,7 @@ class PrepModelStepsTest {
     }
 
     private Optional<RunEnd> run(final RunStores stores) {
-        final PrepPorts ports = new PrepPorts(
-                new SetupAssistantImpl(
-                        stores.projects(),
-                        stores.segments(),
-                        stores.glossary(),
-                        stores.openProjects(),
-                        new PromptTemplates(),
-                        new ObjectMapper(),
-                        Clock.systemUTC()),
-                SequenceJobs.namesPass(prepared, stores));
+        final PrepPorts ports = SequenceJobs.prepPorts(prepared, stores);
         final Consumer<JobEvent> emit = events::add;
         return new PrepModelSteps(ports, stores.projects(), boundaries, emit)
                 .run(

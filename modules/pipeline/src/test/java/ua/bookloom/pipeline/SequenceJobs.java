@@ -42,7 +42,9 @@ import ua.bookloom.pipeline.heal.QualityLoop;
 import ua.bookloom.pipeline.index.BookIndex;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
 import ua.bookloom.pipeline.review.RetryDraft;
+import ua.bookloom.pipeline.run.PrepPorts;
 import ua.bookloom.pipeline.run.RunStores;
+import ua.bookloom.pipeline.setup.SetupAssistantImpl;
 
 /**
  * The package-private job wiring of the whole-book tests ({@link TranslationJobTestSupport}, {@link BatchedJobs}) made
@@ -242,6 +244,47 @@ public final class SequenceJobs {
         // The eval's variants reach the run frame and the context builder through the job's templates.
         final TranslationJobImpl job = BatchedJobs.batchedJob(
                 prepared.project, model, new RunRequest(prepared.project.id(), mode, window), new PromptTemplates());
+        job.subscribe(listener);
+        return job.run();
+    }
+
+    /** The setup and names services a run that prepares with the model needs, over the prepared book's own stores. */
+    public static PrepPorts prepPorts(final Prepared prepared) {
+        return prepPorts(prepared, prepared.stores());
+    }
+
+    /** As {@link #prepPorts(Prepared)}, over {@code stores}, which may replace one of the prepared book's own. */
+    public static PrepPorts prepPorts(final Prepared prepared, final RunStores stores) {
+        return new PrepPorts(
+                new SetupAssistantImpl(
+                        stores.projects(),
+                        stores.segments(),
+                        stores.glossary(),
+                        stores.openProjects(),
+                        new PromptTemplates(),
+                        new ObjectMapper(),
+                        Clock.systemUTC()),
+                namesPass(prepared, stores));
+    }
+
+    /**
+     * Runs the batched job over a new project with the run's own Prepare stage on (the brief, the names and the
+     * narrator re-check), as the window and the command line start it.
+     *
+     * @param window the context window the provider reported, or null for the run's default
+     */
+    public static Result<JobReport> runPreparing(
+            final Prepared prepared,
+            final ChatModel model,
+            final ReviewMode mode,
+            @Nullable final Integer window,
+            final JobListener listener) {
+        final TranslationJobImpl job = BatchedJobs.batchedJob(
+                prepared.project,
+                model,
+                new RunRequest(prepared.project.id(), mode, window, null, null, true),
+                new PromptTemplates(),
+                prepPorts(prepared));
         job.subscribe(listener);
         return job.run();
     }

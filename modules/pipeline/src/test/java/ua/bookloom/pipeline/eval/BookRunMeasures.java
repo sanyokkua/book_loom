@@ -16,15 +16,18 @@ import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobListener;
+import ua.bookloom.api.pipeline.ModelCallStarted;
 import ua.bookloom.api.pipeline.ProofreadItem;
 import ua.bookloom.api.pipeline.ProofreadRoundStarted;
 import ua.bookloom.api.pipeline.ProofreadWindowRead;
+import ua.bookloom.api.pipeline.StageStarted;
 import ua.bookloom.api.project.ProofreadOutcome;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.CallKindTotals;
 import ua.bookloom.pipeline.SequenceJobs;
 import ua.bookloom.pipeline.SequenceJobs.Prepared;
+import ua.bookloom.pipeline.eval.BookRunSummary.Calls;
 import ua.bookloom.pipeline.eval.BookRunSummary.Drafts;
 import ua.bookloom.pipeline.eval.BookRunSummary.KindTotals;
 import ua.bookloom.pipeline.eval.BookRunSummary.Proofread;
@@ -43,6 +46,30 @@ final class BookRunMeasures {
     private static final double MS_PER_SECOND = 1000.0;
     private static final double HUNDREDTHS = 100.0;
     private static final String UNMARKED = "unmarked";
+
+    /** The call kinds of the run's brief step. */
+    static final Set<CallKind> BRIEF_KINDS =
+            Set.of(CallKind.BOOK_KNOWLEDGE, CallKind.BRIEF_SUGGESTION, CallKind.BRIEF_SYNTHESIS);
+
+    /** The call kinds of the run's names step. */
+    static final Set<CallKind> NAMES_KINDS =
+            Set.of(CallKind.TERM_READING, CallKind.REVIEW_TERMS, CallKind.NAME_KNOWLEDGE, CallKind.SUGGEST_TARGETS);
+
+    /** Counts the calls of a whole run by what they are for: the brief step, the names step, and the translation. */
+    static Calls calls(final List<StageProbe.Call> calls) {
+        Objects.requireNonNull(calls, "calls");
+        final int brief =
+                (int) calls.stream().filter(c -> isKind(c, BRIEF_KINDS)).count();
+        final int names =
+                (int) calls.stream().filter(c -> isKind(c, NAMES_KINDS)).count();
+        log.debug("Run calls brief={} names={} total={}", brief, names, calls.size());
+        return new Calls(brief, names, calls.size() - brief - names);
+    }
+
+    private static boolean isKind(final StageProbe.Call call, final Set<CallKind> kinds) {
+        final CallKind kind = call.request().callKind();
+        return kind != null && kinds.contains(kind);
+    }
 
     /** Sums the probe's calls per kind with the production totals, so the figures are the ones the app would show. */
     static Map<String, KindTotals> byKind(final List<StageProbe.Call> calls) {
@@ -111,6 +138,19 @@ final class BookRunMeasures {
         return event -> {
             if (event instanceof ProofreadRoundStarted || event instanceof ProofreadWindowRead) {
                 into.add(event);
+            }
+        };
+    }
+
+    /** As {@link #proofreadEvents(List)}, and the stage and model-call starts, which hold kinds and ids only. */
+    static JobListener runEvents(final List<JobEvent> into) {
+        Objects.requireNonNull(into, "into");
+        final JobListener proofread = proofreadEvents(into);
+        return event -> {
+            if (event instanceof StageStarted || event instanceof ModelCallStarted) {
+                into.add(event);
+            } else {
+                proofread.onEvent(event);
             }
         };
     }

@@ -16,7 +16,8 @@ import org.jspecify.annotations.Nullable;
  * @param dial the quality dial of the brief
  * @param brief the brief the run translated under
  * @param end how the translation job ended
- * @param calls the model calls per stage
+ * @param calls the model calls, by call kind
+ * @param preparation who prepared the book: {@link #PREPARATION_RUN}, the run's own Prepare stage
  * @param minutes the wall-clock minutes from import to the export
  * @param segments the segments of the book
  * @param flaggedSegments the segments the run left flagged
@@ -38,6 +39,7 @@ record BookRunSummary(
         BriefChoice brief,
         String end,
         Calls calls,
+        String preparation,
         double minutes,
         int segments,
         int flaggedSegments,
@@ -53,6 +55,9 @@ record BookRunSummary(
 
     /** The file name of the report in the output directory. */
     static final String FILE = "book-run.json";
+
+    /** The value of {@code preparation} when the run's own Prepare stage made the brief and the names. */
+    static final String PREPARATION_RUN = "run";
 
     /** Copies the lists and maps; the maps keep their order, so the file reads the same on every run. */
     BookRunSummary {
@@ -126,7 +131,7 @@ record BookRunSummary(
     /**
      * The brief the run translated under.
      *
-     * @param suggested whether the model's suggestion was accepted; false when none arrived and the defaults stand
+     * @param suggested whether a brief suggestion call was answered (a proxy for the suggestion being used); false when none was and the defaults stand
      * @param source the source language tag
      * @param target the target language tag
      * @param genre the genre, or null
@@ -152,11 +157,11 @@ record BookRunSummary(
             String narratorGenderOrigin) {}
 
     /**
-     * Model calls per stage.
+     * Model calls by call kind.
      *
-     * @param briefSuggestion the brief suggestion's calls
-     * @param names the names pass's calls
-     * @param translation the translation job's calls
+     * @param briefSuggestion the calls of the brief kinds
+     * @param names the calls of the names kinds
+     * @param translation every other call
      */
     record Calls(int briefSuggestion, int names, int translation) {
 

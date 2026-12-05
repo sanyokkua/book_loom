@@ -508,8 +508,8 @@ and the matrix prints the expectations met, the segments flagged, the calls and 
 It measures and asserts no floor. In `check`, `MiniEvalOfflineTest` runs the whole flow on the pseudo model (which upper-cases its source,
 so only the expectations an echo can meet are met), and `MiniBookTest` holds the book to its expectation file.
 
-**The whole-book run (15j.J16).** `BookRunner` takes any book file and decides what a typical user decides in the window: the predicted
-Book Brief accepted (name policy and the rest at the defaults), the names pass, the Start narrator re-check, the translation at the dial,
+**The whole-book run (15j.J16).** `BookRunner` takes any book file and decides what a typical user decides in the window: it starts the job on a new project with the defaults, and the run's own Prepare stage
+makes the brief suggestion, the names pass and the narrator re-check, then translates at the dial,
 then the export written once as `<name>.<target>.<ext>`, with the glossary CSV and the report. Select the class, since
 `PromptEvalTest` also runs whenever `BOOKLOOM_EVAL_URL` is set:
 
@@ -520,7 +520,7 @@ BOOKLOOM_EVAL_BOOK_FILE=/path/book.epub BOOKLOOM_EVAL_OUT_DIR=$PWD/.temporary_co
 ```
 
 `BOOKLOOM_EVAL_OUT_DIR` is required and must lie under the checkout's git-ignored `.temporary_context/` (the test and `scripts/eval-matrix.sh` refuse any other place, inside the checkout or outside it: the exports hold book text). It receives
-`<name>.<target>.<ext>`, its `.glossary.csv` and `.report.md`, and `book-run.json`: calls per stage, calls, seconds and tokens per call
+`<name>.<target>.<ext>`, its `.glossary.csv` and `.report.md`, and `book-run.json`: `preparation` (`run`: the run's own Prepare stage did the brief and the names; runs recorded before task 6.4 of `finish-app-for-release` were prepared by the harness and have no such field), calls by call kind (brief, names, translation), calls, seconds and tokens per call
 kind (`byKind`), minutes, flagged segments, characters by gender (verified, suggested, none), and for the export (`written`) the Latin words
 left, words with a letter the target does not use, segments waiting on a gender, and the segments each detector fires on; the count and ids of
 the segments written in the source language (`sourceLanguageSegments`, `sourceLanguageIds`; an equality proxy that also counts a source kept

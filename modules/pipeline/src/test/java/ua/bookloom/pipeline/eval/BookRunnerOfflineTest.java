@@ -8,17 +8,32 @@ import com.google.inject.Guice;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.DocumentPort;
+import ua.bookloom.api.llm.ChatModel;
+import ua.bookloom.api.llm.ChatRequest;
+import ua.bookloom.api.llm.ChatResponse;
+import ua.bookloom.api.llm.FinishReason;
+import ua.bookloom.api.pipeline.CallKind;
+import ua.bookloom.api.pipeline.JobEvent;
+import ua.bookloom.api.pipeline.JobStage;
+import ua.bookloom.api.pipeline.ModelCallStarted;
 import ua.bookloom.api.pipeline.QualityDial;
+import ua.bookloom.api.pipeline.StageStarted;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.llm.pseudo.PseudoChatModel;
+import ua.bookloom.pipeline.PrepareReplies;
+import ua.bookloom.pipeline.PrepareReplies.Ask;
+import ua.bookloom.pipeline.TestBooks;
 
 /**
  * The whole-book runner on the built-in pseudo model, which upper-cases its source: every stage a typical user passes
@@ -60,7 +75,8 @@ class BookRunnerOfflineTest {
         assertThat(outDir.resolve("mini-book.uk.report.md")).isRegularFile();
     }
 
-    // Counts of dataset version 2: the scan sets no gender (design D6) and the pseudo model answers none, so no
+    // The brief and names calls are made by the run's own Prepare stage and counted by call kind. Counts of dataset
+    // version 2: the scan sets no gender (design D6) and the pseudo model answers none, so no
     // character has one. The pseudo model answers no bare name, so the name-knowledge stage asks its batch once and
     // once more (two of the six names-pass calls).
     @ParameterizedTest
@@ -119,5 +135,57 @@ class BookRunnerOfflineTest {
         assertThat(summary.drafts().lastDraftsMade()).isEqualTo(29);
         assertThat(json.at("/proofread/windowsPlanned").isNumber()).isTrue();
         assertThat(json.at("/drafts/noTranslation").isNumber()).isTrue();
+    }
+
+    @Test
+    void run_miniBook_makesItsBriefAndNamesCallsInsideTheJob() throws IOException {
+        final Path dir = Files.createDirectory(workDir.resolve("inside"));
+        final Path mill = TestBooks.markdown(dir.resolve("Mill.md"), PrepareReplies.BOOK);
+        final AskingModel model = new AskingModel();
+        final BookRunner runner = new BookRunner(new BookRunner.Options(mill, dir, "en", "uk", QualityDial.FAST, null));
+
+        final BookRunSummary run = runner.run(model, "scripted");
+
+        final List<JobEvent> events = runner.jobEvents();
+        final int prep = events.indexOf(events.stream()
+                .filter(e -> e instanceof StageStarted s && s.stage() == JobStage.PREP)
+                .findFirst()
+                .orElseThrow());
+        final int brief = firstCall(events, BookRunMeasures.BRIEF_KINDS);
+        final int names = firstCall(events, BookRunMeasures.NAMES_KINDS);
+        final int draft = firstCall(events, java.util.Set.of(CallKind.DRAFT));
+        assertThat(prep).isLessThan(brief).isLessThan(names);
+        assertThat(draft).isGreaterThan(brief).isGreaterThan(names);
+        assertThat(model.asks).contains(Ask.BRIEF_SUGGESTION, Ask.TERM_READING).doesNotContain(Ask.PRESCAN);
+        assertThat(new ObjectMapper()
+                        .readTree(Files.readString(dir.resolve("book-run.json")))
+                        .at("/preparation")
+                        .asText())
+                .isEqualTo("run");
+        assertThat(run.calls().briefSuggestion()).isPositive();
+        assertThat(run.calls().names()).isPositive();
+    }
+
+    private static int firstCall(final List<JobEvent> events, final java.util.Set<CallKind> kinds) {
+        for (int i = 0; i < events.size(); i++) {
+            if (events.get(i) instanceof ModelCallStarted started && kinds.contains(started.kind())) {
+                return i;
+            }
+        }
+        throw new AssertionError("no call of " + kinds);
+    }
+
+    /** Answers as {@link PrepareReplies} does and keeps what each request asked. */
+    private static final class AskingModel implements ChatModel {
+
+        private final PrepareReplies replies = PrepareReplies.forBook();
+        private final List<Ask> asks = new CopyOnWriteArrayList<>();
+
+        @Override
+        public Result<ChatResponse> chat(final ChatRequest request) {
+            final String user = request.messages().getLast().content();
+            asks.add(Ask.of(user));
+            return Result.ok(new ChatResponse(replies.answer(user), FinishReason.STOP));
+        }
     }
 }
