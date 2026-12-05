@@ -10,11 +10,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.JobEvent;
+import ua.bookloom.api.pipeline.JobStage;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.ModelCallFinished;
 import ua.bookloom.api.pipeline.ModelCallStarted;
 import ua.bookloom.api.pipeline.Resumed;
 import ua.bookloom.api.pipeline.SegmentDecided;
+import ua.bookloom.api.pipeline.StageStarted;
 
 /**
  * Ends a model call the provider client failed to end: one outstanding half again as long as its own timeout, or a
@@ -22,7 +24,8 @@ import ua.bookloom.api.pipeline.SegmentDecided;
  * control, as a pause does, so the client gives it up and the inference gate is released; the call's answer is then
  * read as a {@code timeout} and goes through the run's usual retry and failure budget.
  *
- * <p>Progress is a decided segment, a resume, or an answered proofread call. Proofread decides a segment only when it
+ * <p>Progress is a decided segment, a resume, the start of a stage, an answered proofread call, or any answered call
+ * of the Prepare stage, whose brief and names steps decide no segment for minutes. Proofread decides a segment only when it
  * keeps a rewrite, so a whole book's Proofread can read windows for far longer than the limit without one; each
  * answered proofread call ends its window (at most one redo), so a run of them always moves through the windows. An
  * answered draft or repair is no progress: a segment repaired over and over without a decision is the stuck run the
@@ -60,6 +63,7 @@ final class StallWatchdog {
     private final AtomicReference<@Nullable Outstanding> outstanding = new AtomicReference<>();
     private final AtomicReference<Instant> lastProgress;
     private final AtomicReference<@Nullable Stall> fired = new AtomicReference<>();
+    private final AtomicReference<@Nullable JobStage> stage = new AtomicReference<>();
 
     StallWatchdog(final JobControl control, final Clock clock) {
         this.control = Objects.requireNonNull(control, "control");
@@ -90,10 +94,17 @@ final class StallWatchdog {
                 outstanding.set(new Outstanding(started.kind(), started.segmentIds(), now, ceilingOf(started)));
             case ModelCallFinished finished -> {
                 outstanding.set(null);
-                if (finished.kind() == CallKind.PROOFREAD && finished.isAnswered()) {
-                    log.debug("Stall watchdog progress: proofread call answered segmentIds={}", finished.segmentIds());
+                if (finished.isAnswered() && (finished.kind() == CallKind.PROOFREAD || stage.get() == JobStage.PREP)) {
+                    log.debug(
+                            "Stall watchdog progress: {} call answered segmentIds={}",
+                            finished.kind(),
+                            finished.segmentIds());
                     lastProgress.set(now);
                 }
+            }
+            case StageStarted started -> {
+                stage.set(started.stage());
+                lastProgress.set(now);
             }
             case SegmentDecided _ -> lastProgress.set(now);
             case Resumed _ -> lastProgress.set(now);

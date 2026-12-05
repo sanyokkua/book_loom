@@ -63,6 +63,7 @@ public final class PipelineModule extends AbstractModule {
         bind(ContextBuilder.class).in(Singleton.class);
         bind(DialProfiles.class).to(DialParameterProfiles.class);
         bind(IdSource.class).to(UuidIdSource.class);
+        // The engine's PrepPorts needs no binding: Guice builds it from the SetupAssistant and NamesPass bound below.
         bind(TranslationEngine.class).to(TranslationEngineImpl.class);
         bind(ExportService.class).to(ExportServiceImpl.class);
         bind(ProjectService.class).to(ProjectServiceImpl.class);

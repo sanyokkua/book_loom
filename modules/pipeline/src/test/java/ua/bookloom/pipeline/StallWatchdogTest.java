@@ -17,8 +17,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.LoggerFactory;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.pipeline.CallKind;
+import ua.bookloom.api.pipeline.JobProgress;
+import ua.bookloom.api.pipeline.JobStage;
 import ua.bookloom.api.pipeline.ModelCallFinished;
 import ua.bookloom.api.pipeline.ModelCallStarted;
+import ua.bookloom.api.pipeline.StageStarted;
 
 /**
  * The watchdog ends a call only past one and a half times its own timeout, or after twenty minutes with no decision
@@ -126,6 +129,22 @@ class StallWatchdogTest {
         assertThat(appender.list)
                 .extracting(ILoggingEvent::getFormattedMessage)
                 .noneSatisfy(line -> assertThat(line).startsWith("No segment decided"));
+    }
+
+    // IF a Prepare call answered were no progress, THEN a names step of six minutes and more on a slow model, which
+    // decides no segment, would be ended as a stall after 20 min.
+    @Test
+    void onEvent_prepareCallAnswered_countsAsProgress() {
+        startRunning();
+        watchdog.onEvent(new StageStarted(JobStage.PREP, new JobProgress(JobStage.PREP, 1, 1, 0, 0, 1)));
+
+        callsEvery(CallKind.TERM_READING, null, 9, Duration.ofMinutes(3));
+        startCall(CallKind.TERM_READING, Duration.ofMinutes(5));
+        clock.advance(Duration.ofSeconds(10));
+        watchdog.check();
+
+        assertThat(Thread.interrupted()).isFalse();
+        assertThat(watchdog.takeStall()).isNull();
     }
 
     // A proofread attempt that failed read no window, so failing attempts are no progress.

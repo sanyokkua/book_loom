@@ -13,15 +13,16 @@ import ua.bookloom.api.project.Register;
 /**
  * The one rule for writing a suggestion into the brief, so the window's Apply, the run's Prepare stage and the eval
  * harness cannot drift apart.
+ *
+ * <p>An interface holding only static methods, because a top-level class in an {@code :api} package must be a record
+ * (ArchUnit {@code records-first}) and {@code :api} has no Lombok for a no-instance constructor; nothing implements
+ * it.
  */
-public final class BriefMerge {
-
-    // :api has no Lombok (api-is-framework-free), so the no-instance constructor is written by hand.
-    private BriefMerge() {}
+public interface BriefMerge {
 
     // The fields the model filled replace the brief's; one it left empty keeps what the person wrote, and the policies,
     // dial and languages are not its business. The policy keys and the likely marks the suggestion does not touch stay.
-    public static BookBrief apply(final BookBrief brief, final BriefSuggestion guess) {
+    static BookBrief apply(final BookBrief brief, final BriefSuggestion guess) {
         Objects.requireNonNull(brief, "brief");
         final BriefSuggestion suggestion =
                 Objects.requireNonNull(guess, "guess").alignedTo(brief.narrator());

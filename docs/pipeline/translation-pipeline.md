@@ -19,8 +19,8 @@ All classes named here are under `modules/pipeline/src/main/java/ua/bookloom/pip
 |---|---|---|---|
 | Import | The book is parsed by `:document` into a skeleton and ordered segments, inline markup masked to `⟦gN⟧` tokens; the content is matched against stored projects so a known book is not imported twice | none | `project/ProjectServiceImpl`, `project/ProjectOpener` |
 | Book Brief | Languages, narrator, name policy, quality dial, "Also translate" switches. ✦ Suggest is person-triggered | only on Suggest (`BRIEF_SUGGESTION`, `BOOK_KNOWLEDGE`, `BRIEF_SYNTHESIS`, `FILE_NAME`) | `setup/SetupAssistantImpl`, `setup/BriefSuggester` |
-| Names & style | Glossary; the autonomous names pass is person-triggered and never part of a run | only when the person asks (`PRESCAN`, `TERM_READING`, `NAME_KNOWLEDGE`, `SUGGEST_TARGETS`, …) | `glossary/NamesPassImpl`, `glossary/GlossaryServiceImpl` |
-| Run: Prepare | Style sheet from the brief; a deterministic names scan when the glossary is empty | none | `run/PrepStage` |
+| Names & style | Glossary; the person may run the names pass here before Start, and the model name scan only runs here | when the person asks (`PRESCAN`, `TERM_READING`, `NAME_KNOWLEDGE`, `SUGGEST_TARGETS`, …) | `glossary/NamesPassImpl`, `glossary/GlossaryServiceImpl` |
+| Run: Prepare | A deterministic names scan when the glossary is empty; then, in a run from the window or the command line, the brief suggestion on a brief nobody filled and the names pass, each once per project; the style sheet from the brief as stored after them | `BRIEF_SUGGESTION`, `BOOK_KNOWLEDGE`, `BRIEF_SYNTHESIS`, `REVIEW_TERMS`, `TERM_READING`, `NAME_KNOWLEDGE`, `SUGGEST_TARGETS` (never `PRESCAN`) | `run/PrepStage`, `run/PrepModelSteps` |
 | Run: Translate | Chunk loop: draft, code repairs, checks, at most one repair, decision, commit | `DRAFT`, `REPAIR` | `run/ChunkRunner`, `heal/*` |
 | Run: Proofread | Consistency pass (pin agreed names, the one term sweep, one dialogue style), final audit, narrator inference, deferrals, mark list; then windows at Balanced/Max; the rendering report at the end | `PROOFREAD` (Balanced and Max only) | `proofread/ProofreadStage`, `proofread/ConsistencyPass` |
 | Export | Validate each segment, write the book and side files | none | `export/ExportJobImpl` |
@@ -32,7 +32,7 @@ flowchart TD
     IMP["Import: parse, mask, match stored projects"] --> BRIEF["Book Brief: languages, narrator, names, dial"]
     BRIEF --> NAMES["Names and style: glossary<br/>names pass only on request"]
     NAMES --> START["Start translation"]
-    START --> PREP["Prepare: style sheet, code names scan if glossary empty"]
+    START --> PREP["Prepare: code names scan if glossary empty,<br/>brief suggestion and names pass once per project"]
     PREP --> TR["Translate: chunk loop, one repair, commit per chunk"]
     TR --> LAST["Last draft of each segment left with no translation, one commit"]
     LAST --> PASS["Consistency pass: pin agreed names, term sweep,<br/>one dialogue style, no model call"]
@@ -59,7 +59,7 @@ language.
 
 ## Prepare
 
-`run/PrepStage` runs before the first model call and is code only:
+`run/PrepStage` runs first and is code only:
 
 - **Style sheet.** `prompt/StyleSheet.of(brief)` derives the style guidance from the brief, with its SHA-256 so a run can
   tell whether it changed. Every draft and repair carries it.
@@ -67,6 +67,22 @@ language.
   words and runs that recur away from sentence starts), grouped by word forms. No recurring-term list is written. The model scan never runs inside a run.
 - **Narrator hint.** `narrator/NarratorDetector` reads first-person pronoun shares per chapter from the source; the
   hint never changes the brief.
+
+Then `run/PrepModelSteps` asks the model, in a run whose request sets `modelPrepare` (the window and the command line
+do; the tests' short requests do not), for what the project has not finished (`Project.prepare()`):
+
+- **Brief.** On a brief nobody filled (no genre, voice, audience; neutral register; no narrator; nothing marked
+  likely) the run asks for the brief suggestion and writes it by the Book Brief's own Apply rule
+  (`BriefMerge.apply`), with the step's mark in the same save. A brief the person filled is left alone and marked.
+- **Names.** The names pass runs as the Names & style button runs it (the model checks the code's candidates, reads
+  the frequent ones and suggests renderings), without the model name scan; its result and the mark are one write.
+  The narrator's pending quotes are then checked again against the glossary.
+
+A stop or a pause ends a step with nothing written, and the step starts again from its first call. An error the
+provider's retry rule calls retryable pauses the run as a draft's does. Any other error is one WARN line; the step is
+marked finished by a save of its own and the run goes on with the code scan's names. The run then reads the project
+again and builds the style sheet, the frame and the settings from the brief as stored, so the first draft carries what
+Prepare wrote. The run log holds `prepare brief=… names=…` (`run`, `skipped` or `failed`).
 
 ## Translate
 

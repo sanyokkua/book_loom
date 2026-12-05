@@ -37,8 +37,10 @@ class RunStarterReviewModeTest extends TranslatingViewModelTestBase {
 
         assertThat(engine.requests())
                 .containsExactly(
-                        new RunRequest("p1", ReviewMode.UNATTENDED, null, MODEL, new ModelSelection("ollama", MODEL)),
-                        new RunRequest("p1", ReviewMode.MANUAL, null, MODEL, new ModelSelection("ollama", MODEL)));
+                        new RunRequest(
+                                "p1", ReviewMode.UNATTENDED, null, MODEL, new ModelSelection("ollama", MODEL), true),
+                        new RunRequest(
+                                "p1", ReviewMode.MANUAL, null, MODEL, new ModelSelection("ollama", MODEL), true));
         assertThat(job.pausePoints()).isEqualTo(Set.of(PausePoint.ON_ERROR));
         assertThat(second.pausePoints())
                 .isEqualTo(Set.of(PausePoint.AFTER_SEGMENT, PausePoint.ON_FLAGGED, PausePoint.ON_ERROR));

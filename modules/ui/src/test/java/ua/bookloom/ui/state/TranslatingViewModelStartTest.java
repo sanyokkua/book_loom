@@ -81,8 +81,8 @@ class TranslatingViewModelStartTest extends TranslatingViewModelTestBase {
                 .extracting(BookBrief::sourceLanguage, BookBrief::targetLanguage)
                 .containsExactly(tuple("en", "uk"));
         assertThat(engine.requests())
-                .containsExactly(
-                        new RunRequest("p1", ReviewMode.UNATTENDED, null, MODEL, new ModelSelection("ollama", MODEL)));
+                .containsExactly(new RunRequest(
+                        "p1", ReviewMode.UNATTENDED, null, MODEL, new ModelSelection("ollama", MODEL), true));
         assertThat(engine.askedOnFxThread()).containsExactly(false);
         assertThat(job.calls()).containsExactly("pauseAt", "recoverWith", "subscribe", "run");
         awaitState(RunState.RUNNING);
@@ -143,7 +143,7 @@ class TranslatingViewModelStartTest extends TranslatingViewModelTestBase {
         startAndPrepare();
 
         assertThat(engine.requests())
-                .containsExactly(new RunRequest("p1", mode, null, MODEL, new ModelSelection("ollama", MODEL)));
+                .containsExactly(new RunRequest("p1", mode, null, MODEL, new ModelSelection("ollama", MODEL), true));
         assertThat(job.pausePoints()).isEqualTo(expected);
     }
 

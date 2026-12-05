@@ -12,4 +12,10 @@ final class TranslationJobErrors {
         return AppError.of(
                 ErrorCode.validation, "This job has already run", "Create a new translation job to run again.");
     }
+
+    /** The project was removed while its run prepared, so there is nothing to translate into. */
+    static AppError projectGone() {
+        return AppError.of(
+                ErrorCode.validation, "This project is not known", "The project was removed while its run started.");
+    }
 }

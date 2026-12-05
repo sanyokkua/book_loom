@@ -165,7 +165,7 @@ public final class TranslateCommand {
         final Integer detected = capabilities.detectedTokens(selection).orElse(null);
         log.debug("translate command detectedContext={}", detected);
         final Result<TranslationJob> job = engine.newJob(
-                new RunRequest(projectId, ReviewMode.UNATTENDED, detected, selection.modelId(), selection),
+                new RunRequest(projectId, ReviewMode.UNATTENDED, detected, selection.modelId(), selection, true),
                 dataOf(model));
         if (job.isErr()) {
             return printError(errorOf(job), out);

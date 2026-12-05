@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
@@ -26,8 +27,11 @@ import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.pipeline.StageStarted;
 import ua.bookloom.api.pipeline.Subscription;
 import ua.bookloom.api.pipeline.TranslationJob;
+import ua.bookloom.pipeline.prompt.StyleSheet;
 import ua.bookloom.pipeline.run.MemoryEvents;
 import ua.bookloom.pipeline.run.PendingCommit;
+import ua.bookloom.pipeline.run.PrepModelSteps;
+import ua.bookloom.pipeline.run.PrepPorts;
 import ua.bookloom.pipeline.run.PrepStage;
 import ua.bookloom.pipeline.run.RunEnd;
 import ua.bookloom.pipeline.run.RunRecorder;
@@ -61,6 +65,7 @@ final class TranslationJobImpl implements TranslationJob {
     private final UnattendedRecovery recovery;
     private final StallWatchdog watchdog;
     private final RunTicks ticks;
+    private final @Nullable PrepPorts prep;
 
     /**
      * Creates a job paced by {@code pacing}, for a scripted clock; its start line names the provider kind {@code
@@ -73,6 +78,27 @@ final class TranslationJobImpl implements TranslationJob {
             final RunChecks checks,
             final RunPacing pacing,
             final RunLogFacts logFacts) {
+        this(request, tools, stores, checks, pacing, logFacts, null);
+    }
+
+    /**
+     * As the job above, with the services its Prepare stage asks the model through.
+     *
+     * @param prep the setup assistant and names pass, or null for a job that prepares with the code's scans only
+     * @throws IllegalArgumentException when the request asks to prepare with the model and {@code prep} is null
+     */
+    TranslationJobImpl(
+            final RunRequest request,
+            final JobTools tools,
+            final RunStores stores,
+            final RunChecks checks,
+            final RunPacing pacing,
+            final RunLogFacts logFacts,
+            @Nullable final PrepPorts prep) {
+        if (request.modelPrepare() && prep == null) {
+            throw new IllegalArgumentException("A run that prepares with the model needs the setup and names services");
+        }
+        this.prep = prep;
         this.jobId = pacing.idSource().newId();
         this.request = Objects.requireNonNull(request, "request");
         this.model = tools.model();
@@ -200,14 +226,49 @@ final class TranslationJobImpl implements TranslationJob {
         if (proposed > 0) {
             emit(MemoryEvents.namesAdded(proposed));
         }
+        final Optional<RunEnd> stopped = prepareWithModel(work);
+        if (stopped.isPresent()) {
+            return finish(stopped.get().state(), run, stopped.get().error(), null);
+        }
+        // Task 6.9 resolves the quality dial here, before the project is read again.
+        final Result<RunStart.Started> ready = settled(run);
+        if (ready.isErr()) {
+            return finish(JobState.FAILED, run, errorOf(ready), null);
+        }
+        return translated(dataOf(ready), dataOf(prepared), work);
+    }
+
+    // The run translates with the brief as stored after the Prepare stage: its style sheet, frame and settings.
+    private Result<JobReport> translated(
+            final RunStart.Started ready, final PrepStage.Prepared prepared, final WorkList work) {
         announceProfile();
-        final Result<StageRunner> stages = wiring.stages(run, dataOf(prepared), sinks());
+        final Result<StageRunner> stages = wiring.stages(
+                ready, prepared.withStyleSheet(StyleSheet.from(ready.project().brief())), sinks());
         if (stages.isErr()) {
             log.warn("The run's prompt frame could not be built project={}", request.projectId());
-            return finish(JobState.FAILED, run, errorOf(stages), null);
+            return finish(JobState.FAILED, ready, errorOf(stages), null);
         }
         final RunEnd end = dataOf(stages).run(work);
-        return finish(end.state(), run, end.error(), end.renderings());
+        return finish(end.state(), ready, end.error(), end.renderings());
+    }
+
+    private Optional<RunEnd> prepareWithModel(final WorkList work) {
+        if (!request.modelPrepare()) {
+            log.debug("Prepare model steps off for this run project={}", request.projectId());
+            return Optional.empty();
+        }
+        final ChatModel cancellable = new CancellableChatModel(model, control, () -> {}, watchdog);
+        return new PrepModelSteps(Objects.requireNonNull(prep, "prep"), stores.projects(), boundaries(), this::emit)
+                .run(request, cancellable, work::preparationProgress);
+    }
+
+    private Result<RunStart.Started> settled(final RunStart.Started run) {
+        log.debug("Reading the project again after the Prepare stage project={}", request.projectId());
+        return stores.projects()
+                .find(request.projectId())
+                .flatMap(found -> found.map(run::withProject)
+                        .<Result<RunStart.Started>>map(Result::ok)
+                        .orElseGet(() -> Result.err(TranslationJobErrors.projectGone())));
     }
 
     // The model's first profile ask is the run's start: it writes the profile line beside the start line.

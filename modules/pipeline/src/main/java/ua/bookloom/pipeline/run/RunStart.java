@@ -46,6 +46,17 @@ public final class RunStart {
             Objects.requireNonNull(index, "index");
             Objects.requireNonNull(chapters, "chapters");
         }
+
+        /**
+         * Returns what the run starts from with the project as it is stored after the Prepare stage, so the run
+         * translates with the brief that stage wrote.
+         *
+         * @param stored the non-null project read again from the store
+         * @return the same book, index and chapters with {@code stored}
+         */
+        public Started withProject(final Project stored) {
+            return new Started(stored, document, index, chapters);
+        }
     }
 
     /**

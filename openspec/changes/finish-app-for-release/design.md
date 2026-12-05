@@ -1000,8 +1000,9 @@ decided body paragraph on each refresh; it shares the read and the time budget o
 Both steps run through the job's own model (so `InferenceGate`, cancellation and the call ledger apply) and announce
 themselves with the existing `StageStarted`, `StepsPlanned`, `StepChanged`, `ModelCallStarted`/`Finished` events.
 Outcomes: success → result and mark in one write; `cancelled` → the job stops or pauses, nothing written;
-a retryable `ErrorCode` (`unreachable`, `timeout`, `rateLimited`, `busy`) → the job's existing error pause and
-unattended recovery, step not marked; any other error, a refused or failed write of the step's result included →
+an error the provider's retry rule calls retryable (`ErrorCode.isRetryable()` and routed to a pause:
+`unreachable`, `timeout`, `rateLimited`, `upstream`) → the job's existing error pause and unattended recovery, step
+not marked (`busy` and every other code take the next outcome); any other error, a refused or failed write of the step's result included →
 WARN, the step is marked done by a plain project save (a failure of that save is one more WARN), and the run goes on
 with what the code scan left (partial-result rule).
 
@@ -1037,12 +1038,13 @@ candidates are names" («Перевірити, які кандидати є ім
 `likelyAfter`, `registerFor`, `narratorFor`): it keeps what the person wrote where the model said nothing, never
 replaces a narrator the person chose, and computes the "likely" marks. The eval tests hold a mirror of it,
 `PT/eval/BriefAcceptance`, which sets no likely mark. `:pipeline` cannot see `:ui`, and `:ui` sees only the root
-package of `:pipeline`, so the rule moves to `:api`: a static utility `A/pipeline/BriefMerge.apply(BookBrief,
+package of `:pipeline`, so the rule moves to `:api`: an interface of static methods (`:api` holds records and interfaces only, ArchUnit
+`records-first`), `A/pipeline/BriefMerge.apply(BookBrief,
 BriefSuggestion)`, a pure function over two `:api` records, beside `BriefSuggestion.alignedTo`. `SuggestionMerge` and
 `BriefAcceptance` are deleted; `U/state/StyleSuggestion` (the "Apply to the brief" button), `PrepModelSteps` and the
 eval harness call `BriefMerge.apply`. No port method is added for it. The run writes the merged brief without an
-Apply press: pressing Start is the person's consent, every field the run fills is marked likely with its evidence,
-and each stays editable. The Apply rule of the dialog is unchanged (`book-brief`, "Write nothing to the brief until
+Apply press: pressing Start is the person's consent, each field the run fills keeps its evidence and is marked likely
+when no passage supports it, exactly as an Apply would write it, and each stays editable. The Apply rule of the dialog is unchanged (`book-brief`, "Write nothing to the brief until
 the person applies the suggestion").
 
 **The run translates with what Prepare accepted.** `PrepStage.prepare` builds the style sheet from the brief read at
@@ -2203,8 +2205,8 @@ The owner read the 36 defaults of the first draft and answered each. One line ea
    an unreachable or timed-out provider is waited for (D20).
 9. A Prepare step that is paused or interrupted — stands: it runs again from its first call; nothing partial is
    stored (D20).
-10. The brief the run suggests — stands: written without an Apply press, every filled field marked likely and
-    editable (D20).
+10. The brief the run suggests — stands: written without an Apply press, each filled field with its evidence, a guess
+    marked likely, and editable (D20).
 11. The names the code found — changed: the model checks them before they are used, in one call or several by their
     number. The run's names step already does this (its second step: reading calls for the most-written candidates,
     verdict calls of at most 40 for the rest), so it is stated, named on the screen and held by a scenario; nothing

@@ -15,13 +15,17 @@ import ua.bookloom.api.llm.ModelSelection;
  *     it, or null when the caller names none
  * @param model the provider and model the run is started with, stored on the run record, or null when the caller
  *     names none
+ * @param modelPrepare whether the run's Prepare stage asks the model for the brief suggestion and the names pass when
+ *     the project has not finished them; {@code false} prepares with the code's scans only, as every shorter
+ *     constructor does
  */
 public record RunRequest(
         String projectId,
         ReviewMode mode,
         @Nullable Integer detectedContext,
         @Nullable String modelName,
-        @Nullable ModelSelection model) {
+        @Nullable ModelSelection model,
+        boolean modelPrepare) {
 
     /** Rejects a request without a project id or review mode. */
     public RunRequest {
@@ -30,6 +34,24 @@ public record RunRequest(
         if (detectedContext != null && detectedContext <= 0) {
             throw new IllegalArgumentException("detectedContext must be positive: " + detectedContext);
         }
+    }
+
+    /**
+     * A request whose Prepare stage uses the code's scans only.
+     *
+     * @param projectId the project to run
+     * @param mode the review mode
+     * @param detectedContext the context length the provider reported, or null
+     * @param modelName the id of the model, or null
+     * @param model the provider and model, or null
+     */
+    public RunRequest(
+            final String projectId,
+            final ReviewMode mode,
+            @Nullable final Integer detectedContext,
+            @Nullable final String modelName,
+            @Nullable final ModelSelection model) {
+        this(projectId, mode, detectedContext, modelName, model, false);
     }
 
     /**

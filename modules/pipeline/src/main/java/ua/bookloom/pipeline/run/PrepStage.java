@@ -60,6 +60,16 @@ public final class PrepStage {
             this(styleSheet, scanned, proposed, entries, null);
         }
 
+        /**
+         * Returns what preparation settled with the style sheet of the brief as it is stored after the Prepare stage.
+         *
+         * @param stored the non-null style sheet derived from the stored brief
+         * @return the same counts and hint with {@code stored}
+         */
+        public Prepared withStyleSheet(final StyleSheet stored) {
+            return new Prepared(stored, scanned, proposed, entries, narratorHint);
+        }
+
         Prepared withNarratorHint(@Nullable final NarratorHint hint) {
             return new Prepared(styleSheet, scanned, proposed, entries, hint);
         }

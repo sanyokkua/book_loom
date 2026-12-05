@@ -384,14 +384,14 @@ WHEN a proofread reply arrives, the system SHALL read it as one JSON object `{"e
 
 ### Requirement: Suggest the brief inside the run's Prepare stage when nobody has filled it
 
-WHEN a run reaches its Prepare stage, the project's brief step is not finished, and the brief holds no genre, no voice and era, no audience, the default register, an unspecified narrator and no field marked likely, the application SHALL ask the model for the brief suggestion, write the fields it decides into the brief, each marked likely, mark the brief step finished in the same write, and build the run's style sheet, prompt frame and settings from the brief as it is stored after that write.
+WHEN a run reaches its Prepare stage, the project's brief step is not finished, and the brief holds no genre, no voice and era, no audience, the default register, an unspecified narrator and no field marked likely, the application SHALL ask the model for the brief suggestion, write the fields it decides by the Apply rule, mark the brief step finished in the same write, and build the run's style sheet, prompt frame and settings from the brief as it is stored after that write.
 
 **Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: a run started from the window prepared with code scans only, so the shortest path never used the model's reading of the book's tone and narrator; every measured run that had it came from the test harness. The step now belongs to the run, in the window and on the command line alike. A brief the person filled, or one an earlier suggestion filled, is left alone: the step only runs on a brief nobody has touched. The run reads the project again after its Prepare steps, so the register and the narrator the suggestion wrote are in the first draft request and not only in the saved brief. Pressing Start is the person's consent to this write; every field stays editable on the Book Brief.
 
 #### Scenario: An untouched brief is suggested
 
 - **WHEN** a run starts on a new project whose brief has only its two languages and its quality set, and the model's suggestion decides the genre `Fantasy`, an informal register and a first-person narrator
-- **THEN** the brief holds `Fantasy`, the informal register and the first-person narrator, each marked likely, and the project says the brief step is finished
+- **THEN** the brief holds `Fantasy`, the informal register and the first-person narrator, the ones no passage supports marked likely, and the project says the brief step is finished
 
 #### Scenario: The first draft request carries what the suggestion wrote
 

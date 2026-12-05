@@ -3,6 +3,8 @@ package ua.bookloom.pipeline;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
+import ua.bookloom.api.AppError;
+import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.project.ChunkCommit;
@@ -30,6 +32,22 @@ public final class RecordingCheckpoint implements CheckpointPort {
             @Override
             public Result<Integer> commitNames(final NamesCommit commit) {
                 throw failure;
+            }
+        };
+    }
+
+    /** A checkpoint that commits chunks through {@code delegate} and refuses every names commit, writing nothing. */
+    public static CheckpointPort refusingNames(final CheckpointPort delegate) {
+        Objects.requireNonNull(delegate, "delegate");
+        return new CheckpointPort() {
+            @Override
+            public Result<Integer> commit(final ChunkCommit commit) {
+                return delegate.commit(commit);
+            }
+
+            @Override
+            public Result<Integer> commitNames(final NamesCommit commit) {
+                return Result.err(AppError.of(ErrorCode.internal, "Storage failure", "The names could not be stored."));
             }
         };
     }

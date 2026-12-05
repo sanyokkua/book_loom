@@ -19,6 +19,15 @@ public record PrepareState(boolean briefDone, boolean namesDone) {
     }
 
     /**
+     * Returns this state with the brief step finished.
+     *
+     * @return a state with {@code briefDone} set and {@code namesDone} unchanged
+     */
+    public PrepareState withBriefDone() {
+        return new PrepareState(true, namesDone);
+    }
+
+    /**
      * Returns this state with the names step finished.
      *
      * @return a state with {@code namesDone} set and {@code briefDone} unchanged

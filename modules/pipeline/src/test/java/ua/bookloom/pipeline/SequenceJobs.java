@@ -205,9 +205,13 @@ public final class SequenceJobs {
 
     /** The autonomous names pass ("Prepare names automatically") over the prepared book's own stores. */
     public static NamesPass namesPass(final Prepared prepared) {
+        return namesPass(prepared, prepared.stores());
+    }
+
+    /** As {@link #namesPass(Prepared)}, over {@code stores}, which may replace one of the prepared book's own. */
+    public static NamesPass namesPass(final Prepared prepared, final RunStores stores) {
         final PromptTemplates templates = new PromptTemplates();
         final ObjectMapper mapper = new ObjectMapper();
-        final RunStores stores = prepared.stores();
         final SuggestTargets suggest = new SuggestTargets(templates, mapper);
         final TermReview review = new TermReview(templates, mapper, stores.glossary(), suggest);
         return new NamesPassImpl(

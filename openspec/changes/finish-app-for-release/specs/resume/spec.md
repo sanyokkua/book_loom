@@ -35,7 +35,7 @@ WHEN a run is continued, resumed or started again and a Prepare step of its proj
 #### Scenario: A pause inside a Prepare step
 
 - **WHEN** the person presses Pause during the names step
-- **THEN** the call under way is allowed to answer, no further call of the step is sent, nothing of the step is written, and the run reads Paused
+- **THEN** the call under way is interrupted, no further call of the step is sent, nothing of the step is written, and the run reads Paused
 - **AND** Resume starts the names step again at its first call
 
 ### Requirement: Never repeat a finished Prepare step
