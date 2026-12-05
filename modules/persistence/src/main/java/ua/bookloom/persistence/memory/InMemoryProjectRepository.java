@@ -204,7 +204,8 @@ public final class InMemoryProjectRepository implements ProjectRepository {
                 p.nameOrigin(),
                 p.title(),
                 p.createdAt(),
-                p.lastOpenedAt());
+                p.lastOpenedAt(),
+                p.prepare());
     }
 
     private static AppError nameInUseError() {

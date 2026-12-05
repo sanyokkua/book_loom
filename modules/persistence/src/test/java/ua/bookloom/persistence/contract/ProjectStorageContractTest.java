@@ -19,6 +19,7 @@ import ua.bookloom.api.project.ChunkCommit;
 import ua.bookloom.api.project.ContextSnapshot;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.api.project.SegmentRecord;
@@ -167,6 +168,19 @@ public abstract class ProjectStorageContractTest extends GlossaryIndexTest {
                 .hasValueSatisfying(p -> assertThat(p.name()).isEqualTo("ЗЕМЛЯ"));
     }
 
+    // IF the Prepare state were not stored with the project, THEN a continued run would repeat steps it has finished.
+    @Test
+    void save_projectWithPrepareState_readsItBack() {
+        final ProjectRepository repository = projectRepository();
+        final Project base = project("a", "h1", "Earth Gravity · EN → UK", "en", "uk");
+
+        repository.save(base.withPrepare(new PrepareState(true, true)));
+
+        assertThat(repository.find("a").data())
+                .hasValueSatisfying(p -> assertThat(p.prepare()).isEqualTo(new PrepareState(true, true)));
+        assertThat(repository.all().data()).extracting(Project::prepare).containsExactly(new PrepareState(true, true));
+    }
+
     @Test
     void save_sameContentUnderAnotherFileName_sharesTheOneStoredBookAtItsFirstPath() {
         final ProjectRepository repository = projectRepository();
@@ -195,7 +209,8 @@ public abstract class ProjectStorageContractTest extends GlossaryIndexTest {
                 base.nameOrigin(),
                 "Earth Gravity",
                 base.createdAt(),
-                base.lastOpenedAt()));
+                base.lastOpenedAt(),
+                base.prepare()));
 
         assertThat(repository.find("a").data())
                 .hasValueSatisfying(p -> assertThat(p.title()).isEqualTo("Earth Gravity"));
@@ -306,6 +321,7 @@ public abstract class ProjectStorageContractTest extends GlossaryIndexTest {
                 p.nameOrigin(),
                 p.title(),
                 p.createdAt(),
-                p.lastOpenedAt());
+                p.lastOpenedAt(),
+                p.prepare());
     }
 }

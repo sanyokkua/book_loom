@@ -15,6 +15,7 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.pipeline.ProjectSummary;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.ui.BookFixtures;
 import ua.bookloom.ui.RecordingErrorPresenter;
@@ -77,7 +78,8 @@ abstract class ImportGuardTestBase extends RunnerTestBase {
                         NameOrigin.AUTO,
                         "Earth Gravity",
                         Instant.EPOCH,
-                        Instant.EPOCH),
+                        Instant.EPOCH,
+                        PrepareState.none()),
                 3,
                 9,
                 null,

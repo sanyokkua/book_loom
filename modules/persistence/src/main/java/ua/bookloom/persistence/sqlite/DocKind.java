@@ -7,6 +7,9 @@ enum DocKind {
     /** The glossary with the terms removed from it ({@link GlossaryDocument}). */
     GLOSSARY("glossary"),
 
+    /** Which Prepare steps the project has finished ({@link ua.bookloom.api.project.PrepareState}). */
+    PREPARE("prepare"),
+
     /** The run started last. */
     RUN("run"),
 

@@ -242,9 +242,7 @@ class DiagnosticsTranslationJobTest {
     }
 
     private static TestProject withCheckpoint(final TestProject project, final RuntimeException failure) {
-        final CheckpointPort throwing = commit -> {
-            throw failure;
-        };
+        final CheckpointPort throwing = RecordingCheckpoint.throwing(failure);
         return new TestProject(
                 project.id(),
                 new RunStores(

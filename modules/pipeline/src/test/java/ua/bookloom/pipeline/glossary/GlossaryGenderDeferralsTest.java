@@ -8,6 +8,7 @@ import static ua.bookloom.pipeline.glossary.GlossaryServiceFixtures.decided;
 
 import com.google.inject.Guice;
 import com.google.inject.Injector;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -15,11 +16,15 @@ import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import ua.bookloom.api.document.BookFormat;
+import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
+import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.pipeline.EntryChanges;
 import ua.bookloom.api.pipeline.GlossaryService;
+import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.Gender;
@@ -28,6 +33,7 @@ import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
+import ua.bookloom.pipeline.TestProjects;
 import ua.bookloom.pipeline.project.OpenProjects;
 
 /**
@@ -48,6 +54,8 @@ class GlossaryGenderDeferralsTest {
                 new DocumentModule(),
                 new InMemoryPersistenceModule(),
                 binder -> binder.bind(Clock.class).toInstance(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)));
+        injector.getInstance(ProjectRepository.class)
+                .save(TestProjects.of(PROJECT, Path.of("book.txt"), BookFormat.TXT, "hash", BookBrief.defaults("en")));
         injector.getInstance(OpenProjects.class).put(PROJECT, book(LINES, "Title"));
         injector.getInstance(SegmentRepository.class)
                 .saveAll(
@@ -110,9 +118,8 @@ class GlossaryGenderDeferralsTest {
                 List.of(new EntryChanges.Change<>(likelyIvar(), likelyIvar().withGender(Gender.MALE), null)));
 
         final var stored = new NamesPassStore(
-                        glossary,
+                        injector.getInstance(CheckpointPort.class),
                         injector.getInstance(SegmentRepository.class),
-                        injector.getInstance(DeferralRepository.class),
                         injector.getInstance(OpenProjects.class),
                         "uk")
                 .store(PROJECT, names);

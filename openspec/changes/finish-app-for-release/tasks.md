@@ -539,7 +539,7 @@ move code, so find the symbol named beside the number.
 
 ## 6. autonomous-run — the brief suggestion and the names pass run inside the run, and Start asks nothing about the book (after group 5)
 
-- [ ] 6.1 Store which Prepare steps a project has finished, and store the names pass's result with its mark in one all-or-nothing write. A continued run must know what it already has, and a crash between two repository calls must not leave half a glossary with no mark. → :api, :persistence, :pipeline
+- [x] 6.1 Store which Prepare steps a project has finished, and store the names pass's result with its mark in one all-or-nothing write. A continued run must know what it already has, and a crash between two repository calls must not leave half a glossary with no mark. → :api, :persistence, :pipeline
   - **Satisfies:** `specs/local-storage/spec.md` "Store which Prepare steps a project has finished"; `specs/glossary/spec.md` "Keep the person's entries and removals whenever names are proposed"; design D20 "Prepare steps inside the run" ("One write for the names step"), design D9
   - **Depends on:** 5.8
   - **Excludes:** running the steps inside a run (6.3); a generic transaction over repository calls

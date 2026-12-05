@@ -17,6 +17,7 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.Unit;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
@@ -72,7 +73,17 @@ final class StoredBooks {
             final Instant now) {
         final String name = ProjectNames.automatic(title, brief.sourceLanguage(), brief.targetLanguage());
         return new Project(
-                id, source, document.format(), document.contentHash(), brief, name, NameOrigin.AUTO, title, now, now);
+                id,
+                source,
+                document.format(),
+                document.contentHash(),
+                brief,
+                name,
+                NameOrigin.AUTO,
+                title,
+                now,
+                now,
+                PrepareState.none());
     }
 
     static AppError nothingToContinue() {

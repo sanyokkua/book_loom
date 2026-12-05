@@ -54,6 +54,7 @@ import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Origin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.api.project.ProofreadOutcome;
 import ua.bookloom.api.project.ProofreadVerdict;
@@ -97,7 +98,8 @@ class JsonCodecTest {
                 brief(),
                 provider(),
                 modelSettings(),
-                exportWithSideFiles());
+                exportWithSideFiles(),
+                new PrepareState(true, false));
     }
 
     @Test

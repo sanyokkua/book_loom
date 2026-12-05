@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 
 /** The label a named project adds to its file name, so two translations of one pair never share a file. */
@@ -37,7 +38,8 @@ class ProjectFileLabelTest {
                 origin,
                 "Earth Gravity",
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                PrepareState.none());
     }
 
     private static Project auto() {

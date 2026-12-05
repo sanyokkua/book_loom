@@ -96,8 +96,7 @@ final class TermChanges {
     }
 
     /**
-     * Stores the deferrals one written entry leaves; the one place the term and the gender kinds are produced for a
-     * glossary writer.
+     * Stores the deferrals one written entry leaves.
      *
      * @param deferrals where the deferrals are added; never null
      * @param openProjects where the naming segments are read from; never null
@@ -114,10 +113,8 @@ final class TermChanges {
             final GlossaryEntry after,
             final List<SegmentRecord> decided,
             @Nullable final String targetLanguage) {
-        final Set<String> naming =
-                DeferralRegister.genderArrived(before, after) ? SegmentMentions.naming(openProjects, after) : Set.of();
         int added = 0;
-        for (final Deferral deferral : DeferralRegister.changed(before, after, decided, naming, targetLanguage)) {
+        for (final Deferral deferral : deferralsOf(openProjects, before, after, decided, targetLanguage)) {
             final Result<Deferral> stored = deferrals.add(deferral);
             if (stored.isErr()) {
                 return Result.err(Objects.requireNonNull(stored.error(), "error"));
@@ -128,5 +125,27 @@ final class TermChanges {
             log.info("Glossary change entry={} recorded {} deferrals", after.id(), added);
         }
         return Result.ok(added);
+    }
+
+    /**
+     * Builds the deferrals one written entry leaves; the one place the term and the gender kinds are produced for a
+     * glossary writer.
+     *
+     * @param openProjects where the naming segments are read from; never null
+     * @param before the non-null entry as it was
+     * @param after the non-null entry as it is now
+     * @param decided the non-null decided segments of the project
+     * @param targetLanguage the project's target language; null when none is chosen
+     * @return the deferrals to store; never null, empty if the change leaves none
+     */
+    static List<Deferral> deferralsOf(
+            final OpenProjects openProjects,
+            final GlossaryEntry before,
+            final GlossaryEntry after,
+            final List<SegmentRecord> decided,
+            @Nullable final String targetLanguage) {
+        final Set<String> naming =
+                DeferralRegister.genderArrived(before, after) ? SegmentMentions.naming(openProjects, after) : Set.of();
+        return DeferralRegister.changed(before, after, decided, naming, targetLanguage);
     }
 }

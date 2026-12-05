@@ -14,6 +14,7 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.pipeline.ProjectSummary;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.ui.BookFixtures;
 
@@ -185,7 +186,8 @@ class ExportViewModelDestinationTest extends ExportViewModelTestBase {
                         origin,
                         "Frankenstein",
                         Instant.EPOCH,
-                        Instant.EPOCH),
+                        Instant.EPOCH,
+                        PrepareState.none()),
                 0,
                 0,
                 null,

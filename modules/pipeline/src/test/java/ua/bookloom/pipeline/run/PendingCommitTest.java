@@ -10,7 +10,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ua.bookloom.api.Result;
@@ -31,6 +30,7 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.api.project.TmEntry;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
+import ua.bookloom.pipeline.RecordingCheckpoint;
 
 /**
  * The decisions a run has made and not yet stored, with the memory entries they write, and the promise that a stored
@@ -41,12 +41,12 @@ class PendingCommitTest {
     private static final String PROJECT = "p1";
     private static final String EDIT = "Він рвучко відчинив двері.";
 
-    private final List<ChunkCommit> commits = new CopyOnWriteArrayList<>();
     private static final Instant START = Instant.parse("2026-10-21T08:00:00Z");
 
     private SegmentRepository segments;
     private RunRepository runs;
-    private CheckpointPort checkpoint;
+    private RecordingCheckpoint checkpoint;
+    private List<ChunkCommit> commits;
     private PendingCommit pending;
 
     @BeforeEach
@@ -54,9 +54,10 @@ class PendingCommitTest {
         final Injector injector = Guice.createInjector(new InMemoryPersistenceModule());
         segments = injector.getInstance(SegmentRepository.class);
         runs = injector.getInstance(RunRepository.class);
-        checkpoint = injector.getInstance(CheckpointPort.class);
+        checkpoint = new RecordingCheckpoint(injector.getInstance(CheckpointPort.class));
+        commits = checkpoint.chunkCommits();
         segments.saveAll(PROJECT, List.of(record("s0", SegmentStatus.PENDING), record("s1", SegmentStatus.PENDING)));
-        pending = new PendingCommit(recording(checkpoint), PROJECT);
+        pending = new PendingCommit(checkpoint, PROJECT);
     }
 
     // Committing s0 again with its old whole record would erase the edit the person saved while the run was paused.
@@ -193,7 +194,7 @@ class PendingCommitTest {
         final RunRecorder recorder = new RunRecorder(runs, "r1", PROJECT, Clock.fixed(START, ZoneOffset.UTC), null);
         recorder.started();
         recorder.decided("s0", SegmentStatus.ACCEPTED);
-        final PendingCommit withRun = new PendingCommit(recording(checkpoint), PROJECT, recorder);
+        final PendingCommit withRun = new PendingCommit(checkpoint, PROJECT, recorder);
         withRun.decided(record("s0", SegmentStatus.ACCEPTED), null);
 
         withRun.flush();
@@ -219,13 +220,6 @@ class PendingCommitTest {
     private SegmentRecord stored(final String segmentId) {
         return Objects.requireNonNull(segments.find(PROJECT, segmentId).data(), "find")
                 .orElseThrow();
-    }
-
-    private CheckpointPort recording(final CheckpointPort real) {
-        return commit -> {
-            commits.add(commit);
-            return real.commit(commit);
-        };
     }
 
     private static SegmentRecord record(final String segmentId, final SegmentStatus status) {

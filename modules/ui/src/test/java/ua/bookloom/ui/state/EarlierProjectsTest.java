@@ -10,6 +10,7 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.pipeline.ProjectSummary;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 
 /** Which stored projects a dropped file already has: every one whose content hash is the file's, in list order. */
@@ -27,7 +28,8 @@ class EarlierProjectsTest {
                         NameOrigin.AUTO,
                         "Earth Gravity",
                         Instant.EPOCH,
-                        Instant.EPOCH),
+                        Instant.EPOCH,
+                        PrepareState.none()),
                 3,
                 9,
                 null,

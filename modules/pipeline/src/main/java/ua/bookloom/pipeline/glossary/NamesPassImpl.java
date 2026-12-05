@@ -283,9 +283,8 @@ public final class NamesPassImpl implements NamesPass {
 
     private Result<Boolean> store(final String projectId, final EntryChanges<GlossaryEntry> names) {
         return new NamesPassStore(
-                        stores.glossary(),
+                        stores.checkpoint(),
                         stores.segments(),
-                        deferrals,
                         stores.openProjects(),
                         TargetText.targetLanguageOf(stores.projects(), projectId))
                 .store(projectId, names);

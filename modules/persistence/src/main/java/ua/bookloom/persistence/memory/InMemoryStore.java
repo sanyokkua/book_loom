@@ -79,6 +79,11 @@ final class InMemoryStore {
         return glossaryByProject.computeIfAbsent(projectId, id -> new ProjectGlossary());
     }
 
+    /** Replaces a project's glossary with another; the caller holds the write lock. */
+    void replaceGlossary(final String projectId, final ProjectGlossary glossary) {
+        glossaryByProject.put(projectId, glossary);
+    }
+
     /**
      * Returns the translation-memory table for a project, keyed {@code sourceHash + '\0' + contextKey}, creating an
      * empty one on first use.
@@ -176,6 +181,40 @@ final class InMemoryStore {
 
         Optional<GlossaryEntry> holderOf(final GlossaryEntry entry) {
             return GlossaryIndex.of(allInInsertionOrder()).holderOf(entry);
+        }
+
+        /** Adds an entry and forgets its removal; {@code false}, nothing changed, when its term or a form is held. */
+        boolean add(final GlossaryEntry entry) {
+            if (holderOf(entry).isPresent()) {
+                return false;
+            }
+            put(entry);
+            GlossaryIndex.keysOf(entry).forEach(removedKeys::remove);
+            return true;
+        }
+
+        /** Replaces the entry of the same id; {@code false}, nothing changed, when no entry has that id. */
+        boolean replace(final GlossaryEntry entry) {
+            if (!byId.containsKey(entry.id())) {
+                return false;
+            }
+            put(entry);
+            return true;
+        }
+
+        /** Removes the entry and remembers its term and forms as removed; {@code false} when no entry has that id. */
+        boolean remove(final String entryId) {
+            final Optional<GlossaryEntry> removed = removeById(entryId);
+            removed.ifPresent(entry -> removedKeys.addAll(GlossaryIndex.keysOf(entry)));
+            return removed.isPresent();
+        }
+
+        /** A copy that shares nothing with this one, to apply a change to before it replaces the live glossary. */
+        ProjectGlossary copy() {
+            final ProjectGlossary copy = new ProjectGlossary();
+            allInInsertionOrder().forEach(copy::put);
+            copy.removedKeys.addAll(removedKeys);
+            return copy;
         }
 
         void put(final GlossaryEntry entry) {

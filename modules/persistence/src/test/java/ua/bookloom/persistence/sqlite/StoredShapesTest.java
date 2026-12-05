@@ -130,6 +130,12 @@ class StoredShapesTest {
                 .doesNotContain("verifiedSegments");
     }
 
+    // The project carries which Prepare steps finished, so a database from before is set aside.
+    @Test
+    void describe_afterPrepareState_holdsBriefDoneAndNamesDone() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS)).contains("prepare:{briefDone:boolean,namesDone:boolean}");
+    }
+
     @Test
     void fingerprint_withoutTheLexiconRoot_differsFromTheRecordedOldOne() {
         assertThat(StoredShapes.current()).isNotEqualTo(HELD_THE_LEXICON);

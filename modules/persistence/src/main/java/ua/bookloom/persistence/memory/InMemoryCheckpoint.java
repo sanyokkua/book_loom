@@ -15,6 +15,8 @@ import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.project.ChunkCommit;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.GlossaryEntry;
+import ua.bookloom.api.project.NamesCommit;
+import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.RunRecord;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.TmEntry;
@@ -144,5 +146,92 @@ public final class InMemoryCheckpoint implements CheckpointPort {
                 AppError.of(ErrorCode.internal, "Commit failure", "The chunk could not be committed.", null, cause);
         log.error("Unexpected checkpoint failure code={}", error.code(), cause);
         return error;
+    }
+
+    @Override
+    public Result<Integer> commitNames(final NamesCommit commit) {
+        Objects.requireNonNull(commit, "commit");
+        final String projectId = commit.projectId();
+        logNames(commit);
+        final Lock writeLock = store.lock().writeLock();
+        writeLock.lock();
+        try {
+            final Project project = store.projects().get(projectId);
+            if (project == null) {
+                log.debug(
+                        "Names commit refused projectId={} code={}: no such project", projectId, ErrorCode.validation);
+                return Result.err(refusal("Unknown project", "No project '" + projectId + "' is stored."));
+            }
+            final ProjectGlossary next = store.glossary(projectId).copy();
+            final AppError refused = applyToCopy(next, commit);
+            if (refused != null) {
+                log.debug("Names commit refused projectId={} code={}", projectId, refused.code());
+                return Result.err(refused);
+            }
+            storeNames(project, next, commit);
+            log.debug("Names commit applied projectId={}", projectId);
+            return Result.ok(namesApplied(commit));
+        } catch (Exception cause) {
+            return Result.err(internalError(cause));
+        } finally {
+            writeLock.unlock();
+        }
+    }
+
+    private static void logNames(final NamesCommit commit) {
+        log.debug(
+                "Names commit projectId={} removed={} changed={} added={} deferrals={}",
+                commit.projectId(),
+                commit.removedEntryIds().size(),
+                commit.changed().size(),
+                commit.added().size(),
+                commit.deferrals().size());
+    }
+
+    private static int namesApplied(final NamesCommit commit) {
+        return commit.removedEntryIds().size()
+                + commit.changed().size()
+                + commit.added().size()
+                + commit.deferrals().size();
+    }
+
+    private void storeNames(final Project project, final ProjectGlossary next, final NamesCommit commit) {
+        final String projectId = commit.projectId();
+        store.replaceGlossary(projectId, next);
+        final Map<String, Deferral> deferrals = store.deferrals(projectId);
+        for (final Deferral deferral : commit.deferrals()) {
+            deferrals.putIfAbsent(
+                    InMemoryStore.deferralKey(deferral.segmentId(), deferral.reason(), deferral.waitingOn()), deferral);
+        }
+        store.projects().put(projectId, project.withPrepare(project.prepare().withNamesDone()));
+    }
+
+    private static @Nullable AppError applyToCopy(final ProjectGlossary glossary, final NamesCommit commit) {
+        for (final String removedId : commit.removedEntryIds()) {
+            if (!glossary.remove(removedId)) {
+                return refusal(
+                        "Unknown glossary entry",
+                        "No glossary entry '" + removedId + "' exists in project '" + commit.projectId() + "'.");
+            }
+        }
+        for (final GlossaryEntry entry : commit.changed()) {
+            if (!glossary.replace(entry)) {
+                return refusal(
+                        "Unknown glossary entry",
+                        "No glossary entry '" + entry.id() + "' exists in project '" + commit.projectId() + "'.");
+            }
+        }
+        for (final GlossaryEntry entry : commit.added()) {
+            if (!glossary.add(entry)) {
+                return refusal(
+                        "Duplicate glossary term",
+                        "That term already exists in this project's glossary, ignoring case.");
+            }
+        }
+        return null;
+    }
+
+    private static AppError refusal(final String title, final String message) {
+        return AppError.of(ErrorCode.validation, title, message);
     }
 }

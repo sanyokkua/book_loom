@@ -39,18 +39,15 @@ public final class SqliteGlossaryRepository implements GlossaryRepository {
     }
 
     private Result<GlossaryEntry> addIn(final Handle h, final GlossaryEntry entry) {
-        final GlossaryDocument doc = load(h, codec, entry.projectId());
-        if (doc.holderOf(entry).isPresent()) {
+        final Result<GlossaryDocument> next = adding(load(h, codec, entry.projectId()), entry);
+        if (next.isErr()) {
             log.debug(
                     "Glossary add refused as duplicate projectId={} termLength={}",
                     entry.projectId(),
                     entry.term().length());
-            return Result.err(AppError.of(
-                    ErrorCode.validation,
-                    "Duplicate glossary term",
-                    "That term already exists in this project's glossary, ignoring case."));
+            return Result.err(Objects.requireNonNull(next.error(), "error"));
         }
-        store(h, codec, entry.projectId(), doc.added(entry));
+        store(h, codec, entry.projectId(), Objects.requireNonNull(next.data(), "data"));
         log.debug("Glossary term added projectId={} entryId={}", entry.projectId(), entry.id());
         return Result.ok(entry);
     }
@@ -62,15 +59,12 @@ public final class SqliteGlossaryRepository implements GlossaryRepository {
     }
 
     private Result<GlossaryEntry> replaceIn(final Handle h, final GlossaryEntry entry) {
-        final GlossaryDocument doc = load(h, codec, entry.projectId());
-        if (doc.findById(entry.id()).isEmpty()) {
+        final Result<GlossaryDocument> next = replacing(load(h, codec, entry.projectId()), entry);
+        if (next.isErr()) {
             log.debug("Glossary update refused as unknown projectId={} entryId={}", entry.projectId(), entry.id());
-            return Result.err(AppError.of(
-                    ErrorCode.validation,
-                    "Unknown glossary entry",
-                    "No glossary entry '" + entry.id() + "' exists in project '" + entry.projectId() + "'."));
+            return Result.err(Objects.requireNonNull(next.error(), "error"));
         }
-        store(h, codec, entry.projectId(), doc.replaced(entry));
+        store(h, codec, entry.projectId(), Objects.requireNonNull(next.data(), "data"));
         log.debug("Glossary term replaced projectId={} entryId={}", entry.projectId(), entry.id());
         return Result.ok(entry);
     }
@@ -85,10 +79,7 @@ public final class SqliteGlossaryRepository implements GlossaryRepository {
                             load(h, codec, projectId).putAll(entries);
                     if (next.isEmpty()) {
                         log.debug("Glossary putAll refused projectId={}: a term is held under another id", projectId);
-                        return Result.<List<GlossaryEntry>>err(AppError.of(
-                                ErrorCode.validation,
-                                "Duplicate glossary term",
-                                "That term already exists in this project's glossary, ignoring case."));
+                        return Result.<List<GlossaryEntry>>err(duplicateTerm());
                     }
                     store(h, codec, projectId, next.get());
                     log.debug("Glossary putAll projectId={} entries={}", projectId, entries.size());
@@ -172,6 +163,39 @@ public final class SqliteGlossaryRepository implements GlossaryRepository {
         Objects.requireNonNull(term, "term");
         log.debug("Glossary wasRemoved projectId={} termLength={}", projectId, term.length());
         return db.read("glossary wasRemoved", h -> load(h, codec, projectId).wasRemoved(GlossaryKeys.of(term)));
+    }
+
+    /** The document with the entry added, or {@code validation} when its term or a form is held; the checkpoint shares it. */
+    static Result<GlossaryDocument> adding(final GlossaryDocument doc, final GlossaryEntry entry) {
+        return doc.holderOf(entry).isPresent() ? Result.err(duplicateTerm()) : Result.ok(doc.added(entry));
+    }
+
+    /** The document with the entry replaced, or {@code validation} when its id is not held; the checkpoint shares it. */
+    static Result<GlossaryDocument> replacing(final GlossaryDocument doc, final GlossaryEntry entry) {
+        return doc.findById(entry.id()).isEmpty()
+                ? Result.err(unknownEntry(entry.projectId(), entry.id()))
+                : Result.ok(doc.replaced(entry));
+    }
+
+    /** The document without the entry, its term remembered as removed, or {@code validation} when its id is not held. */
+    static Result<GlossaryDocument> removing(final GlossaryDocument doc, final String projectId, final String entryId) {
+        return doc.findById(entryId)
+                .map(found -> Result.ok(doc.without(found)))
+                .orElseGet(() -> Result.<GlossaryDocument>err(unknownEntry(projectId, entryId)));
+    }
+
+    private static AppError duplicateTerm() {
+        return AppError.of(
+                ErrorCode.validation,
+                "Duplicate glossary term",
+                "That term already exists in this project's glossary, ignoring case.");
+    }
+
+    private static AppError unknownEntry(final String projectId, final String entryId) {
+        return AppError.of(
+                ErrorCode.validation,
+                "Unknown glossary entry",
+                "No glossary entry '" + entryId + "' exists in project '" + projectId + "'.");
     }
 
     /** Reads a project's glossary, empty when it has none; the checkpoint shares it. */

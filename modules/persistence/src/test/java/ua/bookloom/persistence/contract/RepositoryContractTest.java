@@ -27,6 +27,7 @@ import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.NameOrigin;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentCounts;
 import ua.bookloom.api.project.SegmentPath;
@@ -77,7 +78,8 @@ public abstract class RepositoryContractTest {
                 base.nameOrigin(),
                 base.title(),
                 base.createdAt(),
-                base.lastOpenedAt()));
+                base.lastOpenedAt(),
+                base.prepare()));
 
         assertThat(repository.find("p1").data())
                 .isPresent()
@@ -307,7 +309,8 @@ public abstract class RepositoryContractTest {
                 NameOrigin.USER,
                 "Book",
                 Instant.parse("2026-01-01T00:00:00Z"),
-                Instant.parse("2026-01-02T00:00:00Z"));
+                Instant.parse("2026-01-02T00:00:00Z"),
+                PrepareState.none());
     }
 
     protected static SegmentRecord pending(

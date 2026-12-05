@@ -13,6 +13,7 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 
 /** Shared pieces of {@link ScriptedProjectService}: the stored project it lists, its gate wait and its default answer. */
@@ -34,7 +35,8 @@ final class ScriptedProjects {
                 NameOrigin.AUTO,
                 "Book",
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                PrepareState.none());
     }
 
     static void awaitLatch(final CountDownLatch latch, final String message) throws InterruptedException {

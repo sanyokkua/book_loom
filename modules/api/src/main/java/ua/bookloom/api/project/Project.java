@@ -20,6 +20,7 @@ import ua.bookloom.api.document.BookFormat;
  * @param title the book's title as its metadata names it, or its file name; what the automatic name starts with
  * @param createdAt when the project was first stored
  * @param lastOpenedAt when the project was last opened
+ * @param prepare which Prepare steps have finished
  */
 public record Project(
         String id,
@@ -31,7 +32,8 @@ public record Project(
         NameOrigin nameOrigin,
         String title,
         Instant createdAt,
-        Instant lastOpenedAt) {
+        Instant lastOpenedAt,
+        PrepareState prepare) {
 
     /** Longest name a person may type, in characters; an automatic name, built from the title, may be longer. */
     public static final int MAX_NAME_LENGTH = 120;
@@ -53,6 +55,7 @@ public record Project(
         Objects.requireNonNull(title, "title");
         Objects.requireNonNull(createdAt, "createdAt");
         Objects.requireNonNull(lastOpenedAt, "lastOpenedAt");
+        Objects.requireNonNull(prepare, "prepare");
     }
 
     /**
@@ -122,7 +125,8 @@ public record Project(
      */
     public Project withBrief(final BookBrief brief) {
         Objects.requireNonNull(brief, "brief");
-        return new Project(id, source, format, contentHash, brief, name, nameOrigin, title, createdAt, lastOpenedAt);
+        return new Project(
+                id, source, format, contentHash, brief, name, nameOrigin, title, createdAt, lastOpenedAt, prepare);
     }
 
     /**
@@ -135,6 +139,19 @@ public record Project(
     public Project withName(final String name, final NameOrigin origin) {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(origin, "origin");
-        return new Project(id, source, format, contentHash, brief, name, origin, title, createdAt, lastOpenedAt);
+        return new Project(
+                id, source, format, contentHash, brief, name, origin, title, createdAt, lastOpenedAt, prepare);
+    }
+
+    /**
+     * Returns a project with another Prepare state, preserving everything else.
+     *
+     * @param prepare the non-null replacement state
+     * @return a new project with the supplied state
+     */
+    public Project withPrepare(final PrepareState prepare) {
+        Objects.requireNonNull(prepare, "prepare");
+        return new Project(
+                id, source, format, contentHash, brief, name, nameOrigin, title, createdAt, lastOpenedAt, prepare);
     }
 }

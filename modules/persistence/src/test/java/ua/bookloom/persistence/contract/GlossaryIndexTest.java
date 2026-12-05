@@ -17,7 +17,7 @@ import ua.bookloom.api.project.TermType;
  * A glossary term matches an entry by the key of its lemma or of any form it lists, in both adapters: lookups, the
  * duplicate rule, the removal memory and a chunk's additions. The id stays the lemma's. The names are invented.
  */
-public abstract class GlossaryIndexTest extends CheckpointContractTest {
+public abstract class GlossaryIndexTest extends NamesCommitContractTest {
 
     @Test
     void fold_foldedEntryAndKeptEntry_dropsOneStoresTheOtherAndRemembersNoRemoval() {
