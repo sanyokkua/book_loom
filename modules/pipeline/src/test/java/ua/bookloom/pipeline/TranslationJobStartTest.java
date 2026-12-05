@@ -11,6 +11,8 @@ import static ua.bookloom.pipeline.TranslationJobTestSupport.stored;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,7 @@ import ua.bookloom.api.llm.ChatMessage;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
+import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
@@ -33,7 +36,9 @@ import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentCounts;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.Severity;
+import ua.bookloom.api.settings.AppSetting;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
+import ua.bookloom.pipeline.run.RunStores;
 
 /** Covers where a run starts, what it refuses before any model call, and what it stores. */
 class TranslationJobStartTest {
@@ -102,6 +107,71 @@ class TranslationJobStartTest {
                 .extracting(JobReport::segments, JobReport::accepted, JobReport::flagged)
                 .containsExactly(2, 1, 1);
         assertThat(completed.flaggedSegments()).containsExactly(new FlaggedSegment("Book.md:0", ErrorCode.validation));
+    }
+
+    // The next new book offers this target, so the person who always translates into one language is not asked.
+    @Test
+    void run_start_storesTheTargetAsLastUsed() {
+        final TestProject project = project(markdown("One."), brief("en", "uk"));
+
+        job(project, replies("ONE.")).run();
+
+        assertThat(project.stores()
+                        .settings()
+                        .get(AppSetting.LAST_TARGET_LANGUAGE)
+                        .data())
+                .isEqualTo(Optional.of("uk"));
+    }
+
+    // A preference that cannot be written must not cost the person a book run.
+    @Test
+    void run_lastTargetWriteFails_warnsAndStillStarts() {
+        final TestProject base = project(markdown("One."), brief("en", "uk"));
+        final RunStores s = base.stores();
+        final TestProject project = new TestProject(
+                base.id(),
+                new RunStores(
+                        s.projects(),
+                        s.segments(),
+                        s.checkpoint(),
+                        s.openProjects(),
+                        s.runs(),
+                        s.glossary(),
+                        s.tm(),
+                        s.promptFrames(),
+                        new UnwritableSettings()),
+                base.documents(),
+                base.deferrals());
+
+        final JobReport completed = report(job(project, replies("ONE.")).run());
+
+        assertThat(completed.end()).isEqualTo(JobState.COMPLETED);
+    }
+
+    /** Settings that read nothing and refuse every write. */
+    private static final class UnwritableSettings implements SettingsRepository {
+
+        private static final AppError BROKEN = AppError.of(ErrorCode.internal, "Storage failure", "unwritable");
+
+        @Override
+        public <T> Result<Optional<T>> get(final AppSetting<T> setting) {
+            return Result.ok(Optional.empty());
+        }
+
+        @Override
+        public <T> Result<T> put(final AppSetting<T> setting, final T value) {
+            return Result.err(BROKEN);
+        }
+
+        @Override
+        public Result<Map<String, String>> all() {
+            return Result.ok(Map.of());
+        }
+
+        @Override
+        public Result<Boolean> remove(final AppSetting<?> setting) {
+            return Result.ok(false);
+        }
     }
 
     // Reading a target language that is not a language code into a file name would let ../x leave the folder.

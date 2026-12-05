@@ -195,7 +195,8 @@ class PrepModelStepsTest {
                 stores.runs(),
                 stores.glossary(),
                 stores.tm(),
-                stores.promptFrames());
+                stores.promptFrames(),
+                stores.settings());
     }
 
     private void markStored(final PrepareState state) {

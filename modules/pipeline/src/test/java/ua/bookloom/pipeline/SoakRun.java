@@ -22,6 +22,7 @@ import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
+import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.persistence.TmRepository;
 import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.ExportRequest;
@@ -204,7 +205,8 @@ final class SoakRun {
                 injector.getInstance(RunRepository.class),
                 injector.getInstance(GlossaryRepository.class),
                 injector.getInstance(TmRepository.class),
-                injector.getInstance(PromptFrameRepository.class));
+                injector.getInstance(PromptFrameRepository.class),
+                injector.getInstance(SettingsRepository.class));
     }
 
     private ExportReport export(final String projectId, final Path destination) {

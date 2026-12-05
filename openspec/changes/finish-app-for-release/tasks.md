@@ -599,7 +599,7 @@ move code, so find the symbol named beside the number.
   - **Test first:** `UT/screen/NamesStyleNarratorTest.start_fiveCharactersOfUnknownGenderAndUnstatedNarrator_startsWithNoCard` and the same case on the Translating screen, `UT/screen/TranslatingScreenStatesTest.start_unstatedNarrator_startsWithNoCard`; new `UT/state/NarratorNoticeTest.notice_firstPersonNoGender_saysItIsNotStatedAndWhereToSetIt`. (A Start with no target language is not reachable before group 8; its dialog is task 8.4.)
   - **Done when:** the tests were seen red and pass; `grep -rnw "startAfterAsking\|MeaningChoice\|CharacterGendersDialog\|UnknownGender\|CharacterMentions" modules/*/src` finds nothing (word match: a test name such as `x_UnknownGender_y` is no reader); `./gradlew :api:check :persistence:check :pipeline:check :ui:check :app:check` and `scripts/ci-linux-ui.sh` are green
 
-- [ ] 6.8 Pre-fill the target language from the last one used. The target was the one decision the shortest path forced for every book. → :api, :pipeline
+- [x] 6.8 Pre-fill the target language from the last one used. The target was the one decision the shortest path forced for every book. → :api, :pipeline
   - **Satisfies:** `specs/local-storage/spec.md` "Remember the target language last used"; `specs/book-brief/spec.md` "Offer the last used target language for a new book"; design D21.
   - **Depends on:** 6.7
   - **Read:** `A/settings/AppSetting.java`, `P/project/NewBookBrief.java`, `P/run/RunStart.java` (`check`), `A/persistence/SettingsRepository.java`; `modules/util` language tags (`LanguageTags.normalize`).

@@ -68,6 +68,10 @@ public record AppSetting<T>(
     public static final AppSetting<String> LAST_PROJECT = new AppSetting<>(
             "app.lastProject", null, raw -> Optional.of(raw.strip()).filter(s -> !s.isEmpty()), Function.identity());
 
+    /** The target language of the last run, a normalised tag; absent until a run has started. */
+    public static final AppSetting<String> LAST_TARGET_LANGUAGE = new AppSetting<>(
+            "brief.lastTarget", null, raw -> Optional.of(raw.strip()).filter(s -> !s.isEmpty()), Function.identity());
+
     /** Whether the first-launch look at local servers has run; absent until it has. */
     public static final AppSetting<Boolean> FIRST_LAUNCH_PROBED =
             new AppSetting<>("firstLaunch.probed", null, AppSetting::readBoolean, AppSetting::writeBoolean);

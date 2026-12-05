@@ -253,7 +253,8 @@ class DiagnosticsTranslationJobTest {
                         project.stores().runs(),
                         project.stores().glossary(),
                         project.stores().tm(),
-                        project.stores().promptFrames()),
+                        project.stores().promptFrames(),
+                        project.stores().settings()),
                 project.documents(),
                 project.deferrals());
     }

@@ -24,7 +24,24 @@ final class NewBookBrief {
     static BookBrief of(final LanguageEvidence evidence, final SettingsRepository settings) {
         Objects.requireNonNull(evidence, "evidence");
         Objects.requireNonNull(settings, "settings");
-        return BookBrief.defaults(preselectSource(evidence)).withDial(defaultDial(settings));
+        final String source = preselectSource(evidence);
+        final BookBrief brief = BookBrief.defaults(source).withDial(defaultDial(settings));
+        final String target = lastTarget(settings, source);
+        return target == null ? brief : brief.withLanguages(source, target);
+    }
+
+    private static @Nullable String lastTarget(final SettingsRepository settings, final @Nullable String source) {
+        final Result<Optional<String>> stored = settings.get(AppSetting.LAST_TARGET_LANGUAGE);
+        if (stored.isErr()) {
+            log.warn(
+                    "last target language unreadable, leaving the target empty code={}",
+                    Objects.requireNonNull(stored.error()).code());
+            return null;
+        }
+        final String last = Objects.requireNonNull(stored.data()).orElse(null);
+        final boolean offered = last != null && !last.equals(source);
+        log.debug("target prefill last={} source={} offered={}", last, source, offered);
+        return offered ? last : null;
     }
 
     private static QualityDial defaultDial(final SettingsRepository settings) {
