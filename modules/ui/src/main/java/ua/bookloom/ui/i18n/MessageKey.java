@@ -1321,6 +1321,10 @@ public enum MessageKey {
     IMPORT_CONTINUE("import.continue"),
     /** Hover explanation of the control labelled by {@link #IMPORT_CONTINUE}. */
     IMPORT_CONTINUE_TIP("import.continue.tip"),
+    /** Import's main action, which starts the run that does every remaining step by itself. */
+    IMPORT_AUTO("import.auto"),
+    /** Hover explanation of the control labelled by {@link #IMPORT_AUTO}: what the run does without a question. */
+    IMPORT_AUTO_TIP("import.auto.tip"),
     /** A word count below a thousand, exact; argument 0 is the count, a plural. */
     IMPORT_WORDS_EXACT("import.words.exact"),
     /** A word count of a thousand or more, rounded to the hundred; argument 0 is the rounded count. */

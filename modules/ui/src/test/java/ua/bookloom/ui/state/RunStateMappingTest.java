@@ -268,7 +268,7 @@ class RunStateMappingTest {
                 RunInputs.in(RunState.COMPLETED).decided(142).view().banner();
 
         assertThat(banner).isNotNull();
-        assertThat(banner.translatingOnly()).isTrue();
+        assertThat(banner.where()).isEqualTo(BannerView.Where.TRANSLATING);
     }
 
     // IF a refused run read as a failed translation, THEN a refusal in place would offer the failure's details.

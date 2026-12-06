@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 import javafx.css.Styleable;
 import javafx.geometry.Bounds;
@@ -13,6 +14,7 @@ import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import ua.bookloom.ui.ThemeTestSupport;
 
 /**
@@ -24,6 +26,7 @@ class ImportBrowserLayoutTest extends ImportBookTestBase {
     private static final String BROWSER = "import-browser";
     private static final double SAME_ROW = 1.0;
     private static final double BROWSER_MIN_HEIGHT = 360;
+    private static final double CUT_TOLERANCE = 0.5;
 
     private SplitPane browser() {
         return (SplitPane) required(BROWSER);
@@ -127,5 +130,30 @@ class ImportBrowserLayoutTest extends ImportBookTestBase {
                         () -> scroll.getContent().getLayoutBounds().getWidth()))
                 .isLessThanOrEqualTo(
                         ThemeTestSupport.onFx(() -> scroll.getViewportBounds().getWidth()));
+    }
+
+    // IF an action were cut or pushed past the window at its smallest, THEN the person could not read or press it;
+    // Import's three are the longest toolbar there is, and Ukrainian words are about a quarter longer.
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void toolbar_smallestWindow_showsEveryActionWholeInsideTheWindow(final String language) throws TimeoutException {
+        useLocale(Locale.forLanguageTag(language));
+        openFactsBook();
+
+        showAtSceneSize(CONTENT_AT_MINIMUM_WIDTH, CONTENT_AT_MINIMUM_HEIGHT);
+
+        final List<String> parts = List.of("import-cancel", "import-continue", "import-auto");
+        assertThat(ThemeTestSupport.onFx(() -> parts.stream()
+                        .filter(id -> isCut((Region) required(id)))
+                        .toList()))
+                .as("toolbar actions shown shorter than their words")
+                .isEmpty();
+        assertThat(parts.stream().filter(id -> boundsOf(id).getMaxX() > CONTENT_AT_MINIMUM_WIDTH))
+                .as("toolbar actions past the window's edge")
+                .isEmpty();
+    }
+
+    private static boolean isCut(final Region part) {
+        return part.getWidth() + CUT_TOLERANCE < part.prefWidth(-1);
     }
 }

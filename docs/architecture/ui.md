@@ -33,7 +33,7 @@ Numbered workflow steps, shown with a provider and model footer:
 
 | Step | Screen | What it does |
 |---|---|---|
-| 1 | Import | Opens a book on the stored project and shows its format, declared language, cover, structure tree and verdict. The book's content is matched against stored projects, so a known book is never imported twice. |
+| 1 | Import | Opens a book on the stored project and shows its format, declared language, cover, structure tree and verdict. The book's content is matched against stored projects, so a known book is never imported twice. The toolbar offers **Translate automatically** (one press: the run fills the brief, prepares the names, translates and proofreads; disabled, with the reason as its tooltip, while no AI model or target language is chosen) and Continue to Book Brief for the step-by-step way; while a run is at work, paused or stopped it offers Go to Translating instead (`ImportAutoAction`). |
 | 2 | Book Brief | Languages (any language the JDK can name, not only the offered list), who narrates, name policy, quality dial, the "Also translate" switches. Read-only while a translation is at work; languages lock once a segment is decided. |
 | 3 | Names & style | The glossary (one entry per name with its forms), Scan, Review, Translate and Stop, CSV import and export, an autonomous names pass with Undo all. |
 | 4 | Translating | Summary strip, live card with Simple and Detailed rows and each call's prompt and reply, the activity log, provider-error banners (Skip segment, Retry now), Proofread stage chips, and the review desk (accept, edit, revert, skip, apply a proposal, Changed by proofread, Undo proofread, Try again with the context rebuilt from the current glossary and settings). |

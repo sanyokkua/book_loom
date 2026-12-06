@@ -773,7 +773,7 @@ const TB = {
     export: () => `<button class="btn btn-primary" onclick="go('export')">Continue to Export ›</button>`,
 };
 const ACTIONS = {
-    import: () => `<button class="btn btn-primary" onclick="go('brief')">Continue to Book Brief ›</button>`,
+    import: () => `<button class="btn btn-secondary" onclick="go('brief')">Continue to Book Brief ›</button>${hasProgress() || isRunning() ? `<button class="btn btn-primary" onclick="go('translating')" title="Opens the Translating step, where the run's progress and actions are.">Go to Translating ›</button>` : ST.run === 'cannot' ? `<button class="btn btn-primary" disabled title="Choose an AI model in Settings › Providers, then start the translation.">Translate automatically</button>` : `<button class="btn btn-primary" onclick="startRun()" title="BookLoom fills in the Book Brief, finds and prepares the names, translates and proofreads the book by itself. You can review everything afterwards.">Translate automatically</button>`}`,
     brief: () => `${back('import', 'Import')}<button class="btn btn-primary" onclick="go('names')">Continue to Names &amp; style ›</button>`,
     names: () => `${back('brief', 'Book Brief')}${ST.hidden ? `<button class="btn btn-primary" disabled title="Wait until the names pass ends">▶ Start translation</button>` : hasProgress() ? `<button class="btn btn-primary" onclick="go('translating')">Go to Translating ›</button>` : `<button class="btn btn-primary" onclick="startRun()">▶ Start translation</button>`}`,
     translating: () => `${back('names', 'Names & style')}${RUNBTNS()}`,

@@ -7,6 +7,7 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.pipeline.ProofreadTally;
+import ua.bookloom.ui.ViewNames;
 import ua.bookloom.ui.control.DurationText;
 import ua.bookloom.ui.control.StateMarker;
 import ua.bookloom.ui.i18n.ErrorWords;
@@ -235,7 +236,7 @@ public record RunStateView(
      * @param title the first line
      * @param text the second line, or {@code null}
      * @param actions its actions, left to right
-     * @param translatingOnly whether it shows on the Translating screen only (a finished run's banner)
+     * @param where the screens it shows on
      */
     public record BannerView(
             String key,
@@ -244,7 +245,7 @@ public record RunStateView(
             Text title,
             @Nullable Text text,
             List<RunAction> actions,
-            boolean translatingOnly) {
+            Where where) {
 
         /** Rejects a missing part and freezes the actions. */
         public BannerView {
@@ -253,6 +254,31 @@ public record RunStateView(
             Objects.requireNonNull(glyph, "glyph");
             Objects.requireNonNull(title, "title");
             actions = List.copyOf(Objects.requireNonNull(actions, "actions"));
+            Objects.requireNonNull(where, "where");
+        }
+
+        /** The screens a banner shows on (design D23): a warning stands only where the person can act on it. */
+        public enum Where {
+            /** Every screen: a run at work or held on an error concerns the person wherever they are. */
+            EVERYWHERE,
+            /** Translating only: a finished run's banner, which would otherwise follow the person long after it mattered. */
+            TRANSLATING,
+            /** The two screens with a Start action: a start that lacks the AI model, or was refused. */
+            START_SCREENS;
+
+            /**
+             * Whether a banner of this place shows on a screen.
+             *
+             * @param view the screen on show, or {@code null} before the first is shown
+             * @return {@code true} if it shows there, {@code false} otherwise
+             */
+            public boolean isShownOn(final @Nullable ViewNames view) {
+                return switch (this) {
+                    case EVERYWHERE -> true;
+                    case TRANSLATING -> view == ViewNames.TRANSLATING;
+                    case START_SCREENS -> view == ViewNames.NAMES_STYLE || view == ViewNames.TRANSLATING;
+                };
+            }
         }
     }
 }

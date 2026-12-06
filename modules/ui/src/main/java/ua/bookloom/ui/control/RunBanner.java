@@ -35,7 +35,8 @@ import ua.bookloom.ui.state.Tone;
  * node whose words, role and actions are replaced in place, so a change of state moves nothing on screen.
  *
  * <p>Off Translating it also offers Go to Translating while that step is open and the banner leads nowhere else; a
- * finished run's banner shows on Translating only, an action that opens the screen on show is left out, and a banner
+ * banner shows only on the screens its row names (a finished run's on Translating, a start that cannot happen on the
+ * two screens with a Start action), an action that opens the screen on show is left out, and a banner
  * whose every action does so is not shown there. Each action
  * runs its own command: Try again now resumes, Skip flags the segments in flight and goes on, Open settings and Choose
  * another model open the settings, Show details opens the failure, which never opens by itself. FX thread only; the
@@ -121,7 +122,7 @@ public final class RunBanner {
         final boolean onTranslating = navigator.currentView().get() == ViewNames.TRANSLATING;
         final @Nullable BannerView shown =
                 runs.projectOpen().get() ? runs.view().get().banner() : null;
-        if (shown == null || (shown.translatingOnly() && !onTranslating) || onlyLeadsHere(shown)) {
+        if (shown == null || !shown.where().isShownOn(navigator.currentView().get()) || onlyLeadsHere(shown)) {
             withdraw();
             return;
         }

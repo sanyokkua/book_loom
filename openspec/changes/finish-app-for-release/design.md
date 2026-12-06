@@ -1291,7 +1291,7 @@ start screens only); `control/RunBanner.refresh`; `dialog/FormCard`, `dialog/Mod
 it; `state/BookBriefViewModel.setTargetLanguage` (it replaces the brief synchronously through
 `CurrentProject.replaceBrief`, renames an automatic project name and saves); `state/StepAvailability`, unchanged.
 
-**Changes.** `state/RunStateView` (`BannerView.where`), `state/RunBanners` (`cannotStartBanner` → start screens; the
+**Changes.** `state/RunStateView` (`BannerView.where`, built with task 6.10 for the model, provider-error and refused cases), `state/RunBanners` (`cannotStartBanner` → start screens; the
 `TARGET_LANGUAGE` arm of `fixFor` and `RunStateView.GO_BRIEF` are deleted), `control/RunBanner` (`DESTINATIONS`,
 `commands`, `actionsOf` lose `GO_BRIEF`), `state/MissingInputNotice.briefChanged` (only withdraws),
 `state/RunToolbar.start` (no `noTarget` branch: its two screens are locked without a target), new

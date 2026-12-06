@@ -9,6 +9,7 @@ import ua.bookloom.api.pipeline.ProofreadTally;
 import ua.bookloom.api.pipeline.TranslationJob;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.state.RunStateView.BannerView;
+import ua.bookloom.ui.state.RunStateView.BannerView.Where;
 import ua.bookloom.ui.state.RunStateView.RunAction;
 import ua.bookloom.ui.state.RunStateView.Text;
 
@@ -48,7 +49,8 @@ final class RunBanners {
         final Text words = in.untranslated() > 0
                 ? Text.of(MessageKey.RUN_BANNER_FINISHED_UNTRANSLATED, in.untranslated(), 0)
                 : Text.of(MessageKey.RUN_BANNER_FINISHED_NONE);
-        return new BannerView("finishedNone", finishedTone(in), finishedGlyph(in), words, null, List.of(), true);
+        return new BannerView(
+                "finishedNone", finishedTone(in), finishedGlyph(in), words, null, List.of(), Where.TRANSLATING);
     }
 
     // Paragraphs export writes in the source language are a warning, told as the other warnings are.
@@ -143,34 +145,43 @@ final class RunBanners {
             final Text title,
             final @Nullable Text text,
             final List<RunAction> actions) {
-        return new BannerView(key, role, glyph, title, text, actions, false);
+        return new BannerView(key, role, glyph, title, text, actions, Where.EVERYWHERE);
     }
 
-    // The README's case is a missing AI model; a refusal or a failed preparation is told in its own words.
+    // The README's case is a missing AI model; a refusal or a failed preparation is told in its own words. Each shows
+    // on the two screens with a Start action only (design D23); a missing target language still shows everywhere until
+    // Import asks for it (task 8.4).
     private static BannerView cannotStart(final RunStateInputs in) {
         final RunAction settings = openSettings();
         return switch (in.notice()) {
             // A refusal can come after work was done (an export refused at the run's end), so it is not "cannot start".
             case RunNotice.Refused(var error) ->
-                banner(
+                new BannerView(
                         "refused",
                         Tone.WARN,
                         WARNING_GLYPH,
                         Text.of(MessageKey.TRANSLATING_REFUSED_TITLE),
                         Text.of(MessageKey.RUN_BANNER_PLAIN, error),
-                        List.of());
+                        List.of(),
+                        Where.START_SCREENS);
             case RunNotice.ProviderError provider ->
-                cannotStartBanner(OTHER, Text.of(MessageKey.RUN_BANNER_PLAIN, provider.error()), List.of(settings));
-            case RunNotice.MissingInput(var which) -> {
-                final String token = which.token();
-                yield cannotStartBanner(
-                        token, Text.of(MessageKey.TRANSLATING_MISSING_TEXT, token), fixFor(which, settings));
-            }
-            case null -> {
-                final String token = RunNotice.Input.MODEL.token();
-                yield cannotStartBanner(token, Text.of(MessageKey.TRANSLATING_MISSING_TEXT, token), List.of(settings));
-            }
+                cannotStartBanner(
+                        OTHER,
+                        Text.of(MessageKey.RUN_BANNER_PLAIN, provider.error()),
+                        List.of(settings),
+                        Where.START_SCREENS);
+            case RunNotice.MissingInput(var which) -> missing(which, settings);
+            case null -> missing(RunNotice.Input.MODEL, settings);
         };
+    }
+
+    private static BannerView missing(final RunNotice.Input which, final RunAction settings) {
+        final String token = which.token();
+        return cannotStartBanner(
+                token,
+                Text.of(MessageKey.TRANSLATING_MISSING_TEXT, token),
+                fixFor(which, settings),
+                which == RunNotice.Input.TARGET_LANGUAGE ? Where.EVERYWHERE : Where.START_SCREENS);
     }
 
     // Each missing input leads to where it is supplied: the model to the settings, the target language to the brief.
@@ -184,14 +195,16 @@ final class RunBanners {
         };
     }
 
-    private static BannerView cannotStartBanner(final String token, final Text text, final List<RunAction> actions) {
-        return banner(
+    private static BannerView cannotStartBanner(
+            final String token, final Text text, final List<RunAction> actions, final Where where) {
+        return new BannerView(
                 "cannotStart",
                 Tone.WARN,
                 WARNING_GLYPH,
                 Text.of(MessageKey.RUN_BANNER_CANNOT_START, token),
                 text,
-                actions);
+                actions,
+                where);
     }
 
     private static BannerView pausedAfterError(final RunStateInputs in) {
@@ -238,7 +251,7 @@ final class RunBanners {
                         : Text.of(MessageKey.RUN_BANNER_FINISHED_REVIEW, in.toReview()),
                 null,
                 List.of(review),
-                true);
+                Where.TRANSLATING);
     }
 
     private static List<RunAction> pausedOnErrorActions(final RunStateInputs in) {

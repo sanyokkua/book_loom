@@ -62,6 +62,11 @@ abstract class TranslatingScreenTestBase extends ImportScreenTestBase {
 
     @Override
     protected Injector createInjector(final Locale locale) {
+        return runGraph(locale).build();
+    }
+
+    /** The graph with the recording engine, for a subclass that replaces one more part before building it. */
+    UiTestInjector.Builder runGraph(final Locale locale) {
         return UiTestInjector.builder(locale)
                 .projects(projects)
                 .models(models)
@@ -69,8 +74,7 @@ abstract class TranslatingScreenTestBase extends ImportScreenTestBase {
                 .glossary(glossary)
                 .namesPass(namesPass)
                 .reviewDesk(desk)
-                .reviewMode(launchMode)
-                .build();
+                .reviewMode(launchMode);
     }
 
     /** Rebuilds the window from a graph launched with this review mode, as the launch flag would. */
