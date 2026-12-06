@@ -41,33 +41,40 @@ class ProjectsEmptyTest extends ProjectsScreenTestBase {
                 .doesNotContain("always");
     }
 
+    private static final String CHOOSE = "This computer has %d GB. Choose the largest model it can run: a larger model"
+            + " translates better, and which one is best depends on the languages. ";
+
     @Test
-    void recommend_16gb_namesE4b() throws Exception {
+    void recommendation_sixteenGb_namesE4bAndSaysWhat26bNeeds() throws Exception {
         memory.gigabytes(16);
         showEmptyListing();
 
         assertThat(line())
-                .isEqualTo(
-                        "This computer has 16 GB: gemma4:e4b is recommended. Pull it with `ollama pull gemma4:e4b`.");
+                .isEqualTo(CHOOSE.formatted(16)
+                        + "A suggestion that fits: gemma4:e4b (`ollama pull gemma4:e4b`)."
+                        + " gemma4:26b did well for Ukrainian and needs 24 GB.");
     }
 
     @Test
-    void recommend_32gb_names26bA4b() throws Exception {
+    void recommendation_thirtyTwoGb_advisesTheLargestModelAndNamesGemma26bAsASuggestion() throws Exception {
         memory.gigabytes(32);
         showEmptyListing();
 
-        assertThat(line()).contains("gemma4:26b-a4b is recommended").doesNotContain("31b");
+        assertThat(line())
+                .isEqualTo(CHOOSE.formatted(32)
+                        + "A suggestion that did well for Ukrainian: gemma4:26b (`ollama pull gemma4:26b-a4b`).")
+                .doesNotContain("31b")
+                .doesNotContain("is recommended");
         assertThat(isPresent("projects-empty-optin")).isFalse();
     }
 
     @Test
-    void recommend_48gb_offers31b() throws Exception {
+    void recommendation_fortyEightGb_offersNoSecondLine() throws Exception {
         memory.gigabytes(48);
         showEmptyListing();
 
-        assertThat(line()).contains("gemma4:26b-a4b is recommended");
-        assertThat(((Label) node("projects-empty-optin")).getText())
-                .isEqualTo("Optional, best quality, slower, not measured here: gemma4:31b (`ollama pull gemma4:31b`).");
+        assertThat(line()).contains("gemma4:26b (`ollama pull gemma4:26b-a4b`)").doesNotContain("31b");
+        assertThat(isPresent("projects-empty-optin")).isFalse();
     }
 
     @Test

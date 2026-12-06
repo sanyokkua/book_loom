@@ -1,6 +1,5 @@
 package ua.bookloom.ui.control;
 
-import java.util.ArrayList;
 import java.util.List;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -12,7 +11,7 @@ import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.ModelRecommendation;
 
 /**
- * The model advice lines every place that chooses a model shows. They are plain wrapping text: the pull command is
+ * The model advice line every place that chooses a model shows. They are plain wrapping text: the pull command is
  * for the person to run, so there is no button and nothing here starts a process.
  */
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs, so it
@@ -22,28 +21,25 @@ import ua.bookloom.ui.state.ModelRecommendation;
 public final class RecommendationLine {
 
     /**
-     * The lines for this computer's memory.
+     * The line for this computer's memory.
      *
-     * @param idPrefix the screen's id stem; the lines get {@code <stem>-recommend} and {@code <stem>-optin}
-     * @return the labels in order, empty when the memory is unknown; never null
+     * @param idPrefix the screen's id stem; the line gets {@code <stem>-recommend}
+     * @return the label, or nothing when the memory is unknown; never null
      */
     public static List<Node> nodes(final Messages messages, final MemorySource memory, final String idPrefix) {
-        final List<Node> lines = new ArrayList<>();
-        ModelRecommendation.of(memory.totalBytes()).ifPresent(rec -> {
-            lines.add(line(
-                    idPrefix + "-recommend",
-                    messages.get(
-                            MessageKey.MODEL_RECOMMEND_LINE,
-                            Integer.toString(rec.gb()),
-                            rec.recommended(),
-                            ModelRecommendation.pullCommand(rec.recommended()))));
-            rec.optIn()
-                    .ifPresent(tag -> lines.add(line(
-                            idPrefix + "-optin",
-                            messages.get(
-                                    MessageKey.MODEL_RECOMMEND_OPTIN, tag, ModelRecommendation.pullCommand(tag)))));
-        });
-        return lines;
+        return ModelRecommendation.of(memory.totalBytes())
+                .<Node>map(rec -> line(
+                        idPrefix + "-recommend",
+                        messages.get(
+                                MessageKey.MODEL_RECOMMEND_LINE,
+                                Integer.toString(rec.gb()),
+                                rec.isLarge() ? "large" : "small",
+                                rec.name(),
+                                ModelRecommendation.pullCommand(rec.recommended()),
+                                ModelRecommendation.LARGE_NAME,
+                                Integer.toString(ModelRecommendation.LARGE_FROM_GB))))
+                .stream()
+                .toList();
     }
 
     private static Label line(final String id, final String text) {

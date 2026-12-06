@@ -12,20 +12,28 @@ class ModelRecommendationTest {
 
     private static final long GB = 1L << 30;
 
+    @Test
+    void of_thirtyTwoGb_suggestsGemma26b() {
+        final ModelRecommendation rec = ModelRecommendation.of(32 * GB).orElseThrow();
+        assertThat(rec.name()).isEqualTo("gemma4:26b");
+        assertThat(rec.recommended()).isEqualTo("gemma4:26b-a4b");
+        assertThat(rec.isLarge()).isTrue();
+    }
+
+    @Test
+    void of_fortyEightGb_suggestsNothingLarger() {
+        final ModelRecommendation rec = ModelRecommendation.of(48 * GB).orElseThrow();
+        assertThat(rec.name()).isEqualTo("gemma4:26b");
+        assertThat(rec.recommended()).doesNotContain("31b");
+    }
+
     @ParameterizedTest
-    @CsvSource({"8, gemma4:e4b", "23, gemma4:e4b", "24, gemma4:26b-a4b", "35, gemma4:26b-a4b", "64, gemma4:26b-a4b"})
-    void of_memory_recommendsTheTier(final long gb, final String tag) {
-        assertThat(ModelRecommendation.of(gb * GB).orElseThrow().recommended()).isEqualTo(tag);
-    }
-
-    @Test
-    void of_35gb_offersNoLargerModel() {
-        assertThat(ModelRecommendation.of(35 * GB).orElseThrow().optIn()).isEmpty();
-    }
-
-    @Test
-    void of_36gb_offersThe31b() {
-        assertThat(ModelRecommendation.of(36 * GB).orElseThrow().optIn()).hasValue("gemma4:31b");
+    @CsvSource({"8", "16", "23"})
+    void of_sixteenGb_suggestsE4b(final long gb) {
+        final ModelRecommendation rec = ModelRecommendation.of(gb * GB).orElseThrow();
+        assertThat(rec.name()).isEqualTo("gemma4:e4b");
+        assertThat(rec.recommended()).isEqualTo("gemma4:e4b");
+        assertThat(rec.isLarge()).isFalse();
     }
 
     @Test

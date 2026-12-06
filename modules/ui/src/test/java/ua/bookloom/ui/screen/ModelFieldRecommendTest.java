@@ -21,13 +21,14 @@ class ModelFieldRecommendTest extends SettingsScreenTestBase {
     }
 
     @Test
-    void modelField_36gb_namesTheTierAndTheOptIn() {
+    void modelField_36gb_advisesTheLargestAndSuggestsGemma26b() {
         openSettings();
 
         assertThat(((Label) required("settings-model-recommend")).getText())
-                .isEqualTo("This computer has 36 GB: gemma4:26b-a4b is recommended."
-                        + " Pull it with `ollama pull gemma4:26b-a4b`.");
-        assertThat(((Label) required("settings-model-optin")).getText()).contains("gemma4:31b");
+                .isEqualTo("This computer has 36 GB. Choose the largest model it can run: a larger model translates"
+                        + " better, and which one is best depends on the languages."
+                        + " A suggestion that did well for Ukrainian: gemma4:26b (`ollama pull gemma4:26b-a4b`).");
+        assertThat(scene.getRoot().lookup("#settings-model-optin")).isNull();
     }
 
     @Test
@@ -67,8 +68,6 @@ class ModelFieldRecommendTest extends SettingsScreenTestBase {
         onFx(() -> kindCombo().setValue(ProviderKind.OPENAI_COMPATIBLE));
 
         assertThat(recommendShown()).isFalse();
-        assertThat(ThemeTestSupport.onFx(() -> required("settings-model-optin").isVisible()))
-                .isFalse();
     }
 
     @Test

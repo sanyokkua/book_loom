@@ -169,10 +169,13 @@ model or tab with unsaved changes asks "Save the settings of gemma4:e4b · Ollam
 | Per-provider remembered model | derived | last used        | —                                                                                                     | FR-MODEL-04                           |
 
 **Recommendation under the model field.** Where a model is chosen (the model field and the model-pick dialog) one line
-reads "This computer has {GB} GB: {model} is recommended. Pull it with `ollama pull {model}`." The tier follows the
-computer's memory, and the line appears for Ollama providers only (the Ollama dialect, or an engine detected as Ollama
-behind /v1), never under LM Studio or another server, where `ollama pull` is wrong: under 24 GB gemma4:e4b, 24 GB or more gemma4:26b-a4b, and from 36 GB a second line "Optional, best
-quality, slower, not measured here: gemma4:31b (`ollama pull gemma4:31b`)." The command is text; BookLoom never runs it.
+advises the largest model the computer can run and only suggests one by name: "This computer has {GB} GB. Choose the
+largest model it can run: a larger model translates better, and which one is best depends on the languages." then, from
+24 GB, "A suggestion that did well for Ukrainian: gemma4:26b (`ollama pull gemma4:26b-a4b`).", and under 24 GB "A
+suggestion that fits: gemma4:e4b (`ollama pull gemma4:e4b`). gemma4:26b did well for Ukrainian and needs 24 GB." The
+line appears for Ollama providers only (the Ollama dialect, or an engine detected as Ollama behind /v1), never under LM
+Studio or another server, where `ollama pull` is wrong. No larger model is offered and no model gets a profile, prompt or
+format of its own. The command is text; BookLoom never runs it.
 
 **Model advice lines (built, redesign 9.7).** Under the verdict line, wrapped plain lines, each shown only while it has
 something to say; none is a dialog and none changes a setting. In order: *identity* ("Understood: {model} · {quant} ·

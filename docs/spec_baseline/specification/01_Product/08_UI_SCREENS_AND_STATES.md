@@ -340,9 +340,10 @@ found**: "BookLoom could not choose an AI model by itself. Press Try again, or c
 program…", which opens Settings; while Try again looks, the line reads "Looking for an AI program on this computer…"
 with Try again off, and when it finds nothing again it adds "Still nothing answered."), and **＋ New translation**.
 The tagline under the title reads "Translate a book. Private when you use a local AI model." While no project exists,
-a **recommendation line** follows by this computer's memory ("This computer has {GB} GB: {model} is recommended. Pull it
-with `ollama pull {model}`."; under 24 GB gemma4:e4b, 24 GB or more gemma4:26b-a4b, from 36 GB also "Optional, best
-quality, slower, not measured here: gemma4:31b"); the command is text and is never run. The same line shows under the
+a **recommendation line** follows by this computer's memory ("This computer has {GB} GB. Choose the largest model it
+can run: a larger model translates better, and which one is best depends on the languages." and one suggestion: from 24
+GB gemma4:26b with `ollama pull gemma4:26b-a4b`, under 24 GB gemma4:e4b, with a note that gemma4:26b needs 24 GB);
+the command is text and is never run. The same line shows under the
 model field and in the model-pick dialog, and every model picker (the Models chooser, the Providers model list, the
 model-pick dialog) has a **Filter models by name** field (`07_SETTINGS.md#models-tab`).
 
