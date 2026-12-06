@@ -58,7 +58,7 @@ final class RunWiring {
         this.chunkRunners = new ChunkRunnerFactory(tools, stores, checks);
         this.templates = tools.templates();
         this.words = checks.words();
-        this.proofreadWiring = new ProofreadWiring(tools, this.stores, checks.proofread(), words, checks.splitter());
+        this.proofreadWiring = new ProofreadWiring(tools, this.stores, checks.proofread(), words);
         this.clock = pacing.clock();
         this.pacedBatchSize = pacing.batchSize();
         this.providerKind = logFacts.providerKind();

@@ -23,7 +23,6 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentRecord;
-import ua.bookloom.pipeline.MergeCalls;
 import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.context.TranslatePlanner;
 import ua.bookloom.pipeline.heal.GateFunction;
@@ -84,15 +83,9 @@ public final class ProofreadStage {
      * @param routed the router that answers a call a pause, a stop or a provider error interrupted
      * @param planner the run's planner, whose model profile sizes a window and whose map a window reads
      * @param words the word validator the audit reads a rewrite with
-     * @param merge the extra drafts and the merge call of a marked paragraph at Max on a large model (design D22)
      */
     public record Windows(
-            ProofreadCall call,
-            GateFunction gate,
-            RoutedCalls routed,
-            TranslatePlanner planner,
-            WordValidator words,
-            MergeCalls merge) {
+            ProofreadCall call, GateFunction gate, RoutedCalls routed, TranslatePlanner planner, WordValidator words) {
 
         /** Rejects a missing part. */
         public Windows {
@@ -101,7 +94,6 @@ public final class ProofreadStage {
             Objects.requireNonNull(routed, "routed");
             Objects.requireNonNull(planner, "planner");
             Objects.requireNonNull(words, "words");
-            Objects.requireNonNull(merge, "merge");
         }
     }
 
@@ -214,25 +206,12 @@ public final class ProofreadStage {
         return windowsRead(projectId, listed, progress);
     }
 
-    // At Fast the pass reads no window; at Balanced and Max it reads the marked and doubtful ones. At Max on a large
-    // model the marked paragraphs are merged first, and a kept merge is read in no window.
+    // At Fast the pass reads no window; at Balanced and Max it reads the marked and doubtful ones.
     private RunEnd windowsRead(final String projectId, final Done listed, final Supplier<JobProgress> progress) {
         final ProofreadWindowPass.State state = new ProofreadWindowPass.State(
                 listed.stored().book(), listed.stored().records(), listed.open(), listed.marks());
-        final RunStores stores = parts.stores();
-        final MergePass.Merged merged = new MergePass(
-                        windows,
-                        settings,
-                        sinks,
-                        stores,
-                        new RevisionWriter(stores.segments(), parts.tools().deferrals()))
-                .run(state, progress);
-        final RunEnd end = merged.end();
-        if (end != null) {
-            return end;
-        }
-        return new ProofreadWindowPass(windows, settings, sinks, stores)
-                .run(merged.state(), progress)
+        return new ProofreadWindowPass(windows, settings, sinks, parts.stores())
+                .run(state, progress)
                 .orElseGet(() -> completed(projectId, listed.passed()));
     }
 

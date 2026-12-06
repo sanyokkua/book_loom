@@ -1,10 +1,6 @@
 package ua.bookloom.pipeline.qa;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -82,46 +78,6 @@ public final class NeverWorse {
         return beforeHard < candidateHard
                 || (beforeHard == candidateHard
                         && blockers(before).size() < blockers(candidate).size());
-    }
-
-    /**
-     * The defects a new text adds to the one it would replace (design D22): each failed hard gate and each blocking or
-     * repair-level finding of the new text not matched one for one by the same finding of the old text — the same
-     * check, severity and note — so a second missing name of a check the old text already fails, or a repair-level
-     * finding grown into a blocking one, counts. A merge is trusted for wording the checks cannot score, so only these
-     * refuse it, never a score.
-     *
-     * @param candidate the non-null evaluated new text
-     * @param before the non-null evaluated text it would replace
-     * @return the raising checks in the candidate's order, once each; never null, empty when nothing is added
-     */
-    public static List<String> addedDefects(final QaResult candidate, final QaResult before) {
-        Objects.requireNonNull(candidate, "candidate");
-        Objects.requireNonNull(before, "before");
-        final Map<List<String>, Integer> had = new HashMap<>();
-        defects(before).forEach(defect -> had.merge(defect, 1, Integer::sum));
-        final Set<String> added = new LinkedHashSet<>();
-        for (final List<String> defect : defects(candidate)) {
-            if (had.merge(defect, -1, Integer::sum) < 0) {
-                added.add(defect.getFirst());
-            }
-        }
-        log.debug("never-worse added defects={} before={}", added, had.size());
-        return List.copyOf(added);
-    }
-
-    // Each defect as its raising check, then what tells two of the same check apart: a hard gate's note, or a
-    // finding's severity and note.
-    private static List<List<String>> defects(final QaResult qa) {
-        final List<List<String>> defects = new ArrayList<>();
-        qa.hardGates().stream()
-                .filter(result -> !result.passed())
-                .forEach(result -> defects.add(List.of(raiser(result), "gate", String.valueOf(result.finding()))));
-        qa.findings().stream()
-                .filter(finding -> CheckLevels.of(finding) != CheckLevel.NOTE)
-                .forEach(finding -> defects.add(
-                        List.of(finding.raisedBy(), finding.severity().name(), finding.note())));
-        return defects;
     }
 
     private static Verdict byScore(

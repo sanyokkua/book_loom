@@ -547,7 +547,7 @@ rows of `project_docs`, told apart by `S/sqlite/DocKind` (`LEXICON`, `CHAPTER_SU
 | `GlossaryDocument` → `GlossaryEntry` | `genderSeedTried` and `meaningChoice` removed | D6, D21 |
 | `Project` | gains `PrepareState prepare` (`briefDone`, `namesDone`) | D20 |
 | `Project` → `BookBrief` | gains `dialByModel` | D21 |
-| `ModelSettings` (measured seconds per `CallKind`) | `CallKind.TERM_CHOICE` removed; `MERGE` added by 7.2, reverted if 7.1 fails | D7, D22 |
+| `ModelSettings` (measured seconds per `CallKind`) | `CallKind.TERM_CHOICE` removed (`MERGE` was added by 7.2 and reverted by 7.6) | D7, D22 |
 | settings table (not a shape) | `brief.lastTarget` added; `run.defaultDial` absent by default | D21 |
 | `Project` → `BookBrief` | `apostrophe`, `quoteStyle`, `defaultAddress`, `conventions` removed with `Address`, `AddressForm`, `QuoteStyle` | D26 |
 | `Project` → `BookBrief`, `BriefSuggestion` | `storyShape`, `chapterSummaries` removed with `StoryShape` | D13 |

@@ -16,12 +16,6 @@
 # BOOKLOOM_EVAL_OUT_DIR on; it prints no table, default timeout 24 h. Read the runs with scripts/eval-score.py blind
 # --complete and panel (docs/evaluation/panel.md). BOOKLOOM_LOG_LEVEL=TRACE raises the test log, which lands in
 # modules/pipeline/build/test-logs/test-<worker>.log.
-# --suite merge --out-dir <dir> (MergeEvalTest) measures the merge-at-Max pass by a replayed fork (design D22): BOOKLOOM_MERGE_ARM=a
-# runs the two merge-en-uk / merge-ru-uk books at the dial (BOOKLOOM_EVAL_DIAL, default MAX) and records every model call under
-# <dir>/<dataset>/calls.jsonl; BOOKLOOM_MERGE_ARM=b, on the code with the merge pass, runs the same books on a fresh import,
-# replays arm a's replies up to the Proofread stage (BOOKLOOM_MERGE_RECORDING = arm a's <dir>) and goes live from there. It
-# needs BOOKLOOM_PANEL_DIR, --out-dir under .temporary_context/ and BOOKLOOM_MERGE_ARM; it writes the history runs merge-a /
-# merge-b and prints no table, default timeout 24 h.
 # --suite cal (JudgeCalibrationEvalTest) runs the local judge over the cal-1 items of the splits BOOKLOOM_EVAL_CAL_SPLITS
 # names (default dev); BOOKLOOM_EVAL_MODEL is the judge (default gemma4:26b-mlx), BOOKLOOM_EVAL_JUDGE_THINK=on turns its
 # thinking on, BOOKLOOM_EVAL_RUBRIC_FILE names a rubric being tuned. Score it with `eval-score.py calibrate --judge latest:cal`.
@@ -37,7 +31,7 @@
 # the names and gold suites run one owner book. The loop above it: scripts/probe.sh (one case), --quick, --suite mini, then
 # one full run per suite, and the 26b once at the end of a change (docs/DEVELOPMENT.md, "The fast loop").
 #   scripts/eval-matrix.sh [--only PREFIX] [--table-only] [--models "ollama:gemma4:e4b-nvfp4 lmstudio:google/gemma-4-e4b"] [--all-models] [--quick] [--book-file PATH] [--out-dir DIR]
-#                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book|panel|cal|bare-names|proofread-judge|merge] [--batch-sizes 4,8]
+#                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book|panel|cal|bare-names|proofread-judge] [--batch-sizes 4,8]
 #                          [--repeats K] [--pair en-uk|ru-uk] [--baseline-of SHA] [--panel panel-en-uk|panel-ru-uk]
 # Thinking is decided per model from its profile (redesign task 6.7), so the matrix has no reasoning switch. Batches go out
 # in one JSON format (redesign task 2.3: no format, notes or related-pairs switch is left).
@@ -215,21 +209,6 @@ if [ "$SUITE" = panel ] && [ "$TABLE_ONLY" = 0 ]; then
   check_out_dir
 fi
 
-# The merge suite fails fast too: the arm, the owner folder and, for arm b, arm a's recording.
-if [ "$SUITE" = merge ] && [ "$TABLE_ONLY" = 0 ]; then
-  case "${BOOKLOOM_MERGE_ARM:-}" in a|b) ;; *) echo "--suite merge needs BOOKLOOM_MERGE_ARM=a or b" >&2; exit 2 ;; esac
-  [ -n "${BOOKLOOM_PANEL_DIR:-}" ] && [ -d "$BOOKLOOM_PANEL_DIR" ] || { echo "--suite merge needs BOOKLOOM_PANEL_DIR (the owner folder holding merge-en-uk/ and merge-ru-uk/)" >&2; exit 2; }
-  [ -n "$OUT_DIR" ] || { echo "--suite merge needs --out-dir (under .temporary_context/)" >&2; exit 2; }
-  if [ "$BOOKLOOM_MERGE_ARM" = b ]; then
-    [ -d "${BOOKLOOM_MERGE_RECORDING:-}" ] || { echo "--suite merge arm b needs BOOKLOOM_MERGE_RECORDING (arm a's --out-dir)" >&2; exit 2; }
-    BOOKLOOM_MERGE_RECORDING=$(cd "$BOOKLOOM_MERGE_RECORDING" && pwd -P) || exit 2
-    export BOOKLOOM_MERGE_RECORDING
-  fi
-  BOOKLOOM_PANEL_DIR=$(cd "$BOOKLOOM_PANEL_DIR" && pwd -P) || exit 2
-  export BOOKLOOM_PANEL_DIR BOOKLOOM_MERGE_ARM
-  check_out_dir
-fi
-
 if [ "$QUICK" = 1 ]; then
   export BOOKLOOM_EVAL_QUICK=1
   if [ "$SUITE" = sequence ]; then
@@ -261,7 +240,6 @@ if [ "$SUITE" = book ]; then
 fi
 case "$SUITE" in
   panel) MATRIX_TESTS='*PanelEvalTest' ;;
-  merge) MATRIX_TESTS='*MergeEvalTest' ;;
   cal) MATRIX_TESTS='*JudgeCalibrationEvalTest' ;;
   bare-names) MATRIX_TESTS='*BareNamesEvalTest' ;;
   proofread-judge) MATRIX_TESTS='*ProofreadJudgeEvalTest' ;;
@@ -269,7 +247,7 @@ esac
 export MATRIX_TESTS="${MATRIX_TESTS:-}"
 
 REPORTS=modules/pipeline/build/reports/promptEval
-if [ "$SUITE" = book ] || [ "$SUITE" = panel ] || [ "$SUITE" = merge ]; then DEFAULT_TIMEOUT=86400; elif [ "$SUITE" = sequence ] || [ "$SUITE" = names ] || [ "$SUITE" = article ]; then DEFAULT_TIMEOUT=5400; else DEFAULT_TIMEOUT=1500; fi
+if [ "$SUITE" = book ] || [ "$SUITE" = panel ]; then DEFAULT_TIMEOUT=86400; elif [ "$SUITE" = sequence ] || [ "$SUITE" = names ] || [ "$SUITE" = article ]; then DEFAULT_TIMEOUT=5400; else DEFAULT_TIMEOUT=1500; fi
 
 # One (suite x model) Gradle run with its watchdog; it runs under scripts/gradle-lock.sh (see gradle_locked), so the
 # timeout counts only the time Gradle really holds the lock, not the wait in the queue.
@@ -431,7 +409,7 @@ if sys.argv[2] == "names":
             print("%-30s %-32s %6.0f%% %6d %5.0f%% %8.0f%% %6d %5d %5d %6d %7.1f" % (r["model"][-30:], b["book"][-32:], 100 * s["genderAccuracy"], s["wrongButVerified"], 100 * s["typeAccuracy"], 100 * s["clusterRate"], max(s["spellings"].values(), default=0), s["junkKept"], s["realNamesLost"], s["calls"], s["minutes"]))
     print("(gender: share of characters with five or more mentions that ended with the gold gender; wrongV: a wrong gender not marked suggested; cluster1G: person clusters holding one gender; spell: most spellings of one person's name, 1 is ideal; junk: gold junk left in the glossary; lost: real names missing)")
     sys.exit(0)
-if sys.argv[2] in ("cal", "bare-names", "proofread-judge", "panel", "merge"):
+if sys.argv[2] in ("cal", "bare-names", "proofread-judge", "panel"):
     print("%s runs written to the eval history; read them with scripts/eval-score.py" % sys.argv[2])
     sys.exit(0)
 if sys.argv[2] == "book":
@@ -506,7 +484,7 @@ if sys.argv[2] in STAGES:
         for r in fields:
             print("%-36s " % r["model"] + " ".join("%*s" % (len(n), "n/a" if r["perField"].get(n) is None else "%.0f%%" % (100 * r["perField"][n])) for n in names))
     sys.exit(0)
-rows = [r for r in reports if r.get("suite") not in ("batch", "realrun", "sequence", "recall", "stability", "gold", "names", "coref", "mini", "article", "book", "cal", "bare-names", "proofread-judge", "panel-app", "panel-plain", "merge-a", "merge-b") + STAGES]
+rows = [r for r in reports if r.get("suite") not in ("batch", "realrun", "sequence", "recall", "stability", "gold", "names", "coref", "mini", "article", "book", "cal", "bare-names", "proofread-judge", "panel-app", "panel-plain") + STAGES]
 cols = ["parse", "gate", "script", "marker", "injection"]
 print("%-36s %-8s " % ("model", "rules") + " ".join("%7s" % c[:7] for c in cols) + "  ok")
 for r in rows:

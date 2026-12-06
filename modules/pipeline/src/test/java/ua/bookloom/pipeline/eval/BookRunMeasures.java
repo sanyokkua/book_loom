@@ -93,24 +93,19 @@ final class BookRunMeasures {
      * These are the marks left after the run, composed as the review desk composes them from the stored state.
      */
     static Map<String, Integer> proofreadReasons(final Prepared prepared) {
-        final List<Mark> marks = marks(prepared);
-        final Map<String, Integer> counts = reasonPrefixes(marks);
-        log.debug("Marks left after the run: {} segments, reasons {}", marks.size(), counts);
-        return counts;
-    }
-
-    /** The marks of both tiers the stored state gives now, in reading order, as the review desk composes them. */
-    static List<Mark> marks(final Prepared prepared) {
         Objects.requireNonNull(prepared, "prepared");
         final String id = prepared.projectId();
         final MarkList.Book book = new MarkList.Book(
                 SequenceJobs.storedBrief(prepared),
                 prepared.document(),
                 Objects.requireNonNull(prepared.stores().glossary().all(id).data(), "glossary"));
-        return MarkList.of(
+        final List<Mark> marks = MarkList.of(
                 book,
                 Objects.requireNonNull(prepared.stores().segments().all(id).data(), "segments"),
                 Objects.requireNonNull(prepared.deferrals().open(id).data(), "deferrals"));
+        final Map<String, Integer> counts = reasonPrefixes(marks);
+        log.debug("Marks left after the run: {} segments, reasons {}", marks.size(), counts);
+        return counts;
     }
 
     /** The marks per reason prefix, a mark counted once for each distinct prefix its reasons carry. */

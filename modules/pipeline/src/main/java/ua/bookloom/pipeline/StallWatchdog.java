@@ -94,7 +94,7 @@ final class StallWatchdog {
                 outstanding.set(new Outstanding(started.kind(), started.segmentIds(), now, ceilingOf(started)));
             case ModelCallFinished finished -> {
                 outstanding.set(null);
-                if (finished.isAnswered() && (isProofreadKind(finished.kind()) || stage.get() == JobStage.PREP)) {
+                if (finished.isAnswered() && (finished.kind() == CallKind.PROOFREAD || stage.get() == JobStage.PREP)) {
                     log.debug(
                             "Stall watchdog progress: {} call answered segmentIds={}",
                             finished.kind(),
@@ -184,10 +184,5 @@ final class StallWatchdog {
     private static Duration ceilingOf(final ModelCallStarted started) {
         final Duration timeout = started.timeout();
         return timeout == null ? UNTIMED_CEILING : Duration.ofMillis(Math.round(timeout.toMillis() * CEILING_FACTOR));
-    }
-
-    // The Proofread stage decides no segment while it reads, so an answered proofread or merge call is its progress.
-    private static boolean isProofreadKind(final CallKind kind) {
-        return kind == CallKind.PROOFREAD || kind == CallKind.MERGE;
     }
 }

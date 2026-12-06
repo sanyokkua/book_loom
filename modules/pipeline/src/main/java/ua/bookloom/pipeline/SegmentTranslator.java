@@ -30,7 +30,6 @@ import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.prompt.ChatRequests;
 import ua.bookloom.pipeline.prompt.DraftStep;
 import ua.bookloom.pipeline.prompt.ModelCalls;
-import ua.bookloom.pipeline.prompt.Reseed;
 
 /**
  * The draft step: one draft call, with at most one format re-ask, whose reply is read by design D3's reply
@@ -272,29 +271,21 @@ public final class SegmentTranslator {
     }
 
     /**
-     * A segment's draft sent again on its own with its own seed, and its own temperature when {@code reseed} names one,
-     * so it can differ from the replies the segment already got: a run's last draft ({@link Reseed#LAST_DRAFT}) and the
-     * extra drafts of a merge at Max ({@link Reseed#MERGE_DRAFTS}). Above {@code budgetTokens} it is drafted in pieces.
+     * The last draft of a segment: its draft again, on its own and with its own seed ({@link ChatRequests#LAST_DRAFT_SEED}),
+     * so it can differ from the replies the segment already got.
      */
-    public Result<DraftOutcome> translateReseeded(
+    public Result<DraftOutcome> translateLastDraft(
             final Segment segment,
             final TranslateContext context,
             final ProtectedMask mask,
             final SentenceSplitter splitter,
-            final int budgetTokens,
-            final Reseed reseed) {
+            final int budgetTokens) {
         Objects.requireNonNull(segment, SEGMENT);
         Objects.requireNonNull(context, CONTEXT);
         Objects.requireNonNull(mask, "mask");
         Objects.requireNonNull(splitter, "splitter");
-        Objects.requireNonNull(reseed, "reseed");
-        log.debug(
-                "Drafting segment id={} again seed={} temperature={}",
-                segment.id(),
-                reseed.seed(),
-                reseed.temperature());
         final DraftAttempt attempt = DraftAttempt.of(segment, context, mask, "", false);
-        return split(attempt.reseeded(reseed), splitter, budgetTokens);
+        return split(attempt.withSeed(ChatRequests.LAST_DRAFT_SEED), splitter, budgetTokens);
     }
 
     /**

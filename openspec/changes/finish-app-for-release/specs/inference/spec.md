@@ -36,9 +36,9 @@ WHERE a model's temperature choice is My value, the system SHALL make every requ
 
 ### Requirement: Send each call kind of the three stages at its own temperature
 
-WHERE a model's temperature choice is Let BookLoom choose, the system SHALL send each call at the temperature of its kind: draft `0.2` (`0.1` for a desk retry that asks for a lower one), repair `0.1` with a seed, proofread `0.1`, WHERE the merge at Max is built the two extra drafts of a merge `0.2` and `0.4`, each with a new seed, and the merge call `0.2`, and every names-pass, brief and file-name call `0.2`.
+WHERE a model's temperature choice is Let BookLoom choose, the system SHALL send each call at the temperature of its kind: draft `0.2` (`0.1` for a desk retry that asks for a lower one), repair `0.1` with a seed, proofread `0.1`, and every names-pass, brief and file-name call `0.2`.
 
-**Source**: `research/review-digest.md#merge-results-on-gemma426b`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: every call stays low and near-deterministic for fidelity; a repair and a proofread, which must change only what is wrong, are the steadiest, and a repair gets a new seed so it does not repeat the failed draft word for word. Where the merge at Max is built (it must first pass the gate stated in the design anchor), the two extra drafts of a merge get new seeds for the same reason: three copies of one text give the merge nothing to choose from, and the review found drafts written hot (0.8) merge worse than low ones. A person can instead fix one temperature for a model, or send none for models that refuse the setting.
+**Source**: `research/review-digest.md#merge-results-on-gemma426b`. In plain words: every call stays low and near-deterministic for fidelity; a repair and a proofread, which must change only what is wrong, are the steadiest, and a repair gets a new seed so it does not repeat the failed draft word for word. A person can instead fix one temperature for a model, or send none for models that refuse the setting.
 
 #### Scenario: A repair is steadier than a draft
 
@@ -65,11 +65,6 @@ WHERE a model's temperature choice is Let BookLoom choose, the system SHALL send
 
 - **WHEN** the model's choice is Don't send and a draft call is made
 - **THEN** the request body has no `temperature` key
-
-#### Scenario: The extra drafts of a merge differ by seed and temperature
-
-- **WHEN** the merge at Max is built and a Max run on `gemma4:26b` merges the marked paragraph `ch07.xhtml:41` with the choice Let BookLoom choose
-- **THEN** the two extra draft requests carry `"temperature":0.2` and `"temperature":0.4`, each with a `seed` that differs from the first draft's and from the other's, and the merge request carries `"temperature":0.2`
 
 ### Requirement: The pseudo model answers every call kind with the text in capitals
 

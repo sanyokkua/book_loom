@@ -3,7 +3,6 @@ package ua.bookloom.pipeline.proofread;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
@@ -11,11 +10,9 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.project.Deferral;
-import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.heal.GateResult;
-import ua.bookloom.pipeline.qa.QaResult;
 
 /**
  * Stores one revised target: a machine-owned segment takes it as its machine target in both forms; a segment the
@@ -159,63 +156,6 @@ public final class RevisionWriter {
         how.set(Stored.MACHINE_TARGET);
         return current.withMachineTarget(revised.restored(), revised.maskedForm())
                 .withStatus(change.statusAfter(current));
-    }
-
-    /**
-     * Stores a kept merge as the machine target with its fresh findings, REVISED, and its verdict, in one step against
-     * the record the merge was built from. A merge is kept only when it passes acceptance, so it clears a FLAGGED
-     * segment and Undo proofread can always reach it.
-     *
-     * @param base the non-null segment as it was read when the merge was built; the write happens only if it still
-     *     reads so and the machine still owns it
-     * @param merged the non-null merged text, restored through the document gate
-     * @param qa the non-null evaluation of the merged text
-     * @param verdict the non-null KEPT verdict carrying the text, status and findings before, for Undo proofread
-     * @return {@link Stored#MACHINE_TARGET}, or {@link Stored#STALE} with nothing written; or the storage error
-     */
-    public Result<Stored> storeMerge(
-            final SegmentRecord base,
-            final GateResult.Restored merged,
-            final QaResult qa,
-            final ProofreadVerdict verdict) {
-        Objects.requireNonNull(merged, "merged");
-        Objects.requireNonNull(qa, "qa");
-        return storeIfUnchanged(
-                base,
-                current -> current.withMachineTarget(merged.restored(), merged.maskedForm())
-                        .withFindings(qa.findings())
-                        .withStatus(SegmentStatus.REVISED)
-                        .withProofread(verdict));
-    }
-
-    /**
-     * Stores a verdict alone, in one step against the record it was reached on: a refused merge's note.
-     *
-     * @param base the non-null segment as it was read; the write happens only if it still reads so
-     * @param verdict the non-null verdict
-     * @return {@link Stored#MACHINE_TARGET} when written, {@link Stored#STALE} with nothing written; or the error
-     */
-    public Result<Stored> storeVerdict(final SegmentRecord base, final ProofreadVerdict verdict) {
-        Objects.requireNonNull(verdict, "verdict");
-        return storeIfUnchanged(base, current -> current.withProofread(verdict));
-    }
-
-    private Result<Stored> storeIfUnchanged(final SegmentRecord base, final UnaryOperator<SegmentRecord> change) {
-        Objects.requireNonNull(base, "base");
-        final AtomicReference<Stored> how = new AtomicReference<>(Stored.STALE);
-        final Result<SegmentRecord> updated = segments.update(base.projectId(), base.segmentId(), current -> {
-            if (!readsAs(base, current) || RevisionBase.isPersons(current)) {
-                return current;
-            }
-            how.set(Stored.MACHINE_TARGET);
-            return change.apply(current);
-        });
-        if (updated.isErr()) {
-            return Result.err(Objects.requireNonNull(updated.error(), "error"));
-        }
-        final Stored stored = Objects.requireNonNull(how.get(), "how");
-        log.debug("Storing a merge decision segmentId={} stored={}", base.segmentId(), stored);
-        return stored == Stored.STALE ? discarded(base) : Result.ok(stored);
     }
 
     private static boolean readsAs(final SegmentRecord base, final SegmentRecord current) {

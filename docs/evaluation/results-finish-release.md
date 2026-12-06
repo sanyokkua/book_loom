@@ -834,3 +834,75 @@ Every figure is over 100 paragraphs, ties included; better / same / worse use th
 **Done-when check.** The section holds the figures, the commit `37820c4` and the date 2026-12-06; both `book-run.json`
 files read `preparation: run`; each sheet was read by both reader families; no `app` arm is more than 0.15 below the
 lean run's. Not done: `panel-ru-uk`.
+
+## Merge at Max — tried and rejected {#merge-at-max}
+
+Task 7.1 (design D22). The question: at Max on a large model, do two more drafts of a marked paragraph plus one merge
+call beat today's proofread windows? **Result: FAIL by rule (b), no gain.** The pass was built (tasks 7.2, 7.3),
+measured and reverted (task 7.6). The numbers stay here as tried and rejected.
+
+**Method.** A replayed fork of one run:
+- Arm A ran at commit R `13c0dec` (the harness only, no merge code) and recorded every model call.
+- Arm B ran at `a8c656d` (the merge pass built as production code, the whole gate green). It made one warm-up call
+  before its clock started, then replayed arm A's replies until the Proofread stage started, so both arms share the
+  same Translate. Arm B was the production pass, so there is no second run (task 7.5).
+- Run 2026-12-06 on one idle machine with `gemma4:26b-mlx` at Max, window 16,384, TRACE logging:
+  `BOOKLOOM_MERGE_ARM=a|b scripts/eval-matrix.sh --suite merge --models "ollama:gemma4:26b-mlx"`.
+- The two merge slices (git-ignored) were cut from the same owner books as the panel slices, starting where each
+  panel slice starts and running about four times as long: en-uk 1,513 story paragraphs, ru-uk 1,465.
+- Replay check: arm B replayed every call before Proofread with no digest mismatch. Its pre-Proofread kinds have the
+  same calls and tokens as arm A's at about 0 s each (`book-run.json`). The digest tripwire `ReplayDigestsTest` was
+  green at both commits.
+- Outputs: `.temporary_context/eval-artifacts/runs/merge-26b-a/` and `merge-26b-b/` (with arm B's TRACE log
+  `arm-b-test.log`); history runs `20261206-181732-merge-a-…` and `20261206-205836-merge-b-…`.
+
+**Marked paragraphs** (the mark list after Translate, both tiers; rule (a) needs 60):
+
+| Slice | Marked | Doubtful | All marks | Story paragraphs | Share |
+|---|---|---|---|---|---|
+| en-uk | 20 | 17 | 37 | 1,513 | 2.4 % |
+| ru-uk | 11 | 20 | 31 | 1,465 | 2.1 % |
+| **both** | **31** | **37** | **68** | **2,978** | **2.3 %** |
+
+**Merges in arm B:**
+- 68 merge calls: 136 extra drafts and 68 merges.
+- 48 merges kept (en 26, ru 22).
+- 20 refused, which then went to their proofread windows. 19 were refused as "still blocked" (the merged text still
+  failed acceptance) and 1 as `name-missing`.
+- No draft or reply was unusable, and no write was stale.
+
+**Panel.** One sheet over the 68 marked paragraphs, built with
+`eval-score.py blind <merge-a> <merge-b> --complete @merge-ids.txt --seed 1` and scored with `eval-score.py panel`:
+68 required, 41 read, 27 identical pairs counted as ties. Two readers, each given only `panel.md` and the sheet:
+`claude-opus` (an agent session) and `openai-gpt-6.2-sol` (`codex exec`, read-only). Sheet:
+`.temporary_context/eval-artifacts/panel/sheets/merge-at-max.md` (key `merge-at-max.key.json`). Scores:
+`.temporary_context/eval-artifacts/panel/scores/merge-at-max-claude.json` and `merge-at-max-openai.json`. Every
+figure is over 68 paragraphs, ties included; better / same / worse use the 0.25 margin.
+
+| Reader | Better / same / worse | Mean B − A [95 %] | Scores ≤ 2, A → B (of 41 read) |
+|---|---|---|---|
+| claude-opus | 16 / 37 / 15 | −0.04 [−0.29, +0.21] | 24.4 % → 17.1 % |
+| openai-gpt-6.2-sol | 11 / 46 / 11 | +0.00 [−0.24, +0.25] | 36.6 % → 41.5 % |
+| **mean** | **17 / 37 / 14** | **−0.02 [−0.25, +0.21]** | 24.4 % → 14.6 % |
+
+Kendall τ between the readers: 0.632 (41 pairs). Averaged over all 2,978 paragraphs of the slices, the gain is
+−0.02 × 68 / 2,978 ≈ −0.0005.
+
+**Time** (seconds, `times.json`): T is from the job's start to the Proofread stage's start (arm A, the shared
+Translate), and P is the Proofread stage.
+
+| Slice | T | P_A | P_B | Whole A = T + P_A | Whole B = T + P_B |
+|---|---|---|---|---|---|
+| en-uk | 3,896.7 | 1,373.5 | 1,793.7 | 5,270.2 | 5,690.4 |
+| ru-uk | 5,724.6 | 1,778.9 | 2,161.1 | 7,503.5 | 7,885.7 |
+| **both** | 9,621.2 | 3,152.4 | 3,954.9 | **12,773.6** | **13,576.1** |
+
+B / A = **1.063** (+6.3 %). The Proofread stage alone took 25.5 % longer.
+
+**Gate (design D22):**
+- (a) At least 60 marked paragraphs: 68, **met**.
+- (b) Mean gain at least +0.3, with better at least twice worse: −0.02 with 17 / 14, **missed**. Neither reader family
+  saw a gain.
+- (c) B / A at most 1.15: 1.063, **met**.
+
+**FAIL — rule (b) missed.** The merge was reverted by task 7.6. Max keeps the proofread windows alone.

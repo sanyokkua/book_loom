@@ -230,18 +230,6 @@ public record ChatRequest(
     }
 
     /**
-     * Copies this request at another temperature, so a draft sent again for a merge can differ from the first.
-     *
-     * @param newTemperature the temperature to send, or null to send none
-     * @return a copy with {@code temperature} replaced and every other field unchanged
-     */
-    public ChatRequest withTemperature(@Nullable Double newTemperature) {
-        final Copy copy = new Copy(this);
-        copy.temperature = newTemperature;
-        return copy.build();
-    }
-
-    /**
      * Copies this request sized to a run's window: the window is requested as the context and the output cap is
      * limited to what the window leaves for a reply.
      *

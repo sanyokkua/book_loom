@@ -31,15 +31,8 @@ final class CallBlocks {
         this.words = words;
     }
 
-    // Block 12: the translate task, a proofread call's minimal-edit instruction and rules from the target's file, or a
-    // merge's task over its numbered drafts.
-    String task(final CallKind kind, @Nullable final String source, final String target, final KindExtra extra) {
-        if (kind == CallKind.MERGE) {
-            log.debug("Plan {}: {} drafts", kind, extra.drafts().size());
-            return templates
-                    .renderUser(PromptName.MERGE, Map.of("drafts", numbered(extra.drafts())))
-                    .strip();
-        }
+    // Block 12: the translate task, or a proofread call's minimal-edit instruction and rules from the target's file.
+    String task(final CallKind kind, @Nullable final String source, final String target) {
         if (kind == CallKind.PROOFREAD) {
             final ProofreadInstruction.Block block = templates.proofreadBlock(source, target);
             final Map<String, String> values = new HashMap<>();
@@ -50,15 +43,6 @@ final class CallBlocks {
         return templates
                 .renderUser(PromptName.TRANSLATE, RunFrames.languageSlots(source, target))
                 .strip();
-    }
-
-    // Numbered as the merge task counts them; never in item markup, so a reader of the items sees the source alone.
-    private static String numbered(final List<String> drafts) {
-        final List<String> lines = new ArrayList<>();
-        for (int index = 0; index < drafts.size(); index++) {
-            lines.add((index + 1) + ". " + drafts.get(index));
-        }
-        return String.join("\n", lines);
     }
 
     // Block 11: a repair's previous attempt and defects, a re-ask's rejected reply and diagnosis, and a note.

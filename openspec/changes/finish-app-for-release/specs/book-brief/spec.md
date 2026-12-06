@@ -537,20 +537,20 @@ WHEN the brief suggestion is run from "✦ Fill in from the book", the applicati
 
 ### Requirement: Choose the quality dial and show what it turns on
 
-The book-brief screen SHALL offer, in its Quality vs speed card, a dial of `Fast`, `Balanced` or `Max`, set as Settings › Automation's "Quality new books start at" says, with a one-line hint naming what the position does about fixing, proofreading and extra calls and the line "The same for every model." (WHERE the merge at Max is built, the line SHALL read "The same for every model, except that Max merges marked paragraphs only on a large model." and the Max hint SHALL name the merge).
+The book-brief screen SHALL offer, in its Quality vs speed card, a dial of `Fast`, `Balanced` or `Max`, set as Settings › Automation's "Quality new books start at" says, with a one-line hint naming what the position does about fixing, proofreading and extra calls and the line "The same for every model.".
 
-**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: the dial trades speed for care, and a person can only make that trade knowingly if the screen says what each position costs — how many fixing calls a piece gets, which passages are re-read, and how many extra calls that costs. The line under the hint says whether a position means the same on every model: it does, with the one exception the line names where the merge at Max is built. The model row is shown because the model is the other half of the quality question, and the link keeps the one place it is changed in Settings, so this row cannot drift from that choice. It carries no readiness badge because that would mean keeping a verification result between checks, which this build does not do; `app-shell`'s "Match the reference rendering" states this as a deviation from the reference rendering, alongside the sidebar's own readiness dot. The review mode — when the run stops for the person — is a preference about how they like to work, not a property of the book, so it does not belong here. The quality of a new book is no longer always Balanced: it follows the model's size at the first start unless the person chose one. The merge at Max is an experiment that is built only when it passes its gate (`design.md#d22--the-merge-at-max-is-an-experiment-first`); when it is built it is the one mechanic that depends on the model's size, so the line says so and the hint for Max names it, and when it is not built both read as before.
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: the dial trades speed for care, and a person can only make that trade knowingly if the screen says what each position costs — how many fixing calls a piece gets, which passages are re-read, and how many extra calls that costs. The line under the hint says whether a position means the same on every model: it does. The model row is shown because the model is the other half of the quality question, and the link keeps the one place it is changed in Settings, so this row cannot drift from that choice. It carries no readiness badge because that would mean keeping a verification result between checks, which this build does not do; `app-shell`'s "Match the reference rendering" states this as a deviation from the reference rendering, alongside the sidebar's own readiness dot. The review mode — when the run stops for the person — is a preference about how they like to work, not a property of the book, so it does not belong here. The quality of a new book is no longer always Balanced: it follows the model's size at the first start unless the person chose one.
 
 #### Scenario: Balanced is the default and says what it does
 
 - **WHEN** a book is opened on a fresh installation and the brief is shown
 - **THEN** the dial is at `Balanced`, the line of "Say that the quality is chosen by the model until the person chooses one" is shown under it, and the hint reads
   `Balanced: fixing calls — one repair per piece · proofread — marked and doubtful windows · extra calls — about one call per marked passage`
-- **AND** the line below reads `The same for every model.` where the merge at Max is not built, and `The same for every model, except that Max merges marked paragraphs only on a large model.` where it is built
+- **AND** the line below reads `The same for every model.`
 
 #### Scenario: The hint follows the dial
 
-- **WHEN** the dial is moved to `Max` and the merge at Max is not built
+- **WHEN** the dial is moved to `Max`
 - **THEN** the hint reads `Max: fixing calls — one repair per piece · proofread — marked and doubtful windows, then the whole book re-read · extra calls — about one call per marked passage, plus one call per 4 paragraphs of the whole book`
 
 #### Scenario: The model row names the configured model and links to Settings
@@ -569,23 +569,6 @@ The book-brief screen SHALL offer, in its Quality vs speed card, a dial of `Fast
 
 - **WHEN** the dial is moved to `Fast`
 - **THEN** the hint reads `Fast: fixing calls — none, marks for review (lost formatting marks retried once) · proofread — none · extra calls — no extra calls`
-
-#### Scenario: Max names the merge where the merge is built
-
-- **WHEN** the merge at Max is built, the configured model is `gemma4:26b` (a large model) and the dial is moved to `Max`
-- **THEN** the hint reads `Max: fixing calls — one repair per piece · proofread — marked paragraphs drafted twice more and merged, doubtful windows, then the whole book re-read · extra calls — about three calls per marked passage, plus one call per 4 paragraphs of the whole book`
-- **AND** the line below reads `The same for every model, except that Max merges marked paragraphs only on a large model.`
-
-#### Scenario: Max on a small model proofreads without a merge
-
-- **WHEN** the merge at Max is built, the configured model is `gemma4:e4b` (a small model) and the dial is moved to `Max`
-- **THEN** the hint reads `Max: fixing calls — one repair per piece · proofread — marked and doubtful windows, then the whole book re-read · extra calls — about one call per marked passage, plus one call per 4 paragraphs of the whole book`
-- **AND** the line below reads `The same for every model, except that Max merges marked paragraphs only on a large model.`
-
-#### Scenario: Nothing changes where the merge is not built
-
-- **WHEN** the merge at Max is not built and the dial is moved to `Max` with any model
-- **THEN** the hint is the one of "The hint follows the dial" and the line below reads `The same for every model.`
 
 ## REMOVED Requirements
 

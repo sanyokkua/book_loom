@@ -37,7 +37,6 @@ public final class ScriptedChatModel implements ChatModel {
     private static final String DRAFT = "draft";
     private static final String REPAIR = "repair";
     private static final String REASK = "structural-repair";
-    private static final String MERGE = "merge";
     private static final Pattern ITEM = Pattern.compile("<s id=\"[^\"]+\">");
     private static final String PROOFREAD = "proofread";
 
@@ -124,23 +123,6 @@ public final class ScriptedChatModel implements ChatModel {
         return this;
     }
 
-    /**
-     * Scripts the next answer under {@code responseFormatName} to run {@code before} first, so a test can change what
-     * the job will read while that call is out.
-     */
-    public ScriptedChatModel answerToAfter(
-            final String responseFormatName, final Runnable before, final Result<ChatResponse> result) {
-        Objects.requireNonNull(responseFormatName, "responseFormatName");
-        Objects.requireNonNull(before, "before");
-        Objects.requireNonNull(result, "result");
-        named.computeIfAbsent(responseFormatName, name -> new ConcurrentLinkedDeque<>())
-                .addLast(() -> {
-                    before.run();
-                    return result;
-                });
-        return this;
-    }
-
     public ScriptedChatModel throwFailure(final RuntimeException failure) {
         Objects.requireNonNull(failure, "failure");
         outcomes.addLast(() -> {
@@ -200,8 +182,7 @@ public final class ScriptedChatModel implements ChatModel {
 
     /**
      * The name an answer is scripted under: every translate-family call asks for the batch schema, so a repair is
-     * found under {@value #REPAIR}, a format re-ask under {@value #REASK}, a merge under {@value #MERGE}, a batch of one
-     * under {@value #DRAFT} and only
+     * found under {@value #REPAIR}, a format re-ask under {@value #REASK}, a batch of one under {@value #DRAFT} and only
      * a batch of two or more under the schema's own name.
      */
     private static List<String> namesOf(final ChatRequest request) {
@@ -218,15 +199,12 @@ public final class ScriptedChatModel implements ChatModel {
         if (request.callKind() == CallKind.STRUCTURAL_REPAIR) {
             return List.of(REASK);
         }
-        if (request.callKind() == CallKind.MERGE) {
-            return List.of(MERGE);
-        }
         return items(request) == 1 ? List.of(DRAFT) : List.of(format.name());
     }
 
     /**
      * The name a call is scripted and told apart by: its answer schema's name, a translate-family call named by its
-     * kind ({@value #DRAFT} for a batch of one, {@value #REPAIR}, {@value #REASK}, {@value #MERGE}) since they all ask for the batch
+     * kind ({@value #DRAFT} for a batch of one, {@value #REPAIR}, {@value #REASK}) since they all ask for the batch
      * schema.
      *
      * @param request the non-null request

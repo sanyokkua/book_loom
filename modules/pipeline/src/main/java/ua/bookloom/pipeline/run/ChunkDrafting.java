@@ -22,7 +22,6 @@ import ua.bookloom.pipeline.index.BookIndex;
 import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.memory.TranslationMemory;
 import ua.bookloom.pipeline.project.SegmentLocators;
-import ua.bookloom.pipeline.prompt.Reseed;
 
 /**
  * Drafts one segment of a chunk: a shortcut or a context-matched memory target stands in for the call when it can, a
@@ -171,8 +170,7 @@ final class ChunkDrafting {
                 current,
                 segment,
                 () -> current.translator()
-                        .translateReseeded(
-                                segment, window, ready.mask(), steps.splitter(), current.budget(), Reseed.LAST_DRAFT));
+                        .translateLastDraft(segment, window, ready.mask(), steps.splitter(), current.budget()));
         if (drafted instanceof Step.Done<DraftOutcome>(final DraftOutcome done)) {
             current.drafts().drafted(done, snapshot);
             events.drafted(done, current.loop());

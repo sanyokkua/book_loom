@@ -554,64 +554,6 @@ WHEN the Translate stage of a run ends, at every quality setting, the applicatio
 - **WHEN** a run whose pass corrected 14 paragraphs is continued and reaches the end of its Translate stage again
 - **THEN** the pass changes no paragraph and no glossary row, and the run's rendering report is counted again when its Proofread stage ends
 
-### Requirement: Draft a marked paragraph twice more and merge the three at Max on a large model
-
-WHERE the merge at Max is built and the quality is Max and the run's model profile is of the large size class, WHEN the Proofread stage reaches a paragraph that carries a proofread mark (every entry of the mark list after Translate, MARKED and DOUBTFUL alike), the application SHALL draft it twice more, one paragraph per call, with new seeds, and SHALL send the source and the three drafts to one merge call that writes the final text.
-
-**Source**: `research/review-digest.md#merge-results-on-gemma426b`, `research/review-digest.md#owner-decisions`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: almost nothing improves a poor first draft, and the one second pass that did on gemma4:26b was "several drafts, then merge": about +0.3 on the blind sheet with the bad share roughly halved. It costs about four calls for a paragraph, so it is spent only on paragraphs a check already doubts and only at Max. The merge is built first and kept only if it passes the gate stated once in the design anchor — enough marked paragraphs read blind, a gain on them, and a bounded rise of the whole-run time — measured on the production pass by a replayed fork of one run; otherwise it is reverted with its code.
-
-#### Scenario: A marked paragraph is merged
-
-- **WHEN** a Max run on `gemma4:26b` ends its Translate stage with a mark on `ch07.xhtml:41`
-- **THEN** two more draft calls and one merge call are made for `ch07.xhtml:41`, and the merge call's request holds the source and three numbered drafts
-
-#### Scenario: An unmarked paragraph is not touched
-
-- **WHEN** `ch07.xhtml:42` carries no mark
-- **THEN** no extra draft and no merge call is made for it
-
-### Requirement: Make no merge call below Max or on a small model
-
-WHERE the merge at Max is built, the application SHALL make no extra draft and no merge call at Fast or Balanced, nor at Max when the run's model profile is of the small size class, where the marked paragraphs SHALL be read in proofread windows.
-
-**Source**: `research/review-digest.md#merge-results-on-gemma426b`, `research/review-digest.md#owner-decisions`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: the gain was measured on one large model, gemma4:26b, only; on the smaller models every second pass was level or worse, and one lost 0.6. The owner allows the merge at Max only.
-
-#### Scenario: Balanced never merges
-
-- **WHEN** a Balanced run on `gemma4:26b` has 30 marked paragraphs
-- **THEN** no merge call is made
-
-#### Scenario: A small model never merges
-
-- **WHEN** a Max run on `gemma4:e4b` has 30 marked paragraphs
-- **THEN** no extra draft and no merge call is made, and the Proofread stage reads the 30 paragraphs in its proofread windows
-
-### Requirement: Keep a merged text only when it passes the gates and adds no finding
-
-WHERE the merge at Max is built, WHEN a merge call answers, the application SHALL keep its text as the paragraph's target only when it passes the hard gates, is left with no BLOCK finding, and holds no BLOCK or REPAIR finding that the current target lacks (each finding counted one for one by its check, severity and note), and SHALL take a kept merge out of both proofread rounds; otherwise the current target SHALL stay and the paragraph SHALL be read in its proofread window as without the merge.
-
-**Source**: `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#merge-results-on-gemma426b`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: the merge is trusted for wording the checks cannot score, so it is not asked to "clear a mark" — that veto refused three real fixes out of five the review compared. It is refused only where code can see harm: a broken placeholder, an untranslated text, a new blocking or repair-level defect, or a blocking defect left in place (a kept merge replaces the text and must stay undoable, which only a revised paragraph is). The merge is held to the hard gates and the quality checks only, not to the final audit's number and negation doubts: an accepted limit. A paragraph with an open deferral is not merged; its window settles the gender it waits on. One second pass per paragraph is the budget, so a kept merge is not proofread as well; a refused merge gave nothing, so its paragraph is read in its proofread window as before.
-
-#### Scenario: A clean merge replaces the draft
-
-- **WHEN** the merge of `ch07.xhtml:41` passes the hard gates and has the same findings as the current target or fewer
-- **THEN** the merged text is the target and the record says it was merged
-
-#### Scenario: A merge with a new defect is dropped
-
-- **WHEN** the merged text loses the placeholder `⟦g1⟧`, or holds a `script-purity` finding the current target does not
-- **THEN** the current target stays, it is read in a proofread window, and the refused merge is noted with the check's name (in the record until that window's verdict replaces it, and in the run's log)
-
-#### Scenario: A kept merge is not proofread too
-
-- **WHEN** the merge of `ch07.xhtml:41` was kept
-- **THEN** no proofread window of round 1 or round 2 holds `ch07.xhtml:41`
-
-#### Scenario: A refused merge is read in its window
-
-- **WHEN** the merge of `ch07.xhtml:41` loses `⟦g1⟧`
-- **THEN** the Translate text stays and `ch07.xhtml:41` is read in its proofread window
-
 ### Requirement: Examine the causes of an unusable reply in a fixed order
 
 The system SHALL examine a reply for its unusable causes in a fixed order and act on the first that applies.
@@ -1549,9 +1491,9 @@ WHEN a run decides the last segment of a body unit, the system SHALL run the cod
 
 ### Requirement: Map the quality dial to the run's mechanics
 
-The system SHALL set the run's mechanics from the Book Brief's quality dial, the same for every model except the merge named here: Max SHALL add to Balanced a re-read of the whole book and, WHERE the merge at Max is built and the run's model is of the large size class, the merge of "Draft a marked paragraph twice more and merge the three at Max on a large model".
+The system SHALL set the run's mechanics from the Book Brief's quality dial, the same for every model: Max SHALL add to Balanced a re-read of the whole book.
 
-**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `research/review-digest.md#merge-results-on-gemma426b`, `design.md#d21--defaults-instead-of-questions`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: one control trades time for care, and it means the same on a small and a large model (the owner's decisions on Fast and Max). Fast used to spend a repair round and Balanced a reviewer pass per chunk; now Fast spends no fixing call, the reviewer is off, the backward revision is gone, and the preceding-target count and chunk caps no longer depend on the dial. What is accepted is the acceptance rule's alone, so turning the dial never silently flags more or fewer segments. Two things changed: the dial's position may be chosen by the model's size at the first start ("Choose the quality by the model's size when the person chose none"), and, where the merge at Max is built (it is kept only if it passes the gate stated in the last design anchor), Max on a large model merges three drafts of a marked paragraph, while Max on a small model proofreads its marked paragraphs in windows. What Fast and Balanced do is stated by "Run Fast without a fixing call" and "Add one repair and a proofread at Balanced"; the dial never changes the batch size or what is accepted ("Keep the batch size and the acceptance rule the same at every dial position").
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: one control trades time for care, and it means the same on a small and a large model (the owner's decisions on Fast and Max). Fast used to spend a repair round and Balanced a reviewer pass per chunk; now Fast spends no fixing call, the reviewer is off, the backward revision is gone, and the preceding-target count and chunk caps no longer depend on the dial. What is accepted is the acceptance rule's alone, so turning the dial never silently flags more or fewer segments. One thing changed: the dial's position may be chosen by the model's size at the first start ("Choose the quality by the model's size when the person chose none"). What Fast and Balanced do is stated by "Run Fast without a fixing call" and "Add one repair and a proofread at Balanced"; the dial never changes the batch size or what is accepted ("Keep the batch size and the acceptance rule the same at every dial position").
 
 #### Scenario: Fast makes no repair or proofread call
 
@@ -1571,7 +1513,7 @@ The system SHALL set the run's mechanics from the Book Brief's quality dial, the
 #### Scenario: Every model gets the same dial
 
 - **WHEN** one Max run uses `qwen2.5:1.5b` and another `gemma4:26b`
-- **THEN** both re-read the whole book in their Proofread stage; where the merge at Max is built, only the run on `gemma4:26b` drafts its marked paragraphs twice more and merges them, and the run on `qwen2.5:1.5b` reads its marked paragraphs in proofread windows
+- **THEN** both re-read the whole book in their Proofread stage and read their marked paragraphs in proofread windows
 
 ### Requirement: Log the run's start decisions as counts and choices only
 

@@ -32,17 +32,16 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
 
 /**
  * The translate-family prompts as a run sends them: planned by the context builder over an invented en→uk book, a
- * marked item in focus, so a catalogue-wide test reads the draft, the format re-ask, the repair and the merge it
- * really sends rather than rendering their files alone; and the analysis prompts as their services build them on the
- * ANALYSIS frame.
+ * marked item in focus, so a catalogue-wide test reads the draft, the format re-ask and the repair it really sends
+ * rather than rendering their files alone; and the analysis prompts as their services build them on the ANALYSIS frame.
  */
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PlannedPrompts {
 
     /** The prompts the context builder plans; their files hold only part of what is sent. */
-    public static final Set<PromptName> PLANNED = Set.of(
-            PromptName.TRANSLATE, PromptName.FORMAT_REASK, PromptName.REPAIR, PromptName.PROOFREAD, PromptName.MERGE);
+    public static final Set<PromptName> PLANNED =
+            Set.of(PromptName.TRANSLATE, PromptName.FORMAT_REASK, PromptName.REPAIR, PromptName.PROOFREAD);
 
     /** The analysis prompts (design D8): planned on the ANALYSIS frame, their files holding the task alone. */
     public static final Set<PromptName> ANALYSIS = EnumSet.of(
@@ -95,7 +94,6 @@ public final class PlannedPrompts {
                 switch (name) {
                     case FORMAT_REASK -> KindExtra.reask("Here is the translation.", "was not valid JSON", "");
                     case REPAIR -> KindExtra.repair(masked, "");
-                    case MERGE -> KindExtra.merge(List.of(masked, masked, masked));
                     default -> KindExtra.NONE;
                 };
         return Objects.requireNonNull(

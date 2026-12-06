@@ -138,7 +138,7 @@ public final class DraftRequests {
             final DraftAttempt attempt, final DraftStep step, final String rejected, final String diagnostic) {
         Objects.requireNonNull(attempt, "attempt");
         final ChatRequest built = prompts.build(attempt, step, rejected, diagnostic);
-        final ChatRequest request = tempered(attempt, step, seeded(attempt, step, built));
+        final ChatRequest request = seeded(attempt, step, built);
         log.debug(
                 "Built chat request segmentId={} step={} maskedLength={} messageCount={} expectedTokens={}"
                         + " capTokens={}",
@@ -165,13 +165,6 @@ public final class DraftRequests {
         }
         log.debug("Seed segmentId={} step={} seed=own:{}", attempt.segment().id(), step, own);
         return built.withSeed(own);
-    }
-
-    // Only an extra draft of a merge names its own temperature, and only its draft call is sent at it.
-    private static ChatRequest tempered(final DraftAttempt attempt, final DraftStep step, final ChatRequest seeded) {
-        final @Nullable Double own = step == DraftStep.DRAFT ? attempt.temperature() : null;
-        log.debug("Temperature segmentId={} step={} own={}", attempt.segment().id(), step, own);
-        return own == null ? seeded : seeded.withTemperature(own);
     }
 
     /**

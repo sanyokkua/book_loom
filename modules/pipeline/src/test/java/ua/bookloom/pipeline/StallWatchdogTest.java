@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.slf4j.LoggerFactory;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.pipeline.CallKind;
@@ -115,17 +114,13 @@ class StallWatchdogTest {
     }
 
     // IF Proofread's answered windows were not progress, THEN a whole book's Proofread, which decides a segment only
-    // when it keeps a rewrite, would be ended after 20 min of healthy calls (the 16.4 whole-book run); a merge call
-    // at Max (design D22) is read in the same stage.
-    @ParameterizedTest
-    @EnumSource(
-            value = CallKind.class,
-            names = {"PROOFREAD", "MERGE"})
-    void check_proofreadWindowsAnsweredForTwentySevenMinutesWithNoDecision_endsNothing(final CallKind kind) {
+    // when it keeps a rewrite, would be ended after 20 min of healthy calls (the 16.4 whole-book run).
+    @Test
+    void check_proofreadWindowsAnsweredForTwentySevenMinutesWithNoDecision_endsNothing() {
         startRunning();
 
-        callsEvery(kind, null, 9, Duration.ofMinutes(3));
-        startCall(kind, Duration.ofSeconds(90));
+        callsEvery(CallKind.PROOFREAD, null, 9, Duration.ofMinutes(3));
+        startCall(CallKind.PROOFREAD, Duration.ofSeconds(90));
         clock.advance(Duration.ofSeconds(10));
         watchdog.check();
 

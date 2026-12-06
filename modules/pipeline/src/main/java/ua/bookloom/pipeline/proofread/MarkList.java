@@ -252,18 +252,15 @@ public final class MarkList {
     /**
      * Whether the stage may read a stored segment as a window's focus: it is listed, and the person has not reviewed
      * its machine text — accepted it, reverted to it or undone a proofread rewrite of it — which a kept rewrite would
-     * change silently (the owner's rule), and no kept merge at Max holds it (design D22: one second pass per paragraph).
-     * A segment holding the person's own edit stays readable: a rewrite of it is only ever a proposal the person
-     * applies or not.
+     * change silently (the owner's rule). A segment holding the person's own edit stays readable: a rewrite of it is
+     * only ever a proposal the person applies or not.
      *
      * @param record the non-null stored record
      * @param kept the auxiliary kinds the brief keeps in the source language
      * @return {@code true} if it may be marked and be a window's focus, {@code false} otherwise
      */
     static boolean isFocusable(final SegmentRecord record, final Set<SegmentKind> kept) {
-        return isListed(record, kept)
-                && (!record.reviewed() || record.maskedUserTarget() != null)
-                && !WindowFingerprint.isKeptMerge(record.proofread());
+        return isListed(record, kept) && (!record.reviewed() || record.maskedUserTarget() != null);
     }
 
     /**

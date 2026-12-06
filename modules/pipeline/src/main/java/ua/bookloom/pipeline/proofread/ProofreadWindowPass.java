@@ -20,6 +20,7 @@ import ua.bookloom.api.pipeline.StepKind;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.SegmentRecord;
+import ua.bookloom.pipeline.audit.FinalAudit;
 import ua.bookloom.pipeline.project.SegmentLocators;
 import ua.bookloom.pipeline.run.RunEnd;
 import ua.bookloom.pipeline.run.RunSettings;
@@ -203,7 +204,12 @@ final class ProofreadWindowPass {
     private WindowVerdicts verdicts(final State state) {
         final BookBrief brief = state.book().brief();
         final String target = Objects.requireNonNull(brief.targetLanguage(), "target language");
-        final ProofreadJudge judge = ProofreadJudge.over(settings, state.book(), tools);
+        final ProofreadJudge judge = new ProofreadJudge(new ProofreadJudge.Book(
+                settings.frame(),
+                settings.names(),
+                state.book().glossary(),
+                new FinalAudit.Book(brief, state.book().document(), state.book().glossary(), tools.words()),
+                tools.gate()));
         return new WindowVerdicts(
                 judge,
                 new WindowVerdicts.Facts(
