@@ -26,6 +26,7 @@ class PromptNameTest {
     @CsvSource({
         "REPAIR,repair,REPAIR,draft-batch-json,0.1",
         "PROOFREAD,proofread,PROOFREAD,proofread,0.1",
+        "MERGE,merge,MERGE,draft-batch-json,0.2",
         "TRANSLATE,translate,DRAFT,draft-batch-json,0.2",
         "FORMAT_REASK,format-reask,STRUCTURAL_REPAIR,draft-batch-json,0.2",
         "PRESCAN,prescan,PRESCAN,prescan,0.2",

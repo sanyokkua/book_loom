@@ -45,5 +45,8 @@ public enum CallKind {
     TERM_READING,
 
     /** A names call: the model gives the most probable gender and kind of bare names, with no book text (design D5). */
-    NAME_KNOWLEDGE
+    NAME_KNOWLEDGE,
+
+    /** The merge at Max: three drafts of a marked paragraph merged into one (design D22). */
+    MERGE
 }

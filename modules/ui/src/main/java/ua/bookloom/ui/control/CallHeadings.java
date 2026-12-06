@@ -50,7 +50,7 @@ record CallHeadings(MessageKey input, MessageKey output) {
             case BRIEF_SUGGESTION, BRIEF_SYNTHESIS, BOOK_KNOWLEDGE -> BRIEF;
             case PROOFREAD -> PROOFREAD;
             case FILE_NAME -> FILE_NAME;
-            case DRAFT, STRUCTURAL_REPAIR, REPAIR -> GENERIC;
+            case DRAFT, STRUCTURAL_REPAIR, REPAIR, MERGE -> GENERIC;
         };
     }
 }

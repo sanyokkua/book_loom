@@ -77,6 +77,20 @@ public enum PromptName {
             new Slots(Set.of("instruction"), Set.of("rules"))),
 
     /**
+     * The merge at Max (design D22): the drafts' system part, and in block 12 the three drafts of a marked paragraph,
+     * numbered, with the task to write one from the best of them. It answers as a single draft does, at the draft's
+     * temperature, so there is no second reply contract.
+     */
+    MERGE(
+            "merge",
+            CallKind.MERGE,
+            BatchSchema.FORMAT_NAME,
+            BatchSchema.SCHEMA,
+            new Temperatures(0.2, null),
+            null,
+            new Slots(Set.of("drafts"), Set.of())),
+
+    /**
      * The most probable gender and kind of bare names, with no book text (design D5): a batch of names a call, at
      * temperature zero because the same name must get the same answer.
      */

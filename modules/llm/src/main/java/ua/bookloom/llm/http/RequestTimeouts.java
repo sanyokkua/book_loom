@@ -77,7 +77,7 @@ public final class RequestTimeouts {
                     BRIEF_SYNTHESIS,
                     TERM_READING,
                     NAME_KNOWLEDGE -> CallLimits.HELPER_TIMEOUT;
-            case DRAFT, STRUCTURAL_REPAIR, REPAIR, PROOFREAD -> null;
+            case DRAFT, STRUCTURAL_REPAIR, REPAIR, PROOFREAD, MERGE -> null;
         };
     }
 

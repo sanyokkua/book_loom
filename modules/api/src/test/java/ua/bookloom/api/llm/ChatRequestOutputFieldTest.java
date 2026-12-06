@@ -56,6 +56,16 @@ class ChatRequestOutputFieldTest {
     }
 
     @Test
+    void withTemperature_changesTheTemperatureAlone() {
+        final ChatRequest request = request(OutputLengthField.MAX_COMPLETION_TOKENS);
+
+        final ChatRequest warmer = request.withTemperature(0.4);
+
+        assertThat(warmer.temperature()).isEqualTo(0.4);
+        assertThat(warmer.withTemperature(0.3)).isEqualTo(request);
+    }
+
+    @Test
     void withSeed_carriesTheOutputField() {
         assertThat(request(OutputLengthField.MAX_COMPLETION_TOKENS).withSeed(7).outputField())
                 .isEqualTo(OutputLengthField.MAX_COMPLETION_TOKENS);

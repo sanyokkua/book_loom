@@ -5,14 +5,14 @@ import ua.bookloom.api.pipeline.CallKind;
 
 /** Which fixed part a kind of call sends (design D8): the TRANSLATE frame or the ANALYSIS frame. */
 enum FrameKind {
-    /** Blocks 1–13: drafts, format re-asks, repairs and proofread windows. */
+    /** Blocks 1–13: drafts, format re-asks, repairs, proofread windows and merges. */
     TRANSLATE,
     /** Blocks 1, 2 and 7 and the kind's user blocks: the names pass, the brief and the file name. */
     ANALYSIS;
 
     static FrameKind of(final CallKind kind) {
         return switch (kind) {
-            case DRAFT, REPAIR, STRUCTURAL_REPAIR, PROOFREAD -> TRANSLATE;
+            case DRAFT, REPAIR, STRUCTURAL_REPAIR, PROOFREAD, MERGE -> TRANSLATE;
             case PRESCAN,
                     REVIEW_TERMS,
                     SUGGEST_TARGETS,
