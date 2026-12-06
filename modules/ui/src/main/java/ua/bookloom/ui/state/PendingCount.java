@@ -66,16 +66,20 @@ final class PendingCount {
         final Result<ReviewCounts> counts = desk.counts(projectId);
         final ReviewCounts data = counts.data();
         final int pending = data == null ? 0 : data.pending() + data.awaitingLastDraft();
-        final int segments = data == null ? 0 : data.total();
+        // The segments the brief keeps in the source language are never translated, so they are neither pending nor
+        // decided: counting them in the total made a fresh book look partly decided (as the run and Export count it).
+        final int segments = data == null ? 0 : data.total() - data.sourceKept();
         log.debug(
-                "project {} has {} pending of {} segments (read succeeded: {})",
+                "project {} has {} pending of {} segments to translate, {} kept as source (read succeeded: {})",
                 projectId,
                 pending,
                 segments,
+                data == null ? 0 : data.sourceKept(),
                 data != null);
         Platform.runLater(() -> {
-            total.set(segments);
+            // The count first, so decided (total minus pending) never reads the whole book for a moment.
             count.set(pending);
+            total.set(segments);
             remains.set(pending > 0);
         });
     }

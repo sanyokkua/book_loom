@@ -45,6 +45,20 @@ class TranslatingViewModelPendingTest extends TranslatingViewModelTestBase {
         assertThat(onFx(() -> viewModel.pendingRemain().get())).isFalse();
     }
 
+    // IF the segments the brief keeps in the source language counted in the total, THEN a fresh book would look partly
+    // decided, and the Book Brief would lock its languages before any run.
+    @Test
+    void refreshPending_freshBookWithSegmentsKeptAsSource_totalEqualsPendingSoNothingIsDecided() {
+        openBookAndChooseModel();
+        desk.willAnswerCounts(new ReviewCounts(143, 0, 0, 0, 0, 140, 3, 0, 0));
+        buildViewModel();
+
+        refresh();
+
+        assertThat(onFx(() -> viewModel.pendingCounts().total().get())).isEqualTo(140);
+        assertThat(onFx(() -> viewModel.pendingCount().get())).isEqualTo(140);
+    }
+
     // IF no book is open, THEN there is no project whose desk could be asked.
     @Test
     void refreshPending_noBookOpen_asksNothing() {

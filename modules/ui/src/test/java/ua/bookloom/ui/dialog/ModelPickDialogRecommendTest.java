@@ -47,9 +47,10 @@ class ModelPickDialogRecommendTest extends ShellTestBase {
         ask();
 
         assertThat(((Label) required("model-pick-recommend")).getText())
-                .isEqualTo("На цьому комп’ютері 32 ГБ пам’яті. Оберіть найбільшу модель, яку він потягне: більша"
-                        + " модель перекладає краще, а яка саме найкраща — залежить від мов."
-                        + " Пропозиція, що добре впоралася з українською: gemma4:26b (`ollama pull gemma4:26b-a4b`).");
+                .isEqualTo("На цьому комп’ютері 32 ГБ пам’яті. Виберіть найбільшу модель, яку можна запустити на цьому"
+                        + " комп’ютері: більші моделі перекладають краще, а вибір найкращої залежить від мов перекладу."
+                        + " Можна спробувати модель, яка добре показала себе в перекладі українською: gemma4:26b"
+                        + " (`ollama pull gemma4:26b-a4b`).");
     }
 
     // The pull command is Ollama's: LM Studio answering alone opens the card with no line telling the person to run it.
