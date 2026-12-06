@@ -188,6 +188,11 @@ Never `--no-verify`, never force-push; a wrong hook is fixed and reported. Once 
   `./gradlew -p modules/build-logic resolveAndLockAll --write-locks`.
 - lefthook silently skips pre-push *jobs* when the push-file list is empty; the gate is a `scripts:` entry for that
   reason. Keep it so.
+- `git push` opens the SSH connection before the pre-push gate runs; after ~18 minutes GitHub has dropped the idle
+  connection and the push dies with exit 141 after a green gate. Push with a keepalive:
+  `git -c core.sshCommand="ssh -o ServerAliveInterval=30" push`.
+- A packaged app run from `build/package` breaks when a gate's `clean` deletes it under the running process (ICU then
+  fails to load its data): copy the `.app` out of `build/` before a hand walk.
 
 ## Where things live
 
