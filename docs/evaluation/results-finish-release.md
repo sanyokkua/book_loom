@@ -727,3 +727,110 @@ missed agreement:
 None of these would be fixed by a different constant. The pass is a no-op on a book the model already spells
 consistently (the Russian run). The "quotes" count of a dash book includes narration that quotes a word, so it is an
 upper bound on quoted speech, not a count of dialogue lines.
+
+## Autonomous path — the run's own Prepare stage on the panel {#autonomous-path}
+
+Task 6.12 (design D1, "Preparation path"). Every figure before this section was taken with **harness preparation**:
+the harness asked for the brief, accepted it, ran the names pass and rechecked the narrator before it started the job.
+Since task 6.4 the harness starts the job on a new project with defaults and **the run's own Prepare stage** does that
+work, as in the window and on the command line. This is the first measurement of that path.
+
+**Method.** Code at commit `37820c4` (`gitDirty false`), run 2026-12-06, on `panel-en-uk` only (the baseline slice of
+design D2; `panel-ru-uk` was not run). Same machine, dial (Balanced), window 16,384 and command as the lean run:
+`BOOKLOOM_LOG_LEVEL=TRACE scripts/eval-matrix.sh --suite panel --panel panel-en-uk --models "ollama:<model>"`, one run
+at a time. Both `book-run.json` files read `preparation: run`; the lean run's have no such field (harness
+preparation). Outputs and TRACE logs are under `.temporary_context/eval-artifacts/runs/finish-autonomous-<e4b|26b>/panel-en-uk/`.
+The first 26b attempt was lost when the machine ran out of memory (other JVM work beside the 18 GB model); it was
+deleted and run again alone. The lean-run columns are step 2 at `5991105` (`#lean-run-step2`). The two runs differ in
+more than preparation: groups 5 and 6 (name checks, consistency pass, the edit-only proofread request, the quality and
+model defaults) also lie between them, so no quality claim rests on this section alone.
+
+**byKind** (`book-run.json`, calls / seconds). The brief kinds are `BRIEF_SUGGESTION` and `BRIEF_SYNTHESIS`; the names
+kinds are `BOOK_KNOWLEDGE`, `NAME_KNOWLEDGE`, `TERM_READING`, `SUGGEST_TARGETS` and `REVIEW_TERMS`. In the run's own
+Prepare stage they are calls inside the run.
+
+| Kind | e4b lean run (harness) | e4b run's Prepare | 26b lean run (harness) | 26b run's Prepare |
+|---|---|---|---|---|
+| BRIEF_SUGGESTION | 4 / 29.0 | 4 / 36.5 | 4 / 49.9 | 4 / 60.9 |
+| BRIEF_SYNTHESIS | 1 / 5.0 | 1 / 5.6 | 1 / 8.0 | 1 / 9.7 |
+| BOOK_KNOWLEDGE | 1 / 3.5 | 1 / 3.4 | 1 / 4.5 | 1 / 4.7 |
+| NAME_KNOWLEDGE | 1 / 4.0 | 1 / 4.4 | 1 / 8.7 | 1 / 8.5 |
+| TERM_READING | 18 / 79.6 | 19 / 103.2 | 18 / 141.6 | 19 / 164.1 |
+| SUGGEST_TARGETS | 2 / 13.2 | 3 / 14.3 | 1 / 16.5 | 2 / 21.9 |
+| REVIEW_TERMS | — | 1 / 3.8 | — | 1 / 5.2 |
+| **brief + names** | **27 / 134.3** | **30 / 171.2** | **26 / 229.2** | **29 / 275.0** |
+| DRAFT | 127 / 650.2 | 126 / 572.3 | 86 / 773.5 | 82 / 798.4 |
+| REPAIR | 10 / 29.7 | 9 / 28.2 | 13 / 53.0 | 14 / 67.4 |
+| PROOFREAD | 5 / 15.5 | 7 / 17.7 | 5 / 21.0 | 8 / 41.7 |
+| **total model seconds (calls)** | **829.7 (169)** | **789.3 (172)** | **1,076.6 (130)** | **1,182.6 (133)** |
+| run minutes | 13.98 | 13.28 | 18.09 | 19.84 |
+| flagged segments / written in the source language | 3 / 1 | 2 / 1 | 1 / 1 | 2 / 1 |
+
+The `calls` block of `book-run.json` reads briefSuggestion 6, names 21 → 24 (e4b) and 20 → 23 (26b), translation
+unchanged (142 and 104). The Prepare stage makes 3 more names calls than the harness did, one of them `REVIEW_TERMS`,
+which the harness never sent. Both briefs came out the same as the lean run's for each model.
+
+**Export report counts** (`book.uk.report.md`, "Counts"):
+
+| | e4b lean | e4b Prepare | 26b lean | 26b Prepare |
+|---|---|---|---|---|
+| written with a translation | 414 | 414 | 414 | 414 |
+| pending, written in the source language | 0 | 0 | 0 | 0 |
+| kept as is, nothing to translate | 1 | 1 | 1 | 1 |
+| flagged, written with the machine translation | 3 | 2 | 1 | 2 |
+| accepted without review | 403 | 402 | 402 | 399 |
+| body segments re-opened and verified | 396 | 396 | 396 | 396 |
+
+**Rendering report** (the INFO `renderings agreed=…` line after the Proofread stage; the lean run predates the
+consistency pass of group 5 and wrote none):
+
+| Run | Agreed | Split | Empty | Empty with ≥ 10 uses | 2nd spellings of the top name | Dash · quotes | Fixed · not fixed |
+|---|---|---|---|---|---|---|---|
+| e4b, run's Prepare | 20 | 2 | 3 | 1 | 0 of 70 | 0 · 221 | 0 · 2 |
+| 26b, run's Prepare | 22 | 2 | 1 | 0 | 0 of 70 | 0 · 220 | 0 · 1 |
+
+**Panel.** Each sheet was made with `eval-score.py blind --complete` over the same 100 ids as the lean run
+(`.temporary_context/eval-artifacts/panel/panel-en-uk/ids.txt`, seed `20261114`) and scored with `eval-score.py panel`.
+Readers: `claude-opus` (an agent session of a Claude model) and `openai-gpt-6.2-sol` (`codex exec`, read-only), each
+given only `panel.md` and the sheet. Sheets in `.temporary_context/eval-artifacts/panel/sheets/`, scores in
+`.temporary_context/eval-artifacts/panel/scores/<sheet>-claude.json` and `<sheet>-openai.json`. Arms and preparation:
+
+| Sheet | A (preparation) | B (preparation) |
+|---|---|---|
+| `autonomous-en-uk-e4b-app-lean-vs-run` | lean-run app, `5991105` (harness) | app, `37820c4` (run's Prepare) |
+| `autonomous-en-uk-e4b-plain-vs-app` | plain, `37820c4` (none: a bare ask) | app, `37820c4` (run's Prepare) |
+| `autonomous-en-uk-26b-app-lean-vs-run` | lean-run app, `5991105` (harness) | app, `37820c4` (run's Prepare) |
+| `autonomous-en-uk-26b-plain-vs-app` | plain, `37820c4` (none: a bare ask) | app, `37820c4` (run's Prepare) |
+
+Every figure is over 100 paragraphs, ties included; better / same / worse use the 0.25 margin.
+
+| Sheet (A vs B) | n (read, ties) | Reader | Better / same / worse | Mean B − A [95 %] | Kendall τ |
+|---|---|---|---|---|---|
+| e4b: lean app vs Prepare app | 100 (81, 19) | claude-opus | 33 / 63 / 4 | +0.42 [+0.27, +0.57] | 0.592 |
+| | | openai-gpt-6.2-sol | 19 / 78 / 3 | +0.18 [+0.08, +0.28] | |
+| | | mean | 34 / 59 / 7 | +0.30 [+0.18, +0.41] | |
+| e4b: plain vs Prepare app | 100 (96, 4) | claude-opus | 40 / 51 / 9 | +0.38 [+0.20, +0.56] | 0.488 |
+| | | openai-gpt-6.2-sol | 35 / 56 / 9 | +0.34 [+0.19, +0.49] | |
+| | | mean | 50 / 38 / 12 | +0.36 [+0.22, +0.51] | |
+| 26b: lean app vs Prepare app | 100 (82, 18) | claude-opus | 22 / 62 / 16 | +0.10 [−0.06, +0.27] | 0.607 |
+| | | openai-gpt-6.2-sol | 18 / 67 / 15 | +0.02 [−0.12, +0.16] | |
+| | | mean | 26 / 55 / 19 | +0.06 [−0.08, +0.20] | |
+| 26b: plain vs Prepare app | 100 (95, 5) | claude-opus | 30 / 44 / 26 | +0.09 [−0.11, +0.31] | 0.566 |
+| | | openai-gpt-6.2-sol | 29 / 54 / 17 | +0.17 [−0.01, +0.35] | |
+| | | mean | 35 / 37 / 28 | +0.13 [−0.04, +0.31] | |
+
+**App over plain, lean run against the run's Prepare** (mean of readers, B − A): e4b +0.05 → +0.36; 26b +0.13 → +0.13.
+
+**Reading.**
+- No `app` arm prepared by the run's own Prepare stage is below the lean run's: e4b +0.30 (both readers above 0), 26b
+  +0.06 (inside the 0.3 noise band). The "more than 0.15 below" check of the task is **not triggered**.
+- The e4b gain is mostly the main character's name. The lean run wrote it as a copy of a prompt example
+  (`#lean-run-en-uk-e4b-cause`); this run writes the right form in all 70 paragraphs that hold it (0 second
+  spellings), after the name checks of group 5. It is a group-5 effect, not a preparation effect.
+- The Prepare stage costs more model time than the harness's preparation: brief and names +36.9 s on e4b and +45.8 s
+  on 26b, 3 more calls each. Total model seconds: e4b −40.4 s (fewer DRAFT seconds), 26b +106.0 s (+9.8 %; PROOFREAD
+  and REPAIR also rose).
+
+**Done-when check.** The section holds the figures, the commit `37820c4` and the date 2026-12-06; both `book-run.json`
+files read `preparation: run`; each sheet was read by both reader families; no `app` arm is more than 0.15 below the
+lean run's. Not done: `panel-ru-uk`.
