@@ -20,6 +20,7 @@ import ua.bookloom.pipeline.audit.FinalAudit;
 import ua.bookloom.pipeline.checks.TextSpan;
 import ua.bookloom.pipeline.context.CharacterSheet;
 import ua.bookloom.pipeline.glossary.GlossaryNames;
+import ua.bookloom.pipeline.heal.AcceptanceRule;
 import ua.bookloom.pipeline.heal.DraftSubject;
 import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.heal.GateResult;
@@ -33,6 +34,7 @@ import ua.bookloom.pipeline.qa.NeverWorseReasons;
 import ua.bookloom.pipeline.qa.QaResult;
 import ua.bookloom.pipeline.qa.Verdict;
 import ua.bookloom.pipeline.qa.WindowFacts;
+import ua.bookloom.pipeline.run.RunSettings;
 
 /**
  * Holds one proofread rewrite to the hard gates and the never-worse gate (design D14, D15 "Reply"): the rewrite is
@@ -49,6 +51,7 @@ final class ProofreadJudge {
     private static final String GENDER_DEFERRAL = "gender-deferral";
     private static final String VETO_WORDS = ": ";
     private static final String CONTROL_CHARACTERS = "control-characters";
+    private static final String STILL_BLOCKED = "still blocked";
 
     private final Book book;
 
@@ -99,6 +102,24 @@ final class ProofreadJudge {
     }
 
     /**
+     * The judge of one run's Proofread stage over the book as the stage read it.
+     *
+     * @param settings the non-null run settings, whose frame and name policy the checks read
+     * @param stage the non-null brief, book and glossary as they are now
+     * @param tools the non-null tools whose word validator and gate the judge reads
+     * @return never null
+     */
+    static ProofreadJudge over(
+            final RunSettings settings, final MarkList.Book stage, final ProofreadStage.Windows tools) {
+        return new ProofreadJudge(new Book(
+                settings.frame(),
+                settings.names(),
+                stage.glossary(),
+                new FinalAudit.Book(stage.brief(), stage.document(), stage.glossary(), tools.words()),
+                tools.gate()));
+    }
+
+    /**
      * Judges one rewrite.
      *
      * @param segment the non-null opened book's segment
@@ -126,6 +147,51 @@ final class ProofreadJudge {
                 rejected(segment, failed.finding().raisedBy());
             case GateResult.StepError(final AppError error) -> rejected(segment, "gate-error " + error.code());
         };
+    }
+
+    /**
+     * Judges one merge at Max (design D22): the merged text is kept when it passes the hard gates and acceptance and
+     * adds no blocking or repair-level finding the current text lacks; no score rule, no size cap and no final-audit
+     * doubt, since the merge is trusted for wording the checks cannot score.
+     *
+     * @param segment the non-null opened book's segment
+     * @param current the non-null text in place, document tokens in place
+     * @param merged the non-null text the merge call gave
+     * @return the judgement; never null
+     */
+    Judged judgeMerge(final Segment segment, final String current, final String merged) {
+        final Optional<String> readable = withoutControlCodes(segment, merged);
+        if (readable.isEmpty()) {
+            return rejected(segment, CONTROL_CHARACTERS);
+        }
+        final String candidate = WhitespaceRestoration.restore(current, readable.get());
+        log.debug("Merge judging segmentId={}", segment.id());
+        return switch (book.gate().restore(segment, candidate)) {
+            case GateResult.Restored restored -> addsNoDefect(segment, current, restored);
+            case GateResult.GateFailed failed ->
+                rejected(segment, failed.finding().raisedBy());
+            case GateResult.StepError(final AppError error) -> rejected(segment, "gate-error " + error.code());
+        };
+    }
+
+    // A merged text that fails acceptance is refused even when the current text fails it too: a kept merge replaces
+    // the text, and only a REVISED segment can be undone.
+    private Judged addsNoDefect(final Segment segment, final String current, final GateResult.Restored restored) {
+        final QaResult before = evaluate(segment, current, current);
+        final QaResult after = evaluate(segment, restored.candidateOr(restored.maskedForm()), restored.maskedForm());
+        final boolean accepted = AcceptanceRule.accepts(after);
+        final List<String> added = NeverWorse.addedDefects(after, before);
+        log.debug(
+                "Merge judged segmentId={} findings={}->{} accepted={} added={}",
+                segment.id(),
+                before.findings().size(),
+                after.findings().size(),
+                accepted,
+                added);
+        if (!accepted) {
+            return rejected(segment, STILL_BLOCKED);
+        }
+        return added.isEmpty() ? new Judged.Keep(restored, after, false) : rejected(segment, String.join(", ", added));
     }
 
     // A model that copies its quote marks and dashes as control codes is read the way a draft's reply is: each code

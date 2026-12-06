@@ -8,8 +8,10 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Narrator;
+import ua.bookloom.api.project.ProofreadOutcome;
 import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.pipeline.context.BookMap;
 import ua.bookloom.pipeline.context.MapLines;
@@ -42,6 +44,7 @@ final class WindowFingerprint {
     private static final String LIST_SEPARATOR = "\2";
     private static final String ROUND_PREFIX = "r";
     private static final char ROUND_END = ':';
+    private static final String MERGE_PREFIX = "m:";
 
     /**
      * Fingerprints one window.
@@ -115,6 +118,33 @@ final class WindowFingerprint {
     static boolean isWholeBook(final String fingerprint) {
         return Objects.requireNonNull(fingerprint, "fingerprint")
                 .startsWith(ROUND_PREFIX + ROUND_WHOLE_BOOK + ROUND_END);
+    }
+
+    /**
+     * Fingerprints one merge at Max (design D22): the paragraph's source and the text the merge started from. Its
+     * prefix is no round's, so no window takes a merge's verdict for its own reading.
+     *
+     * @param segment the non-null merged paragraph
+     * @param current the non-null masked text the merge started from
+     * @return {@code m:} and the lowercase hex SHA-256 of the question
+     */
+    static String merge(final Segment segment, final String current) {
+        Objects.requireNonNull(segment, "segment");
+        Objects.requireNonNull(current, "current");
+        final String question = String.valueOf(PROMPT_VERSION) + SEPARATOR + segment.masked() + SEPARATOR + current;
+        return MERGE_PREFIX + HashUtil.sha256OfNfcText(question);
+    }
+
+    /**
+     * Whether a stored verdict is a kept merge, which takes its paragraph out of both proofread rounds.
+     *
+     * @param verdict the stored verdict, null for a segment that holds none
+     * @return {@code true} if the verdict kept a merge, {@code false} otherwise
+     */
+    static boolean isKeptMerge(final @Nullable ProofreadVerdict verdict) {
+        return verdict != null
+                && verdict.outcome() == ProofreadOutcome.KEPT
+                && verdict.fingerprint().startsWith(MERGE_PREFIX);
     }
 
     // The map lines the window's texts name before the budgets fit the call, so no model profile changes them.

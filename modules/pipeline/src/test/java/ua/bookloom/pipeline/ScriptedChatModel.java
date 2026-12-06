@@ -124,6 +124,23 @@ public final class ScriptedChatModel implements ChatModel {
         return this;
     }
 
+    /**
+     * Scripts the next answer under {@code responseFormatName} to run {@code before} first, so a test can change what
+     * the job will read while that call is out.
+     */
+    public ScriptedChatModel answerToAfter(
+            final String responseFormatName, final Runnable before, final Result<ChatResponse> result) {
+        Objects.requireNonNull(responseFormatName, "responseFormatName");
+        Objects.requireNonNull(before, "before");
+        Objects.requireNonNull(result, "result");
+        named.computeIfAbsent(responseFormatName, name -> new ConcurrentLinkedDeque<>())
+                .addLast(() -> {
+                    before.run();
+                    return result;
+                });
+        return this;
+    }
+
     public ScriptedChatModel throwFailure(final RuntimeException failure) {
         Objects.requireNonNull(failure, "failure");
         outcomes.addLast(() -> {

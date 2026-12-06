@@ -588,9 +588,9 @@ WHERE the merge at Max is built, the application SHALL make no extra draft and n
 
 ### Requirement: Keep a merged text only when it passes the gates and adds no finding
 
-WHERE the merge at Max is built, WHEN a merge call answers, the application SHALL keep its text as the paragraph's target only when it passes the hard gates and holds no BLOCK or REPAIR finding that the current target lacks, and SHALL take a kept merge out of both proofread rounds; otherwise the current target SHALL stay and the paragraph SHALL be read in its proofread window as without the merge.
+WHERE the merge at Max is built, WHEN a merge call answers, the application SHALL keep its text as the paragraph's target only when it passes the hard gates, is left with no BLOCK finding, and holds no BLOCK or REPAIR finding that the current target lacks (each finding counted one for one by its check, severity and note), and SHALL take a kept merge out of both proofread rounds; otherwise the current target SHALL stay and the paragraph SHALL be read in its proofread window as without the merge.
 
-**Source**: `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#merge-results-on-gemma426b`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: the merge is trusted for wording the checks cannot score, so it is not asked to "clear a mark" — that veto refused three real fixes out of five the review compared. It is refused only where code can see harm: a broken placeholder, an untranslated text, a new blocking or repair-level defect. One second pass per paragraph is the budget, so a kept merge is not proofread as well; a refused merge gave nothing, so its paragraph is read in its proofread window as before.
+**Source**: `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#merge-results-on-gemma426b`, `design.md#d22--the-merge-at-max-is-an-experiment-first`. In plain words: the merge is trusted for wording the checks cannot score, so it is not asked to "clear a mark" — that veto refused three real fixes out of five the review compared. It is refused only where code can see harm: a broken placeholder, an untranslated text, a new blocking or repair-level defect, or a blocking defect left in place (a kept merge replaces the text and must stay undoable, which only a revised paragraph is). The merge is held to the hard gates and the quality checks only, not to the final audit's number and negation doubts: an accepted limit. A paragraph with an open deferral is not merged; its window settles the gender it waits on. One second pass per paragraph is the budget, so a kept merge is not proofread as well; a refused merge gave nothing, so its paragraph is read in its proofread window as before.
 
 #### Scenario: A clean merge replaces the draft
 
@@ -600,7 +600,7 @@ WHERE the merge at Max is built, WHEN a merge call answers, the application SHAL
 #### Scenario: A merge with a new defect is dropped
 
 - **WHEN** the merged text loses the placeholder `⟦g1⟧`, or holds a `script-purity` finding the current target does not
-- **THEN** the current target stays, it is read in a proofread window, and the record notes the refused merge with the check's name
+- **THEN** the current target stays, it is read in a proofread window, and the refused merge is noted with the check's name (in the record until that window's verdict replaces it, and in the run's log)
 
 #### Scenario: A kept merge is not proofread too
 

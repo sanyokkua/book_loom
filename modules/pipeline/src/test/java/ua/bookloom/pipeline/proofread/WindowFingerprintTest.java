@@ -6,12 +6,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.document.Document;
+import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
+import ua.bookloom.api.project.ProofreadOutcome;
+import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.context.BookMap;
 
@@ -84,6 +89,29 @@ class WindowFingerprintTest {
 
         assertThat(fingerprint(WindowFingerprint.ROUND_MARKED, WINDOW, female, "Івар", TARGETS))
                 .isNotEqualTo(fingerprint(WindowFingerprint.ROUND_MARKED, WINDOW, male, "Івар", TARGETS));
+    }
+
+    @Test
+    void merge_sameParagraphAndText_equalAndReadByNoWindow() {
+        final Segment focus = BOOK.units().getFirst().segments().get(16);
+        final String merge = WindowFingerprint.merge(focus, "Івар пішов.");
+
+        assertThat(merge).startsWith("m:").isEqualTo(WindowFingerprint.merge(focus, "Івар пішов."));
+        assertThat(WindowFingerprint.merge(focus, "Івар вийшов.")).isNotEqualTo(merge);
+        assertThat(WindowFingerprint.isWholeBook(merge)).isFalse();
+    }
+
+    @Test
+    void isKeptMerge_keptMergeVerdict_true() {
+        assertThat(WindowFingerprint.isKeptMerge(new ProofreadVerdict("m:abc", ProofreadOutcome.KEPT, "merged")))
+                .isTrue();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"m:abc, REJECTED", "r1:abc, KEPT", "r2:abc, UNCHANGED"})
+    void isKeptMerge_refusedMergeOrWindowVerdict_false(final String fingerprint, final ProofreadOutcome outcome) {
+        assertThat(WindowFingerprint.isKeptMerge(new ProofreadVerdict(fingerprint, outcome, "")))
+                .isFalse();
     }
 
     private static String fingerprint(final int round, final String ivarTarget, final Map<String, String> targets) {

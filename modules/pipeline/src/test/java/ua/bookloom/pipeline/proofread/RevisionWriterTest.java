@@ -17,10 +17,13 @@ import ua.bookloom.api.pipeline.ReviewFilter;
 import ua.bookloom.api.pipeline.SegmentView;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
+import ua.bookloom.api.project.ProofreadOutcome;
+import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.Severity;
 import ua.bookloom.pipeline.heal.GateResult;
+import ua.bookloom.pipeline.qa.QaResult;
 
 /**
  * A name swap by the code sweep never hides a real problem: a FLAGGED segment takes the swapped name but stays FLAGGED
@@ -116,6 +119,61 @@ class RevisionWriterTest {
                 .store(base, revised, List.of(), RevisionWriter.Change.DIALOGUE_STYLE));
 
         assertThat(book.stored(HALE_LEFT).status()).isEqualTo(after);
+    }
+
+    // A kept merge passed acceptance, so it clears a FLAGGED segment; the verdict keeps the text, status and findings
+    // before for Undo proofread.
+    @Test
+    void storeMerge_flagged_becomesRevisedAndKeepsTheTextBefore() {
+        decided(SegmentStatus.FLAGGED, OMISSION);
+        final SegmentRecord base = book.stored(HALE_LEFT);
+        final QaFinding left = new QaFinding("language", Severity.MEDIUM, "a word to check", "script-purity");
+
+        ok(writer().storeMerge(base, restored(), qa(left), kept(base)));
+
+        assertThat(book.stored(HALE_LEFT))
+                .extracting(SegmentRecord::machineTarget, SegmentRecord::status, SegmentRecord::findings)
+                .containsExactly(SWEPT_TARGET, SegmentStatus.REVISED, List.of(left));
+        assertThat(book.stored(HALE_LEFT).proofread())
+                .extracting(ProofreadVerdict::maskedBefore, ProofreadVerdict::statusBefore)
+                .containsExactly(OLD_TARGET, SegmentStatus.FLAGGED);
+    }
+
+    // The person edited the segment while the merge's calls were out: the merge is written for text that is gone.
+    @Test
+    void storeMerge_editedMeanwhile_storesNothing() {
+        decided(SegmentStatus.ACCEPTED, null);
+        final SegmentRecord base = book.stored(HALE_LEFT);
+        book.decide(HALE_LEFT, SegmentStatus.ACCEPTED, "Хейл вийшов.", "Хейл вийшов.");
+
+        final RevisionWriter.Stored stored = ok(writer().storeMerge(base, restored(), qa(), kept(base)));
+
+        assertThat(stored).isEqualTo(RevisionWriter.Stored.STALE);
+        assertThat(book.stored(HALE_LEFT).machineTarget()).isEqualTo("Хейл вийшов.");
+        assertThat(book.stored(HALE_LEFT).proofread()).isNull();
+    }
+
+    private RevisionWriter writer() {
+        return new RevisionWriter(book.desk().segments(), book.desk().deferrals());
+    }
+
+    private GateResult.Restored restored() {
+        return (GateResult.Restored) book.gate().restore(book.segment(HALE_LEFT), SWEPT_TARGET);
+    }
+
+    private static QaResult qa(final QaFinding... findings) {
+        return new QaResult(List.of(), List.of(), 1.0, List.of(findings), false);
+    }
+
+    private static ProofreadVerdict kept(final SegmentRecord base) {
+        return new ProofreadVerdict(
+                "m:abc",
+                ProofreadOutcome.KEPT,
+                "merged",
+                base.machineTarget(),
+                base.status(),
+                base.maskedMachineTarget(),
+                base.findings());
     }
 
     private void decided(final SegmentStatus status, @Nullable final QaFinding finding) {

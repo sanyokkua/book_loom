@@ -272,6 +272,21 @@ an ACCEPTED segment makes it `REVISED` and stores the text before; a rewrite of 
 it does not unblock becomes a proposal. Each window stores a `ProofreadVerdict` with a fingerprint, so a resumed run
 skips windows already read with the same inputs.
 
+**Merge at Max on a large model** (`proofread/MergePass`, design D22): when the dial is Max and the model profile's
+tier is `LARGE`, each marked paragraph (both tiers of the mark list) that the machine still owns and that holds no
+proofread verdict yet is handled before round 1. It gets two more single-paragraph drafts (the app's own draft request,
+temperatures 0.2 and 0.4, two new seeds) and one `MERGE` call with the run's system part. That call sees the source and
+three numbered drafts: the stored text first, then the two new ones. A paragraph with an open deferral is left to its
+window, which settles it. The merged text is kept when it passes the hard gates, is left with no BLOCK finding, and adds no BLOCK or REPAIR finding the current text lacks,
+counted one for one by check, severity and note (`NeverWorse.addedDefects`); there is no score rule, and the final
+audit's number and negation doubts are not applied (an accepted limit). A kept merge replaces the machine text with
+its fresh findings and becomes `REVISED`. Its `ProofreadVerdict` is KEPT with the fingerprint `m:…` and
+the reason "merged", and it keeps the text before, so Undo proofread restores it. A kept merge is in no window of
+round 1 or round 2, and a Continue does not merge it again. A refused merge, or one whose draft or reply was unusable,
+keeps the text. It stores a REJECTED verdict "merge refused: <check>", is read in its round-1 window as without the
+merge, and that window's verdict then replaces the note; the refusal stays in the log (`Merge refused … veto=…`) and
+in the pass's end line. At Fast, at Balanced, and at Max on a small model no merge call is made.
+
 ## Review modes and the review desk
 
 The **quality dial** (Fast / Balanced / Max) decides only the fixing call and how far Proofread reads. The **review

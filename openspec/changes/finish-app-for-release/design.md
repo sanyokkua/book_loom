@@ -1209,8 +1209,10 @@ with an identical Translate; only Proofread differs.
   proofread round 1 reads today.
 - If arm A's two mark lists hold fewer than 60 ids in all, the result is FAIL by rule (a) and nothing is built:
   tasks 7.2–7.5 close "not built: 7.1 failed".
-- The merged text is kept when it passes the hard gates and adds no BLOCK or REPAIR finding that the current target
-  lacks; a kept merge is taken out of both proofread rounds. A refused merge keeps the Translate text and is read in
+- The merged text is kept when it passes the hard gates, is left with no BLOCK finding, and adds no BLOCK or REPAIR
+  finding that the current target lacks (counted one for one by check, severity and note); a kept merge is taken out
+  of both proofread rounds. The final audit's number and negation doubts are not applied to a merge: an accepted
+  limit. A marked paragraph with an open deferral is not merged; its window settles it. A refused merge keeps the Translate text and is read in
   its proofread windows as without the merge.
 
 **The merge request.** The system part is the run's own fixed system part, so the shared prefix is unchanged. The

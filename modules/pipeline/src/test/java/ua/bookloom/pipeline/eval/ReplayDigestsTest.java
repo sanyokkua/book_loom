@@ -39,12 +39,14 @@ class ReplayDigestsTest {
         new BookRunner(new BookRunner.Options(book, out, source, "uk", QualityDial.MAX, null))
                 .run(recording, "pseudo", prepared -> recording.proofreadListener());
 
-        final List<String> digests = Files.readAllLines(out.resolve("calls.jsonl")).stream()
+        final List<RecordedCall> calls = Files.readAllLines(out.resolve("calls.jsonl")).stream()
                 .limit(recording.beforeProofread())
-                .map(line -> RecordedCall.parse(line).digest())
+                .map(RecordedCall::parse)
                 .toList();
         assertThat(recording.beforeProofread()).isPositive();
-        assertThat(digests).containsExactlyElementsOf(recorded(dataset));
+        assertThat(calls).map(RecordedCall::digest).containsExactlyElementsOf(recorded(dataset));
+        // The replay covers the draft and the one repair, so a change to either request would be caught.
+        assertThat(calls).map(RecordedCall::kind).contains("DRAFT", "REPAIR");
     }
 
     private static List<String> recorded(final String dataset) throws IOException {

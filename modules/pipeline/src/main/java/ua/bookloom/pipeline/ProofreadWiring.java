@@ -3,6 +3,7 @@ package ua.bookloom.pipeline;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.document.Document;
+import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.pipeline.ProofreadCoverage;
 import ua.bookloom.pipeline.checks.WordValidator;
@@ -33,13 +34,19 @@ final class ProofreadWiring {
     private final RunStores stores;
     private final ProofreadTools proofread;
     private final WordValidator words;
+    private final SentenceSplitter splitter;
 
     ProofreadWiring(
-            final JobTools tools, final RunStores stores, final ProofreadTools proofread, final WordValidator words) {
+            final JobTools tools,
+            final RunStores stores,
+            final ProofreadTools proofread,
+            final WordValidator words,
+            final SentenceSplitter splitter) {
         this.tools = Objects.requireNonNull(tools, "tools");
         this.stores = Objects.requireNonNull(stores, "stores");
         this.proofread = Objects.requireNonNull(proofread, "proofread");
         this.words = Objects.requireNonNull(words, "words");
+        this.splitter = Objects.requireNonNull(splitter, "splitter");
     }
 
     // Fast's Proofread stage reads no window, so it is forecast nothing; the window takes a run with no forecast as one
@@ -67,8 +74,9 @@ final class ProofreadWiring {
             final ModelCalls calls,
             final TranslatePlanner planner) {
         log.debug("Wiring the Proofread stage coverage={}", settings.dial().proofreadCoverage());
+        final GateFunction documentGate = GateFunction.of(tools.documents(), document.format());
         final GateFunction gate = TypographyGate.around(
-                GateFunction.of(tools.documents(), document.format()),
+                documentGate,
                 settings.frame().targetLanguage(),
                 settings.frame().typography());
         final ProofreadStage.Windows windows = new ProofreadStage.Windows(
@@ -76,7 +84,16 @@ final class ProofreadWiring {
                 gate,
                 new RoutedCalls(sinks.boundaries()),
                 planner,
-                words);
+                words,
+                new MergeCalls(
+                        calls,
+                        planner,
+                        tools.mapper(),
+                        documentGate,
+                        document.format(),
+                        splitter,
+                        stores.glossary(),
+                        settings));
         final NarratorStage narrator = new NarratorStage(stores, sinks, document, settings);
         final ProofreadStage proofreadStage = new ProofreadStage(
                 new ProofreadStage.Parts(stores, proofread, words, narrator), windows, settings, sinks, document);
