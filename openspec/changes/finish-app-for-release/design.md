@@ -547,7 +547,7 @@ rows of `project_docs`, told apart by `S/sqlite/DocKind` (`LEXICON`, `CHAPTER_SU
 | `GlossaryDocument` → `GlossaryEntry` | `genderSeedTried` and `meaningChoice` removed | D6, D21 |
 | `Project` | gains `PrepareState prepare` (`briefDone`, `namesDone`) | D20 |
 | `Project` → `BookBrief` | gains `dialByModel` | D21 |
-| `ModelSettings` (measured seconds per `CallKind`) | `CallKind.TERM_CHOICE` removed; `MERGE` added only if 7.1 passes | D7, D22 |
+| `ModelSettings` (measured seconds per `CallKind`) | `CallKind.TERM_CHOICE` removed; `MERGE` added by 7.2, reverted if 7.1 fails | D7, D22 |
 | settings table (not a shape) | `brief.lastTarget` added; `run.defaultDial` absent by default | D21 |
 | `Project` → `BookBrief` | `apostrophe`, `quoteStyle`, `defaultAddress`, `conventions` removed with `Address`, `AddressForm`, `QuoteStyle` | D26 |
 | `Project` → `BookBrief`, `BriefSuggestion` | `storyShape`, `chapterSummaries` removed with `StoryShape` | D13 |
@@ -1188,14 +1188,30 @@ after the book.
 
 ### D22 — The merge at Max is an experiment first
 
-**Decision.** The merge is measured in the eval harness before any production class exists, and it ships only if it
-passes the gate below. This section is the one statement of that gate; every other artifact refers to it.
+**Decision.** The merge pass is built first as real code, and the gate below is measured on that production pass by a
+replayed fork of one run; it stays only if it passes. On FAIL the commits of the harness, task 7.2 and task 7.3 are
+reverted. This section is the one statement of that gate; every other artifact refers to it.
 
-**The arms (task 7.1).** Both are whole runs of the two panel slices through `PT/eval/BookRunner`, at Max, on
-gemma4:26b, on the same idle machine. Arm A is the app as built. Arm B is the same run where every paragraph that
-carries a proofread mark after Translate gets, instead of its proofread window, two more single-paragraph drafts by
-the app's own draft request (`P/DraftRequests`, temperature 0.2 and 0.4, two new seeds) and one merge call
-(temperature 0.2). The merged text is kept when it passes the hard gates and adds no BLOCK or REPAIR finding.
+**The replayed fork (task 7.1).** Both arms run the two merge slices at Max on gemma4:26b, on the same idle machine,
+with an identical Translate; only Proofread differs.
+- Arm A runs at commit R, the commit holding only the new eval harness (`PT/eval/RecordingModel`, `ReplayModel`,
+  `MergeEvalTest`), before any merge code. It records every model call (request digest and reply) to a JSONL file.
+- Arm B runs at the branch tip with the merge pass built, on a fresh import of the same books. Its model answers
+  every call before the Proofread stage starts from arm A's recording (a request whose digest differs fails the
+  run), then calls the live model. Where a paragraph carries a mark after Translate, arm B gives it, instead of its
+  proofread window, two more single-paragraph drafts by the app's own draft request (temperature 0.2 and 0.4, two
+  new seeds) and one merge call (temperature 0.2).
+- The merge slices are cut from the same two owner books as the panel slices, starting where the panel slice starts
+  and extended over the following chapters to about 4 times the panel's paragraphs (marks are scarce: about 15 over
+  both panel slices on 26b). They are pinned by the committed manifests
+  `modules/pipeline/src/test/resources/eval/datasets/merge-en-uk` and `merge-ru-uk`.
+- A marked paragraph is every entry of the mark list after Translate, both tiers (MARKED and DOUBTFUL): the list
+  proofread round 1 reads today.
+- If arm A's two mark lists hold fewer than 60 ids in all, the result is FAIL by rule (a) and nothing is built:
+  tasks 7.2–7.5 close "not built: 7.1 failed".
+- The merged text is kept when it passes the hard gates and adds no BLOCK or REPAIR finding that the current target
+  lacks; a kept merge is taken out of both proofread rounds. A refused merge keeps the Translate text and is read in
+  its proofread windows as without the merge.
 
 **The merge request.** The system part is the run's own fixed system part, so the shared prefix is unchanged. The
 user part (`merge.user.prompt`) holds the paragraph's name rows, the source, the three drafts numbered 1–3 and this
@@ -1208,16 +1224,17 @@ output cap is a single draft's.
 **The sample and the readers.** Every paragraph that carries a mark after Translate in arm A, in both slices — not
 only those among the 100 sample paragraphs of D1 — is put on one blind sheet with its arm A text and its arm B text
 and read by the two reader families of D1. The sheet is a complete-sample sheet (D1, "What is counted"): the
-list of marked paragraphs is the required ids, a paragraph whose merge was refused keeps its arm A text and is a tie
-counted as "same" with difference 0, and every figure — the 60 of rule (a) included — is over the whole list. When the two slices give fewer than 60 marked paragraphs, the two runs are
-extended over the following chapters of the same two books until 60 are read or the books end.
+list of marked paragraphs is the required ids, a paragraph whose merge was refused keeps its Translate text and is
+read in windows as in arm A, the pair is compared as it stands, identical texts counting as "same" (`blind --complete`),
+and every figure — the 60 of rule (a) included — is over the whole list.
 
 **The gate.** The merge is kept only if all three hold:
 - (a) at least 60 marked paragraphs were read;
 - (b) on them the mean gain (arm B minus arm A, mean of the two reader families) is at least +0.3, and the paragraphs
   judged better are at least twice those judged worse (margin 0.25, as `eval-score.py panel` counts them);
-- (c) the whole-run time at Max — the wall-clock time of the whole run of arm B against arm A, both slices together —
-  grows by at most 15 %.
+- (c) the wall-clock time at Max grows by at most 15 %. T is arm A's time from job start to the Proofread stage start
+  (shared by both arms); P_A and P_B are each arm's Proofread time; whole A is the sum of (T + P_A) and whole B the
+  sum of (T + P_B) over both slices; B / A must be at most 1.15. A warm-up call precedes arm B's clock.
 
 Fewer than 60 marked paragraphs, or any condition not met, is a fail. A clear gain that costs more than 15 % is a
 fail too, reported to the owner with the numbers. The result page holds, for both arms, the count of marked
@@ -1225,20 +1242,23 @@ paragraphs and their share of the slices, the mean gain with its 95 % interval p
 worse, the gain averaged over all paragraphs of the slices (so the owner's "1–2 %" reading can be made), the
 whole-run times, and one line: PASS or FAIL.
 
-**If it passes.** Tasks 7.2–7.5 build it in `ProofreadStage` as the pass that replaces the proofread window for marked
-paragraphs at Max on `Tier.LARGE`: new `P/proofread/MergePass`, `PromptName.MERGE` (`merge.user.prompt`, the text
-measured), `CallKind.MERGE` with its English and Ukrainian words, a record note. On a small model a Max run makes no
+**If it passes.** Tasks 7.2–7.3 built it in `ProofreadStage` as the pass that replaces the proofread window for marked
+paragraphs at Max on `Tier.LARGE`: new `P/proofread/MergePass`, `PromptName.MERGE` (`merge.user.prompt`),
+`CallKind.MERGE` with its English and Ukrainian words, a record note. Task 7.5 records that arm B was the production
+pass at the tip commit; there is no second run and nothing to delete. On a small model a Max run makes no
 merge call and reads its marked paragraphs in proofread windows. Task 7.4 changes two texts of the `book-brief`
 requirement "Choose the quality dial and show what it turns on": the Max hint names the merge, and the sentence that
 the quality settings are the same for every model becomes "the same for every model, except that Max merges marked
 paragraphs only on a large model". Task 7.6 removes the conditional wording ("WHERE the merge at Max is built") from
 the deltas.
 
-**If it fails.** Task 7.6 deletes the harness arm, the three merge requirements and the merge clause of "Map the
-quality dial to the run's mechanics" in `specs/translation-pipeline/spec.md`, the merge clause and scenario of the
-`inference` temperature requirement and the merge branch of the `book-brief` dial requirement, and records the
-numbers in `docs/evaluation/results-finish-release.md#merge-at-max` under "tried and rejected". The Book Brief's two
-texts stay as they are today. Tasks 7.2–7.5 are closed as "not built: 7.1 failed".
+**If it fails.** Task 7.6 reverts the commits of the harness, task 7.2 and task 7.3, removes the three merge
+requirements and the merge clause of "Map the quality dial to the run's mechanics" in
+`specs/translation-pipeline/spec.md`, the merge clause and scenario of the `inference` temperature requirement and the
+merge branch of the `book-brief` dial requirement, and records the numbers in
+`docs/evaluation/results-finish-release.md#merge-at-max` under "tried and rejected". The Book Brief's two texts stay
+as they are today. Tasks 7.2–7.5 are closed "built, measured, reverted: 7.1 failed", or "not built: 7.1 failed" when
+arm A gave fewer than 60 marked paragraphs.
 
 **Why.** `research/review-digest.md#merge-results-on-gemma426b`: +0.25…+0.45 on 26b across readings, a fair expectation of +0.3 with the bad
 share halved; nothing on other models (+0.04, +0.10, −0.6); never measured inside the app or with one prompt.
@@ -1251,11 +1271,11 @@ as worse paragraphs and (a) for 60 of them: a mean alone on a handful of paragra
 **Rejected.** Three prompts (lean, TranslateGemma header): excluded by the owner. Hot drafts (0.8): measured worse
 (3.03 against 3.29) and three times the time. Merging every paragraph: four calls per paragraph is about four times
 the run. Requiring the merge to clear its mark: the "no-gain" veto refused 3 real fixes of 5 compared (`research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`).
-Measuring time as model seconds: the person waits for the wall clock.
+Measuring time as model seconds: the person waits for the wall clock. A harness-only merge arm: it would measure code that is then rewritten; the replayed fork measures the production pass.
 **Risks.** The measured gain may be a selection effect (about 14 variants were tried); that is why the gate is in the
 app's harness on fresh paragraphs and removal is planned. After D10 a mark is rare (22 of 129 listed items had a
-reader-visible reason on 385 paragraphs of the traced run), so reaching 60 may need the extension above; if the two
-books cannot give 60, the experiment fails by rule (a) and is removed.
+reader-visible reason on 385 paragraphs of the traced run), so the merge slices are about 4 times the panel's; if arm A
+gives fewer than 60, the experiment fails by rule (a) and nothing is built.
 
 ### D23 — Where the cannot-start notice shows, and the question at Start
 

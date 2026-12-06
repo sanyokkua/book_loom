@@ -1,0 +1,10 @@
+{
+ "id": "merge-ru-uk",
+ "version": 1,
+ "pair": "ru-uk",
+ "ownerData": true,
+ "files": [
+  {"path": "merge-ru-uk/book.epub", "sha256": "3e6d3be5fc3a1e0fa17ef52427bfd8e4e347f8fcdc55bd66b9aea88d3ad22e92"}
+ ],
+ "rootHash": "765bd11e301a02d12e36d79e909917eb9558f58cc2856ac7f1e6dfe80572fc75"
+}
