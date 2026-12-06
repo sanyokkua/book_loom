@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
@@ -25,6 +26,7 @@ import ua.bookloom.api.pipeline.ExportJob;
 import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.ExportRequest;
 import ua.bookloom.api.pipeline.JobEvent;
+import ua.bookloom.api.pipeline.JobListener;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.SideFile;
@@ -98,12 +100,22 @@ final class BookRunner {
      * @return what the run decided and measured
      */
     BookRunSummary run(final ChatModel model, final String modelName) {
+        return run(model, modelName, prepared -> event -> {});
+    }
+
+    /**
+     * As {@link #run(ChatModel, String)}, with one more listener of the job's events, built once the book is imported.
+     *
+     * @param extra makes the listener from the imported project; its events arrive on the job's thread, in order
+     * @return what the run decided and measured
+     */
+    BookRunSummary run(final ChatModel model, final String modelName, final Function<Prepared, JobListener> extra) {
         final Prepared prepared = importBook();
         final StageProbe probe = new StageProbe(model);
         final List<String> errors = new ArrayList<>();
         final Instant started = Instant.now();
         jobEvents.clear();
-        final JobState end = translate(prepared, probe, errors);
+        final JobState end = translate(prepared, probe, errors, extra.apply(prepared));
         final Optional<Counted> exported = export(prepared, errors);
         final Calls calls = BookRunMeasures.calls(probe.callsSince(0));
         final boolean suggested =
@@ -185,10 +197,14 @@ final class BookRunner {
                 SequenceJobs.storedBrief(prepared).narrator());
     }
 
-    private JobState translate(final Prepared prepared, final StageProbe probe, final List<String> errors) {
+    private JobState translate(
+            final Prepared prepared, final StageProbe probe, final List<String> errors, final JobListener extra) {
         log.info("Book run stage: prepare and translation");
-        return WholeBookStages.prepareAndTranslate(
-                prepared, probe, options.window(), errors, BookRunMeasures.runEvents(jobEvents));
+        final JobListener own = BookRunMeasures.runEvents(jobEvents);
+        return WholeBookStages.prepareAndTranslate(prepared, probe, options.window(), errors, event -> {
+            own.onEvent(event);
+            extra.onEvent(event);
+        });
     }
 
     private BookRunSummary summary(
