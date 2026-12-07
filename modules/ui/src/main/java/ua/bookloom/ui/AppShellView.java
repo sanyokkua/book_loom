@@ -285,7 +285,7 @@ public final class AppShellView {
         final ScrollPane scroll = configuredContentScroll();
         final StackPane contentArea = new StackPane(scroll);
         VBox.setVgrow(contentArea, Priority.ALWAYS);
-        return new VBox(toolbar, new BannerSlot(runParts.banners()), contentArea);
+        return new VBox(toolbar, new BannerSlot(runParts.banners(), scroll), contentArea);
     }
 
     private ScrollPane configuredContentScroll() {

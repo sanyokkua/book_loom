@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -68,6 +69,56 @@ class ShellLayoutTest extends ShellTestBase {
         onFx(() -> injector.getInstance(ShellBanners.class).withdraw("probe"));
 
         assertThat(sceneBounds("shell-banners").getHeight()).isZero();
+    }
+
+    private Region publishProbeBanner() {
+        final Region banner = new Region();
+        banner.setId("probe-banner");
+        banner.setMinHeight(30);
+        banner.setPrefHeight(30);
+        onFx(() -> injector.getInstance(ShellBanners.class).publish("probe", banner));
+        WaitForAsyncUtils.waitForFxEvents();
+        return banner;
+    }
+
+    // IF the scrolled content were clipped at the banner's bottom edge, THEN the first visible card would slide
+    // under the banner with no gap; the slot keeps one card gap (14) below the banner.
+    @Test
+    void bannerSlot_contentScrolled_firstCardIsClippedOneGapBelowTheBanner() {
+        resizeScene(1000, 420);
+        openAScreen(ViewNames.EXPORT);
+        publishProbeBanner();
+        final ScrollPane scroll = (ScrollPane) required("shell-content-scroll");
+
+        onFx(() -> scroll.setVvalue(scroll.getVmax()));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(scroll.getVvalue()).as("the content really scrolled").isGreaterThan(0);
+        final Bounds viewport = scroll.lookup(".viewport")
+                .localToScene(scroll.lookup(".viewport").getLayoutBounds());
+        assertThat(viewport.getMinY() - sceneBounds("probe-banner").getMaxY()).isEqualTo(14);
+    }
+
+    // IF a finished run left the empty heading box above the first card, THEN the card would start one gap lower
+    // under the banner than it does at rest (22); a run in progress and a finished one start at the same distance.
+    @ParameterizedTest
+    @CsvSource({"COMPLETED", "RUNNING"})
+    void translating_finishedAndRunning_firstCardStartsAtTheSameDistanceUnderTheBanner(final RunState state) {
+        openAScreen(ViewNames.EXPORT);
+        final double atRest = ((Region) required("shell-content")).getPadding().getTop();
+        final StateMirror mirror = injector.getInstance(StateMirror.class);
+        onFx(() -> {
+            mirror.publishRunStarted("Frankenstein.epub", null);
+            mirror.publishRunState(state);
+        });
+        openAScreen(ViewNames.TRANSLATING);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        final double above = scene.getRoot().lookup("#translating-banner") == null
+                ? sceneBounds("shell-banners").getMaxY()
+                : sceneBounds("translating-banner").getMaxY();
+
+        assertThat(sceneBounds("translating-strip").getMinY() - above).isEqualTo(atRest);
     }
 
     private void failARun() {

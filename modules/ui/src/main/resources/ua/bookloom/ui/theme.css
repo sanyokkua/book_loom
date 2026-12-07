@@ -608,13 +608,19 @@
 }
 
 /* The pinned banner slot: no padding while empty, so it takes no height; the banners never scroll with the page. */
+/* Filled, its bottom padding is the card gap, and the content (marked banner-above) gives that gap back from its */
+/* top padding, so the first card is as far under the banner (22) as under the toolbar at rest. */
 .shell-banners {
     -fx-background-color: -color-bg;
 }
 
 .shell-banners.filled {
     -fx-spacing: 8px;
-    -fx-padding: 14px 26px 0 26px;
+    -fx-padding: 14px 26px 14px 26px;
+}
+
+.content-scroll.banner-above .shell-content {
+    -fx-padding: 8px 26px 40px 26px;
 }
 
 /* Form and list screens stop at 1320 px and are centred by the shell; prose and hints stop at 680 px. */

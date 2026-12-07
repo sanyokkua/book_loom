@@ -177,8 +177,15 @@ final class TranslatingView {
             final StateMirror mirror,
             final SleepHelp sleep,
             final Messages messages) {
-        final VBox head = new VBox(CARD_SPACING, heldNote(viewModel, messages), sleepLine(mirror, sleep, messages));
+        final Node note = heldNote(viewModel, messages);
+        final Node line = sleepLine(mirror, sleep, messages);
+        final VBox head = new VBox(CARD_SPACING, note, line);
         head.setId("translating-head");
+        // An empty box still takes the screen's gap above the first card.
+        Visibility.bind(
+                head,
+                Bindings.createBooleanBinding(
+                        () -> note.isVisible() || line.isVisible(), note.visibleProperty(), line.visibleProperty()));
         return head;
     }
 
