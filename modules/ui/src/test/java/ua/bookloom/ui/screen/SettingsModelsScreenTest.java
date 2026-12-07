@@ -68,6 +68,7 @@ class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
         clickOn("#models-none-link");
 
         awaitFx(() -> "settings-tab-providers".equals(selectedTabId()) && fold().isExpanded());
+        assertThat(ThemeTestSupport.onFx(this::selectedTabId)).isEqualTo("settings-tab-providers");
     }
 
     // IF the tab kept the model it showed first, THEN settings typed after a change on Providers would go to the old

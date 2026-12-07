@@ -16,7 +16,7 @@ import ua.bookloom.ui.state.StorageSettings;
 @Slf4j
 final class SettingsTabEntries {
 
-    private static final String MODELS = "settings-tab-models";
+    private static final String MODELS_TAB = "settings-tab-models";
     private static final String AUTOMATION_TAB = "settings-tab-automation";
     private static final String STORAGE_TAB = "settings-tab-storage";
 
@@ -43,7 +43,7 @@ final class SettingsTabEntries {
     /** Reads what the tab with {@code tabId} shows; a tab with nothing stored reads nothing. */
     void entered(final String tabId) {
         switch (Objects.requireNonNull(tabId, "tabId")) {
-            case MODELS -> {
+            case MODELS_TAB -> {
                 log.debug("models tab opened: following the current model");
                 models.followCurrent();
             }
