@@ -84,10 +84,6 @@ class TranslatingScreenErrorTest extends TranslatingScreenTestBase {
                 .getFill());
     }
 
-    private ViewNames currentView() {
-        return ThemeTestSupport.onFx(() -> navigator.currentView().get());
-    }
-
     private void assertNoDialogOrErrorToast() {
         assertThat(optional("error-card")).isNull();
         assertThat(scene.getRoot().lookupAll(".toast-err")).isEmpty();

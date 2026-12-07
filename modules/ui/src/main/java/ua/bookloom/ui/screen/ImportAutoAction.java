@@ -15,16 +15,18 @@ import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.RunStateSource;
 import ua.bookloom.ui.state.RunStateView;
 import ua.bookloom.ui.state.RunStateView.RunAction;
+import ua.bookloom.ui.state.TargetBeforeStart;
 import ua.bookloom.ui.state.TranslatingViewModel;
 
 /**
  * Import's main action (design D21): Translate automatically while the Translating toolbar offers a start, Go to
  * Translating while it does not (a run at work, paused or stopped, one paused in its Prepare stage at 0 % too).
  *
- * <p>Whether a start is offered, and why it cannot be pressed (no AI model, no target language, other model work), is
- * read from the toolbar's own start action, so Import never offers a command the run would refuse. A press sends the
- * one START command Names &amp; style sends and opens Translating first, where a refused start or a provider error is
- * shown: "automatic" is not a second kind of run, every run does the Prepare steps the person left undone. The row
+ * <p>Whether a start is offered, and why it cannot be pressed (no AI model, other model work), is read from the
+ * toolbar's own start action, so Import never offers a command the run would refuse. A press on a brief with no target
+ * language first asks for one (design D23) and stores it; then it sends the one START command Names &amp; style sends
+ * and opens Translating first, where a refused start or a provider error is shown: "automatic" is not a second kind of
+ * run, every run does the Prepare steps the person left undone. The row
  * source outlives the screen, so it is listened to weakly, with the strong reference held by the button.
  */
 @Slf4j
@@ -38,12 +40,15 @@ final class ImportAutoAction {
     private final Navigator navigator;
     private final RunStateSource runs;
     private final TranslatingViewModel translating;
+    private final TargetBeforeStart target;
 
-    ImportAutoAction(final Messages messages, final Navigator navigator, final RunView run) {
+    ImportAutoAction(
+            final Messages messages, final Navigator navigator, final RunView run, final TargetBeforeStart target) {
         this.messages = Objects.requireNonNull(messages, "messages");
         this.navigator = Objects.requireNonNull(navigator, "navigator");
         this.runs = Objects.requireNonNull(run, "run").runs();
         this.translating = run.translating();
+        this.target = Objects.requireNonNull(target, "target");
     }
 
     StepFooter.Action action() {
@@ -113,8 +118,11 @@ final class ImportAutoAction {
             return;
         }
         log.info("translate automatically pressed on import, the run state is {}", row.row());
-        // First, as on Names & style: starting registers the preparation as blocking work, which refuses navigation.
-        navigator.navigate(ViewNames.TRANSLATING);
-        translating.start();
+        target.thenStart(() -> {
+            // First, as on Names & style: starting registers the preparation as blocking work, which refuses
+            // navigation.
+            navigator.navigate(ViewNames.TRANSLATING);
+            translating.start();
+        });
     }
 }

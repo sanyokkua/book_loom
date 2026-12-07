@@ -20,6 +20,7 @@ import ua.bookloom.ui.control.SearchableCombo;
 import ua.bookloom.ui.state.CurrentProject;
 import ua.bookloom.ui.state.ImportViewModel;
 import ua.bookloom.ui.state.OpenedBookFixture;
+import ua.bookloom.ui.state.SettingsViewModel;
 
 /**
  * The owner's five points of task group 8, walked in the assembled window: one case for each task that delivers a
@@ -74,6 +75,26 @@ class OwnerPointsAcceptanceTest extends ShellTestBase {
     // open, so the person sees at once that the right book was read.
     @Test
     void aboutFold_bookOpened_isOpen() throws TimeoutException {
+        importOnImport();
+
+        assertThat(ThemeTestSupport.onFx(() -> ((TitledPane) required("import-about")).isExpanded()))
+                .isTrue();
+    }
+
+    // Point 3 (task 8.4): a book whose brief has no target language is opened on Import, with a model chosen; no
+    // "Cannot start yet" stands there, because nothing on Import can be done about it — Translate automatically asks.
+    @Test
+    void banner_bookWithoutTargetOnImport_showsNoCannotStart() throws TimeoutException {
+        onFx(() -> injector.getInstance(SettingsViewModel.class).model().set("gemma3:12b"));
+        importOnImport();
+
+        assertThat(Objects.requireNonNull(project().brief().get()).targetLanguage())
+                .isNull();
+        assertThat(isVisibleInScene("translating-banner")).isFalse();
+    }
+
+    // Opens the fixture book by the real import path with Import shown, and waits until it is published.
+    private void importOnImport() throws TimeoutException {
         final Path source = Path.of("Frankenstein.epub");
         projects.on(source, Result.ok(BookFixtures.frankensteinImport()));
         onFx(() -> navigator.navigate(ViewNames.IMPORT));
@@ -84,8 +105,5 @@ class OwnerPointsAcceptanceTest extends ShellTestBase {
                 TimeUnit.SECONDS,
                 () -> ThemeTestSupport.onFx(() -> !viewModel.opening().get()));
         WaitForAsyncUtils.waitForFxEvents();
-
-        assertThat(ThemeTestSupport.onFx(() -> ((TitledPane) required("import-about")).isExpanded()))
-                .isTrue();
     }
 }

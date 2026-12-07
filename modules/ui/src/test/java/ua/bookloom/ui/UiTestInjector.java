@@ -44,6 +44,7 @@ import ua.bookloom.ui.dialog.OpenAnotherBookPrompt;
 import ua.bookloom.ui.dialog.RenamePrompt;
 import ua.bookloom.ui.dialog.SamePairPrompt;
 import ua.bookloom.ui.dialog.SwitchProviderPrompt;
+import ua.bookloom.ui.dialog.TargetLanguagePrompt;
 import ua.bookloom.ui.dialog.TextClipboard;
 import ua.bookloom.ui.dialog.TranslateIntoPrompt;
 import ua.bookloom.ui.notify.ErrorPresenter;
@@ -296,6 +297,12 @@ public final class UiTestInjector {
         /** Replaces the real Translate into another language card with this fake. */
         public Builder translateIntoPrompt(final TranslateIntoPrompt value) {
             replacements.translateIntoPrompt = Objects.requireNonNull(value, "translateIntoPrompt");
+            return this;
+        }
+
+        /** Replaces the real Translate into which language? card with this fake. */
+        public Builder targetLanguagePrompt(final TargetLanguagePrompt value) {
+            replacements.targetLanguagePrompt = Objects.requireNonNull(value, "targetLanguagePrompt");
             return this;
         }
 

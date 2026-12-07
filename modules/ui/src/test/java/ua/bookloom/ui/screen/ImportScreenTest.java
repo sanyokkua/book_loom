@@ -63,10 +63,6 @@ class ImportScreenTest extends TranslatingScreenTestBase {
                 .build();
     }
 
-    private ViewNames currentView() {
-        return ThemeTestSupport.onFx(() -> navigator.currentView().get());
-    }
-
     private void pressAutoAndAwaitTheRun() throws Exception {
         onFx(() -> button(AUTO).fire());
         job.awaitRunStarted();
@@ -189,19 +185,6 @@ class ImportScreenTest extends TranslatingScreenTestBase {
                 .isEqualTo("Choose an AI model in Settings › Providers, then start the translation.");
         assertThat(isShown("translating-banner")).isFalse();
         assertThat(engine.requests()).isEmpty();
-    }
-
-    // IF the action could be pressed with no target language, THEN the run would translate into nothing.
-    @Test
-    void import_noTarget_actionIsDisabledWithTheBookBriefTooltip() throws TimeoutException {
-        projects.on(BOOK, Result.ok(BookFixtures.frankensteinImport()));
-        openImport();
-        openBook(BOOK);
-        chooseModel();
-
-        assertThat(button(AUTO).isDisabled()).isTrue();
-        assertThat(TooltipProbe.tipText(button(AUTO)))
-                .isEqualTo("Choose the target language on the book brief, then start the translation.");
     }
 
     // IF the action or its explanation stayed English, THEN the screen would be half translated.

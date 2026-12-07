@@ -44,6 +44,8 @@ import ua.bookloom.ui.dialog.SamePairPrompt;
 import ua.bookloom.ui.dialog.SwitchProviderDialog;
 import ua.bookloom.ui.dialog.SwitchProviderPrompt;
 import ua.bookloom.ui.dialog.SystemTextClipboard;
+import ua.bookloom.ui.dialog.TargetLanguageDialog;
+import ua.bookloom.ui.dialog.TargetLanguagePrompt;
 import ua.bookloom.ui.dialog.TextClipboard;
 import ua.bookloom.ui.dialog.TranslateIntoDialog;
 import ua.bookloom.ui.dialog.TranslateIntoPrompt;
@@ -156,6 +158,7 @@ public final class UiModule extends AbstractModule {
         bind(RenamePrompt.class).to(RenameDialog.class);
         bind(SamePairPrompt.class).to(SamePairDialog.class);
         bind(TranslateIntoPrompt.class).to(TranslateIntoDialog.class);
+        bind(TargetLanguagePrompt.class).to(TargetLanguageDialog.class);
         bind(FindBookPrompt.class).to(FindBookDialog.class);
         bind(SwitchProviderPrompt.class).to(SwitchProviderDialog.class);
         bind(ConfirmPrompt.class).to(ConfirmDialog.class);

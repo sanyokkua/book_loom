@@ -103,6 +103,11 @@ abstract class TranslatingScreenTestBase extends ImportScreenTestBase {
         onFx(() -> shell.activate(ViewNames.TRANSLATING));
     }
 
+    /** The screen on show, read on the FX thread. */
+    ViewNames currentView() {
+        return ThemeTestSupport.onFx(() -> navigator.currentView().get());
+    }
+
     /** Opens the book and chooses a model, so that the start control has everything it needs. */
     void readyToStart() throws TimeoutException {
         projects.on(BOOK, Result.ok(BookFixtures.frankensteinImport()));

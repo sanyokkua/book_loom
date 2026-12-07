@@ -1315,7 +1315,7 @@ it; `state/BookBriefViewModel.setTargetLanguage` (it replaces the brief synchron
 
 **Changes.** `state/RunStateView` (`BannerView.where`, built with task 6.10 for the model, provider-error and refused cases), `state/RunBanners` (`cannotStartBanner` → start screens; the
 `TARGET_LANGUAGE` arm of `fixFor` and `RunStateView.GO_BRIEF` are deleted), `control/RunBanner` (`DESTINATIONS`,
-`commands`, `actionsOf` lose `GO_BRIEF`), `state/MissingInputNotice.briefChanged` (only withdraws),
+`commands`, `actionsOf` lose `GO_BRIEF`), `state/MissingInputNotice.briefChanged` (deleted in the build: with no missing-target notice raised it had nothing left to withdraw),
 `state/RunToolbar.start` (no `noTarget` branch: its two screens are locked without a target), new
 `dialog/TargetLanguageDialog` and `dialog/TargetLanguagePrompt` (the interface the Import view calls to ask, so a
 test answers with a recording double, as `dialog/TranslateIntoPrompt` is for the other dialog), the language box

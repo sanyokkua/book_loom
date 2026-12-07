@@ -25,6 +25,7 @@ import ua.bookloom.ui.dialog.ContinueDialog;
 import ua.bookloom.ui.dialog.ModelPickDialog;
 import ua.bookloom.ui.dialog.ModelPickProviders;
 import ua.bookloom.ui.dialog.RenameDialog;
+import ua.bookloom.ui.dialog.TargetLanguageDialog;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.ChangeKind;
 import ua.bookloom.ui.state.ChangeOperation;
@@ -112,6 +113,11 @@ class DialogFitTest extends ShellTestBase {
                                         List.of("gemma4:e4b", "qwen3:8b", "llama3.1:8b"),
                                         model -> {},
                                         () -> {})),
+                opener(
+                        "target language",
+                        test -> test.injector
+                                .getInstance(TargetLanguageDialog.class)
+                                .ask("en", List.of("uk"), tag -> {}, () -> {})),
                 opener("rename", DialogFitTest::askRename),
                 opener("results with names to give a target", DialogFitTest::showResults),
                 opener("about", test -> ((javafx.scene.control.Button) test.required("shell-about")).fire()));

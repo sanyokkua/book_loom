@@ -28,6 +28,8 @@ class NamesStyleTipsTest extends TranslatingScreenTestBase {
         openImport();
         openBook(BOOK);
         chooseTarget();
+        // A model too: without one Start is off and its hover names the missing model instead (design D23).
+        chooseModel();
         final GlossaryEntry entry =
                 GlossaryEntry.of("e1", "p1", "Frankenstein", null, TermType.CHARACTER, Gender.UNKNOWN, false);
         glossary.willAnswer(Result.ok(List.of(entry)));

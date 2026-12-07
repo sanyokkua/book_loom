@@ -2994,10 +2994,6 @@ public enum MessageKey {
     RUN_ACTION_GO_TRANSLATING("run.action.goTranslating"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_GO_TRANSLATING}. */
     RUN_ACTION_GO_TRANSLATING_TIP("run.action.goTranslating.tip"),
-    /** The button of the missing-target-language banner that opens the Book Brief. */
-    RUN_ACTION_GO_BRIEF("run.action.goBrief"),
-    /** Hover explanation of the control labelled by {@link #RUN_ACTION_GO_BRIEF}. */
-    RUN_ACTION_GO_BRIEF_TIP("run.action.goBrief.tip"),
     /** Banner action that opens the provider settings to choose another model. */
     RUN_ACTION_CHOOSE_MODEL("run.action.chooseModel"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_CHOOSE_MODEL}. */
@@ -3370,6 +3366,16 @@ public enum MessageKey {
     DIALOG_TRANSLATE_INTO_CREATE("dialog.translateInto.create"),
     /** Hover explanation of the control labelled by {@link #DIALOG_TRANSLATE_INTO_CREATE}. */
     DIALOG_TRANSLATE_INTO_CREATE_TIP("dialog.translateInto.create.tip"),
+    /** Heading of the Translate into which language? card, asked when an automatic translation has no target. */
+    DIALOG_TARGET_LANGUAGE_TITLE("dialog.targetLanguage.title"),
+    /** What that card is for and that the choice can be changed later. */
+    DIALOG_TARGET_LANGUAGE_BODY("dialog.targetLanguage.body"),
+    /** Confirming button of that card. */
+    DIALOG_TARGET_LANGUAGE_START("dialog.targetLanguage.start"),
+    /** Hover explanation of the control labelled by {@link #DIALOG_TARGET_LANGUAGE_START}. */
+    DIALOG_TARGET_LANGUAGE_START_TIP("dialog.targetLanguage.start.tip"),
+    /** Hint under the list when the chosen language already has a project of this book. */
+    DIALOG_TARGET_LANGUAGE_USED("dialog.targetLanguage.used"),
     /** Heading of the Remove project question; {0} names the project. */
     CONFIRM_REMOVE_PROJECT_TITLE("confirm.removeProject.title"),
     /** Text of the Remove project question. */

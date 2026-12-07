@@ -149,8 +149,8 @@ final class RunBanners {
     }
 
     // The README's case is a missing AI model; a refusal or a failed preparation is told in its own words. Each shows
-    // on the two screens with a Start action only (design D23); a missing target language still shows everywhere until
-    // Import asks for it (task 8.4).
+    // on the two screens with a Start action only (design D23). A missing target language is never told here: both of
+    // those screens are locked without one, and Import asks for it at the press.
     private static BannerView cannotStart(final RunStateInputs in) {
         final RunAction settings = openSettings();
         return switch (in.notice()) {
@@ -181,17 +181,15 @@ final class RunBanners {
                 token,
                 Text.of(MessageKey.TRANSLATING_MISSING_TEXT, token),
                 fixFor(which, settings),
-                which == RunNotice.Input.TARGET_LANGUAGE ? Where.EVERYWHERE : Where.START_SCREENS);
+                Where.START_SCREENS);
     }
 
-    // Each missing input leads to where it is supplied: the model to the settings, the target language to the brief.
+    // A missing model leads to the settings, where it is chosen; a book or a target language has no fix on a start
+    // screen (no project is open without a book, and both start screens are locked without a target).
     private static List<RunAction> fixFor(final RunNotice.Input which, final RunAction settings) {
         return switch (which) {
             case MODEL -> List.of(settings);
-            case TARGET_LANGUAGE ->
-                List.of(action(
-                        RunStateView.GO_BRIEF, MessageKey.RUN_ACTION_GO_BRIEF, MessageKey.RUN_ACTION_GO_BRIEF_TIP));
-            case BOOK -> List.of();
+            case TARGET_LANGUAGE, BOOK -> List.of();
         };
     }
 

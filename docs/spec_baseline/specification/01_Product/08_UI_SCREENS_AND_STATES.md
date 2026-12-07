@@ -617,10 +617,10 @@ out from `RunState` plus the recovery and call details (`RunNotice`, `RecoverySt
 offer, the stored counts) by `RunStateSource`; `RunStateMappingTest` walks all sixteen rows. As built:
 
 - A banner is pinned in `#shell-banners` on every screen while it applies, with **Go to Translating** off Translating
-  while that step is open; a finished run's banner shows on Translating only (`RunBanner`). Cannot start yet for a
-  missing target language offers **Go to Book Brief** instead. An action that opens the screen on show is left out
-  (Open settings on Settings), and a banner whose every action does so is not shown there (Cannot start yet on the
-  Book Brief or on Settings). A pause on an error (Waiting for the AI model, Paused
+  while that step is open; a finished run's banner shows on Translating only, and Cannot start yet on Names & style
+  and Translating only (`RunBanner`, design D23 of `finish-app-for-release`). A missing target language raises no
+  banner: both steps stay locked without one, and Translate automatically on Import asks for it
+  (`dialog/TargetLanguageDialog`). An action that opens the screen on show is left out (Open settings on Settings). A pause on an error (Waiting for the AI model, Paused
   after an error, Stopped trying) offers Try again now, Skip these N segments (N the segments of the call in flight)
   and Open settings; Model missing offers Choose another model…; a failed run offers Show details and opens no dialog
   by itself.

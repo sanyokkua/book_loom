@@ -9,6 +9,7 @@ import ua.bookloom.ui.dialog.OpenAnotherBookPrompt;
 import ua.bookloom.ui.dialog.RenamePrompt;
 import ua.bookloom.ui.dialog.SamePairPrompt;
 import ua.bookloom.ui.dialog.SwitchProviderPrompt;
+import ua.bookloom.ui.dialog.TargetLanguagePrompt;
 import ua.bookloom.ui.dialog.TextClipboard;
 import ua.bookloom.ui.dialog.TranslateIntoPrompt;
 import ua.bookloom.ui.notify.ErrorPresenter;
@@ -42,6 +43,9 @@ final class ReplacementQuestions {
     TranslateIntoPrompt translateIntoPrompt;
 
     @Nullable
+    TargetLanguagePrompt targetLanguagePrompt;
+
+    @Nullable
     FindBookPrompt findBookPrompt;
 
     @Nullable
@@ -60,6 +64,7 @@ final class ReplacementQuestions {
             UiTestBindings.bindIfSet(binder, RenamePrompt.class, renamePrompt);
             UiTestBindings.bindIfSet(binder, SamePairPrompt.class, samePairPrompt);
             UiTestBindings.bindIfSet(binder, TranslateIntoPrompt.class, translateIntoPrompt);
+            UiTestBindings.bindIfSet(binder, TargetLanguagePrompt.class, targetLanguagePrompt);
             UiTestBindings.bindIfSet(binder, FindBookPrompt.class, findBookPrompt);
             UiTestBindings.bindIfSet(binder, RowOpener.class, rowOpener);
             UiTestBindings.bindIfSet(binder, ErrorPresenter.class, errorPresenter);

@@ -201,7 +201,8 @@ final class NamesStyleView {
     }
 
     // A start held by other work (the names pass) is off and says why; a disabled button shows no tooltip, so the
-    // reason is also a visible line beside it. A missing model is not a hold: Start then shows Cannot start yet.
+    // reason is also a visible line beside it. A start with no AI model is off too (design D23), its reason in the
+    // tooltip only: the banner above, the title bar's chip and the navigation footer already name the model.
     private void showForward(final StepFooter footer, final RunStateView row) {
         final Forward action = Forward.of(row.row());
         final Button forward = footer.forwardButton();
@@ -209,21 +210,22 @@ final class NamesStyleView {
                 .filter(offered -> RunStateView.START.equals(offered.id()))
                 .findFirst()
                 .orElse(null);
-        final @Nullable String heldBecause = action == Forward.START
-                        && start != null
-                        && !start.enabled()
-                        && translating.otherWork().get() != null
-                ? start.tip().in(messages)
-                : null;
-        final boolean held = heldBecause != null;
-        final String tip = heldBecause == null ? messages.get(action.tip()) : heldBecause;
+        final RunStateView.@Nullable RunAction heldStart =
+                action == Forward.START && start != null && !start.enabled() ? start : null;
+        final boolean held = heldStart != null;
+        final boolean heldByWork = held && translating.otherWork().get() != null;
+        final String tip = heldStart != null ? heldStart.tip().in(messages) : messages.get(action.tip());
         if (!tip.equals(Tips.explanationOf(forward).orElse("")) || forward.isDisable() != held) {
-            log.debug("names and style offers {} as its forward action, held {}", action, held);
+            log.debug(
+                    "names and style offers {} as its forward action, held {}, by other work {}",
+                    action,
+                    held,
+                    heldByWork);
             Tips.install(forward, tip);
         }
         forward.setText(messages.get(action.label()));
         forward.setDisable(held);
-        footer.explainDisabledForward(held ? tip : null);
+        footer.explainDisabledForward(heldByWork ? tip : null);
     }
 
     private void onForward() {

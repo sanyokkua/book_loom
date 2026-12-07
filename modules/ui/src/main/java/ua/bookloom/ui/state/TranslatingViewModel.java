@@ -121,7 +121,6 @@ public final class TranslatingViewModel {
                 () -> blocker.get() == ActivityKind.TRANSLATION ? null : blocker.get(), blocker);
         refreshControls();
         follow();
-        missingInputs.briefChanged(current.brief().get());
         log.debug("translating view model ready");
     }
 
@@ -135,7 +134,6 @@ public final class TranslatingViewModel {
         mirror.runState().addListener(onRunState);
         settings.model().addListener((observed, was, now) -> missingInputs.modelTextChanged());
         current.book().addListener((observed, was, now) -> missingInputs.bookChanged(now));
-        current.brief().addListener((observed, was, now) -> missingInputs.briefChanged(now));
         mirror.review().providerError().addListener(onProviderError);
     }
 

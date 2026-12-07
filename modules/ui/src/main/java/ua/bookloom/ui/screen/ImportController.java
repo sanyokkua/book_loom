@@ -135,7 +135,7 @@ public final class ImportController {
         this.bookView = parts.bookView();
         this.errors = reporting.errors();
         this.projectsView = Objects.requireNonNull(projectsView, "projectsView");
-        this.autoAction = new ImportAutoAction(messages, navigator, parts.run());
+        this.autoAction = new ImportAutoAction(messages, navigator, parts.run(), parts.target());
         this.verdictView = new ImportVerdictView(
                 messages,
                 new ImportVerdictView.Actions(

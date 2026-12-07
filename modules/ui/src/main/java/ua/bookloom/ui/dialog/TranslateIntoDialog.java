@@ -7,8 +7,6 @@ import static ua.bookloom.ui.theme.StyleClasses.DIALOG_TEXT;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
-import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import javafx.scene.Node;
@@ -97,7 +95,7 @@ public final class TranslateIntoDialog implements TranslateIntoPrompt {
             this.group = group;
             this.rules = rules;
             this.source = group.rows().getFirst().summary().project().brief().sourceLanguage();
-            this.into = languageBox();
+            this.into = LanguageBoxes.targets(languages, messages, source, this::usedCount);
             this.form = new FormCard(
                     modalHost,
                     messages,
@@ -143,30 +141,11 @@ public final class TranslateIntoDialog implements TranslateIntoPrompt {
             form.show();
         }
 
-        // Typing narrows the list by the shown name, the English name and the tag, so "Pol" then Return is Polish.
-        private SearchableCombo<String> languageBox() {
-            final Locale locale = messages.locale();
-            final List<String> targets = languages.list(locale).stream()
-                    .filter(tag -> !tag.equals(source))
-                    .toList();
-            return SearchableCombo.parsed(
-                    targets,
-                    this::listText,
-                    tag -> languages.searchText(tag, locale),
-                    text -> languages.parse(text, locale).filter(tag -> !tag.equals(source)));
-        }
-
         private void configureList() {
             into.setId(PREFIX + "into");
             into.setPromptText(messages.get(MessageKey.DIALOG_TRANSLATE_INTO_INTO_PROMPT));
             into.setMaxWidth(Double.MAX_VALUE);
             Tips.install(messages, into, MessageKey.DIALOG_TRANSLATE_INTO_INTO_TIP);
-        }
-
-        private String listText(final String tag) {
-            final String language = languages.listName(tag, messages.locale());
-            final int used = usedCount(tag);
-            return used == 0 ? language : messages.get(MessageKey.DIALOG_TRANSLATE_INTO_USED, language, used);
         }
 
         private int usedCount(final String tag) {

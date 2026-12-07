@@ -32,10 +32,6 @@ class NamesStyleScreenTest extends TranslatingScreenTestBase {
         onFx(() -> shell.activate(ViewNames.NAMES_STYLE));
     }
 
-    private ViewNames currentView() {
-        return ThemeTestSupport.onFx(() -> navigator.currentView().get());
-    }
-
     // The title bar's state text of the run-state row, which every surface follows.
     private void awaitState(final String prefix) throws Exception {
         awaitFx(() -> labelText("shell-run-state").startsWith(prefix));
@@ -130,15 +126,19 @@ class NamesStyleScreenTest extends TranslatingScreenTestBase {
         assertThat(currentView()).isEqualTo(ViewNames.BOOK_BRIEF);
     }
 
-    // IF a start with no model still reached the engine, THEN a run would begin on nothing.
+    // IF a start with no model could be pressed, THEN it would lead to a run that cannot begin; it is off, names the
+    // model on hover, and the banner on this screen says so (design D23).
     @Test
-    void startTranslation_noModel_showsTranslatingNamingTheModelAndAsksForNoJob() throws Exception {
+    void startTranslation_noModel_isOffNamesTheModelAndAsksForNoJob() throws Exception {
         openBookOnly();
         showNamesStyle();
 
         onFx(() -> button("names-style-start").fire());
 
-        assertThat(currentView()).isEqualTo(ViewNames.TRANSLATING);
+        assertThat(button("names-style-start").isDisabled()).isTrue();
+        assertThat(TooltipProbe.tipText(button("names-style-start")))
+                .isEqualTo("Choose an AI model in Settings › Providers, then start the translation.");
+        assertThat(currentView()).isEqualTo(ViewNames.NAMES_STYLE);
         assertThat(labelText("translating-banner-title")).isEqualTo("Cannot start yet — no AI model is chosen.");
         assertThat(labelText("translating-banner-text"))
                 .isEqualTo("Choose an AI model in Settings › Providers, then start the translation.");
@@ -234,6 +234,7 @@ class NamesStyleScreenTest extends TranslatingScreenTestBase {
     @Test
     void table_bookOpenEmptyGlossary_hasTheSixColumnsEndingInTheRemoveColumnAndAnEnabledStart() throws Exception {
         openBookOnly();
+        chooseModel();
         showNamesStyle();
 
         assertThat(ThemeTestSupport.onFx(() -> table().getColumns().stream()
