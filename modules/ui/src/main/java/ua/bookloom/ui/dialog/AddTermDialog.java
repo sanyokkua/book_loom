@@ -1,5 +1,7 @@
 package ua.bookloom.ui.dialog;
 
+import static ua.bookloom.ui.theme.StyleClasses.BTN_SECONDARY;
+
 import java.util.Objects;
 import java.util.function.Function;
 import javafx.collections.FXCollections;
@@ -8,8 +10,8 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
@@ -37,6 +39,7 @@ public final class AddTermDialog {
     static final String CARD_ID = "add-term-card";
     private static final double FIELD_SPACING = 4;
     private static final double ROW_SPACING = 12;
+    private static final double HALF = 50;
 
     private final Messages messages;
     private final NamesStyleViewModel glossary;
@@ -91,18 +94,35 @@ public final class AddTermDialog {
                 ModalCard.title(messages.get(MessageKey.DIALOG_ADD_TERM_TITLE)),
                 ModalCard.subtitle(messages.get(MessageKey.DIALOG_ADD_TERM_SUBTITLE)));
         addTips();
-        card.setContent(new VBox(
-                ROW_SPACING,
-                pair(
-                        labelled(MessageKey.DIALOG_ADD_TERM_SOURCE, source),
-                        labelled(MessageKey.DIALOG_ADD_TERM_TARGET, target)),
-                pair(
-                        labelled(MessageKey.DIALOG_ADD_TERM_TYPE, type),
-                        labelled(MessageKey.DIALOG_ADD_TERM_GENDER, gender)),
-                labelled(MessageKey.DIALOG_ADD_TERM_STATE, state),
-                message));
+        card.setContent(form());
         buttons(card);
         return card;
+    }
+
+    // One grid, two equal columns, so Type stands under Source and Gender under Target whatever each control asks.
+    private GridPane form() {
+        final GridPane grid = new GridPane();
+        grid.setHgap(ROW_SPACING);
+        grid.setVgap(ROW_SPACING);
+        grid.getColumnConstraints().addAll(half(), half());
+        grid.addRow(
+                0,
+                labelled(MessageKey.DIALOG_ADD_TERM_SOURCE, source),
+                labelled(MessageKey.DIALOG_ADD_TERM_TARGET, target));
+        grid.addRow(
+                1,
+                labelled(MessageKey.DIALOG_ADD_TERM_TYPE, type),
+                labelled(MessageKey.DIALOG_ADD_TERM_GENDER, gender));
+        grid.add(labelled(MessageKey.DIALOG_ADD_TERM_STATE, state), 0, 2);
+        grid.add(message, 0, 3, 2, 1);
+        return grid;
+    }
+
+    private static ColumnConstraints half() {
+        final ColumnConstraints column = new ColumnConstraints();
+        column.setPercentWidth(HALF);
+        column.setMinWidth(0);
+        return column;
     }
 
     private void buttons(final ModalCard card) {
@@ -112,7 +132,7 @@ public final class AddTermDialog {
                                 messages.get(MessageKey.DIALOG_ADD_TERM_CANCEL),
                                 ButtonBar.ButtonData.CANCEL_CLOSE,
                                 "add-term-cancel",
-                                "btn-ghost"),
+                                BTN_SECONDARY),
                         MessageKey.DIALOG_ADD_TERM_CANCEL_TIP)
                 .setOnAction(event -> onClose.run());
         Tips.install(
@@ -199,12 +219,6 @@ public final class AddTermDialog {
         final Label label = new Label(messages.get(caption));
         label.getStyleClass().add("field-label");
         control.setMaxWidth(Double.MAX_VALUE);
-        final VBox column = new VBox(FIELD_SPACING, label, control);
-        HBox.setHgrow(column, Priority.ALWAYS);
-        return column;
-    }
-
-    private static Node pair(final Node left, final Node right) {
-        return new HBox(ROW_SPACING, left, right);
+        return new VBox(FIELD_SPACING, label, control);
     }
 }

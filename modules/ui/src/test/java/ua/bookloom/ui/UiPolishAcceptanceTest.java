@@ -2,13 +2,16 @@ package ua.bookloom.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import javafx.geometry.Bounds;
+import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.ui.control.HowCountedPane;
+import ua.bookloom.ui.dialog.LeaveDialog;
 import ua.bookloom.ui.state.ShellBanners;
 
 /**
@@ -46,5 +49,19 @@ class UiPolishAcceptanceTest extends ShellTestBase {
         final Bounds card = sceneBounds("names-style-screen");
 
         assertThat(bannerBounds.getMaxX()).isEqualTo(card.getMaxX());
+    }
+
+    // IF the leave guard had no filled button, THEN Save would look no different from Keep editing and the hand would
+    // not know where the confirming answer is.
+    @Test
+    void footer_leaveGuard_hasOnePrimaryAndItIsRightmost() {
+        onFx(() -> injector.getInstance(LeaveDialog.class).askUnsaved(() -> {}, () -> {}));
+
+        final List<Button> footer = ThemeTestSupport.onFx(() -> FooterRule.footer(scene.getRoot()));
+
+        assertThat(footer).extracting(Button::getText).containsExactly("Keep editing", "Discard", "Save");
+        assertThat(footer)
+                .extracting(FooterRule::look)
+                .containsExactly("btn-secondary", "btn-danger-outline", "btn-primary");
     }
 }

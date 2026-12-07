@@ -70,19 +70,22 @@ public final class SwitchProviderDialog implements SwitchProviderPrompt {
                 KEEP_ID,
                 messages.get(MessageKey.DIALOG_SWITCH_PROVIDER_KEEP, earlierName),
                 MessageKey.DIALOG_SWITCH_PROVIDER_KEEP_TIP,
-                ButtonBar.ButtonData.OK_DONE,
+                ButtonBar.ButtonData.CANCEL_CLOSE,
                 "btn-secondary",
                 () -> log.debug("the switch was declined: nothing changes"));
-        card.button(
+        final Button useButton = card.button(
                 USE_ID,
                 messages.get(MessageKey.DIALOG_SWITCH_PROVIDER_USE, chosenName),
                 MessageKey.DIALOG_SWITCH_PROVIDER_USE_TIP,
-                ButtonBar.ButtonData.OTHER,
+                ButtonBar.ButtonData.OK_DONE,
                 "btn-primary",
                 () -> {
                     log.debug("the switch was confirmed");
                     use.run();
                 });
+        // Set once every button is in: each new one resets the default, and Use, the main action, would take Enter.
+        useButton.setDefaultButton(false);
+        keep.setDefaultButton(true);
         card.card().setOnEscape(keep::fire);
     }
 }

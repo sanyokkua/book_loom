@@ -197,7 +197,10 @@ final class ReviewDeskCard extends ModalCard {
 
     private void footer(final Parts parts) {
         final Button close = button(
-                messages.get(MessageKey.REVIEW_CLOSE), ButtonBar.ButtonData.CANCEL_CLOSE, "review-close", "btn-ghost");
+                messages.get(MessageKey.REVIEW_CLOSE),
+                ButtonBar.ButtonData.CANCEL_CLOSE,
+                "review-close",
+                "btn-secondary");
         Tips.install(messages, close, MessageKey.REVIEW_CLOSE_TIP);
         close.setOnAction(event -> closeAsked());
         final ButtonType moreType = new ButtonType(messages.get(MessageKey.REVIEW_MORE), ButtonBar.ButtonData.OTHER);

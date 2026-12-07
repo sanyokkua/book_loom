@@ -18,4 +18,5 @@ public final class StyleClasses {
     public static final String DIALOG_SUB = "dialog-sub";
     public static final String CARD_TITLE = "card-title";
     public static final String BTN_PRIMARY = "btn-primary";
+    public static final String BTN_DANGER_OUTLINE = "btn-danger-outline";
 }

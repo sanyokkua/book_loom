@@ -220,7 +220,7 @@ public final class ExportCompleteDialog {
                 messages.get(MessageKey.COMMON_CLOSE),
                 MessageKey.COMMON_CLOSE_TIP,
                 ButtonBar.ButtonData.CANCEL_CLOSE,
-                "btn-ghost",
+                "btn-secondary",
                 () -> log.debug(EXPORT_COMPLETE_BUTTON_PRESSED, CLOSE_ID));
         card.button(
                 FOLDER_ID,

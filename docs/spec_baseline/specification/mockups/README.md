@@ -127,6 +127,10 @@ Everything else (layout, ids, content) is free to change; the conformance tests 
     as the content changes (JX-G1). It is used for progress dialogs, the review desk and the tests.
   - The header (icon, title, one-line purpose, ✕) and the footer (the safe action first, the main action last) are
     fixed; only the body scrolls.
+  - One footer rule: at most one filled main button, rightmost; the button that leaves without acting (Cancel,
+    Close, Not now, Keep editing, a lone Close too) is the outlined secondary one; the red outlined button is only for
+    an action that discards or deletes, such as a progress dialog's Cancel while the work runs (secondary once it holds
+    its answer).
 - **No second OS window** except the native file choosers.
 - **Code.**
   - `ModalHost` (scrim, focus trap, Esc, focus return) and `dialog/ModalCard` stay.

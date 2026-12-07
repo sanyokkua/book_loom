@@ -246,8 +246,11 @@ them by number.
   (or Ctrl/⌘+Enter inside a text area) runs the footer's main button; only About closes on a click outside. Sizes:
   `.dialog` 480 px (a confirmation), `.wide` 720 px (a form or result), `.xl` min(1180, 92 % of the window) wide with a
   fixed min(820, 90 %) height so the footer never moves (progress dialogs, the review desk, the tests). Header (icon,
-  title, one-line purpose, ✕) and footer (safe action first, main action last) are fixed; only the body scrolls. No
-  second OS window except the native file choosers.
+  title, one-line purpose, ✕) and footer (safe action first, main action last) are fixed; only the body scrolls. One
+  footer rule: at most one filled main button (`btn-primary`), rightmost; Cancel, Close, Not now, Keep editing and the
+  other keep-as-is answers are the outlined `btn-secondary` to its left, a lone Close included; the red outlined
+  `btn-danger-outline` is only for an action that discards or deletes — a progress dialog's Cancel while the work
+  runs, and `btn-secondary` once it holds its answer. No second OS window except the native file choosers.
 - **G2 — Toasts bottom-right**, newest at the bottom, at most 4; success and info stay 5 s, warning, error and toasts
   with an action 12 s; each has ✕; a toast may carry one action ("Review the results"); while a dialog or visible work
   is open its feedback is a line in its own footer, not a toast (`notify/ToastStack`, 16 px inset, 360 px wide).

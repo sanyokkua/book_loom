@@ -1,5 +1,6 @@
 package ua.bookloom.ui.control;
 
+import static ua.bookloom.ui.theme.StyleClasses.BTN_DANGER_OUTLINE;
 import static ua.bookloom.ui.theme.StyleClasses.BTN_PRIMARY;
 import static ua.bookloom.ui.theme.StyleClasses.BTN_SECONDARY;
 import static ua.bookloom.ui.theme.StyleClasses.DIALOG_SUB;
@@ -209,7 +210,6 @@ public final class ProgressDialog extends ModalCard {
         }
         final Button stop = (Button) lookupButton(cancelType);
         stop.setId("progress-cancel");
-        stop.getStyleClass().add("btn-danger-outline");
         stop.setOnAction(event -> {
             log.info("progress dialog: cancel pressed");
             onCancel.run();
@@ -308,6 +308,7 @@ public final class ProgressDialog extends ModalCard {
         Visibility.show(details, !now.details().isEmpty());
         showFigures();
         Visibility.show(cancel, now.cancellable());
+        styleCancel(now.outcome().offer() != null);
         // What Cancel writes is said only while there is a Cancel; work that cannot be stopped says so above instead.
         Visibility.show(footnote, now.cancellable());
         cancel.setDisable(now.cancelling());
@@ -315,6 +316,16 @@ public final class ProgressDialog extends ModalCard {
             shownCancelling = now.cancelling();
             Tips.install(
                     messages, cancel, now.cancelling() ? MessageKey.BUSY_CANCELLING_TIP : MessageKey.BUSY_CANCEL_TIP);
+        }
+    }
+
+    // While the work runs Cancel discards it, so it is red; once the answer is held Cancel only leaves without taking
+    // it.
+    private void styleCancel(final boolean answerHeld) {
+        final String look = answerHeld ? BTN_SECONDARY : BTN_DANGER_OUTLINE;
+        if (!cancel.getStyleClass().contains(look)) {
+            cancel.getStyleClass().removeAll(BTN_SECONDARY, BTN_DANGER_OUTLINE);
+            cancel.getStyleClass().add(look);
         }
     }
 
