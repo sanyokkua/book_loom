@@ -2,7 +2,6 @@ package ua.bookloom.ui.state;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
@@ -45,13 +44,21 @@ public final class ModelForm extends ModelFormProperties {
     // Counts the models chosen; a load that arrives after another choice is dropped. FX thread only.
     private long epoch;
 
+    // Set while a follow of the current model waits for the FX thread, so the provider and model set in one event
+    // are followed once, together. FX thread only.
+    private boolean followPending;
+
+    // Set by the first follow (the Models tab entered): until then a change of the current model reads nothing, so
+    // building the screens or restoring the stored model at launch asks no server. FX thread only.
+    private boolean following;
+
     /**
-     * Creates the form and follows the roster: the first time models are listed, one is chosen.
+     * Creates the form; once {@link #followCurrent()} has run, it follows the current provider and model whenever either
+     * changes.
      *
      * @param sources the per-model settings, what the providers say about a model, and whether it answered in the
      *     structured form this session
-     * @param roster the models on offer
-     * @param viewModel names the current model, which is chosen first
+     * @param viewModel names the current provider and model, the provider's display name, dialect and engine
      * @param messages the catalogue the unsaved question's model name is worded from
      * @param background the daemon executor the store is read and written on, never the FX thread
      * @param io the executor the provider is asked on
@@ -59,7 +66,6 @@ public final class ModelForm extends ModelFormProperties {
     @Inject
     public ModelForm(
             final ModelSources sources,
-            final ModelRoster roster,
             final SettingsViewModel viewModel,
             final Messages messages,
             @BackgroundExecutor final ExecutorService background,
@@ -70,8 +76,54 @@ public final class ModelForm extends ModelFormProperties {
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
         this.messages = Objects.requireNonNull(messages, "messages");
         this.background = Objects.requireNonNull(background, "background");
-        Objects.requireNonNull(roster, "roster").entries().addListener((ListChangeListener<ModelEntry>)
-                change -> followOffer(roster.entries()));
+        viewModel.selectedProviderId().addListener((observed, was, now) -> requestFollow());
+        viewModel.model().addListener((observed, was, now) -> requestFollow());
+        viewModel.providers().addListener((ListChangeListener<ProviderRow>) change -> requestFollow());
+    }
+
+    /**
+     * Shows the settings of the current provider's current model, or none while no model is chosen. The model already
+     * shown keeps its draft (its provider's name, dialect and engine are read again); another model replaces it, and a
+     * draft with changes is dropped with one INFO line: within Settings the leave question was asked before the
+     * current model could change, so such a change came from outside (the first-launch pick, say). FX thread only.
+     */
+    public void followCurrent() {
+        following = true;
+        followPending = false;
+        final @Nullable ModelEntry current = viewModel
+                .selection()
+                .flatMap(chosen -> viewModel
+                        .configOf(chosen.providerId())
+                        .map(config -> new ModelEntry(
+                                config.id(),
+                                viewModel.providerName(config.id()),
+                                config.kind(),
+                                chosen.modelId(),
+                                config.effectiveEngine())))
+                .orElse(null);
+        final @Nullable ModelEntry shown = selected.get();
+        log.debug("following the current model: {} (shown {})", current, shown);
+        if (current != null && current.equals(shown)) {
+            selected.set(current);
+            return;
+        }
+        if (dirty.get()) {
+            log.info("current model changed outside Settings; unsaved settings of {} discarded", subject());
+        }
+        if (current == null) {
+            clearSelection();
+        } else {
+            select(current);
+        }
+    }
+
+    // The view model sets the provider and the model one after the other; following after both keeps a pair that
+    // never existed from being read.
+    private void requestFollow() {
+        if (following && !followPending) {
+            followPending = true;
+            Platform.runLater(this::followCurrent);
+        }
     }
 
     /**
@@ -81,7 +133,7 @@ public final class ModelForm extends ModelFormProperties {
      *
      * @param entry the model to show
      */
-    public void select(final ModelEntry entry) {
+    void select(final ModelEntry entry) {
         Objects.requireNonNull(entry, "entry");
         if (entry.equals(selected.get())) {
             log.debug("model {} is already shown", entry.modelId());
@@ -271,37 +323,6 @@ public final class ModelForm extends ModelFormProperties {
                 refused.setAll(Objects.requireNonNull(kept.data(), "data").refused());
             }
         }
-    }
-
-    // A new offer keeps the chosen model while it is on it; else the model that was chosen is gone (its provider was
-    // deleted, say) and the first one is shown, or nothing when the offer is empty, so Save cannot store an orphan.
-    private void followOffer(final List<ModelEntry> offered) {
-        final @Nullable ModelEntry shown = selected.get();
-        if (shown != null) {
-            final int at = offered.indexOf(shown);
-            if (at >= 0) {
-                selected.set(offered.get(at));
-                return;
-            }
-            log.debug("model {} of {} is no longer offered", shown.modelId(), shown.providerId());
-        }
-        if (offered.isEmpty()) {
-            clearSelection();
-        } else {
-            chooseFirst(offered);
-        }
-    }
-
-    private void chooseFirst(final List<ModelEntry> offered) {
-        final String provider = viewModel.selectedProviderId().get();
-        final String model = viewModel.model().get().strip();
-        final ModelEntry choice = offered.stream()
-                .filter(entry ->
-                        entry.providerId().equals(provider) && entry.modelId().equals(model))
-                .findFirst()
-                .orElse(offered.getFirst());
-        log.debug("first choice: {} of {}", choice.modelId(), choice.providerId());
-        select(choice);
     }
 
     private void clearSelection() {

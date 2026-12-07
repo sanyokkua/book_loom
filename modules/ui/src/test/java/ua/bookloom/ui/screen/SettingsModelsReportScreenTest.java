@@ -69,7 +69,7 @@ class SettingsModelsReportScreenTest extends SettingsModelsScreenTestBase {
         capabilities.report("lmstudio", "lapa", 131072, 8192);
         openModels();
 
-        chooseModel("lapa");
+        chooseModel("lmstudio", "lapa");
 
         assertThat(contextFieldDisabled()).isTrue();
         assertThat(ThemeTestSupport.onFx(((ToggleSwitch) required("models-context-on"))::isDisabled))
@@ -85,7 +85,7 @@ class SettingsModelsReportScreenTest extends SettingsModelsScreenTestBase {
         capabilities.report("ollamav1", "v1-model", 131072, null);
         openModels();
 
-        chooseModel("v1-model");
+        chooseModel("ollamav1", "v1-model");
 
         assertThat(contextFieldDisabled()).isTrue();
         assertThat(modelsField("models-context").getText()).isEqualTo("131072");
@@ -131,7 +131,7 @@ class SettingsModelsReportScreenTest extends SettingsModelsScreenTestBase {
         addProvider("ollamav1", ServerEngine.OLLAMA, "v1-model");
         openModels();
 
-        chooseModel("v1-model");
+        chooseModel("ollamav1", "v1-model");
 
         assertThat(visible("models-field-ollama")).isTrue();
         assertThat(visible("models-field-completion")).isFalse();

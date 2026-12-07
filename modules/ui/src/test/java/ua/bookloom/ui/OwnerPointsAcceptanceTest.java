@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TitledPane;
@@ -15,6 +16,7 @@ import javafx.scene.control.skin.ComboBoxListViewSkin;
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.Result;
+import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.pipeline.prompt.LanguageRules;
 import ua.bookloom.ui.control.SearchableCombo;
@@ -106,6 +108,27 @@ class OwnerPointsAcceptanceTest extends ShellTestBase {
 
         assertThat(scene.getRoot().lookup("#brief-policy-apostrophe-label")).isNull();
         assertThat(scene.getRoot().lookup("#brief-policy-apostrophe")).isNull();
+    }
+
+    // Point 5 (task 8.10): the Models tab edits the settings of the model chosen on Providers; it names that model in
+    // its title and offers no second chooser.
+    @Test
+    void modelsTab_modelChosen_showsTitleAndNoChooser() throws TimeoutException {
+        final SettingsViewModel settings = injector.getInstance(SettingsViewModel.class);
+        onFx(() -> navigator.navigate(ViewNames.SETTINGS));
+        WaitForAsyncUtils.waitFor(
+                10,
+                TimeUnit.SECONDS,
+                () -> ThemeTestSupport.onFx(() -> !settings.providers().isEmpty()));
+        onFx(() -> settings.adopt(new ModelSelection("ollama", "gemma4:26b")));
+
+        clickOn("#settings-tab-models");
+        WaitForAsyncUtils.waitFor(
+                10, TimeUnit.SECONDS, () -> ThemeTestSupport.onFx(() -> isVisibleInScene("models-title")));
+
+        assertThat(ThemeTestSupport.onFx(((Labeled) required("models-title"))::getText))
+                .isEqualTo("gemma4:26b · Ollama");
+        assertThat(scene.getRoot().lookup("#models-model")).isNull();
     }
 
     // Opens the fixture book by the real import path with Import shown, and waits until it is published.

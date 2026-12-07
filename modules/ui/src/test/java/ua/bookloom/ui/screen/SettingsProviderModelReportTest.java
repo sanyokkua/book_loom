@@ -206,7 +206,7 @@ class SettingsProviderModelReportTest extends SettingsModelsScreenTestBase {
         factsFor("ollama", GEMMA);
 
         assertThat(shown("models-found-structured"))
-                .isEqualTo("structured answers: not checked yet — Test inference on the Providers tab checks it");
+                .isEqualTo("structured answers: not checked yet — Test inference below checks it");
     }
 
     @Test

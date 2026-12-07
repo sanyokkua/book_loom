@@ -73,13 +73,14 @@ final class SettingsPreparations {
         WaitForAsyncUtils.waitForFxEvents();
     }
 
-    /** Selects the Models tab over one stored model and waits until the model is read. */
+    /** Makes one stored model the current one, selects the Models tab and waits until the model is read. */
     void openTheModelsTab() throws TimeoutException {
         awaitProviders();
         ((ScriptedModelSettings) injector.getInstance(ModelSettingsRepository.class))
                 .put(ModelSettings.defaults("ollama", "gemma4:e4b"));
         final ModelForm form = injector.getInstance(ModelForm.class);
         onFx(() -> {
+            injector.getInstance(SettingsViewModel.class).adopt(new ModelSelection("ollama", "gemma4:e4b"));
             final TabPane tabs =
                     (TabPane) injector.getInstance(AppShellView.class).root().lookup("#settings-tabs");
             tabs.getSelectionModel().select(1);

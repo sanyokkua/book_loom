@@ -344,7 +344,7 @@ a **recommendation line** follows by this computer's memory ("This computer has 
 can run: a larger model translates better, and which one is best depends on the languages." and one suggestion: from 24
 GB gemma4:26b with `ollama pull gemma4:26b-a4b`, under 24 GB gemma4:e4b, with a note that gemma4:26b needs 24 GB);
 the command is text and is never run. The same line shows under the
-model field and in the model-pick dialog, and every model picker (the Models chooser, the Providers model list, the
+model field and in the model-pick dialog, and every model picker (the Providers model list, the
 model-pick dialog) has a **Filter models by name** field (`07_SETTINGS.md#models-tab`).
 
 **First launch and the AI model (owner decision 13, planned).** On the first launch BookLoom looks **once, by itself**

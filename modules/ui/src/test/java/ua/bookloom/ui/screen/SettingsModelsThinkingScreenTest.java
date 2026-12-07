@@ -68,9 +68,9 @@ class SettingsModelsThinkingScreenTest extends SettingsModelsScreenTestBase {
         modelSettings.put(always(GPT_OSS));
         openModels();
 
-        chooseModel(GPT_OSS);
+        chooseModel("ollama", GPT_OSS);
         assertThat(radio("models-thinking-always").isSelected()).isTrue();
-        chooseModel(GEMMA);
+        chooseModel("ollama", GEMMA);
 
         assertThat(radio("models-thinking-recommended").isSelected()).isTrue();
     }

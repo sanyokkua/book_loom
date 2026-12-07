@@ -7,12 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeoutException;
+import javafx.scene.Node;
 import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleButton;
 import org.controlsfx.control.ToggleSwitch;
 import org.junit.jupiter.api.Test;
-import ua.bookloom.api.AppError;
-import ua.bookloom.api.ErrorCode;
+import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.ModelSettings;
 import ua.bookloom.api.llm.OutputLengthField;
 import ua.bookloom.api.llm.ProbeVerdicts;
@@ -21,67 +21,107 @@ import ua.bookloom.api.llm.SamplingOverride;
 import ua.bookloom.api.llm.TemperatureChoice;
 import ua.bookloom.api.llm.ThinkingOverride;
 import ua.bookloom.ui.ThemeTestSupport;
-import ua.bookloom.ui.state.ModelEntry;
 import ua.bookloom.ui.state.TechnicalDetails;
 
-/** The Models tab as the window builds it: the chooser and the settings of the chosen model. */
+/** The Models tab as the window builds it: the title of the current model and its settings, or the way to choose one. */
 class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
 
-    // IF the tab stayed disabled or listed one provider only, THEN a model of the other could not be set up.
+    // IF the tab still offered a chooser, THEN a model could be chosen in two places that disagree.
     @Test
-    void tab_opened_listsTheModelsOfEveryProvider() throws TimeoutException {
+    void tab_modelChosen_showsItsNameAsTheTitleAndNoChooser() throws TimeoutException {
         openModels();
 
-        assertThat(modelsTab().isDisable()).isFalse();
-        assertThat(ThemeTestSupport.onFx(() -> modelsCombo().getItems().stream()
-                        .map(ModelEntry::providerName)
-                        .map(String::valueOf)
-                        .toList()))
-                .containsExactly("Ollama", "Ollama", "LM Studio");
-        assertThat(ThemeTestSupport.onFx(() ->
-                        modelsCombo().getConverter().toString(modelsCombo().getValue())))
-                .isEqualTo("gemma4:e4b · Ollama");
+        assertThat(visible("models-title")).isTrue();
+        assertThat(shown("models-title")).isEqualTo("gemma4:e4b · Ollama");
+        assertThat(scene.getRoot().lookup("#models-model")).isNull();
+        assertThat(scene.getRoot().lookup("#models-refresh")).isNull();
+        assertThat(scene.getRoot().lookup("#models-filter")).isNull();
+        assertThat(showing("models-none")).isFalse();
+        assertThat(showing("models-scroll")).isTrue();
     }
 
-    // IF typing in the chooser did not narrow the list, THEN a person with hundreds of models could not find one.
+    // IF the tab showed empty sections with no model, THEN Save would store settings for no model at all.
     @Test
-    void chooser_textTyped_narrowsTheOfferedModelsToNamesContainingIt() throws TimeoutException {
-        openModels();
+    void tab_noModelChosen_showsTheLineTheLinkAndNoSections() throws TimeoutException {
+        openWithNoModel();
 
-        onFx(() -> modelsCombo().getEditor().setText("OSS"));
-        awaitFx(() -> modelsCombo().getItems().size() == 1);
-        assertThat(ThemeTestSupport.onFx(() -> modelsCombo().getItems().get(0).modelId()))
-                .isEqualTo(GPT_OSS);
-
-        onFx(() -> modelsCombo().getEditor().clear());
-        awaitFx(() -> modelsCombo().getItems().size() == 3);
+        assertThat(showing("models-none")).isTrue();
+        assertThat(shown("models-none-text"))
+                .isEqualTo("No model is chosen yet. Choose one in the current provider's form.");
+        assertThat(shown("models-none-link")).isEqualTo("Open Providers");
+        assertThat(showing("models-title")).isFalse();
+        assertThat(showing("models-scroll")).isFalse();
+        assertThat(showing("models-form-save")).isFalse();
     }
 
-    // IF the tip stayed on the Providers tab only, THEN a person on the Models tab would see no way to reload.
+    // IF the link did nothing, or only once, THEN the line would name a place the person cannot reach from here.
     @Test
-    void refresh_pressed_readsTheProvidersAgain() throws TimeoutException {
-        openModels();
-        final int before = catalog.callCount();
+    void tab_noneLinkPressed_opensProviders() throws TimeoutException {
+        openWithNoModel();
 
-        press("models-refresh");
-        awaitFx(() -> !roster().listing().get());
+        clickOn("#models-none-link");
+        awaitFx(() -> "settings-tab-providers".equals(selectedTabId()) && fold().isExpanded());
+        awaitFx(this::modelEntryFocused);
+        onFx(() -> fold().setExpanded(false));
+        onFx(() -> tabs().getSelectionModel().select(modelsTab()));
+        awaitFx(() -> showing("models-none-link"));
+        clickOn("#models-none-link");
 
-        assertThat(catalog.callCount()).isEqualTo(before + 2);
+        awaitFx(() -> "settings-tab-providers".equals(selectedTabId()) && fold().isExpanded());
     }
 
-    // IF a provider that did not answer was left unsaid, THEN Refresh would seem to do nothing while Ollama is down.
+    // IF the tab kept the model it showed first, THEN settings typed after a change on Providers would go to the old
+    // model.
     @Test
-    void refresh_ollamaDoesNotAnswer_saysSoUnderTheChooser() throws TimeoutException {
+    void tab_currentModelChangedOnProviders_showsTheOtherModelsSettings() throws TimeoutException {
+        modelSettings.put(with("ollama", GEMMA, TemperatureChoice.CHOOSE, null, 16384, null));
         openModels();
-        assertThat(visible("models-unanswered")).isFalse();
-        catalog.failFor("ollama", AppError.of(ErrorCode.unreachable, "Unreachable", "No answer."));
+        assertThat(modelsField("models-context").getText()).isEqualTo("16384");
 
-        press("models-refresh");
-        awaitFx(() -> !roster().listing().get());
+        clickOn("#settings-tab-providers");
+        chooseModel("ollama", GPT_OSS);
+        onFx(() -> tabs().getSelectionModel().select(modelsTab()));
+        awaitFx(() -> showing("models-title"));
 
-        assertThat(visible("models-unanswered")).isTrue();
-        assertThat(shown("models-unanswered"))
-                .isEqualTo("Ollama did not answer, so only its models BookLoom already knows are shown.");
+        assertThat(shown("models-title")).isEqualTo("gpt-oss:20b · Ollama");
+        assertThat(ThemeTestSupport.onFx(((ToggleSwitch) required("models-context-on"))::isSelected))
+                .isFalse();
+    }
+
+    private void openWithNoModel() throws TimeoutException {
+        openSettings();
+        awaitProviders();
+        onFx(() -> tabs().getSelectionModel().select(modelsTab()));
+        awaitFx(() -> showing("models-none"));
+    }
+
+    private boolean modelEntryFocused() {
+        final Node entry = required("settings-model");
+        Node focused = scene.getFocusOwner();
+        while (focused != null && !focused.equals(entry)) {
+            focused = focused.getParent();
+        }
+        return focused != null;
+    }
+
+    private String selectedTabId() {
+        return tabs().getSelectionModel().getSelectedItem().getId();
+    }
+
+    // Visible with every parent, so a node inside a hidden footer counts as hidden.
+    private boolean showing(final String id) {
+        return ThemeTestSupport.onFx(() -> {
+            Node node = scene.getRoot().lookup("#" + id);
+            if (node == null) {
+                return false;
+            }
+            for (; node != null; node = node.getParent()) {
+                if (!node.isVisible()) {
+                    return false;
+                }
+            }
+            return true;
+        });
     }
 
     // IF a stored value were not shown, THEN Save would overwrite it with defaults.
@@ -150,7 +190,7 @@ class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
     void advanced_openAiCompatibleModel_offersBothFields() throws TimeoutException {
         openModels();
 
-        chooseModel("lapa");
+        chooseModel("lmstudio", "lapa");
 
         assertThat(visible("models-field-ollama")).isFalse();
         assertThat(shown("models-field-completion")).isEqualTo("max_completion_tokens (standard)");
@@ -165,7 +205,7 @@ class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
         modelSettings.put(refusedTemperature());
 
         openModels();
-        chooseModel(GPT_OSS);
+        chooseModel("ollama", GPT_OSS);
 
         assertThat(visible("models-refused-row-temperature")).isTrue();
         assertThat(shown("models-refused-why-temperature"))
@@ -180,7 +220,7 @@ class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
     void sendAgain_pressed_rowGoesAndTheStoreForgotIt() throws TimeoutException {
         modelSettings.put(refusedTemperature());
         openModels();
-        chooseModel(GPT_OSS);
+        chooseModel("ollama", GPT_OSS);
 
         press("models-refused-send-temperature");
         awaitFx(() -> !modelForm().sendingAgain().get());
@@ -216,45 +256,10 @@ class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
     void context_openAiCompatibleModel_saysNoWindowIsSent() throws TimeoutException {
         openModels();
 
-        chooseModel("lapa");
+        chooseModel("lmstudio", "lapa");
 
         assertThat(visible("models-context-openai")).isTrue();
         assertThat(visible("models-context-tech")).isFalse();
-    }
-
-    @Test
-    void empty_noModelsAnywhere_saysToAddAProvider() throws TimeoutException {
-        configs.delete("ollama");
-        configs.delete("lmstudio");
-        openSettings();
-        onFx(() -> viewModel().reloadProviders());
-        awaitFx(() -> viewModel().providers().isEmpty());
-
-        onFx(() -> tabs().getSelectionModel().select(modelsTab()));
-        awaitFx(() -> !roster().listing().get());
-
-        assertThat(visible("models-empty")).isTrue();
-        assertThat(shown("models-empty")).startsWith("No models yet.");
-        assertThat(visible("models-scroll")).isFalse();
-    }
-
-    // IF the tab kept the list it read on the first visit, THEN a provider deleted meanwhile would still be offered
-    // and Save could write a row for it.
-    @Test
-    void tab_providerDeletedWhileAway_nextVisitOffersOnlyTheRest() throws TimeoutException {
-        openModels();
-        clickOn("#settings-tab-appearance");
-        configs.delete("ollama");
-        onFx(() -> viewModel().reloadProviders());
-        awaitFx(() -> viewModel().providers().size() == 1);
-
-        onFx(() -> tabs().getSelectionModel().select(modelsTab()));
-        awaitFx(() -> !roster().listing().get()
-                && "lapa".equals(modelForm().selected().get().modelId()));
-
-        assertThat(ThemeTestSupport.onFx(() -> modelsCombo().getItems().size())).isEqualTo(1);
-        assertThat(ThemeTestSupport.onFx(() -> modelsCombo().getValue().modelId()))
-                .isEqualTo("lapa");
     }
 
     // IF the form waited for the program's answer, THEN a slow server would lock it for seconds.
@@ -264,10 +269,11 @@ class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
         final CountDownLatch release = new CountDownLatch(1);
         capabilities.holdUntil("ollama", GEMMA, release);
         openSettings();
+        awaitProviders();
+        onFx(() -> viewModel().adopt(new ModelSelection("ollama", GEMMA)));
         onFx(() -> tabs().getSelectionModel().select(modelsTab()));
-        awaitFx(() -> !roster().listing().get()
-                && modelForm().selected().get() != null
-                && !modelForm().reading().get());
+        awaitFx(() ->
+                modelForm().selected().get() != null && !modelForm().reading().get());
 
         assertThat(modelsField("models-context").getText()).isEqualTo("16384");
         assertThat(ThemeTestSupport.onFx(() ->

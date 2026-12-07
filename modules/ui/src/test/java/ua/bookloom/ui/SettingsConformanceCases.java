@@ -94,7 +94,7 @@ final class SettingsConformanceCases {
                     Preparation.PROVIDER_CONNECTION_FAILED,
                     Overlay.NONE,
                     List.of(new Part("#check-result-CONNECTION", Kind.BACKGROUND, "err-bg", "#f7e4df", "#3b2b28"))),
-            // The Models card is a surface; its chooser is edged like every field.
+            // The Models card is a surface; its title, the current model, is in the strong text role.
             new Screen(
                     "SETTINGS_MODELS",
                     ViewNames.SETTINGS,
@@ -103,7 +103,7 @@ final class SettingsConformanceCases {
                     List.of(
                             new Part("#models-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
                             new Part("#models-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"),
-                            new Part("#models-model", Kind.BORDER, "input-border", "#988462", "#7d949e"))),
+                            new Part("#models-title", Kind.TEXT, "text-strong", "#22303a", "#f4f7f8"))),
             new Screen(
                     "SETTINGS_MODELS_DIRTY",
                     ViewNames.SETTINGS,

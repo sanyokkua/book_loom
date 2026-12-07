@@ -611,24 +611,16 @@ public enum MessageKey {
     SETTINGS_MODELS_SAVE("settings.models.save"),
     /** Models tab: hover text of Save. */
     SETTINGS_MODELS_SAVE_TIP("settings.models.save.tip"),
-    /** Models tab: Model */
-    SETTINGS_MODELS_MODEL("settings.models.model"),
-    /** Models tab: The model whose settings are shown; each model keeps its own. */
-    SETTINGS_MODELS_MODEL_TIP("settings.models.model.tip"),
-    /** Models tab: &#123;0&#125; · &#123;1&#125; */
+    /** Models tab: the model and its provider, the tab's title and the subject of its unsaved question. */
     SETTINGS_MODELS_ENTRY("settings.models.entry"),
-    /** Models tab: ↻ Refresh */
-    SETTINGS_MODELS_REFRESH("settings.models.refresh"),
-    /** The providers that did not list their models (argument 0, joined) and how many (argument 1). */
-    SETTINGS_MODELS_UNANSWERED("settings.models.unanswered"),
-    /** Models tab: Reads the models of every provider again. */
-    SETTINGS_MODELS_REFRESH_TIP("settings.models.refresh.tip"),
+    /** Models tab: the line shown while no model is chosen. */
+    SETTINGS_MODELS_NONE("settings.models.none"),
+    /** Models tab: the link under that line, to the Providers tab. */
+    SETTINGS_MODELS_NONE_LINK("settings.models.none.link"),
+    /** Models tab: hover text of that link. */
+    SETTINGS_MODELS_NONE_LINK_TIP("settings.models.none.link.tip"),
     /** Models tab: Each model keeps its own settings. All are optional — off means BookLoom picks the value per task. */
     SETTINGS_MODELS_EXPLAIN("settings.models.explain"),
-    /** Models tab: Reading the models… */
-    SETTINGS_MODELS_LISTING("settings.models.listing"),
-    /** Models tab: No models yet. Add a provider on the Providers tab. */
-    SETTINGS_MODELS_EMPTY("settings.models.empty"),
     /** Models tab: Found out from the program: &#123;0&#125;. */
     SETTINGS_MODELS_FOUND("settings.models.found"),
     /** Models tab: it can read &#123;0, plural, one &#123;# token&#125; other &#123;# tokens&#125;&#125; at once */
@@ -637,7 +629,7 @@ public enum MessageKey {
     SETTINGS_MODELS_FOUND_LOADED("settings.models.found.loaded"),
     /** Models tab: it did not say how much it can read at once */
     SETTINGS_MODELS_FOUND_UNKNOWN("settings.models.found.unknown"),
-    /** Models tab: structured answers: not checked yet — Test inference on the Providers tab checks it */
+    /** Provider form: structured answers: not checked yet — Test inference below checks it */
     SETTINGS_MODELS_FOUND_UNCHECKED("settings.models.found.unchecked"),
     /** Models tab: one call kind's structured answer, as schema or plain JSON. */
     SETTINGS_MODELS_FOUND_STRUCTURED_ROW("settings.models.found.structured.row"),

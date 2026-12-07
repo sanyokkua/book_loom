@@ -2,83 +2,53 @@ package ua.bookloom.ui.screen;
 
 import com.google.inject.Inject;
 import java.util.Objects;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.WeakChangeListener;
-import javafx.collections.ListChangeListener;
-import javafx.collections.WeakListChangeListener;
-import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.util.StringConverter;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
-import ua.bookloom.ui.control.ModelFilterField;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
+import ua.bookloom.ui.control.Wrapped;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
-import ua.bookloom.ui.state.ModelEntry;
 import ua.bookloom.ui.state.ModelForm;
-import ua.bookloom.ui.state.ModelNameFilter;
-import ua.bookloom.ui.state.ModelQuantChips;
-import ua.bookloom.ui.state.ModelRoster;
+import ua.bookloom.ui.state.ProviderForm;
+import ua.bookloom.ui.state.SettingsViewModel;
 import ua.bookloom.ui.state.TechnicalDetails;
 
 /**
- * The Models area of the settings screen: the chooser over every provider's models, the form of the chosen model and its
- * pinned footer. Choosing another model while the form holds changes asks first, naming the model.
- *
- * <p>The roster and the form outlive this controller, so they are observed through weak listeners held by the fields
- * below, which live exactly as long as the nodes that use them.
+ * The Models area of the settings screen: the settings of the current provider's current model under its name, with
+ * the pinned footer. A model is chosen on the Providers tab only, so with none chosen the area says so and links there.
  */
 @Slf4j
 public final class ModelsController {
 
-    private final ModelRoster roster;
     private final ModelForm form;
     private final Messages messages;
     private final TechnicalDetails technical;
+    private final SettingsViewModel viewModel;
+    private final ProviderForm providerForm;
     private final SettingsTabGuard guard;
-    private final ModelQuantChips quantChips;
-    private final ChangeListener<ModelEntry> onSelected = (observed, was, now) -> showSelected(now);
-    private final ChangeListener<ModelEntry> onChosen = (observed, was, now) -> chosen(now);
-    // A new offer replaces the chooser's items, which clears its pick; the pick is put back.
-    private final ListChangeListener<ModelEntry> onOffer = change -> offerChanged();
-
-    private @Nullable FilteredList<ModelEntry> offered;
-    private @Nullable ModelFilterField filter;
-
-    // Set while this controller moves the chooser itself, so the move is not taken for a person's choice.
-    private boolean syncing;
-
-    private static final int MAX_VISIBLE_ROWS = 10;
 
     @FXML
-    private ComboBox<ModelEntry> model;
-
-    @FXML
-    private Button refresh;
-
-    @FXML
-    private Label listing;
+    private Label title;
 
     @FXML
     private Label explain;
 
     @FXML
-    private Label unanswered;
+    private VBox none;
 
     @FXML
-    private Label empty;
+    private Label noneText;
+
+    @FXML
+    private Button noneLink;
 
     @FXML
     private ScrollPane scroll;
@@ -104,204 +74,56 @@ public final class ModelsController {
     /**
      * Receives the collaborators the injector owns.
      *
-     * @param roster the models on offer
-     * @param form what the chosen model's form holds and saves
+     * @param form what the current model's form holds and saves
      * @param messages the catalogue the built nodes are worded from
      * @param technical whether the technical names are shown
-     * @param guard asks before a change of model would drop changes
-     * @param quantChips the quant chips drawn beside the models
+     * @param viewModel names the current provider, whose form the no-model link opens
+     * @param providerForm the Providers form, opened at its model entry by the link
+     * @param guard asks before opening another provider's form would drop its typing
      */
     // The FXML loader assigns the labelled fields after construction, which NullAway cannot see.
     @SuppressWarnings("NullAway.Init")
     @Inject
     public ModelsController(
-            final ModelRoster roster,
             final ModelForm form,
             final Messages messages,
             final TechnicalDetails technical,
-            final SettingsTabGuard guard,
-            final ModelQuantChips quantChips) {
-        this.roster = Objects.requireNonNull(roster, "roster");
+            final SettingsViewModel viewModel,
+            final ProviderForm providerForm,
+            final SettingsTabGuard guard) {
         this.form = Objects.requireNonNull(form, "form");
         this.messages = Objects.requireNonNull(messages, "messages");
         this.technical = Objects.requireNonNull(technical, "technical");
+        this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
+        this.providerForm = Objects.requireNonNull(providerForm, "providerForm");
         this.guard = Objects.requireNonNull(guard, "guard");
-        this.quantChips = Objects.requireNonNull(quantChips, "quantChips");
     }
 
     @FXML
     void initialize() {
         log.debug("building the models area");
         body.getChildren().setAll(new ModelsFormView(form, messages, technical).node());
-        buildChooser();
-        addFilter();
+        Wrapped.wholeLines(title);
+        Wrapped.wholeLines(explain);
+        Wrapped.wholeLines(noneText);
+        title.textProperty().bind(Bindings.createStringBinding(form::subject, form.selected()));
         bindVisibility();
         bindFooter();
-        refresh.setOnAction(event -> roster.refresh());
+        noneLink.setOnAction(event -> openProviders());
         cancel.setOnAction(event -> form.discard());
         save.setOnAction(event -> form.save(() -> log.debug("model form saved")));
-        Tips.install(messages, refresh, MessageKey.SETTINGS_MODELS_REFRESH_TIP);
+        Tips.install(messages, noneLink, MessageKey.SETTINGS_MODELS_NONE_LINK_TIP);
         Tips.install(messages, cancel, MessageKey.SETTINGS_FORM_CANCEL_TIP);
         Tips.install(messages, save, MessageKey.SETTINGS_MODELS_SAVE_TIP);
-        form.selected().addListener(new WeakChangeListener<>(onSelected));
-        showSelected(form.selected().get());
-    }
-
-    private void buildChooser() {
-        final FilteredList<ModelEntry> shown = new FilteredList<>(roster.entries());
-        offered = shown;
-        model.setEditable(true);
-        model.setItems(shown);
-        model.setCellFactory(list -> new ModelEntryCell(quantChips, this::label, messages));
-        offerChanged();
-        model.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(final @Nullable ModelEntry entry) {
-                return label(entry);
-            }
-
-            @Override
-            public @Nullable ModelEntry fromString(final String text) {
-                return roster.entries().stream()
-                        .filter(entry -> label(entry).equals(text))
-                        .findFirst()
-                        .orElse(null);
-            }
-        });
-        Tips.install(messages, model, MessageKey.SETTINGS_MODELS_MODEL_TIP);
-        model.valueProperty().addListener(new WeakChangeListener<>(onChosen));
-        model.getEditor().textProperty().addListener((observed, was, now) -> narrow(now));
-        roster.entries().addListener(new WeakListChangeListener<>(onOffer));
-    }
-
-    private String label(final @Nullable ModelEntry entry) {
-        return entry == null
-                ? ""
-                : messages.get(MessageKey.SETTINGS_MODELS_ENTRY, entry.modelId(), entry.providerName());
-    }
-
-    // Narrows the offered models to the names containing the typed text; a pick shows its own name, which filters
-    // nothing.
-    private void narrow(final String typed) {
-        final FilteredList<ModelEntry> shown = offered;
-        if (syncing || shown == null) {
-            return;
-        }
-        final boolean all = typed.strip().isEmpty() || typed.equals(label(model.getValue()));
-        log.debug(
-                "narrowing the model chooser, filter of {} character(s)",
-                typed.strip().length());
-        syncing = true;
-        try {
-            if (model.isShowing()) {
-                model.hide();
-            }
-            shown.setPredicate(predicate(all ? "" : typed, filterText()));
-            model.setVisibleRowCount(Math.clamp(shown.size(), 1, MAX_VISIBLE_ROWS));
-            model.getEditor().setText(typed);
-            model.getEditor().positionCaret(typed.length());
-        } finally {
-            syncing = false;
-        }
-        showNoneHint();
-        if (!all && model.getEditor().isFocused() && !shown.isEmpty()) {
-            model.show();
-        }
-    }
-
-    // No predicate at all while nothing narrows: a FilteredList with a live predicate misreports a setAll of its
-    // source.
-    private @Nullable Predicate<ModelEntry> predicate(final String typed, final String filterTyped) {
-        return typed.isBlank() && filterTyped.isBlank()
-                ? null
-                : entry -> matches(entry, typed) && matchesId(entry, filterTyped);
-    }
-
-    // The filter field names models, not providers: "llama" must not match every model of Ollama.
-    private static boolean matchesId(final ModelEntry entry, final String typed) {
-        return ModelNameFilter.matches(entry.modelId(), entry.modelId(), typed);
-    }
-
-    private boolean matches(final ModelEntry entry, final String typed) {
-        return ModelNameFilter.matches(entry.modelId(), label(entry), typed);
-    }
-
-    private String filterText() {
-        final ModelFilterField field = filter;
-        return field == null ? "" : field.text();
-    }
-
-    private void showNoneHint() {
-        final ModelFilterField field = filter;
-        final FilteredList<ModelEntry> shown = offered;
-        if (field != null && shown != null) {
-            field.showNone(shown.isEmpty() && !roster.entries().isEmpty());
-        }
-    }
-
-    // The filter field only hides rows: the chosen model, the form and the editor text are left as they are, and the
-    // combo's value is put back should the skin clear it when its row goes.
-    private void addFilter() {
-        final ModelFilterField field =
-                new ModelFilterField(messages, "models-filter", "models-filter-none", this::filterTyped, () -> {
-                    model.getEditor().requestFocus();
-                    model.show();
-                });
-        filter = field;
-        field.field().disableProperty().bind(Bindings.isEmpty(roster.entries()));
-        final VBox card = (VBox) model.getParent().getParent();
-        card.getChildren().add(card.getChildren().indexOf(model.getParent()) + 1, field.node());
-    }
-
-    private boolean filterTyped(final String typed) {
-        final FilteredList<ModelEntry> shown = offered;
-        if (syncing || shown == null) {
-            return true;
-        }
-        final String editorText = model.getEditor().getText();
-        final ModelEntry chosen = model.getValue();
-        syncing = true;
-        try {
-            if (model.isShowing()) {
-                model.hide();
-            }
-            final boolean all = editorText.strip().isEmpty() || editorText.equals(label(chosen));
-            shown.setPredicate(predicate(all ? "" : editorText, typed));
-            model.setVisibleRowCount(Math.clamp(shown.size(), 1, MAX_VISIBLE_ROWS));
-            if (!Objects.equals(model.getValue(), chosen)) {
-                model.setValue(chosen);
-            }
-            model.getEditor().setText(editorText);
-        } finally {
-            syncing = false;
-        }
-        return !shown.isEmpty() || roster.entries().isEmpty();
     }
 
     private void bindVisibility() {
-        final BooleanBinding none = Bindings.isEmpty(roster.entries());
-        Visibility.bind(listing, roster.listing());
-        Visibility.bind(
-                unanswered,
-                Bindings.createBooleanBinding(
-                        () -> !roster.listing().get()
-                                && !roster.unanswered().get().isEmpty(),
-                        roster.listing(),
-                        roster.unanswered()));
-        unanswered
-                .textProperty()
-                .bind(Bindings.createStringBinding(
-                        () -> messages.get(
-                                MessageKey.SETTINGS_MODELS_UNANSWERED,
-                                String.join(", ", roster.unanswered().get()),
-                                roster.unanswered().get().size()),
-                        roster.unanswered()));
-        Visibility.bind(empty, Bindings.and(none, roster.listing().not()));
-        Visibility.bind(scroll, none.not());
-        Visibility.bind(foot, none.not());
-        Visibility.bind(explain, none.not());
-        model.disableProperty().bind(none);
-        refresh.disableProperty().bind(roster.listing());
+        final BooleanBinding chosen = form.selected().isNotNull();
+        Visibility.bind(title, chosen);
+        Visibility.bind(explain, chosen);
+        Visibility.bind(scroll, chosen);
+        Visibility.bind(foot, chosen);
+        Visibility.bind(none, chosen.not());
     }
 
     private void bindFooter() {
@@ -311,51 +133,19 @@ public final class ModelsController {
         save.disableProperty().bind(form.dirty().not().or(form.saving()));
     }
 
-    private void offerChanged() {
-        roster.entries().stream()
-                .collect(Collectors.groupingBy(ModelEntry::providerId))
-                .forEach((provider, entries) -> quantChips.fromNames(
-                        provider, entries.stream().map(ModelEntry::modelId).toList()));
-        showSelected(form.selected().get());
-    }
-
-    private void showSelected(final @Nullable ModelEntry entry) {
-        if (!Objects.equals(model.getValue(), entry)) {
-            moveChooser(entry);
-        }
-    }
-
-    private void moveChooser(final @Nullable ModelEntry entry) {
-        syncing = true;
-        try {
-            if (offered != null) {
-                offered.setPredicate(predicate("", filterText()));
-            }
-            model.setValue(entry);
-            model.getEditor().setText(label(entry));
-        } finally {
-            syncing = false;
-        }
-    }
-
-    private void chosen(final @Nullable ModelEntry entry) {
-        if (syncing) {
+    // The settings screen moves to the Providers tab when its form is asked to show the model entry.
+    private void openProviders() {
+        final String current = viewModel.selectedProviderId().get();
+        final boolean shown = !viewModel.adding().get()
+                && current.equals(viewModel.editedProviderId().get());
+        log.info("no model chosen: opening the model entry of provider '{}' (its form shown: {})", current, shown);
+        if (current.isEmpty() || shown) {
+            providerForm.openFoldAt(ProviderForm.Spot.MODEL);
             return;
         }
-        if (entry == null) {
-            moveChooser(form.selected().get());
-            return;
-        }
-        if (entry.equals(form.selected().get())) {
-            return;
-        }
-        final ModelEntry shown = form.selected().get();
-        if (!form.dirty().get()) {
-            form.select(entry);
-            return;
-        }
-        log.debug("model change vetoed: the form of {} holds unsaved changes", form.subject());
-        moveChooser(shown);
-        guard.guardModel(() -> form.select(entry));
+        guard.guardProvider(() -> {
+            viewModel.editProvider(current);
+            providerForm.openFoldAt(ProviderForm.Spot.MODEL);
+        });
     }
 }

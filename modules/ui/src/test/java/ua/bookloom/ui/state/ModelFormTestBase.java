@@ -34,7 +34,6 @@ abstract class ModelFormTestBase extends SettingsViewModelTestBase {
     final ScriptedModelCapabilities capabilities = ScriptedModelCapabilities.idle();
     final StructuredAnswers structured = new StructuredAnswers();
     CountingPool pool;
-    ModelRoster roster;
     ModelForm form;
     SettingsViewModel viewModel;
     private final ExecutorService io = Executors.newCachedThreadPool(task -> {
@@ -52,8 +51,7 @@ abstract class ModelFormTestBase extends SettingsViewModelTestBase {
     final void buildForm() {
         pool = useCountingPool();
         viewModel = viewModel();
-        roster = onFx(() -> new ModelRoster(configs, catalog, modelSettings, viewModel, pool, io));
-        form = onFx(() -> new ModelForm(sources(), roster, viewModel, EnglishMessages.create(), pool, io));
+        form = onFx(() -> new ModelForm(sources(), viewModel, EnglishMessages.create(), pool, io));
     }
 
     /** A facts source over the fakes, reading the store and asking the provider on two counted threads. */
@@ -81,15 +79,6 @@ abstract class ModelFormTestBase extends SettingsViewModelTestBase {
             return null;
         });
         await(() -> !form.facts().get().loading());
-    }
-
-    /** Reads the roster again and waits until it has published. */
-    final void refreshRoster() throws Exception {
-        onFx(() -> {
-            roster.refresh();
-            return null;
-        });
-        await(() -> !roster.listing().get());
     }
 
     final void edit(final UnaryOperator<ModelDraft> change) {

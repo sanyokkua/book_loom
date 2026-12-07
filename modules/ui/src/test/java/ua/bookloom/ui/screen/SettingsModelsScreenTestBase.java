@@ -4,12 +4,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TextField;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
+import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.ModelSettings;
 import ua.bookloom.api.llm.OutputLengthField;
 import ua.bookloom.api.llm.ProbeVerdicts;
@@ -21,13 +21,11 @@ import ua.bookloom.ui.ScriptedModelCapabilities;
 import ua.bookloom.ui.ScriptedModelSettings;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.UiTestInjector;
-import ua.bookloom.ui.state.ModelEntry;
 import ua.bookloom.ui.state.ModelForm;
-import ua.bookloom.ui.state.ModelRoster;
 
 /**
  * What the Settings › Models tests share: two providers (Ollama with two models, LM Studio with one), a recording
- * store and a scripted provider report, and the steps that open the tab and wait until it has read everything.
+ * store and a scripted provider report, and the steps that choose the current model and open the tab on it.
  */
 abstract class SettingsModelsScreenTestBase extends SettingsScreenTestBase {
 
@@ -48,13 +46,20 @@ abstract class SettingsModelsScreenTestBase extends SettingsScreenTestBase {
         catalog.respondFor("lmstudio", "lapa");
     }
 
-    /** Opens Settings, selects the Models tab and waits until the models are listed and the first one is read. */
+    /**
+     * Opens Settings, makes Ollama's {@code gemma4:e4b} the current model, selects the Models tab and waits until the
+     * model is read.
+     */
     void openModels() throws TimeoutException {
         openSettings();
+        awaitProviders();
+        onFx(() -> viewModel().adopt(new ModelSelection("ollama", GEMMA)));
         onFx(() -> tabs().getSelectionModel().select(modelsTab()));
-        awaitFx(() -> !roster().listing().get()
-                && modelForm().selected().get() != null
-                && !modelForm().facts().get().loading());
+        awaitRead(GEMMA);
+    }
+
+    void awaitProviders() throws TimeoutException {
+        awaitFx(() -> !viewModel().providers().isEmpty());
     }
 
     Tab modelsTab() {
@@ -66,15 +71,6 @@ abstract class SettingsModelsScreenTestBase extends SettingsScreenTestBase {
 
     ModelForm modelForm() {
         return injector.getInstance(ModelForm.class);
-    }
-
-    ModelRoster roster() {
-        return injector.getInstance(ModelRoster.class);
-    }
-
-    @SuppressWarnings("unchecked")
-    ComboBox<ModelEntry> modelsCombo() {
-        return (ComboBox<ModelEntry>) required("models-model");
     }
 
     TextField modelsField(final String id) {
@@ -91,14 +87,23 @@ abstract class SettingsModelsScreenTestBase extends SettingsScreenTestBase {
                 && scene.getRoot().lookup("#" + id).isManaged());
     }
 
-    /** Picks a model in the chooser the way a person does, and waits until its settings are read. */
-    void chooseModel(final String modelId) throws TimeoutException {
-        final ModelEntry entry = ThemeTestSupport.onFx(() -> modelsCombo().getItems().stream()
-                .filter(item -> item.modelId().equals(modelId))
-                .findFirst()
-                .orElseThrow());
-        onFx(() -> modelsCombo().getSelectionModel().select(entry));
-        awaitFx(() -> modelId.equals(modelForm().selected().get().modelId())
+    /**
+     * Makes a model the current one, as choosing it on the Providers tab does, and waits until the Models tab has read
+     * it. A provider stored after Settings opened is read in first.
+     */
+    void chooseModel(final String providerId, final String modelId) throws TimeoutException {
+        if (ThemeTestSupport.onFx(() -> viewModel().configOf(providerId).isEmpty())) {
+            onFx(() -> viewModel().reloadProviders());
+            awaitFx(() -> viewModel().configOf(providerId).isPresent());
+        }
+        onFx(() -> viewModel().adopt(new ModelSelection(providerId, modelId)));
+        awaitRead(modelId);
+    }
+
+    private void awaitRead(final String modelId) throws TimeoutException {
+        awaitFx(() -> modelForm().selected().get() != null
+                && modelId.equals(modelForm().selected().get().modelId())
+                && !modelForm().reading().get()
                 && !modelForm().facts().get().loading());
     }
 

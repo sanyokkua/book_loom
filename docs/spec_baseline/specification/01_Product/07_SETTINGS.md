@@ -127,16 +127,21 @@ no consent dialog and no acknowledgement box for any provider.
 
 **Cloud models.** In the Providers model list and its model field a model the provider runs on its own servers (an Ollama
 cloud model, `ModelInfo.cloud`) carries the neutral label "cloud"; every model stays listed and choosing one asks
-nothing. (The Models tab chooser lists each model as its id and provider, with the quant chip.)
+nothing. (The Models tab holds no chooser: it edits the current model, which is chosen here.)
 
 The effective context is **not** a provider setting: it is resolved per model (see `#models-tab` and
 `#generation-tab`).
 
 ## models-tab {#models-tab}
 
-*Built (finalize 7.2)* (mockups/README.md, decision 6). The Models tab is a **list of models across
-providers** (with ↻ Refresh) and a form for the picked one. **Each model keeps its own settings, all optional — off
-means BookLoom picks the value per task.** **What BookLoom says about a model** is not on this tab: it stands as one
+*Built (finalize 7.2; task 8.10, design D27)* (mockups/README.md, decision 6). The Models tab edits the settings of the
+**current provider's current model**: a read-only title names it ("gemma4:e4b · Ollama"), and the settings form sits
+under it with the pinned footer. It has no chooser, no filter, no Refresh and no list of models: a model is chosen on
+the Providers tab only, and a model chosen there (or by the first-launch pick) is shown here on the next look; an
+unsaved draft of the model left behind is dropped then, with one INFO line. With no model chosen the tab shows the line
+"No model is chosen yet. Choose one in the current provider's form." and the link **Open Providers**, which opens the
+Providers tab at the current provider's model entry; settings of models no provider has as its current one stay
+stored and unused. **Each model keeps its own settings, all optional — off means BookLoom picks the value per task.** **What BookLoom says about a model** is not on this tab: it stands as one
 block of quiet `hint` lines, 4 px apart, under the Providers form's model picker (the Model row, design D27), and
 describes the model the picker holds for a saved provider. It is read when a model is chosen or committed there, or the
 provider is opened with its model, never while a name is typed; a provider being added shows nothing and asks nothing.
@@ -148,18 +153,19 @@ Ollama through `/v1` says "Window: set in Ollama, not by BookLoom"; LM Studio "l
 "set at llama-server start: 16,384 per slot"; any other server shows the readable figure only, and BookLoom never calls
 `/api/ps` for it. **Structured answers** are one row per call kind (Translate, Name reading), each "schema", "plain
 JSON" or "not checked yet" (for example gpt-oss:20b: Translate schema, Name reading plain JSON); with nothing checked
-the one line reads "structured answers: not checked yet — Test inference on the Providers tab checks it"; the block
+the one line reads "structured answers: not checked yet — Test inference below checks it" (the Test buttons stand
+under the facts in the same form); the block
 ends with the date of the model facts. On the Models tab, while Use context window is off, the field shows the loaded figure as a suggestion; where the engine sets the window (LM Studio,
 llama-server, Ollama `/v1`) the field is read-only and says who sets it. For an Ollama model the answer-length field
 choice is not offered, only a hint (an Ollama reached through an OpenAI-compatible provider also always receives
 `max_tokens`, whatever the stored choice); after a stored "ignored" verdict from the Advanced features check, a note
 under Limit answer length reads "The server ignored this limit on the last Advanced features check.", and the Advanced
-fold is hidden for Ollama `/v1`. The chooser, and the Providers tab's model list, each carry a **Filter models by name**
+fold is hidden for Ollama `/v1`. The Providers tab's model list carries a **Filter models by name**
 field: a case-insensitive substring over the model id; with no hit the list reads `No model name contains "{text}".`;
 Escape clears it, Down moves focus into the list, and a model already chosen stays chosen while the filter hides it.
 Save is
-an update that keeps a refusal recorded meanwhile; **Try again now** on a refused setting acts at once and leaves unsaved typing alone; changing
-model or tab with unsaved changes asks "Save the settings of gemma4:e4b · Ollama?".
+an update that keeps a refusal recorded meanwhile; **Try again now** on a refused setting acts at once and leaves unsaved typing alone; leaving
+the tab with unsaved changes asks "Save the settings of gemma4:e4b · Ollama?".
 
 | Setting                       | Type    | Default          | Validation                                                                                            | Requirement                           |
 |-------------------------------|---------|------------------|-------------------------------------------------------------------------------------------------------|---------------------------------------|

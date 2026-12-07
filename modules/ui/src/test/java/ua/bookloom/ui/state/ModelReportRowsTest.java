@@ -191,7 +191,7 @@ class ModelReportRowsTest {
     @Test
     void structured_nothingKnown_notCheckedYetNamesTheTest() {
         assertThat(english.structured(ModelFacts.NONE, List.of()))
-                .containsExactly("structured answers: not checked yet — Test inference on the Providers tab checks it");
+                .containsExactly("structured answers: not checked yet — Test inference below checks it");
     }
 
     @Test

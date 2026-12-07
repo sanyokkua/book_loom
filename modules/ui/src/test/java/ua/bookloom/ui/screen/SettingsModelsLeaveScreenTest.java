@@ -87,45 +87,17 @@ class SettingsModelsLeaveScreenTest extends SettingsModelsScreenTestBase {
         assertThat(modelForm().dirty().get()).isFalse();
     }
 
-    // IF the question named no model, THEN the person could not tell which changes were at stake.
+    // IF the question named no model, or Providers did not guard the Models draft, THEN the person could not tell
+    // which changes were at stake, or would lose them by switching tabs.
     @Test
-    void modelSwitch_modelDirty_asksNamingTheModelAndKeepsIt() throws TimeoutException {
-        openModels();
-        changeTemperature();
-
-        onFx(() -> modelsCombo().getSelectionModel().select(1));
-
-        assertThat(((Label) scene.getRoot().lookup("#unsaved-card .dialog-title")).getText())
-                .isEqualTo("Save the settings of gemma4:e4b · Ollama?");
-        assertThat(ThemeTestSupport.onFx(() -> modelsCombo().getValue().modelId()))
-                .isEqualTo(GEMMA);
-    }
-
-    @Test
-    void modelSwitch_discardAnswered_showsTheOtherModelCleanAndAsksOnce() throws TimeoutException {
-        openModels();
-        changeTemperature();
-        onFx(() -> modelsCombo().getSelectionModel().select(1));
-
-        onFx(() -> button("unsaved-discard").fire());
-        awaitFx(() -> GPT_OSS.equals(modelForm().selected().get().modelId())
-                && !modelForm().facts().get().loading());
-
-        assertThat(questionShown()).isFalse();
-        assertThat(modelForm().dirty().get()).isFalse();
-        assertThat(ThemeTestSupport.onFx(() -> modelsCombo().getValue().modelId()))
-                .isEqualTo(GPT_OSS);
-    }
-
-    // IF Providers did not guard the Models draft the other way, THEN switching tabs back would lose it.
-    @Test
-    void tabChange_toProvidersWhileDirty_asksFirst() throws TimeoutException {
+    void leave_dirtyModels_asksNamingTheModel() throws TimeoutException {
         openModels();
         changeTemperature();
 
         clickOn("#settings-tab-providers");
 
-        assertThat(questionShown()).isTrue();
+        assertThat(ThemeTestSupport.onFx(((Label) scene.getRoot().lookup("#unsaved-card .dialog-title"))::getText))
+                .isEqualTo("Save the settings of gemma4:e4b · Ollama?");
         assertThat(selectedTabId()).isEqualTo("settings-tab-models");
     }
 
@@ -144,21 +116,19 @@ class SettingsModelsLeaveScreenTest extends SettingsModelsScreenTestBase {
         assertThat(modelForm().dirty().get()).isTrue();
     }
 
-    // IF Save in the model question stored nothing or opened nothing, THEN the answer would do neither thing asked.
+    // IF Save in the question stored nothing or opened nothing, THEN the answer would do neither thing asked.
     @Test
-    void modelSwitch_saveAnswered_storesGemmasChangeThenOpensTheOtherModel() throws TimeoutException {
+    void tabChange_saveAnswered_storesTheChangeThenOpensTheOtherTab() throws TimeoutException {
         openModels();
         changeTemperature();
-        onFx(() -> modelsCombo().getSelectionModel().select(1));
+        clickOn("#settings-tab-appearance");
 
         onFx(() -> button("unsaved-save").fire());
-        awaitFx(() -> GPT_OSS.equals(modelForm().selected().get().modelId())
-                && !modelForm().facts().get().loading());
+        awaitFx(() -> !modelForm().saving().get());
 
         assertThat(storedChoice(GEMMA)).isEqualTo(TemperatureChoice.OMIT.name());
         assertThat(questionShown()).isFalse();
-        assertThat(ThemeTestSupport.onFx(() -> modelsCombo().getValue().modelId()))
-                .isEqualTo(GPT_OSS);
+        assertThat(selectedTabId()).isEqualTo("settings-tab-appearance");
     }
 
     // IF a refused save let the tab go, THEN the typing would be lost with the reason it was refused.

@@ -350,10 +350,25 @@ public final class SettingsController {
                 ConfirmPrompt.Question.DELETE_PROVIDER, List.of(name), List.of(name), () -> form.delete(id, () -> {}));
     }
 
+    // The model entry may be asked for from another tab (the Models tab's no-model link); it is shown on Providers,
+    // whose hidden content is laid out first, so the entry's place in the scroll is known.
     private void onFocusRequested(final ProviderForm.Spot spot) {
-        if (spot == ProviderForm.Spot.MODEL) {
-            formScroll.reveal(formView.model().combo());
+        if (spot != ProviderForm.Spot.MODEL) {
+            return;
         }
+        final Tab providers = tabs.getTabs().stream()
+                .filter(tab -> SettingsTabGuard.PROVIDERS_TAB.equals(tab.getId()))
+                .findFirst()
+                .orElseThrow();
+        if (providers.isSelected()) {
+            formScroll.reveal(formView.model().combo());
+            return;
+        }
+        log.debug("model entry asked for from another tab: showing the Providers tab");
+        tabs.getSelectionModel().select(providers);
+        tabs.applyCss();
+        tabs.layout();
+        formScroll.reveal(formView.model().combo());
     }
 
     private void open(final String id) {

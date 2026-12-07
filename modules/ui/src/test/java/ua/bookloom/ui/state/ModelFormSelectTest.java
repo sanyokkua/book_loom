@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.ui.ThemeTestSupport.onFx;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
+import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.ModelSettings;
 import ua.bookloom.api.llm.OutputLengthField;
 import ua.bookloom.api.llm.TemperatureChoice;
 
-/** Choosing a model: what the form shows for it, what the program says about it, and which model is chosen first. */
+/** Choosing a model: what the form shows for it, what the program says about it, and following the current model. */
 class ModelFormSelectTest extends ModelFormTestBase {
 
     // IF the loaded figure were stored as the person's choice, THEN opening a model would make the form dirty.
@@ -142,37 +144,55 @@ class ModelFormSelectTest extends ModelFormTestBase {
         assertThat(onFx(form::subject)).isEqualTo("gemma4:e4b · Ollama");
     }
 
-    // IF the first model were not the one in use, THEN the tab would open on a model nobody is translating with.
+    // IF the form kept the model it showed first, THEN a model chosen on Providers would get the other's settings.
     @Test
-    void roster_listed_selectsTheCurrentModel() throws Exception {
-        catalog.respondFor("ollama", "gemma4:e4b", "gpt-oss");
-        catalog.respondFor("lmstudio");
+    void selection_changed_loadsThatModelsStoredSettings() throws Exception {
+        modelSettings.put(ModelSettings.defaults("ollama", "gemma4:e4b")
+                .withChoices(TemperatureChoice.CHOOSE, null, 16384, null, OutputLengthField.MAX_TOKENS));
         buildForm();
-        onFx(() -> {
-            viewModel.applySavedCurrentModel("gpt-oss");
-            roster.refresh();
-            return null;
-        });
+        enterTheTab();
+        adopt("gemma4:e4b");
+        assertThat(draft().contextText()).isEqualTo("16384");
 
-        await(() -> form.selected().get() != null && !form.facts().get().loading());
+        adopt("gpt-oss");
 
         assertThat(onFx(() -> form.selected().get())).isEqualTo(GPT_OSS);
+        assertThat(draft()).isEqualTo(ModelDraft.of(ModelSettings.defaults("ollama", "gpt-oss")));
+        assertThat(dirty()).isFalse();
     }
 
+    // IF the draft of the model left behind stayed, THEN Save would store it under the newly chosen model.
     @Test
-    void roster_listedWithoutTheCurrentModel_selectsTheFirst() throws Exception {
-        catalog.respondFor("ollama", "gemma4:e4b", "gpt-oss");
-        catalog.respondFor("lmstudio");
+    void selection_changedWhileDirty_discardsTheDraft() throws Exception {
         buildForm();
+        enterTheTab();
+        adopt("gemma4:e4b");
+        edit(draft -> draft.withContext(true, "4096", null));
+
+        adopt("gpt-oss");
+
+        assertThat(draft().contextOn()).isFalse();
+        assertThat(dirty()).isFalse();
+        assertThat(modelSettings.updateCount()).isZero();
+    }
+
+    // IF reading the providers again re-chose the same model, THEN saving a provider would drop the model's typing.
+    @Test
+    void selection_providersReadAgain_keepsTheDraft() throws Exception {
+        buildForm();
+        enterTheTab();
+        adopt("gemma4:e4b");
+        edit(draft -> draft.withContext(true, "4096", null));
+        final AtomicBoolean read = new AtomicBoolean();
+
         onFx(() -> {
-            viewModel.applySavedCurrentModel("something-else");
-            roster.refresh();
+            viewModel.reloadProviders(() -> read.set(true));
             return null;
         });
+        await(read::get);
 
-        await(() -> form.selected().get() != null && !form.facts().get().loading());
-
-        assertThat(onFx(() -> form.selected().get())).isEqualTo(GEMMA);
+        assertThat(dirty()).isTrue();
+        assertThat(draft().contextText()).isEqualTo("4096");
     }
 
     // IF the stored settings waited for the program's answer, THEN a slow server would lock the form for seconds.
@@ -196,34 +216,56 @@ class ModelFormSelectTest extends ModelFormTestBase {
         await(() -> !form.facts().get().loading());
     }
 
-    // IF the chosen model's provider was deleted and the form kept it, THEN Save would write a row nothing lists.
+    // IF the form kept a model whose provider was deleted, THEN Save would write a row nothing lists.
     @Test
-    void offer_rosterWithoutTheSelectedEntry_selectsAnother() throws Exception {
-        catalog.respondFor("ollama", "gemma4:e4b");
-        catalog.respondFor("lmstudio", "lapa");
+    void selection_currentForgotten_clearsTheSelection() throws Exception {
         buildForm();
-        refreshRoster();
-        assertThat(onFx(() -> form.selected().get().modelId())).isEqualTo("gemma4:e4b");
+        enterTheTab();
+        adopt("gemma4:e4b");
 
-        configs.delete("ollama");
-        refreshRoster();
-        await(() -> !form.reading().get() && !form.facts().get().loading());
+        onFx(() -> {
+            viewModel.forgetCurrent();
+            return null;
+        });
+        await(() -> form.selected().get() == null);
 
-        assertThat(onFx(() -> form.selected().get().modelId())).isEqualTo("lapa");
+        assertThat(onFx(() -> form.reading().get())).isFalse();
         assertThat(dirty()).isFalse();
     }
 
-    @Test
-    void offer_emptyRoster_clearsTheSelection() throws Exception {
-        catalog.respondFor("ollama", "gemma4:e4b");
-        buildForm();
-        refreshRoster();
-        configs.delete("ollama");
-        configs.delete("lmstudio");
+    // What entering the Models tab does: from then on the form follows the current model.
+    private void enterTheTab() {
+        onFx(() -> {
+            form.followCurrent();
+            return null;
+        });
+    }
 
-        refreshRoster();
+    // IF the form read a model before the tab was ever entered, THEN restoring the stored model at launch would ask
+    // the server about it with nobody looking.
+    @Test
+    void selection_changedBeforeTheTabWasEntered_readsNothing() throws Exception {
+        buildForm();
+
+        onFx(() -> {
+            viewModel.adopt(new ModelSelection("ollama", "gemma4:e4b"));
+            return null;
+        });
+        await(() -> true);
 
         assertThat(onFx(() -> form.selected().get())).isNull();
-        assertThat(onFx(() -> form.reading().get())).isFalse();
+        assertThat(capabilities.asked()).isEmpty();
+    }
+
+    // Makes an Ollama model the current one, as Providers does, and waits until the form has read it.
+    private void adopt(final String model) throws Exception {
+        onFx(() -> {
+            viewModel.adopt(new ModelSelection("ollama", model));
+            return null;
+        });
+        await(() -> form.selected().get() != null
+                && model.equals(form.selected().get().modelId())
+                && !form.reading().get()
+                && !form.facts().get().loading());
     }
 }

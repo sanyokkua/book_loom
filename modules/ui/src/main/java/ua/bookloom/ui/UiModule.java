@@ -85,7 +85,6 @@ import ua.bookloom.ui.state.LedgerFigures;
 import ua.bookloom.ui.state.LocalModelProbe;
 import ua.bookloom.ui.state.ModelForm;
 import ua.bookloom.ui.state.ModelListing;
-import ua.bookloom.ui.state.ModelRoster;
 import ua.bookloom.ui.state.ModelSpeedRecorder;
 import ua.bookloom.ui.state.ModelSpeeds;
 import ua.bookloom.ui.state.PlatformFileRevealer;
@@ -173,7 +172,6 @@ public final class UiModule extends AbstractModule {
         bind(ProviderSwitch.class);
         bind(SettingsViewModel.class);
         bind(StructuredAnswers.class);
-        bind(ModelRoster.class);
         bind(ModelForm.class);
         bindPreferences();
     }
