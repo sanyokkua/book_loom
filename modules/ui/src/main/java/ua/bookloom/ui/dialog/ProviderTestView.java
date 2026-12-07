@@ -68,7 +68,7 @@ final class ProviderTestView {
     private @Nullable Button stop;
     private final ModalCard card = new ModalCard(ModalCard.Size.XL);
     private final Label title = ModalCard.title("");
-    private final Banner verdict = new Banner("test-verdict", Tone.INFO, Messages.ELLIPSIS, "", "");
+    private final Banner verdict = new Banner("test-verdict", Tone.INFO, "", "");
     private final Label requestLine = new Label();
     private final Button copyCurl = new Button();
     private final HBox requestRow = new HBox(10);
@@ -351,13 +351,6 @@ final class ProviderTestView {
                     case WARN -> Tone.WARN;
                     case ERR -> Tone.ERR;
                     case INFO -> Tone.INFO;
-                });
-        verdict.setGlyph(
-                switch (detail.severity()) {
-                    case OK -> "✓";
-                    case WARN -> "!";
-                    case ERR -> "✕";
-                    case INFO -> Messages.ELLIPSIS;
                 });
         verdict.setText(detail.verdict());
     }

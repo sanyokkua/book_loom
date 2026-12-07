@@ -27,7 +27,6 @@ final class RunBanners {
 
     private static final String REACH = "reach";
     private static final String OTHER = "other";
-    private static final String WARNING_GLYPH = "⚠";
 
     static @Nullable BannerView of(final RunRow row, final RunStateInputs in) {
         return switch (row) {
@@ -49,8 +48,7 @@ final class RunBanners {
         final Text words = in.untranslated() > 0
                 ? Text.of(MessageKey.RUN_BANNER_FINISHED_UNTRANSLATED, in.untranslated(), 0)
                 : Text.of(MessageKey.RUN_BANNER_FINISHED_NONE);
-        return new BannerView(
-                "finishedNone", finishedTone(in), finishedGlyph(in), words, null, List.of(), Where.TRANSLATING);
+        return new BannerView("finishedNone", finishedTone(in), words, null, List.of(), Where.TRANSLATING);
     }
 
     // Paragraphs export writes in the source language are a warning, told as the other warnings are.
@@ -58,15 +56,10 @@ final class RunBanners {
         return in.untranslated() > 0 ? Tone.WARN : Tone.OK;
     }
 
-    private static String finishedGlyph(final RunStateInputs in) {
-        return in.untranslated() > 0 ? WARNING_GLYPH : "✓";
-    }
-
     private static BannerView failed() {
         return banner(
                 "failed",
                 Tone.ERR,
-                "⛔",
                 Text.of(MessageKey.RUN_BANNER_FAILED),
                 null,
                 List.of(action(
@@ -79,7 +72,6 @@ final class RunBanners {
         return banner(
                 "welcome",
                 Tone.INFO,
-                "↺",
                 Text.of(MessageKey.RUN_BANNER_WELCOME, in.decided(), in.total()),
                 welcomeText(in),
                 List.of());
@@ -101,7 +93,6 @@ final class RunBanners {
         return banner(
                 "waiting",
                 Tone.WARN,
-                "⏳",
                 Text.of(unreachable ? MessageKey.RUN_BANNER_WAITING : MessageKey.RUN_BANNER_PROGRAM_ERROR, provider),
                 Text.of(
                         unreachable ? MessageKey.RUN_BANNER_WAITING_TEXT : MessageKey.RUN_BANNER_PROGRAM_ERROR_TEXT,
@@ -115,7 +106,6 @@ final class RunBanners {
         return banner(
                 "gaveUp",
                 Tone.ERR,
-                "⛔",
                 Text.of(MessageKey.RUN_BANNER_GAVE_UP, provider, hoursGivenUp()),
                 Text.of(MessageKey.RUN_BANNER_GAVE_UP_TEXT, provider),
                 pausedOnErrorActions(in));
@@ -125,7 +115,6 @@ final class RunBanners {
         return banner(
                 "modelMissing",
                 Tone.ERR,
-                "⛔",
                 Text.of(MessageKey.RUN_BANNER_MODEL_MISSING, in.model().modelId()),
                 Text.of(MessageKey.RUN_BANNER_MODEL_MISSING_TEXT, in.model().provider()),
                 List.of(action(
@@ -141,11 +130,10 @@ final class RunBanners {
     private static BannerView banner(
             final String key,
             final Tone role,
-            final String glyph,
             final Text title,
             final @Nullable Text text,
             final List<RunAction> actions) {
-        return new BannerView(key, role, glyph, title, text, actions, Where.EVERYWHERE);
+        return new BannerView(key, role, title, text, actions, Where.EVERYWHERE);
     }
 
     // The README's case is a missing AI model; a refusal or a failed preparation is told in its own words. Each shows
@@ -159,7 +147,6 @@ final class RunBanners {
                 new BannerView(
                         "refused",
                         Tone.WARN,
-                        WARNING_GLYPH,
                         Text.of(MessageKey.TRANSLATING_REFUSED_TITLE),
                         Text.of(MessageKey.RUN_BANNER_PLAIN, error),
                         List.of(),
@@ -196,13 +183,7 @@ final class RunBanners {
     private static BannerView cannotStartBanner(
             final String token, final Text text, final List<RunAction> actions, final Where where) {
         return new BannerView(
-                "cannotStart",
-                Tone.WARN,
-                WARNING_GLYPH,
-                Text.of(MessageKey.RUN_BANNER_CANNOT_START, token),
-                text,
-                actions,
-                where);
+                "cannotStart", Tone.WARN, Text.of(MessageKey.RUN_BANNER_CANNOT_START, token), text, actions, where);
     }
 
     private static BannerView pausedAfterError(final RunStateInputs in) {
@@ -211,7 +192,6 @@ final class RunBanners {
         return banner(
                 "pausedError",
                 Tone.ERR,
-                "⏸",
                 Text.of(MessageKey.RUN_BANNER_PAUSED_ERROR, provider, reach),
                 Text.of(MessageKey.RUN_BANNER_PAUSED_ERROR_TEXT, provider, reach),
                 pausedOnErrorActions(in));
@@ -224,7 +204,6 @@ final class RunBanners {
         return banner(
                 "stuck",
                 Tone.WARN,
-                "⏳",
                 Text.of(
                         MessageKey.RUN_BANNER_STUCK,
                         RunChips.stuckClock(in),
@@ -243,7 +222,6 @@ final class RunBanners {
         return new BannerView(
                 "finishedReview",
                 finishedTone(in),
-                finishedGlyph(in),
                 in.untranslated() > 0
                         ? Text.of(MessageKey.RUN_BANNER_FINISHED_UNTRANSLATED, in.untranslated(), in.toReview())
                         : Text.of(MessageKey.RUN_BANNER_FINISHED_REVIEW, in.toReview()),

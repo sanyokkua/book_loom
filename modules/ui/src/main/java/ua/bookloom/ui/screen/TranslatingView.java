@@ -8,12 +8,9 @@ import java.util.Set;
 import java.util.function.Function;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ObservableValue;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -25,6 +22,7 @@ import ua.bookloom.api.pipeline.ReviewFilter;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.ui.Navigator;
 import ua.bookloom.ui.ViewNames;
+import ua.bookloom.ui.control.Banner;
 import ua.bookloom.ui.control.LiveCallPanel;
 import ua.bookloom.ui.control.StepFooter;
 import ua.bookloom.ui.control.Tips;
@@ -45,6 +43,7 @@ import ua.bookloom.ui.state.SleepHelp;
 import ua.bookloom.ui.state.StartAdvice;
 import ua.bookloom.ui.state.StateMirror;
 import ua.bookloom.ui.state.TechnicalDetails;
+import ua.bookloom.ui.state.Tone;
 import ua.bookloom.ui.state.TranslatingViewModel;
 
 /**
@@ -190,10 +189,15 @@ final class TranslatingView {
     }
 
     private static Node sleepLine(final StateMirror mirror, final SleepHelp sleep, final Messages messages) {
-        final HBox line = new HBox(CARD_SPACING, sleepText(sleep, messages), closeButton(sleep, messages));
-        line.setId("translating-help-sleep");
-        line.setAlignment(Pos.CENTER_LEFT);
-        line.getStyleClass().addAll("banner", "banner-info");
+        final Banner line = new Banner("translating-help-sleep", Tone.INFO, "", "");
+        line.bindText(Bindings.createStringBinding(
+                () -> messages.get(
+                        sleep.keepAwake().get()
+                                ? MessageKey.TRANSLATING_HELP_SLEEP
+                                : MessageKey.TRANSLATING_HELP_SLEEP_OFF),
+                sleep.keepAwake()));
+        // The words take the width the close button leaves, so it stands at the note's right edge (D-15).
+        line.addTrailing(closeButton(sleep, messages));
         Visibility.bind(
                 line,
                 Bindings.createBooleanBinding(
@@ -202,22 +206,6 @@ final class TranslatingView {
                         sleep.shown(),
                         mirror.runState()));
         return line;
-    }
-
-    private static Label sleepText(final SleepHelp sleep, final Messages messages) {
-        final Label text = new Label();
-        text.setGraphic(new FontIcon(Feather.INFO));
-        text.setWrapText(true);
-        text.getStyleClass().add("banner-text");
-        text.textProperty()
-                .bind(Bindings.createStringBinding(
-                        () -> messages.get(
-                                sleep.keepAwake().get()
-                                        ? MessageKey.TRANSLATING_HELP_SLEEP
-                                        : MessageKey.TRANSLATING_HELP_SLEEP_OFF),
-                        sleep.keepAwake()));
-        HBox.setHgrow(text, Priority.ALWAYS);
-        return text;
     }
 
     private static Button closeButton(final SleepHelp sleep, final Messages messages) {

@@ -16,6 +16,7 @@ import org.controlsfx.control.ToggleSwitch;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.pipeline.SegmentView;
+import ua.bookloom.ui.control.Banner;
 import ua.bookloom.ui.control.ComparePanes;
 import ua.bookloom.ui.control.ProtectedMarks;
 import ua.bookloom.ui.control.Tips;
@@ -25,6 +26,7 @@ import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.FindingBadge;
 import ua.bookloom.ui.state.MarkStatus;
 import ua.bookloom.ui.state.ReviewViewModel;
+import ua.bookloom.ui.state.Tone;
 import ua.bookloom.ui.state.VisibleText;
 
 /**
@@ -136,11 +138,12 @@ final class ReviewDeskDetail extends VBox {
         return label;
     }
 
-    private Label banner(final String id, final ObservableValue<@Nullable MessageKey> key) {
-        final Label label = note(id, key.map(messages::get).orElse(""));
-        label.getStyleClass().setAll("banner", "banner-info", "banner-text");
-        label.setMaxWidth(Double.MAX_VALUE);
-        return label;
+    private Banner banner(final String id, final ObservableValue<@Nullable MessageKey> key) {
+        final Banner banner = new Banner(id, Tone.INFO, "", "");
+        final ObservableValue<String> words = key.map(messages::get).orElse("");
+        banner.bindText(words);
+        Visibility.bind(banner, words.map(text -> !text.isEmpty()).orElse(false));
+        return banner;
     }
 
     // The target text the person is typing is what the readable view must show, so it follows every change.

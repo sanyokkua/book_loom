@@ -18,6 +18,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.pipeline.SegmentView;
+import ua.bookloom.ui.control.Banner;
 import ua.bookloom.ui.control.ScrollHost;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
@@ -28,6 +29,7 @@ import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.LiveSection;
 import ua.bookloom.ui.state.ReviewMainAction;
 import ua.bookloom.ui.state.ReviewViewModel;
+import ua.bookloom.ui.state.Tone;
 
 /**
  * The review desk: an extra-large dialog with the list on the left and the selected segment on the right, one main
@@ -177,12 +179,8 @@ final class ReviewDeskCard extends ModalCard {
 
     // Read-only while a run translates (with Pause) or a retry is in flight (with no Pause: the run is not running).
     private Node readOnlyBanner(final Runnable pause) {
-        final Label text = new Label();
-        text.getStyleClass().add("banner-text");
-        text.setWrapText(true);
-        text.textProperty().bind(viewModel.lockReason().map(messages::get).orElse(""));
-        HBox.setHgrow(text, Priority.ALWAYS);
-        text.setMaxWidth(Double.MAX_VALUE);
+        final Banner banner = new Banner("review-readonly", Tone.INFO, "", "");
+        banner.bindText(viewModel.lockReason().map(messages::get).orElse(""));
         final Button pauseButton = Tips.install(
                 messages, new Button(messages.get(MessageKey.REVIEW_DESK_PAUSE)), MessageKey.REVIEW_DESK_PAUSE_TIP);
         pauseButton.setId("review-pause");
@@ -192,10 +190,7 @@ final class ReviewDeskCard extends ModalCard {
             log.info("review desk: pause pressed");
             pause.run();
         });
-        final HBox banner = new HBox(SPACING, text, pauseButton);
-        banner.setId("review-readonly");
-        banner.setAlignment(Pos.CENTER_LEFT);
-        banner.getStyleClass().addAll("banner", "banner-info");
+        banner.addTrailing(pauseButton);
         Visibility.bind(banner, viewModel.lockReason().isNotNull());
         return banner;
     }

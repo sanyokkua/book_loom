@@ -59,7 +59,10 @@ hidden work ends: the activity chip goes and a toast with an action appears.
 ## banners {#banners}
 
 Banners are persistent, in-context strips in three severities (FR-NOTIF-02). A banner persists until its condition is
-resolved or dismissed and offers a relevant action (Try again now, Open settings, Pause, Go to Translating).
+resolved or dismissed and offers a relevant action (Try again now, Open settings, Pause, Go to Translating). Its mark
+is the Feather icon of its tone — the same icon a toast of that severity shows (`notify/Severity`) — centred on the
+first line of its words (`control/BannerMark`); a title is bold only over a text, and the title, the text and the
+action stand 4 px apart.
 
 | Severity | Token   | Example condition                                                      | Where                                   |
 |----------|---------|-------------------------------------------------------------------------|------------------------------------------|

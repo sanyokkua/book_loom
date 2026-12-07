@@ -1923,7 +1923,8 @@
     -fx-text-fill: -color-muted;
 }
 
-/* A banner is told by its glyph and its words as well as by these roles, never by colour alone. */
+/* A banner is told by its icon and its words as well as by these roles, never by colour alone. The icon (Feather, */
+/* as in the navigation) stands centred on the first line (BannerMark); title, text and action are 4px apart (Banner). */
 .banner {
     -fx-background-insets: 0;
     -fx-background-radius: 8px;
@@ -1944,19 +1945,26 @@
 }
 
 .banner-err .banner-icon {
-    -fx-text-fill: -color-err-fg;
-    -fx-font-size: 15px;
+    -fx-icon-color: -color-err-fg;
 }
 
 .banner-warn .banner-icon {
-    -fx-text-fill: -color-warn-fg;
-    -fx-font-size: 15px;
+    -fx-icon-color: -color-warn-fg;
 }
 
 .banner-title {
     -fx-text-fill: -color-text-strong;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
+}
+
+/* A title with no text under it is a whole sentence: set in the regular weight, bold only over its text. */
+.banner-title:alone {
+    -fx-font-weight: normal;
+}
+
+.banner-icon {
+    -fx-icon-size: 16;
 }
 
 .banner-text {
@@ -1993,13 +2001,11 @@
 }
 
 .banner-info .banner-icon {
-    -fx-text-fill: -color-info-fg;
-    -fx-font-size: 15px;
+    -fx-icon-color: -color-info-fg;
 }
 
 .banner-ok .banner-icon {
-    -fx-text-fill: -color-ok-fg;
-    -fx-font-size: 15px;
+    -fx-icon-color: -color-ok-fg;
 }
 
 /* --- Translating: the progress bar, the count tiles (ui-mockup.html: .bar, .stat) and the activity log ------- */

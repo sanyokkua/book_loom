@@ -63,7 +63,7 @@ public final class RunBanner {
     private final Messages messages;
     private final StepLocks locks;
     private final Map<String, Runnable> commands;
-    private final Banner banner = new Banner("translating-banner", Tone.INFO, "", "", "");
+    private final Banner banner = new Banner("translating-banner", Tone.INFO, "", "");
     private final HBox actionRow = new HBox(ACTION_SPACING);
     private final Map<String, Button> buttons = new HashMap<>();
     private final Map<Button, String> shownTips = new HashMap<>();
@@ -129,7 +129,6 @@ public final class RunBanner {
             shownKey = shown.key();
         }
         banner.setRole(shown.role());
-        banner.setGlyph(shown.glyph());
         banner.setTitle(shown.title().in(messages));
         final RunStateView.Text text = shown.text();
         banner.setText(text == null ? "" : text.in(messages));

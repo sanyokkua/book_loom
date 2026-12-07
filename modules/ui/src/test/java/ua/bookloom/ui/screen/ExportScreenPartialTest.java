@@ -6,6 +6,8 @@ import java.nio.file.Path;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.control.Button;
 import org.junit.jupiter.api.Test;
+import org.kordamp.ikonli.feather.Feather;
+import org.kordamp.ikonli.javafx.FontIcon;
 import ua.bookloom.api.pipeline.ReviewCounts;
 import ua.bookloom.ui.state.RunState;
 
@@ -33,6 +35,17 @@ class ExportScreenPartialTest extends ExportScreenTestBase {
         assertThat(textOf("export-banner-partial"))
                 .contains("74 of 142 segments are translated. The other segments keep the original text");
         assertThat(button("export-run").isDisabled()).isFalse();
+    }
+
+    // IF the partial banner drew its own "i", THEN the information banners would carry different marks.
+    @Test
+    void partial_idleRun_bannerCarriesTheInfoIcon() throws TimeoutException {
+        showWith(counts(68));
+        awaitFx(() -> isShown("export-banner-partial"));
+
+        final FontIcon icon = (FontIcon) required("export-banner-partial").lookup(".banner-icon");
+
+        assertThat(icon.getIconCode()).isEqualTo(Feather.INFO);
     }
 
     @Test

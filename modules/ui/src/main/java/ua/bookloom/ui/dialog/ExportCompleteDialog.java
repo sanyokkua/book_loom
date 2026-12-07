@@ -180,7 +180,7 @@ public final class ExportCompleteDialog {
     }
 
     private static Banner warning(final String id, final String text) {
-        return new Banner(id, Tone.WARN, "⚠", "", text);
+        return new Banner(id, Tone.WARN, "", text);
     }
 
     private static Label plain(final String text) {

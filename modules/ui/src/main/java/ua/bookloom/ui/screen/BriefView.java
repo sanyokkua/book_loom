@@ -104,7 +104,6 @@ final class BriefView {
                 new Banner(
                         "brief-readonly-banner",
                         Tone.WARN,
-                        ImportViews.WARNING_GLYPH,
                         messages.get(MessageKey.BRIEF_READ_ONLY_BANNER),
                         messages.get(MessageKey.BRIEF_READ_ONLY_NOTE)),
                 parts.lock().readOnly());

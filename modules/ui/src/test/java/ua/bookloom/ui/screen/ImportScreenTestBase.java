@@ -16,6 +16,7 @@ import javafx.scene.control.Labeled;
 import javafx.scene.control.TitledPane;
 import javafx.scene.text.Text;
 import org.jspecify.annotations.Nullable;
+import org.kordamp.ikonli.javafx.FontIcon;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.ui.RecordingErrorPresenter;
 import ua.bookloom.ui.ScriptedProjectService;
@@ -114,7 +115,8 @@ abstract class ImportScreenTestBase extends ShellTestBase {
             }
             return;
         }
-        if (node instanceof Text text) {
+        // An icon is a glyph of the icon font, not words the person reads.
+        if (node instanceof Text text && !(node instanceof FontIcon)) {
             texts.add(text.getText());
         }
         if (node instanceof Parent parent) {

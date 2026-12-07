@@ -94,7 +94,7 @@ a defect (checked by the palette-token conformance assertion,
 Functional status colours (desaturated). Each status has a brand hue, a soft background (`-bg`), a border (`-bd`) and a
 text shade (`-fg`), used consistently by toasts, banners, and status chips (`11_NOTIFICATIONS_AND_ERRORS.md`). The brand
 hue paints fills, edges and icons (a toast's edge and glyph, the error progress bar); as **words** it measures under
-4.5:1 on the surfaces, so every status shown as text — a chip, a log tag, a banner glyph, a diff, the danger button's
+4.5:1 on the surfaces, so every status shown as text — a chip, a log tag, a banner icon, a diff, the danger button's
 label — takes the `-fg` shade, which holds 4.5:1 on the surfaces, the selected row and the status's own `-bg`:
 
 | Status  | Name       | Role      | Light     | Dark      |

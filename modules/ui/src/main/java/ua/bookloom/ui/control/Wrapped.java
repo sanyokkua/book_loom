@@ -64,7 +64,9 @@ public final class Wrapped {
     /**
      * Makes a wrapping check box or label tall enough for every line its width needs: the skin may count one line
      * fewer than it draws, because the text area is a little narrower than the width the height was asked for, so the
-     * height is asked for a width {@value #SAFETY} px narrower and the last line is never ended in an ellipsis.
+     * height of text that wraps is asked for a width {@value #SAFETY} px narrower and the last line is never ended in
+     * an ellipsis. Text that fits on one line at the label's width is measured at that width: asked {@value #SAFETY}
+     * px narrower, a one-line label as wide as its words would reserve a second, empty line.
      *
      * @param label the label; its text may change later
      * @param <T> the label's type
@@ -76,7 +78,8 @@ public final class Wrapped {
         final InvalidationListener measure = observed -> {
             final double width = label.getWidth();
             if (width > SAFETY) {
-                label.setMinHeight(Math.ceil(label.prefHeight(width - SAFETY)));
+                final boolean oneLine = width >= label.prefWidth(-1);
+                label.setMinHeight(Math.ceil(label.prefHeight(oneLine ? width : width - SAFETY)));
             }
         };
         label.widthProperty().addListener(measure);

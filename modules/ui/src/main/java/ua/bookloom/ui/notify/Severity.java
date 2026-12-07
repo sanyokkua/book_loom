@@ -1,5 +1,6 @@
 package ua.bookloom.ui.notify;
 
+import java.util.Objects;
 import org.kordamp.ikonli.feather.Feather;
 import ua.bookloom.ui.state.Tone;
 
@@ -41,7 +42,23 @@ public enum Severity {
         return tone.styleClass(FAMILY);
     }
 
-    Feather icon() {
+    /** {@return the icon a message or a banner of this severity is marked with} */
+    public Feather icon() {
         return icon;
+    }
+
+    /**
+     * The severity drawn in a tone, so a banner of that tone takes the same icon as a message of it.
+     *
+     * @param tone the status colour
+     * @return the severity whose tone it is
+     */
+    public static Severity of(final Tone tone) {
+        return switch (Objects.requireNonNull(tone, "tone")) {
+            case OK -> SUCCESS;
+            case INFO -> INFO;
+            case WARN -> WARNING;
+            case ERR -> ERROR;
+        };
     }
 }

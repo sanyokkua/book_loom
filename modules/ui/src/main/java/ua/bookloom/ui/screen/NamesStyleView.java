@@ -121,8 +121,7 @@ final class NamesStyleView {
     // While the screen is read-only its own banner says so instead.
     private Banner runBanner(final BooleanBinding frozen) {
         return Visibility.bind(
-                new Banner(
-                        "names-style-run-banner", Tone.INFO, "ℹ", "", messages.get(MessageKey.NAMES_STYLE_RUN_BANNER)),
+                new Banner("names-style-run-banner", Tone.INFO, "", messages.get(MessageKey.NAMES_STYLE_RUN_BANNER)),
                 Bindings.createBooleanBinding(
                         () -> runs.view().get().isAtWork() && !frozen.get(), runs.view(), frozen));
     }
@@ -133,7 +132,6 @@ final class NamesStyleView {
                 new Banner(
                         "names-style-hidden-banner",
                         Tone.INFO,
-                        "ℹ",
                         messages.get(MessageKey.NAMES_STYLE_HIDDEN_BANNER),
                         messages.get(MessageKey.NAMES_STYLE_HIDDEN_NOTE)),
                 frozen);
@@ -154,7 +152,7 @@ final class NamesStyleView {
     }
 
     private Node noticeBanner() {
-        final Banner banner = new Banner("names-style-notice", Tone.ERR, "⚠", "", "");
+        final Banner banner = new Banner("names-style-notice", Tone.ERR, "", "");
         final ChangeListener<@Nullable GlossaryNotice> onNotice = (observed, was, now) -> showNotice(banner, now);
         banner.getProperties().put(LISTENER_KEY, onNotice);
         glossary.notice().addListener(new WeakChangeListener<>(onNotice));
@@ -168,7 +166,6 @@ final class NamesStyleView {
         if (notice != null) {
             final boolean failed = notice.level() == GlossaryNotice.Level.ERROR;
             banner.setRole(failed ? Tone.ERR : Tone.INFO);
-            banner.setGlyph(failed ? "⚠" : "ℹ");
             banner.setText(notice.text());
         }
     }

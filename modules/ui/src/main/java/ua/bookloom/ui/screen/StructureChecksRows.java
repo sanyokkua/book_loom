@@ -42,7 +42,6 @@ final class StructureChecksRows extends VBox {
 
     private static final double ROW_SPACING = 12;
     private static final double GLYPH_SPACING = 10;
-    private static final String WARNING_GLYPH = "⚠";
 
     private final StructureChecksViewModel checks;
     private final Messages messages;
@@ -166,7 +165,6 @@ final class StructureChecksRows extends VBox {
         return new Banner(
                 "structure-chunk-warning",
                 Tone.WARN,
-                WARNING_GLYPH,
                 "",
                 messages.get(MessageKey.STRUCTURE_CHECK_OVERSIZED, oversized));
     }

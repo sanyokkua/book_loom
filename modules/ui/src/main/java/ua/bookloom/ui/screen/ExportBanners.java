@@ -108,7 +108,6 @@ final class ExportBanners {
                 new Banner(
                         "export-banner-running",
                         Tone.WARN,
-                        ImportViews.WARNING_GLYPH,
                         messages.get(MessageKey.EXPORT_BANNER_RUNNING),
                         messages.get(MessageKey.EXPORT_BANNER_RUNNING_NOTE)),
                 running);
@@ -128,7 +127,7 @@ final class ExportBanners {
     }
 
     private Banner partialBanner(final BooleanBinding running) {
-        final Banner banner = new Banner("export-banner-partial", Tone.INFO, "ℹ", "", "");
+        final Banner banner = new Banner("export-banner-partial", Tone.INFO, "", "");
         final BooleanBinding partial = Bindings.createBooleanBinding(
                 () -> {
                     final ExportFigures figures = exports.figures().get();
@@ -143,7 +142,7 @@ final class ExportBanners {
     // A paragraph with no usable translation makes the export write its source text; the number is export's own
     // decision, the one the Finished state gives, so the person can translate or edit them on the desk first.
     private Banner noTranslationBanner(final BooleanBinding running) {
-        final Banner banner = new Banner("export-banner-no-translation", Tone.WARN, ImportViews.WARNING_GLYPH, "", "");
+        final Banner banner = new Banner("export-banner-no-translation", Tone.WARN, "", "");
         final BooleanBinding none = Bindings.createBooleanBinding(
                 () -> {
                     final ExportFigures figures = exports.figures().get();
@@ -183,7 +182,7 @@ final class ExportBanners {
 
     private static Banner wordedBanner(
             final String id, final Tone tone, final StringBinding words, final BooleanBinding shown) {
-        final Banner banner = new Banner(id, tone, tone == Tone.WARN ? ImportViews.WARNING_GLYPH : "ℹ", "", "");
+        final Banner banner = new Banner(id, tone, "", "");
         words.addListener((observed, was, now) -> banner.setTitle(now));
         banner.setTitle(words.get());
         return Visibility.bind(banner, shown);
@@ -200,7 +199,6 @@ final class ExportBanners {
                 new Banner(
                         "export-banner-nothing",
                         Tone.INFO,
-                        "ℹ",
                         messages.get(MessageKey.EXPORT_BANNER_NOTHING),
                         messages.get(MessageKey.EXPORT_BANNER_NOTHING_NOTE)),
                 nothing.and(running.not()));

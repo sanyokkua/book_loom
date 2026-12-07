@@ -48,7 +48,7 @@ final class ProviderEngineSection {
         this.form = Objects.requireNonNull(form, "form");
         this.engine = Objects.requireNonNull(engine, "engine");
         this.messages = Objects.requireNonNull(messages, "messages");
-        offer = new Banner("settings-engine-offer", Tone.INFO, "i", "", messages.get(MessageKey.SETTINGS_OLLAMA_OFFER));
+        offer = new Banner("settings-engine-offer", Tone.INFO, "", messages.get(MessageKey.SETTINGS_OLLAMA_OFFER));
         box.setId("settings-engine");
         box.getChildren().addAll(lineRow(), unansweredNote(), offerBanner(), unslothHelp());
         form.draft().addListener(new WeakInvalidationListener(onChange));

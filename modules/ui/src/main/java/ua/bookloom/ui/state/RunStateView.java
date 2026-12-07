@@ -230,26 +230,18 @@ public record RunStateView(
      *
      * @param key the row's banner name ("waiting"), stable for tests and the slot
      * @param role its colour role
-     * @param glyph the mark before the words
      * @param title the first line
      * @param text the second line, or {@code null}
      * @param actions its actions, left to right
      * @param where the screens it shows on
      */
     public record BannerView(
-            String key,
-            Tone role,
-            String glyph,
-            Text title,
-            @Nullable Text text,
-            List<RunAction> actions,
-            Where where) {
+            String key, Tone role, Text title, @Nullable Text text, List<RunAction> actions, Where where) {
 
         /** Rejects a missing part and freezes the actions. */
         public BannerView {
             Objects.requireNonNull(key, "key");
             Objects.requireNonNull(role, "role");
-            Objects.requireNonNull(glyph, "glyph");
             Objects.requireNonNull(title, "title");
             actions = List.copyOf(Objects.requireNonNull(actions, "actions"));
             Objects.requireNonNull(where, "where");
