@@ -4,38 +4,29 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.pipeline.BriefChoices;
 import ua.bookloom.pipeline.prompt.LanguageRules;
 
 /**
  * The spelling conventions a target language declares ({@code conventions=hardG} with {@code convention.hardG.choices}
- * and {@code convention.hardG.default}) and the choices the Brief stores (design D6). No code names a letter: the
- * letters come from the language file, so a convention belongs to the language, not to a pair.
+ * and {@code convention.hardG.default}), so forms that differ only by a convention's letter are read as one name. No
+ * code names a letter: the letters come from the language file, so a convention belongs to the language, not to a
+ * pair. Nothing is refused for its letter (design D26).
  */
 @Slf4j
 final class TargetConventions {
 
-    private static final Pattern CAMEL = Pattern.compile("(?<=\\p{Ll})(?=\\p{Lu})");
+    private static final int MIN_CHOICES = 2;
 
     /**
-     * One convention the target language declares and the choice the Brief stores.
+     * One convention the target language declares.
      *
      * @param name the convention's key ({@code hardG})
      * @param choices the lower-case letters it chooses between
      * @param fallback the file's default letter, the unmarked spelling
-     * @param chosen the Brief's letter, or null when the Brief stores none
      */
-    private record Convention(
-            String name,
-            List<String> choices,
-            String fallback,
-            @Nullable String chosen) {}
+    private record Convention(String name, List<String> choices, String fallback) {}
 
     private final List<Convention> declared;
 
@@ -44,55 +35,30 @@ final class TargetConventions {
     }
 
     /**
-     * The conventions of a target language with the Brief's choices.
+     * The conventions of a target language. A convention that names fewer than two choices, or a default that is not
+     * among them, is a mistake in the language file and is left out with a warning.
      *
      * @param targetLanguage the non-null target language tag
-     * @param chosen the Brief's choices by convention name; never null
      * @return the conventions; none when the language declares none
      */
-    static TargetConventions of(final String targetLanguage, final Map<String, String> chosen) {
+    static TargetConventions of(final String targetLanguage) {
         Objects.requireNonNull(targetLanguage, "targetLanguage");
-        Objects.requireNonNull(chosen, "chosen");
+        final LanguageRules rules = LanguageRules.bundled();
         final List<Convention> declared = new ArrayList<>();
-        for (final BriefChoices.DeclaredConvention convention :
-                LanguageRules.bundled().briefChoices(targetLanguage).conventions()) {
-            final String stored = chosen.get(convention.key());
-            declared.add(new Convention(
-                    convention.key(),
-                    convention.choices().stream()
-                            .map(letter -> letter.toLowerCase(Locale.ROOT))
-                            .toList(),
-                    convention.fallback().toLowerCase(Locale.ROOT),
-                    stored == null ? null : stored.toLowerCase(Locale.ROOT)));
-        }
-        log.debug("Target conventions language={} declared={} chosen={}", targetLanguage, declared.size(), chosen);
-        return new TargetConventions(declared);
-    }
-
-    /**
-     * Why a target goes against a convention the Brief stores. The file's default is the unmarked spelling and never
-     * refused: only the marked alternative is a choice ({@code г} may stand for an h in any book).
-     *
-     * @param candidate the non-null target
-     * @return the reason ({@code hard g is spelled ґ, the book uses г}), or empty when it follows every stored choice
-     */
-    Optional<String> refusal(final String candidate) {
-        final String lower = candidate.toLowerCase(Locale.ROOT);
-        for (final Convention convention : declared) {
-            final String chosen = convention.chosen();
-            if (chosen == null) {
+        for (final String key : rules.wordsOf(targetLanguage, "conventions")) {
+            final List<String> choices = lowerCase(rules.wordsOf(targetLanguage, "convention." + key + ".choices"));
+            final List<String> fallback = lowerCase(rules.wordsOf(targetLanguage, "convention." + key + ".default"));
+            if (choices.size() < MIN_CHOICES || fallback.isEmpty() || !choices.contains(fallback.getFirst())) {
+                log.warn("Convention {} of {} names no two choices and a default and is ignored", key, targetLanguage);
                 continue;
             }
-            final Optional<String> other = convention.choices().stream()
-                    .filter(letter -> !letter.equals(chosen) && !letter.equals(convention.fallback()))
-                    .filter(lower::contains)
-                    .findFirst();
-            if (other.isPresent()) {
-                return Optional.of(
-                        labelOf(convention.name()) + " is spelled " + other.get() + ", the book uses " + chosen);
-            }
+            declared.add(new Convention(key, choices, fallback.getFirst()));
         }
-        return Optional.empty();
+        log.debug(
+                "Target conventions language={} declared={}",
+                targetLanguage,
+                declared.stream().map(Convention::name).toList());
+        return new TargetConventions(declared);
     }
 
     /**
@@ -112,8 +78,7 @@ final class TargetConventions {
         return folded;
     }
 
-    // hardG reads "hard g": the key's words, lower-cased.
-    private static String labelOf(final String name) {
-        return String.join(" ", CAMEL.split(name)).toLowerCase(Locale.ROOT);
+    private static List<String> lowerCase(final List<String> letters) {
+        return letters.stream().map(letter -> letter.toLowerCase(Locale.ROOT)).toList();
     }
 }

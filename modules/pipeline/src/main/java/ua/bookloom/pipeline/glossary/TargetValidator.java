@@ -3,7 +3,6 @@ package ua.bookloom.pipeline.glossary;
 import java.lang.Character.UnicodeScript;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -30,8 +29,9 @@ import ua.bookloom.util.text.StressMarks;
  * judges a suggestion as it arrives (identity, alphabet, and for a name that is not a speaking name every capitalised
  * word kept and, under Transliterate, the dictionary form), and then {@link #suggestionRefusal}; a
  * refusal of either is asked once more. {@link #validate} judges a target before anything accepts it by the language
- * file's keys (letters, Latin, stress marks, capitals, word count, the Brief's conventions, an accepted name's forms) and
- * raises the review flags, computed each time and never stored. Speaking names and brands come from the readings.
+ * file's keys (letters, Latin, stress marks, capitals, word count, an accepted name's forms read with the language's
+ * conventions) and raises the review flags, computed each time and never stored. Speaking names and brands come from
+ * the readings.
  */
 @Slf4j
 final class TargetValidator implements SuggestionReplies.Judge {
@@ -52,8 +52,6 @@ final class TargetValidator implements SuggestionReplies.Judge {
         CAPITALISATION("capitalisation differs"),
         /** A name's words counted by their hyphenated parts differ in number. */
         WORD_COUNT("different number of words"),
-        /** The other alternative of a convention the Brief stores; the text names both. */
-        CONVENTION("spelled against the book's convention"),
         /** Not a form the accepted target's table generates. */
         RESPELLING("a different spelling of the accepted name");
 
@@ -149,7 +147,7 @@ final class TargetValidator implements SuggestionReplies.Judge {
     /** As the three-argument form, refusing a copy of an example target the request's {@code instructions} give. */
     TargetValidator(
             final CallFrame frame, final NamePolicy policy, final TargetContext context, final String instructions) {
-        this(frame.targetLanguage(), frame.analysisLanguage(), policy, context, Map.of(), instructions);
+        this(frame.targetLanguage(), frame.analysisLanguage(), policy, context, instructions);
     }
 
     private TargetValidator(
@@ -157,7 +155,6 @@ final class TargetValidator implements SuggestionReplies.Judge {
             @Nullable final String analysisLanguage,
             final NamePolicy policy,
             final TargetContext context,
-            final Map<String, String> chosen,
             final String instructions) {
         this.targetLanguage = targetLanguage;
         this.analysisLanguage = analysisLanguage;
@@ -170,7 +167,7 @@ final class TargetValidator implements SuggestionReplies.Judge {
         this.forms = new CaseForms(targetLanguage, analysisLanguage);
         this.examples = ExampleTargets.of(instructions);
         this.articles = analysisLanguage == null ? Set.of() : Set.copyOf(rules.wordsOf(analysisLanguage, "articles"));
-        this.conventions = TargetConventions.of(targetLanguage, chosen);
+        this.conventions = TargetConventions.of(targetLanguage);
     }
 
     /**
@@ -180,26 +177,18 @@ final class TargetValidator implements SuggestionReplies.Judge {
      * @param analysisLanguage the language the code reads the book in, or null for the generic rules
      * @param policy the Book Brief's name policy; never null
      * @param context the held entries and what the readings said of them; never null
-     * @param chosen the Brief's declared conventions, by name; never null
      * @return the validator
      */
     static TargetValidator of(
             final String targetLanguage,
             @Nullable final String analysisLanguage,
             final NamePolicy policy,
-            final TargetContext context,
-            final Map<String, String> chosen) {
+            final TargetContext context) {
         Objects.requireNonNull(targetLanguage, "targetLanguage");
         Objects.requireNonNull(policy, "policy");
         Objects.requireNonNull(context, "context");
-        Objects.requireNonNull(chosen, "chosen");
-        log.debug(
-                "Target validator target={} analysis={} policy={} conventions={}",
-                targetLanguage,
-                analysisLanguage,
-                policy,
-                chosen.keySet());
-        return new TargetValidator(targetLanguage, analysisLanguage, policy, context, chosen, "");
+        log.debug("Target validator target={} analysis={} policy={}", targetLanguage, analysisLanguage, policy);
+        return new TargetValidator(targetLanguage, analysisLanguage, policy, context, "");
     }
 
     /**
@@ -246,7 +235,6 @@ final class TargetValidator implements SuggestionReplies.Judge {
                         stressMark(candidate),
                         capitals(entry, candidate, isName),
                         isWordCountOff ? Optional.of(refusal(Reason.WORD_COUNT)) : Optional.<Refusal>empty(),
-                        convention(candidate),
                         respelling(entry, candidate))
                 .flatMap(Optional::stream)
                 .toList();
@@ -335,10 +323,6 @@ final class TargetValidator implements SuggestionReplies.Judge {
                 && entry.term().codePoints().anyMatch(Character::isUpperCase)
                 && candidate.codePoints().noneMatch(Character::isUpperCase);
         return isLost ? Optional.of(refusal(Reason.CAPITALISATION)) : Optional.empty();
-    }
-
-    private Optional<Refusal> convention(final String candidate) {
-        return conventions.refusal(candidate).map(text -> new Refusal(Reason.CONVENTION, text));
     }
 
     // An accepted target fixes the spelling: a pinned one may take any form its table generates, a locked one none.

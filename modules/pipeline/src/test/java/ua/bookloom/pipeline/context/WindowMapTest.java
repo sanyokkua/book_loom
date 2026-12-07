@@ -9,7 +9,6 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.TermType;
@@ -35,19 +34,16 @@ class WindowMapTest {
         return new Window(previous, new Focus(items, Map.of()), next);
     }
 
-    private static MapLines select(
-            final Window window, final List<GlossaryEntry> entries, final String source, final String target) {
-        return select(window, entries, source, target, List.of());
+    private static MapLines select(final Window window, final List<GlossaryEntry> entries, final String target) {
+        return select(window, entries, target, List.of());
     }
 
     private static MapLines select(
             final Window window,
             final List<GlossaryEntry> entries,
-            final String source,
             final String target,
             final List<ProtectedMask> masks) {
-        final BookBrief brief = FrameFixtures.brief(source, target);
-        return WindowMap.select(window, List.of(), BookMap.of(entries, brief), masks, target);
+        return WindowMap.select(window, List.of(), new BookMap(entries), masks, target);
     }
 
     @Test
@@ -56,8 +52,7 @@ class WindowMapTest {
                 entry("Ірвін", "Irwin", TermType.CHARACTER, Gender.MALE).withForms(List.of("Ірвіна", "Ірвіну")),
                 entry("Глафіра", "Hlafira", TermType.CHARACTER, Gender.FEMALE));
 
-        final MapLines lines =
-                select(window(List.of(), null, "Я дійшла до Ірвіна тільки вночі."), glossary, "uk", "en");
+        final MapLines lines = select(window(List.of(), null, "Я дійшла до Ірвіна тільки вночі."), glossary, "en");
 
         assertThat(lines.glossary()).containsExactly("Ірвін → Irwin (character, male)");
     }
@@ -68,7 +63,7 @@ class WindowMapTest {
                 entry("Зотов", "Зотов", TermType.CHARACTER, Gender.UNKNOWN).withInferredGender(Gender.MALE),
                 entry("Ивар", "Івар", TermType.CHARACTER, Gender.UNKNOWN).withSuggestedGender(Gender.MALE));
 
-        final MapLines lines = select(window(List.of(), null, "Ивар ждал Зотова у ворот."), glossary, "ru", "uk");
+        final MapLines lines = select(window(List.of(), null, "Ивар ждал Зотова у ворот."), glossary, "uk");
 
         assertThat(lines.glossary()).containsExactly("Ивар → Івар (character)", "Зотов → Зотов (character, male)");
     }
@@ -80,7 +75,7 @@ class WindowMapTest {
                 entry("Milton", "Мілтон", TermType.PLACE, Gender.MALE),
                 entry("Baker Street", "Бейкер-стріт", TermType.PLACE, Gender.UNKNOWN));
 
-        final MapLines lines = select(window(List.of(), null, "They reached Milton by noon."), glossary, "en", "uk");
+        final MapLines lines = select(window(List.of(), null, "They reached Milton by noon."), glossary, "uk");
 
         assertThat(lines.glossary()).containsExactly("Milton → Мілтон (place)");
         assertThat(lines.locked()).isEmpty();
@@ -98,7 +93,7 @@ class WindowMapTest {
         final Window window =
                 window(List.of(new WindowPair("ch0:0", "Hale waited outside.", null)), null, "⟦g0⟧ opened the door.");
 
-        final MapLines lines = select(window, List.of(hale), "en", "uk", List.of(mask));
+        final MapLines lines = select(window, List.of(hale), "uk", List.of(mask));
 
         assertThat(lines.locked()).containsExactly("⟦g0⟧ → Гейл, character, male");
         assertThat(lines.glossary()).isEmpty();
@@ -111,8 +106,7 @@ class WindowMapTest {
         final Window window =
                 window(List.of(new WindowPair("ch0:0", "Hale waited outside.", null)), null, "The door opened.");
 
-        final MapLines lines =
-                select(window, List.of(hale), "en", "uk", List.of(ProtectedMask.none("The door opened.")));
+        final MapLines lines = select(window, List.of(hale), "uk", List.of(ProtectedMask.none("The door opened.")));
 
         assertThat(lines.isEmpty()).isTrue();
     }
@@ -125,7 +119,7 @@ class WindowMapTest {
                 "Rain fell on the roofs.",
                 "The gate was shut.");
 
-        final MapLines lines = select(window, glossary, "en", "uk", List.of());
+        final MapLines lines = select(window, glossary, "uk", List.of());
 
         assertThat(lines.isEmpty()).isTrue();
     }
@@ -134,12 +128,11 @@ class WindowMapTest {
     @Test
     void lines_recurringTermInWindow_addsNoRow() {
         final List<GlossaryEntry> glossary = List.of(entry("lantern", "Ліхтар", TermType.TERM, Gender.UNKNOWN));
-        final BookBrief brief = FrameFixtures.brief("en", "uk");
 
         final List<MapEntry> entries = WindowMap.selectCounted(
                 window(List.of(), null, "The warden lit a lantern. The warden left."),
                 List.of(),
-                BookMap.of(glossary, brief),
+                new BookMap(glossary),
                 List.of(),
                 "uk");
 
@@ -151,7 +144,7 @@ class WindowMapTest {
     void lines_windowWithMrHale_listsThePinnedTitleRow() {
         final List<GlossaryEntry> glossary = List.of(entry("mr", "пан", TermType.TITLE, Gender.UNKNOWN));
 
-        final MapLines lines = select(window(List.of(), null, "Mr. Hale waited."), glossary, "en", "uk");
+        final MapLines lines = select(window(List.of(), null, "Mr. Hale waited."), glossary, "uk");
 
         assertThat(lines.glossary()).containsExactly("mr → пан (title)");
     }
@@ -163,8 +156,7 @@ class WindowMapTest {
                 entry("Milton", "Мілтон", TermType.PLACE, Gender.UNKNOWN),
                 entry("Moreau", null, TermType.CHARACTER, Gender.MALE));
 
-        final MapLines lines =
-                select(window(List.of(), null, "Hale left Milton to find Moreau."), glossary, "en", "uk");
+        final MapLines lines = select(window(List.of(), null, "Hale left Milton to find Moreau."), glossary, "uk");
 
         assertThat(lines.glossary()).containsExactly("Milton → Мілтон (place)", "Moreau (character, male)");
         assertThat(lines.suggested()).containsExactly("Hale → Гейл (character, male)");
@@ -173,12 +165,11 @@ class WindowMapTest {
     @Test
     void inject_proofreadTarget_readsTargetSide() {
         final List<GlossaryEntry> glossary = List.of(entry("Глафира", "Глафіра", TermType.CHARACTER, Gender.FEMALE));
-        final BookBrief brief = FrameFixtures.brief("ru", "uk");
 
         final MapLines lines = WindowMap.select(
                 window(List.of(), null, "Никто не пришёл."),
                 List.of("Глафіру ніхто не чекав."),
-                BookMap.of(glossary, brief),
+                new BookMap(glossary),
                 List.of(),
                 "uk");
 
@@ -191,7 +182,7 @@ class WindowMapTest {
     void inject_nameWithAMeaningNote_carriesNoGloss() {
         final GlossaryEntry brightwater = entry("Brightwater", "Брайтвотер", TermType.PLACE, Gender.UNKNOWN)
                 .withMeaning("bright water");
-        final BookMap map = BookMap.of(List.of(brightwater), FrameFixtures.brief("en", "uk"));
+        final BookMap map = new BookMap(List.of(brightwater));
         final Window first = new Window(
                 List.of(),
                 new Focus(List.of(new FocusItem("ch1:0", "Brightwater lay below the hill.")), Map.of()),
@@ -222,7 +213,7 @@ class WindowMapTest {
     void inject_occurrence_followsTheOneMatcher(final String term, final String text, final boolean expected) {
         final List<GlossaryEntry> glossary = List.of(entry(term, "x", TermType.PLACE, Gender.UNKNOWN));
 
-        final MapLines lines = select(window(List.of(), null, text), glossary, "en", "uk");
+        final MapLines lines = select(window(List.of(), null, text), glossary, "uk");
 
         assertThat(lines.glossary()).hasSize(expected ? 1 : 0);
     }
@@ -234,7 +225,7 @@ class WindowMapTest {
                 entry("Moreau", null, TermType.CHARACTER, Gender.MALE),
                 GlossaryEntry.of("quill", PROJECT, "Quill", null, TermType.CHARACTER, Gender.MALE, true));
 
-        final MapLines lines = select(window(List.of(), null, "Moreau laughed at Quill."), glossary, "en", "uk");
+        final MapLines lines = select(window(List.of(), null, "Moreau laughed at Quill."), glossary, "uk");
 
         assertThat(lines.glossary()).containsExactly("Moreau (character, male)", "Quill (character, male)");
         assertThat(lines.locked()).isEmpty();
@@ -244,7 +235,7 @@ class WindowMapTest {
     void inject_termNextToAFootnoteMarker_isStillFound() {
         final List<GlossaryEntry> glossary = List.of(entry("Hale", "Гейл", TermType.CHARACTER, Gender.MALE));
 
-        final MapLines lines = select(window(List.of(), null, "Hale⟦g0⟧1⟦g1⟧ opened the door."), glossary, "en", "uk");
+        final MapLines lines = select(window(List.of(), null, "Hale⟦g0⟧1⟦g1⟧ opened the door."), glossary, "uk");
 
         assertThat(lines.glossary()).containsExactly("Hale → Гейл (character, male)");
     }

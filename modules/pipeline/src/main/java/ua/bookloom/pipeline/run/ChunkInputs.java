@@ -71,9 +71,7 @@ final class ChunkInputs {
             final Map<String, ProtectedMask> masks = new LinkedHashMap<>();
             chunk.segments().forEach(segment -> masks.put(segment.id(), maskOf(segment, settings, entries)));
             final GateFunction gate = TypographyGate.around(
-                    ProtectedSpans.gate(masks, documentGate),
-                    settings.frame().targetLanguage(),
-                    settings.frame().typography());
+                    ProtectedSpans.gate(masks, documentGate), settings.frame().targetLanguage());
             return new ChunkInputs(chunk, settings, entries, masks, gate);
         });
     }

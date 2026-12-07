@@ -58,10 +58,7 @@ public final class TestPlanners {
     /** A context with no neighbours, an empty map and no memory, for a batch built with nothing around its items. */
     public static TranslateContext empty(final TranslatePlanner planner) {
         return new TranslateContext(
-                Window.of(new Focus(List.of(), Map.of())),
-                BookMap.of(List.of(), planner.frame().brief()),
-                List.of(),
-                Map.of());
+                Window.of(new Focus(List.of(), Map.of())), new BookMap(List.of()), List.of(), Map.of());
     }
 
     /** The run frame of a book, as a run builds it at Start with an empty map. */
@@ -78,7 +75,7 @@ public final class TestPlanners {
                                 BookIndex.of(document),
                                 ChapterBoundaries.of(
                                         document, IndexTestBooks.navigation(document), brief.sourceLanguage()),
-                                BookMap.of(List.of(), brief),
+                                new BookMap(List.of()),
                                 profile)
                         .data(),
                 "run frame");

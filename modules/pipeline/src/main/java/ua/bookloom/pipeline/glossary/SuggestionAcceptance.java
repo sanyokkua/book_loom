@@ -60,7 +60,7 @@ final class SuggestionAcceptance {
             log.debug("Accept suggested project={} held={} suggested={}", projectId, held.size(), suggested.size());
             final TargetContext context = new TargetContext(held, Map.of());
             final TargetValidator validator =
-                    TargetValidator.of(targetLanguage, analysisLanguage, brief.names(), context, brief.conventions());
+                    TargetValidator.of(targetLanguage, analysisLanguage, brief.names(), context);
             final boolean inflects = LanguageRules.bundled().namesInflect(targetLanguage);
             final List<Decided> decided = suggested.stream()
                     .map(entry -> decide(entry, targetLanguage, validator, brief, context, inflects))

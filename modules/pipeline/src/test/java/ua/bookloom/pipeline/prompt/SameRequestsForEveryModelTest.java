@@ -87,7 +87,7 @@ class SameRequestsForEveryModelTest {
         final Focus focus = new Focus(List.of(new FocusItem(segment.id(), segment.masked())), java.util.Map.of());
         final TranslateContext context = new TranslateContext(
                 Objects.requireNonNull(planner.window(focus, none).data(), "window"),
-                BookMap.of(List.of(), brief),
+                new BookMap(List.of()),
                 List.of(),
                 java.util.Map.of());
         final JobModelCalls calls = new JobModelCalls(onSent -> model, event -> {}, Clock.systemUTC(), "uk", WINDOW);

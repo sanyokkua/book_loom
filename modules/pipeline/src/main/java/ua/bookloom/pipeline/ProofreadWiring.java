@@ -69,8 +69,7 @@ final class ProofreadWiring {
         log.debug("Wiring the Proofread stage coverage={}", settings.dial().proofreadCoverage());
         final GateFunction gate = TypographyGate.around(
                 GateFunction.of(tools.documents(), document.format()),
-                settings.frame().targetLanguage(),
-                settings.frame().typography());
+                settings.frame().targetLanguage());
         final ProofreadStage.Windows windows = new ProofreadStage.Windows(
                 new ProofreadCall(planner, calls, tools.mapper()),
                 gate,

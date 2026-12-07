@@ -30,7 +30,6 @@ import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.TestBooks;
 import ua.bookloom.pipeline.UuidIdSource;
-import ua.bookloom.pipeline.run.BriefKeyRecheck;
 
 /** An import that fails after the book was opened leaves no open book and no open document behind. */
 class ProjectServiceImportFailureTest {
@@ -104,11 +103,6 @@ class ProjectServiceImportFailureTest {
                 new UuidIdSource());
     }
 
-    private static BriefKeyRecheck rechecks(final Injector injector) {
-        return new BriefKeyRecheck(
-                injector.getInstance(SegmentRepository.class), injector.getInstance(OpenProjects.class));
-    }
-
     private static ProjectServiceImpl service(final Injector injector, final SegmentRepository segments) {
         return new ProjectServiceImpl(
                 injector.getInstance(BookInspector.class),
@@ -120,8 +114,7 @@ class ProjectServiceImportFailureTest {
                 new UuidIdSource(),
                 injector.getInstance(RunRepository.class),
                 copies(injector),
-                injector.getInstance(SettingsRepository.class),
-                rechecks(injector));
+                injector.getInstance(SettingsRepository.class));
     }
 
     // Records each closed document and each saved project id; the segment store throws when asked to save.
@@ -149,8 +142,7 @@ class ProjectServiceImportFailureTest {
                 new UuidIdSource(),
                 injector.getInstance(RunRepository.class),
                 copies(injector),
-                injector.getInstance(SettingsRepository.class),
-                rechecks(injector));
+                injector.getInstance(SettingsRepository.class));
     }
 
     private interface Spy {

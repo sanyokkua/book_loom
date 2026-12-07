@@ -54,25 +54,20 @@ class BatchPromptTest {
     }
 
     private static TranslateContext context(
-            final BookBrief brief,
             final List<WindowPair> previous,
             @Nullable final String next,
             final List<GlossaryEntry> glossary,
             final List<String> memory) {
         return new TranslateContext(
-                new Window(previous, new Focus(List.of(), Map.of()), next),
-                BookMap.of(glossary, brief),
-                memory,
-                Map.of());
+                new Window(previous, new Focus(List.of(), Map.of()), next), new BookMap(glossary), memory, Map.of());
     }
 
     private static TranslateContext empty() {
-        return context(brief("en", "uk"), List.of(), null, List.of(), List.of());
+        return context(List.of(), null, List.of(), List.of());
     }
 
     private static TranslateContext full() {
         return context(
-                brief("en", "uk"),
                 List.of(new WindowPair("x:0", "He left.", "Він пішов.")),
                 "She smiled.",
                 List.of(HALE),
@@ -153,7 +148,7 @@ class BatchPromptTest {
     void plan_pairWithoutExamples_showsNoBatchExample() {
         final TranslatePlanner german = planner("en", "de");
 
-        final String system = plan(german, context(brief("en", "de"), List.of(), null, List.of(), List.of()), ITEMS)
+        final String system = plan(german, context(List.of(), null, List.of(), List.of()), ITEMS)
                 .systemText();
 
         assertThat(system).doesNotContain(ITEMS_OPEN);

@@ -30,7 +30,7 @@ class ContextBuilderTest {
 
     private static PromptPlan plan(final CallKind kind, final Focus focus, final RunFrame frame) {
         final Result<PromptPlan> plan =
-                BUILDER.plan(kind, focus, FrameFixtures.emptyMap(frame.brief()), frame, ModelProfile.defaults());
+                BUILDER.plan(kind, focus, FrameFixtures.emptyMap(), frame, ModelProfile.defaults());
         assertThat(plan.isOk()).as("plan of %s", kind).isTrue();
         return Objects.requireNonNull(plan.data());
     }
@@ -102,7 +102,7 @@ class ContextBuilderTest {
     @Test
     void plan_windowAndMap_mapThenWindowBlocks_declineSentenceOnce() {
         final RunFrame frame = FrameFixtures.frame(BOOK);
-        final BookMap map = BookMap.of(List.of(ZOTOV), frame.brief());
+        final BookMap map = new BookMap(List.of(ZOTOV));
 
         final PromptPlan plan = Objects.requireNonNull(
                 BUILDER.plan(CallKind.DRAFT, windowOfThree(), map, frame, ModelProfile.defaults(), List.of())
@@ -153,11 +153,7 @@ class ContextBuilderTest {
         final RunFrame frame = FrameFixtures.frame(BOOK);
 
         final Result<PromptPlan> plan = BUILDER.plan(
-                CallKind.DRAFT,
-                FrameFixtures.focus(),
-                FrameFixtures.emptyMap(frame.brief()),
-                frame,
-                ModelProfile.defaults());
+                CallKind.DRAFT, FrameFixtures.focus(), FrameFixtures.emptyMap(), frame, ModelProfile.defaults());
 
         assertThat(Objects.requireNonNull(plan.error()).code()).isEqualTo(ErrorCode.validation);
     }
@@ -176,13 +172,9 @@ class ContextBuilderTest {
         final RunFrame frame = FrameFixtures.frame(BOOK);
         final ModelProfile thinking = FrameFixtures.withReasoning(ReasoningControl.Kind.ALWAYS);
 
-        final PromptPlan plan = Objects.requireNonNull(BUILDER.plan(
-                        CallKind.DRAFT,
-                        FrameFixtures.focus(NARRATION),
-                        FrameFixtures.emptyMap(frame.brief()),
-                        frame,
-                        thinking)
-                .data());
+        final PromptPlan plan = Objects.requireNonNull(
+                BUILDER.plan(CallKind.DRAFT, FrameFixtures.focus(NARRATION), FrameFixtures.emptyMap(), frame, thinking)
+                        .data());
 
         assertThat(plan.maxOutputTokens()).isEqualTo(2048);
     }
@@ -194,13 +186,9 @@ class ContextBuilderTest {
         final Focus focus = FrameFixtures.focus(NARRATION, DIALOGUE);
         final PromptPlan bare = plan(CallKind.DRAFT, focus, frame);
 
-        final PromptPlan withOverhead = Objects.requireNonNull(BUILDER.plan(
-                        CallKind.DRAFT,
-                        focus,
-                        FrameFixtures.emptyMap(frame.brief()),
-                        frame,
-                        FrameFixtures.withOverhead(135))
-                .data());
+        final PromptPlan withOverhead = Objects.requireNonNull(
+                BUILDER.plan(CallKind.DRAFT, focus, FrameFixtures.emptyMap(), frame, FrameFixtures.withOverhead(135))
+                        .data());
 
         assertThat(withOverhead.promptTokens() - bare.promptTokens()).isEqualTo(135);
     }
@@ -215,12 +203,7 @@ class ContextBuilderTest {
                 NARRATION);
 
         final PromptPlan plan = Objects.requireNonNull(BUILDER.plan(
-                        CallKind.DRAFT,
-                        window,
-                        BookMap.of(List.of(ZOTOV), frame.brief()),
-                        frame,
-                        ModelProfile.defaults(),
-                        List.of())
+                        CallKind.DRAFT, window, new BookMap(List.of(ZOTOV)), frame, ModelProfile.defaults(), List.of())
                 .data());
 
         assertThat(plan.blocks())

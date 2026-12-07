@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import ua.bookloom.api.project.QuoteStyle;
 
 /**
  * The normaliser works on a segment's masked text, so {@code ⟦gN⟧} tokens stand for markup, code spans and protected
@@ -193,28 +192,8 @@ class TypographyNormalizerTest {
     }
 
     @Test
-    void normalise_briefApostropheStraight_staysStraight() {
-        final TypographyChoices straight = new TypographyChoices("'", null);
-
-        assertThat(TypographyNormalizer.normalise("", "Не пам'ятаю.", "uk", straight)
-                        .text())
-                .isEqualTo("Не пам'ятаю.");
-    }
-
-    @Test
-    void normalise_briefQuoteStyle_isUsedForStraightQuotes() {
-        final TypographyChoices low = new TypographyChoices(null, new QuoteStyle("„", "“", "«", "»"));
-
-        assertThat(TypographyNormalizer.normalise("", "Він сказав: \"Іди геть\".", "uk", low)
-                        .text())
-                .isEqualTo("Він сказав: „Іди геть“.");
-    }
-
-    @Test
-    void normalise_nullBriefKeys_fallBackToTheLanguagesOwn() {
-        assertThat(TypographyNormalizer.normalise("", "Не пам'ятаю: \"так\".", "uk", TypographyChoices.DEFAULTS)
-                        .text())
-                .isEqualTo("Не пам’ятаю: «так».");
+    void normalise_ukrainianStraightQuotesAndApostrophe_writesTheLanguagesOwnMarks() {
+        assertThat(uk("Він сказав: \"Не пам'ятаю...\"")).isEqualTo("Він сказав: «Не пам’ятаю…»");
     }
 
     @Test

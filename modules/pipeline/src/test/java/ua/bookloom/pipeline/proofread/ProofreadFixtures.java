@@ -78,7 +78,7 @@ final class ProofreadFixtures {
                         document,
                         BookIndex.of(document),
                         ChapterBoundaries.of(document, IndexTestBooks.navigation(document), brief.sourceLanguage()),
-                        BookMap.of(List.of(), brief),
+                        new BookMap(List.of()),
                         model.profile())
                 .data());
     }
@@ -105,8 +105,8 @@ final class ProofreadFixtures {
                 ModelWindow.DEFAULT_WINDOW);
     }
 
-    static BookMap map(final List<GlossaryEntry> entries, final BookBrief brief) {
-        return BookMap.of(entries, brief);
+    static BookMap map(final List<GlossaryEntry> entries) {
+        return new BookMap(entries);
     }
 
     /** One segment's edits that replace its whole current text with {@code rewrite}, the old whole-target reply. */

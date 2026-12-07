@@ -97,7 +97,7 @@ class ProofreadCallWireMockTest {
                             .plan(
                                     CallKind.DRAFT,
                                     TranslatePlanner.focusOf(FOCUS, "Мирена кивнула."),
-                                    ProofreadFixtures.map(List.of(), brief),
+                                    ProofreadFixtures.map(List.of()),
                                     planner.frame(),
                                     planner.profile())
                             .data())
@@ -318,7 +318,7 @@ class ProofreadCallWireMockTest {
                 .getFirst();
         final Result<ProofreadCall.Answer> answer = new ProofreadCall(
                         planner, ProofreadFixtures.calls(model, events), MAPPER)
-                .read(window, texts(document), ProofreadFixtures.map(entries, brief));
+                .read(window, texts(document), ProofreadFixtures.map(entries));
         assertThat(answer.isOk()).as("proofread call: %s", answer.error()).isTrue();
         return new Called(planner, Objects.requireNonNull(answer.data()));
     }

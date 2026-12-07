@@ -42,8 +42,8 @@ final class FrameFixtures {
         return BookBrief.defaults(source).withLanguages(source, target);
     }
 
-    static BookMap emptyMap(final BookBrief brief) {
-        return BookMap.of(List.of(), brief);
+    static BookMap emptyMap() {
+        return new BookMap(List.of());
     }
 
     static RunFrame frame(final Document document, final BookBrief brief, final ModelProfile profile) {
@@ -57,7 +57,7 @@ final class FrameFixtures {
             final ModelProfile profile) {
         final ChapterBoundaries chapters = ChapterBoundaries.of(document, structure, brief.sourceLanguage());
         return Objects.requireNonNull(RUN_FRAMES
-                .build(brief, document, BookIndex.of(document), chapters, emptyMap(brief), profile)
+                .build(brief, document, BookIndex.of(document), chapters, emptyMap(), profile)
                 .data());
     }
 

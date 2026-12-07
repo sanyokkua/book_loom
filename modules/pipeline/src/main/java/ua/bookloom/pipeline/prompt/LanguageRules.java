@@ -16,7 +16,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.pipeline.BriefChoices;
 import ua.bookloom.api.pipeline.LanguageSupport;
 import ua.bookloom.api.project.NamePolicy;
 
@@ -96,12 +95,6 @@ public final class LanguageRules implements LanguageSupport {
         final boolean tested = file.exists() && TESTED.equals(file.get(STATUS));
         log.debug("Language {} tested={}", tag, tested);
         return tested;
-    }
-
-    /** Read from the target's own file whatever the eval's generic-only choice, because the screen offers them. */
-    @Override
-    public BriefChoices briefChoices(final String targetTag) {
-        return BriefKeys.read(languageFile(Objects.requireNonNull(targetTag, TARGET_TAG)));
     }
 
     /**

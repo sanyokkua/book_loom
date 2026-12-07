@@ -95,7 +95,7 @@ record EvalBook(List<Segment> chunk, AcceptedTargets accepted, TranslatePlanner 
                                 BookIndex.of(document),
                                 ChapterBoundaries.of(
                                         document, IndexTestBooks.navigation(document), brief.sourceLanguage()),
-                                BookMap.of(entries, brief),
+                                new BookMap(entries),
                                 profile)
                         .data(),
                 "run frame");

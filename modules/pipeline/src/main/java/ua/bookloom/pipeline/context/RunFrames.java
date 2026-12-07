@@ -105,7 +105,7 @@ public final class RunFrames {
         Objects.requireNonNull(document, "document");
         return stores.glossary()
                 .all(projectId)
-                .flatMap(entries -> build(brief, document, index, chapters, BookMap.of(entries, brief), profile))
+                .flatMap(entries -> build(brief, document, index, chapters, new BookMap(entries), profile))
                 .flatMap(frame -> stored(stores.frames(), projectId, frame));
     }
 

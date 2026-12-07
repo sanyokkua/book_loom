@@ -9,9 +9,8 @@ unless stated.
 
 ## The book map
 
-`context/BookMap` is the map as one call reads it: the glossary's entries with their forms and the brief's policy keys (apostrophe, quotation marks, default address, declared
-conventions, first-use glosses). It is built at run start and rebuilt after a glossary or brief change. Nothing outside
-the map and the window reaches a call.
+`context/BookMap` is the map as one call reads it: the glossary's entries with their forms. It is built at run start
+and rebuilt after a glossary change. Nothing outside the map and the window reaches a call.
 
 ## One context builder
 
@@ -82,8 +81,10 @@ person's value. The target has a state (`TargetState`):
 
 Name forms: `glossary/NameForms` reads the source language's name-ending table backwards (a written form gives its
 possible nominatives) and generates the target's case forms and vocative forwards from the target table. Targets are
-validated against the target language's whole alphabet (`letters` key of its file), capitals, stress marks and the
-brief's conventions (`glossary/TargetValidator`, `glossary/AlphabetRule`). A letter, accent mark or digit outside the
+validated against the target language's whole alphabet (`letters` key of its file), capitals and stress marks
+(`glossary/TargetValidator`, `glossary/AlphabetRule`); the conventions the target language's file declares
+(`conventions`, Ukrainian г and ґ) only make two spellings one name when forms are compared — no letter is refused for
+them (`glossary/TargetConventions`). A letter, accent mark or digit outside the
 alphabet is refused unless the term holds it (a symbol or digit it has, or a word of it kept whole in one alphabet:
 `Star хаус`, `UH-60`; in a Latin-script target any Latin letter the term holds, `Søren`); one word that mixes two
 alphabets is always refused (`Софiя` with a Latin `i`); punctuation, quote marks, hyphens and apostrophes are never

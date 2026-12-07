@@ -38,10 +38,10 @@ class BookRulesTest {
                 FrameFixtures.brief("ru", "en").withNarrator(new Narrator(NarratorPerson.FIRST, Gender.FEMALE));
         final BookBrief toUkrainian = toEnglish.withLanguages("ru", "uk");
 
-        final RuleFacts english = RuleFacts.of(
-                BookIndex.of(book), book, toEnglish, FrameFixtures.emptyMap(toEnglish), LanguageRules.bundled());
-        final RuleFacts ukrainian = RuleFacts.of(
-                BookIndex.of(book), book, toUkrainian, FrameFixtures.emptyMap(toUkrainian), LanguageRules.bundled());
+        final RuleFacts english =
+                RuleFacts.of(BookIndex.of(book), book, toEnglish, FrameFixtures.emptyMap(), LanguageRules.bundled());
+        final RuleFacts ukrainian =
+                RuleFacts.of(BookIndex.of(book), book, toUkrainian, FrameFixtures.emptyMap(), LanguageRules.bundled());
 
         assertThat(BOOK_RULES.choose(english, "en")).extracting(RuleLine::rule).doesNotContain(BookRule.AGREEMENT);
         assertThat(BOOK_RULES.choose(ukrainian, "uk"))
@@ -75,7 +75,7 @@ class BookRulesTest {
         final BookBrief brief = FrameFixtures.brief("ru", "uk");
 
         final RuleFacts facts =
-                RuleFacts.of(BookIndex.of(book), book, brief, FrameFixtures.emptyMap(brief), LanguageRules.bundled());
+                RuleFacts.of(BookIndex.of(book), book, brief, FrameFixtures.emptyMap(), LanguageRules.bundled());
 
         assertThat(facts.hasMarks()).isTrue();
         assertThat(facts.hasNumbers()).isTrue();

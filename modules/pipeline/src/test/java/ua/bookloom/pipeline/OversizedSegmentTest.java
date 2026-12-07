@@ -36,7 +36,6 @@ import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.pipeline.QualityDial;
-import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.document.DocumentModule;
@@ -243,7 +242,7 @@ class OversizedSegmentTest {
                         List.of(new WindowPair("Book.md:0", "First short paragraph.", "Попередній абзац.")),
                         TranslatePlanner.focusOf(huge.id(), huge.masked()),
                         null),
-                BookMap.of(List.of(), BookBrief.defaults("en").withLanguages("en", "uk")),
+                new BookMap(List.of()),
                 List.of(),
                 Map.of());
     }

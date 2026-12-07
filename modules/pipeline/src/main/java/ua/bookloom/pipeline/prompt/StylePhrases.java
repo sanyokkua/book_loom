@@ -12,14 +12,11 @@ import java.util.Properties;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.project.Address;
-import ua.bookloom.api.project.AddressForm;
 import ua.bookloom.api.project.FootnotePolicy;
 import ua.bookloom.api.project.ForeignPassagePolicy;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.Narrator;
-import ua.bookloom.api.project.QuoteStyle;
 import ua.bookloom.api.project.Register;
 import ua.bookloom.api.project.UnitPolicy;
 
@@ -34,10 +31,6 @@ final class StylePhrases {
     private static final int BAND_WIDTH = 20;
     private static final List<String> FIXED_KEYS = List.of(
             "default.line",
-            "apostrophe",
-            "quoteStyle",
-            "address",
-            "convention",
             "narrator.third",
             "narrator.first.MALE",
             "narrator.first.FEMALE",
@@ -111,34 +104,6 @@ final class StylePhrases {
         return gender == Gender.MALE || gender == Gender.FEMALE;
     }
 
-    String apostrophe(final String mark) {
-        return properties.getProperty("apostrophe").replace("{mark}", mark);
-    }
-
-    String quoteStyle(final QuoteStyle style) {
-        return properties
-                .getProperty("quoteStyle")
-                .replace("{outerOpen}", style.outerOpen())
-                .replace("{outerClose}", style.outerClose())
-                .replace("{innerOpen}", style.innerOpen())
-                .replace("{innerClose}", style.innerClose());
-    }
-
-    String address(final Address address) {
-        return properties
-                .getProperty("address")
-                .replace("{strangers}", phrase(address.strangers()))
-                .replace("{family}", phrase(address.family()));
-    }
-
-    /** A declared convention's line: its own wording when the file has one, else the general line naming it. */
-    String convention(final String name, final String choice) {
-        final String own = properties.getProperty("convention." + name);
-        final String line =
-                own != null ? own : properties.getProperty("convention").replace("{name}", name);
-        return line.replace("{choice}", choice);
-    }
-
     String phrase(final Enum<?> choice) {
         return properties.getProperty(key(choice));
     }
@@ -153,8 +118,7 @@ final class StylePhrases {
                         NamePolicy.values(),
                         ForeignPassagePolicy.values(),
                         FootnotePolicy.values(),
-                        UnitPolicy.values(),
-                        AddressForm.values())
+                        UnitPolicy.values())
                 .flatMap(Arrays::stream)
                 .map(StylePhrases::key);
         final Stream<String> bands =

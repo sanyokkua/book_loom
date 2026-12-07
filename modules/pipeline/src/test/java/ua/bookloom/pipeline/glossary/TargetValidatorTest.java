@@ -29,7 +29,7 @@ import ua.bookloom.pipeline.prompt.StyleSheet;
  */
 class TargetValidatorTest {
 
-    private static final TargetValidator UKRAINIAN = validator("uk", Map.of());
+    private static final TargetValidator UKRAINIAN = validator("uk");
 
     @Test
     void validate_latinLetterWithoutIdentityRule_isRejected() {
@@ -76,16 +76,27 @@ class TargetValidatorTest {
 
     @Test
     void validate_hardGConvention_foldsGAndGhe() {
-        final TargetValidator plainG = validator("uk", Map.of("hardG", "г"));
         final GlossaryEntry pinned = name("Garret", TermType.CHARACTER).withTarget("Гаррет");
 
-        final Verdict otherAlternative = plainG.validate(name("Garcia", TermType.CHARACTER), "Ґарсія");
-        final Verdict chosenAlternative = plainG.validate(name("Garcia", TermType.CHARACTER), "Гарсія");
-        final Verdict foldedForm = UKRAINIAN.validate(pinned, "Ґаррета");
+        assertThat(UKRAINIAN.validate(pinned, "Ґаррета").rejections()).isEmpty();
+    }
 
-        assertThat(otherAlternative.reasons()).containsExactly("hard g is spelled ґ, the book uses г");
-        assertThat(chosenAlternative.rejections()).isEmpty();
-        assertThat(foldedForm.rejections()).isEmpty();
+    @Test
+    void check_hardGAlternative_isNotRefused() {
+        assertThat(UKRAINIAN
+                        .validate(name("Garcia", TermType.CHARACTER), "Ґарсія")
+                        .rejections())
+                .isEmpty();
+    }
+
+    @Test
+    void check_pinnedNameWithTheOtherHardG_isReadAsTheSameName() {
+        // A woman: the Ukrainian table declines an -я name as feminine only, so Ґарсії is a generated form of hers.
+        final GlossaryEntry pinned = GlossaryEntry.of(
+                        "p1:Garcia", "p1", "Garcia", null, TermType.CHARACTER, Gender.FEMALE, false)
+                .withTarget("Гарсія");
+
+        assertThat(UKRAINIAN.validate(pinned, "Ґарсії").rejections()).isEmpty();
     }
 
     @Test
@@ -115,7 +126,7 @@ class TargetValidatorTest {
 
     @Test
     void validate_languageWithoutEndingKeys_neverFlagsAnEnding() {
-        final Verdict verdict = validator("en", Map.of()).validate(name("Valdor", TermType.CHARACTER), "Valdorom");
+        final Verdict verdict = validator("en").validate(name("Valdor", TermType.CHARACTER), "Valdorom");
 
         assertThat(verdict.flags()).isEmpty();
     }
@@ -180,7 +191,7 @@ class TargetValidatorTest {
 
     @Test
     void validate_latinTargetKeepsALatinLetterTheTermHolds_andRefusesAnotherScript() {
-        final TargetValidator polish = validator("pl", Map.of());
+        final TargetValidator polish = validator("pl");
 
         final Verdict kept = polish.validate(name("S\u00F8ren", TermType.CHARACTER), "S\u00F8ren");
         final Verdict other = polish.validate(name("S\u00F8ren", TermType.CHARACTER), "S\u00F8\u043Aen");
@@ -239,7 +250,7 @@ class TargetValidatorTest {
 
     @Test
     void suggestionRefusal_inventedNameThatSoundsNothingLikeTheTerm_isRefusedForItsSound() {
-        final TargetValidator checks = validator("uk", Map.of());
+        final TargetValidator checks = validator("uk");
 
         assertThat(checks.suggestionRefusal(name("Arvelle", TermType.CHARACTER), "\u0413\u0430\u0440\u0434"))
                 .isEqualTo("it does not sound like the name");
@@ -258,7 +269,7 @@ class TargetValidatorTest {
         final TermReading.Reading reading =
                 new TermReading.Reading("Thornwick", List.of(), true, false, "thorn + wick");
         final TargetContext context = new TargetContext(List.of(), Map.of(entry.id(), reading), Set.of(), Map.of());
-        final TargetValidator checks = TargetValidator.of("uk", "en", NamePolicy.TRANSLITERATE, context, Map.of());
+        final TargetValidator checks = TargetValidator.of("uk", "en", NamePolicy.TRANSLITERATE, context);
 
         assertThat(checks.suggestionRefusal(entry, "\u0422\u0435\u0440\u043D\u043E\u0432\u0438\u043A"))
                 .isNull();
@@ -266,9 +277,8 @@ class TargetValidatorTest {
 
     @Test
     void suggestionRefusal_namesOtherThanPersonsAndPlaces_orAnotherPolicy_areNotJudgedForSound() {
-        final TargetValidator transliterate = validator("uk", Map.of());
-        final TargetValidator translate =
-                TargetValidator.of("uk", "en", NamePolicy.TRANSLATE, TargetContext.none(), Map.of());
+        final TargetValidator transliterate = validator("uk");
+        final TargetValidator translate = TargetValidator.of("uk", "en", NamePolicy.TRANSLATE, TargetContext.none());
 
         assertThat(transliterate.suggestionRefusal(name("Arvelle", TermType.ORGANISATION), "\u0413\u0430\u0440\u0434"))
                 .isNull();
@@ -276,8 +286,8 @@ class TargetValidatorTest {
                 .isNull();
     }
 
-    private static TargetValidator validator(final String target, final Map<String, String> conventions) {
-        return TargetValidator.of(target, "en", NamePolicy.TRANSLITERATE, TargetContext.none(), conventions);
+    private static TargetValidator validator(final String target) {
+        return TargetValidator.of(target, "en", NamePolicy.TRANSLITERATE, TargetContext.none());
     }
 
     private static GlossaryEntry name(final String term, final TermType type) {

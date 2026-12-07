@@ -118,13 +118,6 @@ class TypographyGateTest {
     }
 
     @Test
-    void restore_briefApostropheStraight_handsOnTheStraightMark() {
-        TypographyGate.around(recording, "uk", new TypographyChoices("'", null)).restore(segment(), "Не пам'ятаю.");
-
-        assertThat(seen).containsExactly("Не пам'ятаю.");
-    }
-
-    @Test
     void restore_lostHeadingNumberAndStress_arePutRightBeforeTheGateAndNoted() {
         final GateResult result =
                 TypographyGate.around(recording, "uk").restore(segment("4. Ночной перевал"), "Ні\u0301чний перевал");

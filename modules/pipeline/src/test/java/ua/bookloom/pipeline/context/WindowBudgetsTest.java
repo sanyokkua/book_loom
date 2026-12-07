@@ -12,7 +12,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.llm.ReasoningControl;
-import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.TermType;
@@ -67,8 +66,7 @@ class WindowBudgetsTest {
     }
 
     private static BookMap map(final List<GlossaryEntry> entries) {
-        final BookBrief brief = FrameFixtures.brief(SOURCE, TARGET);
-        return BookMap.of(entries, brief);
+        return new BookMap(entries);
     }
 
     private static GlossaryEntry entry(

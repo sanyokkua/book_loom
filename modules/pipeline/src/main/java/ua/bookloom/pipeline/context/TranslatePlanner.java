@@ -61,13 +61,13 @@ public final class TranslatePlanner {
     }
 
     /**
-     * The book map now, read from the project's glossary and the run's brief.
+     * The book map now, read from the project's glossary.
      *
      * @param entries the non-null glossary entries
      * @return the map; never null
      */
     public BookMap map(final List<GlossaryEntry> entries) {
-        return BookMap.of(entries, frame.brief());
+        return new BookMap(entries);
     }
 
     /**
@@ -93,7 +93,7 @@ public final class TranslatePlanner {
         Objects.requireNonNull(mask, "mask");
         return new TranslateContext(
                 Window.of(focusOf(segmentId, mask.maskedText())),
-                BookMap.of(List.of(), frame.brief()),
+                new BookMap(List.of()),
                 List.of(),
                 Map.of(segmentId, mask));
     }

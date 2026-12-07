@@ -83,7 +83,7 @@ public final class PlannedPrompts {
                 TestPlanners.planner(brief, IndexTestBooks.oneUnit(masked), ModelProfile.defaults());
         final CallKind kind = name.callKind();
         if (kind == CallKind.PROOFREAD) {
-            return proofreadPlan(planner, brief, masked);
+            return proofreadPlan(planner, masked);
         }
         final Focus focus = new Focus(
                 List.of(new FocusItem(SEGMENT, masked)),
@@ -104,12 +104,11 @@ public final class PlannedPrompts {
     }
 
     // A proofread window of the one item, its current text the item itself, marked by an echo.
-    private static PromptPlan proofreadPlan(
-            final TranslatePlanner planner, final BookBrief brief, final String masked) {
+    private static PromptPlan proofreadPlan(final TranslatePlanner planner, final String masked) {
         final Focus focus =
                 new Focus(List.of(new FocusItem(SEGMENT, masked, masked)), Map.of(SEGMENT, List.of("flagged: echo")));
         return Objects.requireNonNull(
-                        planner.planProofread(Window.of(focus), BookMap.of(List.of(), brief))
+                        planner.planProofread(Window.of(focus), new BookMap(List.of()))
                                 .data(),
                         "plan")
                 .plan();

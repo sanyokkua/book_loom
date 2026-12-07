@@ -46,8 +46,7 @@ final class SuggestionCheck {
                 book.frame().targetLanguage(),
                 book.frame().analysisLanguage(),
                 book.names(),
-                new TargetContext(held, Map.of()),
-                book.conventions());
+                new TargetContext(held, Map.of()));
         final int passing = (int) suggested.stream()
                 .filter(entry -> passes(validator, entry, book.frame().targetLanguage()))
                 .count();
