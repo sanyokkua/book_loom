@@ -45,8 +45,8 @@ canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUni
   (`#merge-at-max`), so Max keeps the proofread windows alone. Group 8 answers the owner's five points
   (`OwnerPointsAcceptanceTest`): the searchable choice box works as a standard combo box, the Import "About this book"
   fold opens with each book, the Book Brief has the same rows for every target language, and the model facts stand under
-  the provider form's model picker with Settings › Models editing only the current model. The hand checks of tasks 8.2,
-  8.3, 8.4 and 8.7 in the running window are still to do. Next: group 9.
+  the provider form's model picker with Settings › Models editing only the current model. All five points were walked in the
+  packaged app on 2026-12-07 with `gemma4:e4b-nvfp4`. Next: group 9.
 - Built and accepted: `redesign-translation-pipeline`, archived 2026-11-12. What each module does today, the accepted
   known limits and the closing-run figures: `docs/architecture/overview.md#what-is-built`.
 - The whole workflow runs from the window and the command line on a stored project (SQLite `bookloom.db`).
