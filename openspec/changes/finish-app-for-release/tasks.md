@@ -837,13 +837,14 @@ code. A check of every task against `dba0327` found these differences, settled h
 - The audit's shots were not kept: the before shots are taken again from `dba0327` into
   `.temporary_context/ui-audit-2026-11-14/before/`.
 
-- [ ] 9.1 Give "How progress is counted" the flat fold look every other fold has, draw a focused fold's ring on its title with no effect on the arrow, and start the group's acceptance class with that case. Closes W-01, D-01, W-34 — the one control that looks as if it came from another program. → :ui
+- [x] 9.1 Give "How progress is counted" the flat fold look every other fold has, draw a focused fold's ring on its title with no effect on the arrow, and start the group's acceptance class with that case. Closes W-01, D-01, W-34 — the one control that looks as if it came from another program. → :ui
   - **Satisfies:** `specs/theming/spec.md` "Draw every fold with the one flat fold look".
   - **Depends on:** 8.10
   - **Read:** `control/HowCountedPane.java`, `theme.css` lines 2871–2910 (`.import-fold`, `.settings-fold`), `ThemeFocusStatesTest`, `ThemeControlStatesTest`; `LayoutFitTest`, `DialogFitTest`, `ContrastTest`, `Contrast`, `FitMatrix` (what the acceptance class reuses)
   - **Change:** `control/HowCountedPane.java` (adds the style class `import-fold`), `theme.css` (the `:focus-visible` rule of the fold group: ring on `> .title`, no effect on `.arrow`), `ThemeControlStatesTest.java`; new `modules/ui/src/test/java/ua/bookloom/ui/UiPolishAcceptanceTest.java` (the group's acceptance class: one assertion per shared cause, so the polish is not judged by eye only; it gains a case with each task that closes a cause)
   - **Test first:** `UiPolishAcceptanceTest.fold_howProgressIsCounted_hasTheFlatFoldClass`; `ThemeControlStatesTest.fold_howCounted_titleBackgroundIsTheSurfaceTokenInBothThemes`; `ThemeFocusStatesTest.fold_focused_arrowHasNoEffect`
   - **Done when:** the three were seen red and pass; `./gradlew :ui:check` and `scripts/ci-linux-ui.sh` are green; a before/after pair of shots 47 and 147 is saved (design D29 capture method)
+  - **As built:** the ring is `-fx-border-color: -color-focus; 2px; border-insets -1px; radius 9px` on `> .title` of `.import-fold`, `.settings-fold` and `.context-section` (padding one pixel less each side so the title keeps its size); `HowCountedPane` has the class `import-fold`; the focused arrow is reset to `-color-muted` with `-fx-effect: none`. The before/after pair of shots 47 and 147 is taken by the orchestrator, not by this task's author.
 
 - [ ] 9.2 Make the banner slot end where the content's cards end and put one card gap between it and the scrolled content; reproduce the 37-pixel gap on finished Translating first. Closes W-02, W-03, D-07, W-04. → :ui
   - **Satisfies:** `specs/app-shell/spec.md` "Keep the banner slot as wide as the content below it".

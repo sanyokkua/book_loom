@@ -2930,12 +2930,28 @@
     -fx-padding: 10px 14px 12px 14px;
 }
 
-.import-fold:focus-visible,
-.settings-fold:focus-visible {
-    -fx-border-color: -color-focus, -color-border;
-    -fx-border-width: 2px, 1px;
-    -fx-border-insets: -3px, 0;
-    -fx-border-radius: 12px, 9px;
+/* A focused fold rings its title, not the whole card. The ring straddles the card's own border (insets -1px, so it is
+   not clipped and the title keeps its size: padding is one pixel less on each side); Modena's focused-arrow glow and
+   mark fill are reset to the unfocused arrow. */
+.import-fold:focus-visible > .title,
+.settings-fold:focus-visible > .title,
+.context-section:focus-visible > .title {
+    -fx-border-color: -color-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: -1px;
+    -fx-border-radius: 9px;
+    -fx-padding: 7px 11px 7px 11px;
+}
+
+.context-section:focus-visible > .title {
+    -fx-padding: 3px 1px 3px 1px;
+}
+
+.import-fold:focused > .title > .arrow-button > .arrow,
+.settings-fold:focused > .title > .arrow-button > .arrow,
+.context-section:focused > .title > .arrow-button > .arrow {
+    -fx-background-color: -color-muted;
+    -fx-effect: none;
 }
 
 .import-split {

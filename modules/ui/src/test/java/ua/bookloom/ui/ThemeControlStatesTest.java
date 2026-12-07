@@ -19,6 +19,7 @@ import javafx.stage.Stage;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import ua.bookloom.ui.control.HowCountedPane;
 
 /** A control's state reads the same in both themes: an unchosen box shows no tick, an unavailable tab looks it. */
 @SuppressWarnings("NullAway.Init")
@@ -96,5 +97,25 @@ class ThemeControlStatesTest extends FxTestBase {
 
         assertThat(available).isEqualTo(ThemeTestSupport.resolveRole(scene, "text"));
         assertThat(unavailable).isEqualTo(ThemeTestSupport.resolveRole(scene, "muted"));
+    }
+
+    // IF the progress fold kept Modena's grey title gradient, THEN it reads as another program's control: the title
+    // must
+    // paint nothing of its own and the fold the surface role.
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void fold_howCounted_titleBackgroundIsTheSurfaceTokenInBothThemes(final boolean dark) {
+        final HowCountedPane fold = ThemeTestSupport.onFx(() -> {
+            final HowCountedPane made = new HowCountedPane("how-counted", EnglishMessages.create());
+            ((StackPane) scene.getRoot()).getChildren().add(made);
+            return made;
+        });
+        ThemeTestSupport.applyTheme(scene, dark);
+
+        final Region title = (Region) ThemeTestSupport.onFx(() -> fold.lookup(".title"));
+
+        assertThat(ThemeTestSupport.onFx(() -> visibleFills(title))).isEmpty();
+        assertThat(ThemeTestSupport.onFx(() -> visibleFills(fold)))
+                .containsExactly(ThemeTestSupport.resolveRole(scene, "surface"));
     }
 }

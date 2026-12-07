@@ -36,6 +36,7 @@ public final class HowCountedPane extends TitledPane {
         kindLines.setId(Objects.requireNonNull(id, "id") + "-kinds");
         setContent(new VBox(how, kindLines));
         setId(id);
+        getStyleClass().add("import-fold");
         setExpanded(false);
     }
 
