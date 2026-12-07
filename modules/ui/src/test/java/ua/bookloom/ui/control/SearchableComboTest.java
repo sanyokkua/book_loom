@@ -5,81 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
+import javafx.scene.input.KeyCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import ua.bookloom.ui.FxTestBase;
 
 /** The searchable choice box narrows by name ignoring case and accents and settles typed text per its mode. */
-@SuppressWarnings("NullAway.Init")
-class SearchableComboTest extends FxTestBase {
-
-    private static final List<String> LANGUAGES = List.of(
-            "Belarusian",
-            "Bulgarian",
-            "Catalan",
-            "Chinese (Simplified)",
-            "Chinese (Traditional)",
-            "Croatian",
-            "Czech",
-            "Danish",
-            "Dutch",
-            "English",
-            "Estonian",
-            "Finnish",
-            "French",
-            "German",
-            "Greek",
-            "Hungarian",
-            "Irish",
-            "Italian",
-            "Japanese",
-            "Korean",
-            "Latvian",
-            "Lithuanian",
-            "Norwegian Bokmål",
-            "Polish",
-            "Portuguese",
-            "Romanian",
-            "Serbian",
-            "Slovak",
-            "Slovenian",
-            "Spanish",
-            "Swedish",
-            "Turkish",
-            "Ukrainian",
-            "Vietnamese");
-
-    private VBox root;
-    private Button elsewhere;
-
-    @Override
-    public void start(final Stage stage) {
-        elsewhere = new Button("elsewhere");
-        elsewhere.setId("elsewhere");
-        root = new VBox(elsewhere);
-        stage.setScene(new Scene(root, 500, 400));
-        stage.show();
-    }
-
-    private <T> SearchableCombo<T> show(final SearchableCombo<T> combo) {
-        combo.setId("combo");
-        interact(() -> root.getChildren().add(0, combo));
-        return combo;
-    }
-
-    private void typeInto(final SearchableCombo<?> combo, final String text) {
-        clickOn(combo.getEditor());
-        interact(() -> combo.getEditor().setText(text));
-    }
-
-    private void moveFocusAway() {
-        clickOn(elsewhere);
-    }
+class SearchableComboTest extends SearchableComboTestBase {
 
     private static String names(final SearchableCombo<String> combo) {
         return combo.getItems().stream().collect(Collectors.joining("|"));
@@ -189,5 +121,46 @@ class SearchableComboTest extends FxTestBase {
 
         assertThat(combo.getCommitted()).isEqualTo("Ukrainian");
         assertThat(combo.getItems()).hasSize(LANGUAGES.size());
+    }
+
+    // IF focus left the caret inside the shown name, THEN typed letters would land in it ("Find out fromen the text").
+    @Test
+    void typing_boxShowingAValueClickedInto_replacesTheShownText() {
+        final SearchableCombo<String> combo = strictBox();
+        interact(() -> combo.select("auto"));
+
+        clickOn(combo.getEditor());
+        write("en");
+
+        assertThat(combo.getEditor().getText()).isEqualTo("en");
+    }
+
+    // IF Tab left the caret at the start, THEN typed letters would go before the shown name ("enFind out from the
+    // text").
+    @Test
+    void typing_boxShowingAValueTabbedInto_replacesTheShownText() {
+        final SearchableCombo<String> combo = strictBox();
+        interact(() -> combo.select("auto"));
+        clickOn(elsewhere());
+
+        type(KeyCode.TAB);
+        write("en");
+
+        assertThat(combo.getEditor().getText()).isEqualTo("en");
+    }
+
+    // IF the open list took a space as "choose this row", THEN a name with a space in it could not be typed.
+    @Test
+    void typing_spaceWhileTheListIsOpen_goesIntoTheText() {
+        final SearchableCombo<String> combo = show(SearchableCombo.strict(LANGUAGES, s -> s));
+
+        clickOn(combo.getEditor());
+        write("chinese");
+        type(KeyCode.SPACE);
+        write("(s");
+
+        assertThat(combo.getEditor().getText()).isEqualTo("chinese (s");
+        assertThat(combo.getItems()).containsExactly("Chinese (Simplified)");
+        assertThat(combo.getCommitted()).isNull();
     }
 }

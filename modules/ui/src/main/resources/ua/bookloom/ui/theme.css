@@ -1526,6 +1526,14 @@
     -fx-text-fill: -color-text-strong;
 }
 
+/* The row the arrow keys reached (the list's focus, which a screen reader announces): a bar of the focus role on its
+   left edge, held to 3:1 against the surface, so it stays told apart from the committed row's selected tint. */
+.combo-box-popup .list-cell:focused {
+    -fx-background-color: -color-focus, -color-surface-2;
+    -fx-background-insets: 0, 0 0 0 3px;
+    -fx-text-fill: -color-text-strong;
+}
+
 /* --- Segmented selector (ui-mockup.html: .seg): ControlsFX's pills, recoloured to roles ------------------ */
 .segmented-button .toggle-button,
 .segmented-button .toggle-button.left-pill,
