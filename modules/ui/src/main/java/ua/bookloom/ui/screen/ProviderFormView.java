@@ -63,11 +63,12 @@ final class ProviderFormView {
         this.form = Objects.requireNonNull(form, "form");
         this.messages = Objects.requireNonNull(messages, "messages");
         Objects.requireNonNull(viewModel, "viewModel");
-        connection = new ProviderConnectionSection(form, engine, messages);
-        extras = new ProviderExtrasSection(viewModel, form, messages);
         model = new ModelField(viewModel, form, messages, memory);
+        connection =
+                new ProviderConnectionSection(form, engine, messages, new VBox(4, model.node(), variantLine(engine)));
+        extras = new ProviderExtrasSection(viewModel, form, messages);
         privacy = new ProviderPrivacyLines(form, messages);
-        buildFold(new ProviderChecks(viewModel, messages, dialog), variantLine(engine));
+        buildFold(new ProviderChecks(viewModel, messages, dialog));
         root.getChildren()
                 .addAll(new ProviderSummaryCard(viewModel, form, messages, dialog).node(), privacy.node(), fold);
         form.draft().addListener(new WeakChangeListener<>(onDraft));
@@ -112,7 +113,7 @@ final class ProviderFormView {
         return line;
     }
 
-    private void buildFold(final ProviderChecks checks, final Label variant) {
+    private void buildFold(final ProviderChecks checks) {
         fold.setId("settings-connection");
         fold.getStyleClass().addAll("import-fold", "settings-fold");
         fold.setText(messages.get(MessageKey.SETTINGS_CONNECTION));
@@ -129,8 +130,7 @@ final class ProviderFormView {
         errors.getStyleClass().add("form-errors");
         errorsText.setId("settings-form-errors-text");
         errorsText.setWrapText(true);
-        final VBox content = new VBox(
-                14, errors, connection.node(), new VBox(4, model.node(), variant), extras.node(), checks.node());
+        final VBox content = new VBox(14, errors, connection.node(), extras.node(), checks.node());
         fold.setContent(content);
     }
 

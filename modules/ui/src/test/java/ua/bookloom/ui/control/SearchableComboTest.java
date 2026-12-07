@@ -79,6 +79,21 @@ class SearchableComboTest extends SearchableComboTestBase {
         assertThat(combo.getCommitted()).isEqualTo("solarpunk novella");
     }
 
+    // IF a list arriving after the box was shown replaced what was settled in it, THEN a name typed before the server
+    // answered would be lost; and IF the new rows were not offered, THEN the answer would never reach the list.
+    @Test
+    void setChoices_listArrivesLater_keepsTheCommittedTextAndOffersTheNewRows() {
+        final SearchableCombo<String> combo = show(SearchableCombo.freeText(List.of(), s -> s, s -> s));
+        typeInto(combo, "mistral-small:24b");
+        moveFocusAway();
+
+        interact(() -> combo.setChoices(List.of("gemma4:e4b", "qwen3:8b")));
+
+        assertThat(combo.getEditor().getText()).isEqualTo("mistral-small:24b");
+        assertThat(combo.getCommitted()).isEqualTo("mistral-small:24b");
+        assertThat(combo.getItems()).containsExactly("gemma4:e4b", "qwen3:8b");
+    }
+
     private SearchableCombo<String> parsedCombo() {
         return show(SearchableCombo.parsed(
                 List.of("English", "Polish", "Ukrainian"),

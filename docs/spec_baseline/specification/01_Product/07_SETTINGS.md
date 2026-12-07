@@ -40,7 +40,9 @@ and the optional Advanced features check.
 The tab is a list | form split that stays side by side at every width. The detail has a header (the provider's name,
 "current" or **Use this one**, **Delete…** with a confirmation), a **summary card** ("Your AI model: Ollama · gemma4:e4b
 — ready · Answers in about 1 second · 7 models available", with Test and Change model), and a **Connection details**
-fold around the unchanged GoText-style form. The fold opens by itself when there is a problem, for a new provider, or
+fold around the unchanged GoText-style form. Its **Model** row, after the endpoints, holds the name filter above a
+searchable model picker: typing narrows the list and any typed id is kept, and the list opened without typing holds
+every offered model with the chosen one marked. The fold opens by itself when there is a problem, for a new provider, or
 with Show technical details. Each provider keeps the model last saved or chosen on it (stored per provider beside the
 current model), so a provider that stops being the current one, and **Use this one** later, comes back with its model.
 Test results are in plain words with a **Details** link to the test dialog (request line,

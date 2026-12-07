@@ -3,7 +3,6 @@ package ua.bookloom.ui.screen;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.TimeoutException;
 import javafx.event.Event;
 import javafx.scene.control.TextField;
@@ -15,8 +14,8 @@ import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.state.ModelEntry;
 
 /**
- * The model-name filter on the pickers Settings holds: the Models chooser and the Providers model list narrow by the
- * typed name, and each is headed by a field that says so (design D23).
+ * The model-name filter on the Models chooser: it narrows by the typed name and is headed by a field that says so
+ * (design D23). The Providers model list's filter is {@link SettingsProviderModelFilterTest}.
  */
 class SettingsModelsFilterTest extends SettingsModelsScreenTestBase {
 
@@ -51,34 +50,6 @@ class SettingsModelsFilterTest extends SettingsModelsScreenTestBase {
         assertThat(filterFields())
                 .as("a text field with the placeholder '%s' on the Models tab", PLACEHOLDER)
                 .isNotEmpty();
-    }
-
-    @Test
-    void providersList_threeModels_hasAFilterFieldWithThePlaceholder() throws TimeoutException {
-        openSettingsSettled();
-        openFold();
-
-        assertThat(filterFields())
-                .as("a text field with the placeholder '%s' on the Providers tab", PLACEHOLDER)
-                .isNotEmpty();
-    }
-
-    @Test
-    void providersList_filterTyped_onlyMatchingModelsRemain() throws TimeoutException {
-        openSettingsSettled();
-        openFold();
-        awaitFx(() -> modelCombo().getItems().size() == 3);
-        final Optional<TextField> filter = filterFields().stream()
-                .filter(field -> "settings-model-filter".equals(field.getId()))
-                .findFirst();
-        assertThat(filter)
-                .as("a text field with the placeholder '%s' on the Providers tab", PLACEHOLDER)
-                .isPresent();
-
-        onFx(() -> filter.orElseThrow().setText("e4b"));
-
-        assertThat(ThemeTestSupport.onFx(() -> List.copyOf(modelCombo().getItems())))
-                .containsExactly(E4B);
     }
 
     @Test
@@ -127,57 +98,6 @@ class SettingsModelsFilterTest extends SettingsModelsScreenTestBase {
 
         assertThat(visible("models-filter-none")).isTrue();
         assertThat(shown("models-filter-none")).isEqualTo("No model name contains \"llama\".");
-    }
-
-    @Test
-    void providersFilter_typed_leavesTheDraftModelAlone() throws TimeoutException {
-        openSettingsSettled();
-        openFold();
-        awaitFx(() -> modelCombo().getItems().size() == 3);
-        final String before =
-                ThemeTestSupport.onFx(() -> viewModel().draftModel().get());
-
-        onFx(() -> modelsField("settings-model-filter").setText("qwen"));
-
-        assertThat(ThemeTestSupport.onFx(() -> viewModel().draftModel().get())).isEqualTo(before);
-        assertThat(ThemeTestSupport.onFx(() -> List.copyOf(modelCombo().getItems())))
-                .containsExactly(QWEN);
-    }
-
-    // A filter typed for one server's names means nothing for another's list: it would hide every model there.
-    @Test
-    void providersFilter_otherProviderEdited_filterClearedAndItsListWhole() throws TimeoutException {
-        catalog.respondFor("lmstudio", QWEN);
-        openSettingsSettled();
-        openFold();
-        awaitFx(() -> modelCombo().getItems().size() == 3);
-        onFx(() -> modelsField("settings-model-filter").setText("e4b"));
-
-        onFx(() -> viewModel().editProvider("lmstudio"));
-
-        awaitFx(() -> modelCombo().getItems().size() == 1);
-        assertThat(ThemeTestSupport.onFx(
-                        () -> modelsField("settings-model-filter").getText()))
-                .isEmpty();
-        assertThat(visible("settings-model-filter-none")).isFalse();
-        assertThat(ThemeTestSupport.onFx(() -> List.copyOf(modelCombo().getItems())))
-                .containsExactly(QWEN);
-    }
-
-    // The sentence answers the list shown, so a list read after the typing that holds a match takes it away.
-    @Test
-    void providersFilter_matchingListArrivesAfterTyping_noneSentenceHidden() throws TimeoutException {
-        openSettingsSettled();
-        openFold();
-        awaitFx(() -> modelCombo().getItems().size() == 3);
-        onFx(() -> modelsField("settings-model-filter").setText("llama"));
-        assertThat(visible("settings-model-filter-none")).isTrue();
-        catalog.respondFor("ollama", E4B, "llama3:8b");
-
-        onFx(() -> viewModel().refreshModels());
-
-        awaitFx(() -> modelCombo().getItems().size() == 1);
-        assertThat(visible("settings-model-filter-none")).isFalse();
     }
 
     private static void press(final TextField target, final KeyCode code) {

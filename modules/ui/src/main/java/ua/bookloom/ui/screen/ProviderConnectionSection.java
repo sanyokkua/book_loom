@@ -9,7 +9,7 @@ import ua.bookloom.ui.state.ProviderDraft;
 import ua.bookloom.ui.state.ProviderEngine;
 import ua.bookloom.ui.state.ProviderForm;
 
-/** All the aligned rows of the connection details: identity and sign-in, endpoints, and the two timeouts. */
+/** All the aligned rows of the connection details: identity and sign-in, endpoints, the model, and the two timeouts. */
 final class ProviderConnectionSection {
 
     private final FormGrid grid = new FormGrid();
@@ -18,7 +18,9 @@ final class ProviderConnectionSection {
     private final DraftText connect;
     private final DraftText request;
 
-    ProviderConnectionSection(final ProviderForm form, final ProviderEngine engine, final Messages messages) {
+    /** {@code modelCell} is the model entry with what is said under it, placed as the Model row after the endpoints. */
+    ProviderConnectionSection(
+            final ProviderForm form, final ProviderEngine engine, final Messages messages, final Node modelCell) {
         identity = new ProviderIdentityFields(form, messages, grid);
         endpoints = new ProviderEndpointFields(form, engine, messages, grid);
         connect = new DraftText(
@@ -37,6 +39,7 @@ final class ProviderConnectionSection {
                 MessageKey.SETTINGS_FORM_REQUEST_TIMEOUT_TIP,
                 ProviderDraft::requestSeconds,
                 ProviderDraft::withRequestSeconds);
+        grid.row(messages.get(MessageKey.SETTINGS_FORM_MODEL), modelCell);
         grid.row(messages.get(MessageKey.SETTINGS_FORM_CONNECT_TIMEOUT), connect.cell());
         grid.row(messages.get(MessageKey.SETTINGS_FORM_REQUEST_TIMEOUT), request.cell());
     }

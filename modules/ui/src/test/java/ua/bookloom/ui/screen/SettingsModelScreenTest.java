@@ -7,8 +7,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
+import javafx.scene.input.KeyCode;
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.AppError;
@@ -236,6 +238,89 @@ class SettingsModelScreenTest extends SettingsScreenTestBase {
 
         assertThat(modelCombo().getEditor().getText()).isEqualTo("mistral-small:24b");
         assertThat(ThemeTestSupport.onFx(() -> viewModel().draftModel().get())).isEqualTo("mistral-small:24b");
+    }
+
+    private static final List<String> SEVEN =
+            List.of("gemma4:e4b", "gemma4:12b", "gemma4:26b", "qwen3:8b", "qwen3.5:9b", "gpt-oss:20b", "llama3.1:8b");
+
+    /** Lists the seven models, chooses {@code model} as a saved choice would show it, and opens the fold. */
+    private void chosen(final String model) throws TimeoutException {
+        catalog.respondWith(SEVEN.toArray(String[]::new));
+        openSettings();
+        awaitFx(() -> viewModel().modelListing().offered().size() == SEVEN.size());
+        onFx(() -> viewModel().setModelText(model));
+        openFold();
+        WaitForAsyncUtils.waitForFxEvents();
+    }
+
+    // IF the open list kept only the names containing the chosen model's id, THEN the card would say seven models while
+    // the list offered one, and no other model could be picked without first clearing the entry (audit S-09).
+    @Test
+    void modelControl_sevenListedAndOneChosen_openListHoldsAllSeven() throws TimeoutException {
+        chosen("gemma4:26b");
+        interact(() -> modelCombo().getEditor().requestFocus());
+
+        type(KeyCode.DOWN);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(ThemeTestSupport.onFx(() -> modelCombo().isShowing())).isTrue();
+        assertThat(ThemeTestSupport.onFx(() -> List.copyOf(popupList().getItems())))
+                .containsExactlyElementsOf(SEVEN);
+    }
+
+    // IF a row clicked in the list narrowed by typing did not become the model, THEN the search would find a model the
+    // person could not choose.
+    @Test
+    void modelControl_typedE4bThenRowClicked_choosesThatModel() throws TimeoutException {
+        chosen("");
+        typeIntoModelEntry("e4b");
+        awaitFx(() -> modelCombo().isShowing());
+
+        clickOn(row("gemma4:e4b"));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(ThemeTestSupport.onFx(() -> viewModel().draftModel().get())).isEqualTo("gemma4:e4b");
+        assertThat(modelCombo().getEditor().getText()).isEqualTo("gemma4:e4b");
+    }
+
+    // IF the list opened with nothing marked, THEN a person could not see which of the seven is the model in use.
+    @Test
+    void modelControl_downOnClosedBox_marksTheChosenModel() throws TimeoutException {
+        chosen("gemma4:26b");
+        interact(() -> modelCombo().getEditor().requestFocus());
+
+        type(KeyCode.DOWN);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(ThemeTestSupport.onFx(() -> modelCombo().isShowing())).isTrue();
+        assertThat(ThemeTestSupport.onFx(() -> popupList().getSelectionModel().getSelectedItem()))
+                .isEqualTo("gemma4:26b");
+    }
+
+    // IF a name the server does not list were dropped when focus left the entry, THEN a model pulled later, or one the
+    // server hides, could never be named.
+    @Test
+    void modelControl_unlistedIdTypedAndFocusLeft_isTheDraftModel() throws TimeoutException {
+        chosen("");
+        typeIntoModelEntry("mistral-small:24b");
+
+        type(KeyCode.TAB);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(ThemeTestSupport.onFx(() -> modelCombo().getEditor().isFocused()))
+                .isFalse();
+
+        assertThat(ThemeTestSupport.onFx(() -> viewModel().draftModel().get())).isEqualTo("mistral-small:24b");
+        assertThat(modelCombo().getEditor().getText()).isEqualTo("mistral-small:24b");
+    }
+
+    /** The shown row of the open list that holds {@code model}. */
+    private ListCell<?> row(final String model) {
+        return ThemeTestSupport.onFx(() -> popupList().lookupAll(".list-cell").stream()
+                .map(ListCell.class::cast)
+                .filter(cell -> !cell.isEmpty() && model.equals(cell.getItem()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no row holding " + model + " in the open list")));
     }
 
     @SuppressWarnings("unchecked")

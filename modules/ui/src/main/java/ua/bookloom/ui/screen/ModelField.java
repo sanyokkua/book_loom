@@ -2,7 +2,6 @@ package ua.bookloom.ui.screen;
 
 import java.util.List;
 import java.util.Objects;
-import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableBooleanValue;
@@ -11,16 +10,17 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.collections.WeakListChangeListener;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import ua.bookloom.ui.MemorySource;
 import ua.bookloom.ui.control.ModelFilterField;
 import ua.bookloom.ui.control.RecommendationLine;
+import ua.bookloom.ui.control.SearchableCombo;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
 import ua.bookloom.ui.control.Wrapped;
@@ -34,9 +34,9 @@ import ua.bookloom.ui.state.ProviderForm;
 import ua.bookloom.ui.state.SettingsViewModel;
 
 /**
- * The Model entry with its refresh button and the hints about the listing: an editable combo whose text is the view
- * model's typed model. The view model outlives this field, so it is observed through weak listeners held by the fields
- * below, which live exactly as long as the nodes that use them.
+ * The Model entry with its name filter, refresh button and the hints about the listing: a free-text searchable combo
+ * whose text is the view model's typed model. The view model outlives this field, so it is observed through weak
+ * listeners held by the fields below, which live exactly as long as the nodes that use them.
  */
 @Slf4j
 final class ModelField {
@@ -45,19 +45,18 @@ final class ModelField {
     private final ProviderForm form;
     private final Messages messages;
     private final MemorySource memory;
-    private final ComboBox<String> combo = new ComboBox<>();
+    private final SearchableCombo<String> combo = SearchableCombo.freeText(List.of(), id -> id, text -> text);
     private final ModelFilterField filter;
-    private static final int MAX_VISIBLE_ROWS = 10;
 
     private final VBox box = new VBox(6);
     private final ListChangeListener<String> onOffered = change -> showOffered();
-    private final ChangeListener<String> onEntryText = (observed, was, now) -> onEntryTyped(now);
     private final ChangeListener<String> onModel = (observed, was, now) -> showModel(now);
     private final ChangeListener<String> onProvider = (observed, was, now) -> providerChanged(now);
+    private List<String> offered = List.of();
 
-    // Set while this field changes the combo's items, editor or value, so the events that causes are not mistaken
-    // for a person typing or picking; FX thread only.
-    private boolean applying;
+    // Set while the entry follows a model set from code (a provider opened, a model adopted), so that showing it is
+    // not taken for the person settling on it, which would read the model's facts from its server. FX thread only.
+    private boolean following;
 
     ModelField(
             final SettingsViewModel viewModel,
@@ -77,7 +76,7 @@ final class ModelField {
         return box;
     }
 
-    ComboBox<String> combo() {
+    SearchableCombo<String> combo() {
         return combo;
     }
 
@@ -88,7 +87,7 @@ final class ModelField {
 
     /** Lists the models again when the person added or removed names of their own. */
     void showChoices() {
-        if (!combo.getItems().equals(matching(combo.getEditor().getText()))) {
+        if (!form.modelChoices().equals(offered)) {
             showOffered();
         }
     }
@@ -96,12 +95,13 @@ final class ModelField {
     private void build() {
         final ModelListing listing = viewModel.modelListing();
         configureCombo(listing);
-        applyText(viewModel.draftModel().get());
-        combo.getEditor().textProperty().addListener(onEntryText);
+        showOffered();
+        showModel(viewModel.draftModel().get());
+        combo.getEditor().textProperty().addListener((observed, was, now) -> onEntryTyped(now));
+        combo.committedProperty().addListener((observed, was, now) -> onCommitted(now));
         viewModel.draftModel().addListener(new WeakChangeListener<>(onModel));
         listing.offered().addListener(new WeakListChangeListener<>(onOffered));
         viewModel.editedProviderId().addListener(new WeakChangeListener<>(onProvider));
-        combo.setOnAction(event -> onEntryCommitted());
         box.getChildren().addAll(filter.node(), entryRow());
         box.getChildren()
                 .addAll(
@@ -129,17 +129,15 @@ final class ModelField {
 
     private void configureCombo(final ModelListing listing) {
         combo.setId("settings-model");
-        combo.setEditable(true);
         combo.setPromptText(messages.get(MessageKey.SETTINGS_MODEL_NOT_CHOSEN));
         combo.getStyleClass().add("w-model");
-        Tips.install(messages, combo, MessageKey.SETTINGS_MODEL_LABEL_TIP);
-        combo.getItems().setAll(form.modelChoices());
-        combo.setCellFactory(list -> new ModelChoiceCell(
+        combo.setAccessibleText(messages.get(MessageKey.SETTINGS_FORM_MODEL));
+        Tips.install(messages, combo, MessageKey.SETTINGS_FORM_MODEL_TIP);
+        combo.setRowFactory(() -> new ModelChoiceCell(
                 listing,
                 viewModel.quantChips(),
                 () -> viewModel.editedProviderId().get(),
                 messages));
-        viewModel.quantChips().fromNames(viewModel.editedProviderId().get(), form.modelChoices());
     }
 
     private HBox entryRow() {
@@ -174,59 +172,30 @@ final class ModelField {
         return label;
     }
 
+    // Every key counts at once, so the check is enabled by typing alone; nothing is asked of the server here.
     private void onEntryTyped(final String text) {
-        if (applying) {
-            return;
-        }
         log.trace("model entry now holds '{}'", text);
         viewModel.setModelText(text);
-        if (isPickFromOpenList(text)) {
-            // The list is still selecting the name; replacing its items now breaks that selection (D5). The commit
-            // that follows the pick restores the whole list.
-            log.debug("model entry follows a name picked in the open list; the list is left as it is");
+    }
+
+    // The combo writes its editor before it reports the commit, so the draft already matches the entry here.
+    private void onCommitted(final @Nullable String value) {
+        if (following) {
+            log.debug("model entry follows a model set from code; nothing is read");
             return;
         }
-        narrow(text);
+        final String model = value == null ? "" : value;
+        log.debug("model entry committed ({} characters)", model.length());
+        viewModel.setModelText(model);
+        viewModel.commitModel();
+        // Settling on a model of a saved provider reads its facts for the chip; typing never does.
+        viewModel.testedSubject().get().ifPresent(viewModel.quantChips()::readFacts);
     }
 
-    private boolean isPickFromOpenList(final String text) {
-        return combo.isShowing() && text.equals(combo.getSelectionModel().getSelectedItem());
-    }
-
-    private void onEntryCommitted() {
-        if (!applying) {
-            log.debug("model entry committed");
-            viewModel.commitModel();
-            // Settling on a model of a saved provider reads its facts for the chip; typing never does.
-            viewModel.testedSubject().get().ifPresent(viewModel.quantChips()::readFacts);
-            // A pick commits while the list is still selecting it, so the whole list comes back after that event.
-            Platform.runLater(() -> narrow(""));
-        }
-    }
-
-    // The offered names that contain the entry's text and the filter's text anywhere, ignoring case and accents.
-    private List<String> matching(final String text) {
-        final List<String> byEntry = ModelNameFilter.narrow(form.modelChoices(), id -> id, id -> id, text);
-        return ModelNameFilter.narrow(byEntry, id -> id, id -> id, filter.text());
-    }
-
-    // The filter only changes which names are listed; the entry, the value and the draft stay as they are.
+    // The filter only changes which names are listed; the entry, the committed name and the draft stay as they are.
     private boolean onFilterTyped(final String typed) {
-        final String entry = combo.getEditor().getText();
-        final List<String> shown = matching(entry);
-        applying = true;
-        try {
-            if (combo.isShowing()) {
-                combo.hide();
-            }
-            combo.getItems().setAll(shown);
-            combo.setVisibleRowCount(Math.clamp(shown.size(), 1, MAX_VISIBLE_ROWS));
-            combo.getEditor().setText(entry);
-            combo.setValue(entry.isEmpty() ? null : entry);
-        } finally {
-            applying = false;
-        }
-        return !shown.isEmpty();
+        combo.setExtraFilter(typed.isBlank() ? null : id -> ModelNameFilter.matches(id, id, typed));
+        return !combo.getItems().isEmpty();
     }
 
     // A filter typed for one server's names would hide another's whole list, so it belongs to the provider it was
@@ -238,69 +207,31 @@ final class ModelField {
     }
 
     private void openList() {
-        combo.getEditor().requestFocus();
+        combo.requestFocus();
         combo.show();
     }
 
-    /**
-     * Narrows the list to the names containing {@code filter} while the entry keeps what was typed. Changing the items
-     * makes the skin rewrite the entry, and the open popup keeps its first height, so the entry is put back and the
-     * popup is reopened at the new size.
-     */
-    private void narrow(final String filter) {
-        final String typed = combo.getEditor().getText();
-        final List<String> shown = matching(filter);
-        log.debug("narrowing the model list to {} name(s)", shown.size());
-        if (combo.isShowing()) {
-            combo.hide();
-        }
-        applying = true;
-        try {
-            if (!shown.equals(combo.getItems())) {
-                combo.getItems().setAll(shown);
-            }
-            combo.setVisibleRowCount(Math.clamp(shown.size(), 1, MAX_VISIBLE_ROWS));
-            this.filter.showNone(shown.isEmpty());
-            combo.setValue(typed.isEmpty() ? null : typed);
-            combo.getEditor().setText(typed);
-            combo.getEditor().positionCaret(typed.length());
-        } finally {
-            applying = false;
-        }
-        if (combo.getEditor().isFocused() && !filter.isEmpty() && !shown.isEmpty()) {
-            combo.show();
-        }
-    }
-
+    // A model set from code (a provider opened, a model adopted) is shown as the committed one; the draft following
+    // the entry's own text is already there.
     private void showModel(final String model) {
-        if (!model.equals(combo.getEditor().getText())) {
-            log.debug("model text of {} character(s) shown in the entry", model.length());
-            applyText(model);
+        if (model.equals(combo.getEditor().getText())) {
+            return;
+        }
+        log.debug("model text of {} character(s) shown in the entry", model.length());
+        following = true;
+        try {
+            combo.select(model.isBlank() ? null : model);
+        } finally {
+            following = false;
         }
     }
 
     private void showOffered() {
-        final String typed = combo.getEditor().getText();
-        final List<String> choices = matching(typed);
+        final List<String> choices = form.modelChoices();
         log.debug("showing {} model(s) to choose from", choices.size());
-        applying = true;
-        try {
-            combo.getItems().setAll(choices);
-            filter.showNone(choices.isEmpty());
-        } finally {
-            applying = false;
-        }
-        applyText(typed);
-        viewModel.quantChips().fromNames(viewModel.editedProviderId().get(), form.modelChoices());
-    }
-
-    private void applyText(final String text) {
-        applying = true;
-        try {
-            combo.getEditor().setText(text);
-            combo.setValue(text.isEmpty() ? null : text);
-        } finally {
-            applying = false;
-        }
+        offered = choices;
+        combo.setChoices(choices);
+        filter.showNone(combo.getItems().isEmpty());
+        viewModel.quantChips().fromNames(viewModel.editedProviderId().get(), choices);
     }
 }

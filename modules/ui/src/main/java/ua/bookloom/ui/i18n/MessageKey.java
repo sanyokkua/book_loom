@@ -585,10 +585,6 @@ public enum MessageKey {
     SETTINGS_PROVIDER_LMSTUDIO("settings.provider.lmstudio"),
     /** Badge on the provider row that is the selected one. */
     SETTINGS_PROVIDER_CURRENT("settings.provider.current"),
-    /** Label before the model chosen for the selected provider. */
-    SETTINGS_MODEL_LABEL("settings.model.label"),
-    /** Hover explanation of the control labelled by {@link #SETTINGS_MODEL_LABEL}. */
-    SETTINGS_MODEL_LABEL_TIP("settings.model.label.tip"),
     /** Shown in place of the model while none is chosen. */
     SETTINGS_MODEL_NOT_CHOSEN("settings.model.notChosen"),
     /** Subtitle of the settings screen: the promise that nothing leaves the machine. */
@@ -941,6 +937,10 @@ public enum MessageKey {
     SETTINGS_FORM_MODEL_REFRESH("settings.form.model.refresh"),
     /** Hover explanation of the control labelled by {@link #SETTINGS_FORM_MODEL_REFRESH}. */
     SETTINGS_FORM_MODEL_REFRESH_TIP("settings.form.model.refresh.tip"),
+    /** Label of the Model row of the provider form. */
+    SETTINGS_FORM_MODEL("settings.form.model"),
+    /** Hover explanation of the control labelled by {@link #SETTINGS_FORM_MODEL}. */
+    SETTINGS_FORM_MODEL_TIP("settings.form.model.tip"),
     /** How to fill the Model field. */
     SETTINGS_FORM_MODEL_HINT("settings.form.model.hint"),
     /** Label of the switch for custom headers. */

@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -253,16 +254,27 @@ class SettingsProviderHelpScreenTest extends SettingsScreenTestBase {
         catalog.respondWith(new ModelInfo("gpt-oss:120b-cloud", true), new ModelInfo("gemma4:e4b", false));
         openSettings();
         awaitFx(() -> modelCombo().getItems().size() == 2);
+        openFold();
+        onFx(() -> modelCombo().show());
+        WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(cellLabel("gpt-oss:120b-cloud")).isEqualTo("cloud");
         assertThat(cellLabel("gemma4:e4b")).isEmpty();
     }
 
-    // The label of the list cell the combo's own factory makes for an id; empty when it carries none.
+    private ListCell<?> popupRow(final String id) {
+        return ((ComboBoxListViewSkin<?>) modelCombo().getSkin())
+                .getPopupContent().lookupAll(".list-cell").stream()
+                        .map(ListCell.class::cast)
+                        .filter(cell -> !cell.isEmpty() && id.equals(cell.getItem()))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("no row holding " + id + " in the open list"));
+    }
+
+    // The label of the open list's row for an id; empty when it carries none.
     private String cellLabel(final String id) {
         return ThemeTestSupport.onFx(() -> {
-            final ListCell<String> cell = modelCombo().getCellFactory().call(null);
-            ((ModelChoiceCell) cell).updateItem(id, false);
+            final ListCell<?> cell = popupRow(id);
             return cell.getGraphic() != null && cell.getGraphic().lookup(".model-cloud") instanceof Label label
                     ? label.getText()
                     : "";
