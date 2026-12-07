@@ -180,6 +180,8 @@ abstract class WorkspaceTestBase {
         onFx(() -> {
             final Scene scene = shell.createScene(WINDOW_WIDTH, WINDOW_HEIGHT);
             stage.setScene(scene);
+            // The registered stage outlives a test; a width one test set (a narrow window) must not reach the next.
+            stage.sizeToScene();
             stage.show();
             injector.getInstance(Navigator.class).openImportEmpty();
         });

@@ -151,8 +151,13 @@ public final class SearchableCombo<T> extends ComboBox<T> {
      */
     public void setChoices(final List<T> items) {
         Objects.requireNonNull(items, "items");
-        log.debug("search combo {} offered {} choices", mode, items.size());
         final List<T> copy = List.copyOf(items);
+        // A list that arrives again unchanged (a provider listed anew after a Test) must not close the open list.
+        if (rows.holds(copy)) {
+            log.debug("search combo {} offered the same {} choices; the list stays as it is", mode, copy.size());
+            return;
+        }
+        log.debug("search combo {} offered {} choices", mode, copy.size());
         hide();
         reshape(() -> rows.setChoices(copy), editorText());
     }

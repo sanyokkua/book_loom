@@ -94,6 +94,20 @@ class SearchableComboTest extends SearchableComboTestBase {
         assertThat(combo.getItems()).containsExactly("gemma4:e4b", "qwen3:8b");
     }
 
+    // IF the same list arriving again (a provider re-listed after a Test) closed the open list, THEN the list a person
+    // just opened would shut under the pointer with nothing changed in it.
+    @Test
+    void setChoices_sameChoicesWhileOpen_keepsTheListOpen() {
+        final SearchableCombo<String> combo =
+                show(SearchableCombo.freeText(List.of("gemma4:e4b", "qwen3:8b"), s -> s, s -> s));
+        interact(combo::show);
+
+        interact(() -> combo.setChoices(List.of("gemma4:e4b", "qwen3:8b")));
+
+        assertThat(combo.isShowing()).isTrue();
+        assertThat(combo.getItems()).containsExactly("gemma4:e4b", "qwen3:8b");
+    }
+
     private SearchableCombo<String> parsedCombo() {
         return show(SearchableCombo.parsed(
                 List.of("English", "Polish", "Ukrainian"),

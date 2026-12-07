@@ -53,6 +53,11 @@ final class ChoiceRows<T> {
         apply();
     }
 
+    /** Whether the choices are exactly {@code items}, in the same order. */
+    boolean holds(final List<T> items) {
+        return all.equals(items);
+    }
+
     /** Narrows the rows further by {@code filter}; null lists every row the typed text leaves. */
     void setExtra(final @Nullable Predicate<T> filter) {
         extra = filter;
