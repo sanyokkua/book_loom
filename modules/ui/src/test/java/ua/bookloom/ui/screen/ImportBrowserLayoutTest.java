@@ -10,6 +10,7 @@ import javafx.css.Styleable;
 import javafx.geometry.Bounds;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
+import javafx.scene.control.TitledPane;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,7 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import ua.bookloom.ui.ThemeTestSupport;
 
 /**
- * How the import page of an open book is arranged: dropzone, verdict line, closed fold, then the one split of chapters,
+ * How the import page of an open book is arranged: dropzone, verdict line, open fold, then the one split of chapters,
  * segments and text, with the text under the segments in the compact layout and the page fitting a large window.
  */
 class ImportBrowserLayoutTest extends ImportBookTestBase {
@@ -84,20 +85,40 @@ class ImportBrowserLayoutTest extends ImportBookTestBase {
         assertThat(boundsOf(BROWSER).getHeight()).isGreaterThanOrEqualTo(BROWSER_MIN_HEIGHT);
     }
 
-    // IF the page needed a scroll bar on a large window, THEN "one screen" would not hold. The full-HD size cannot run
-    // here: JavaFX's headless screen is a 1000 by 1000 pixel buffer, and a window past it (1920 by 1080 or 1000) takes
-    // the toolkit down, so the largest size that fits is used; the page only gains room above it.
+    // IF the page needed a scroll bar on a large window with the fold closed, THEN "one screen" would not hold. The
+    // full-HD size cannot run here: JavaFX's headless screen is a 1000 by 1000 pixel buffer, and a window past it
+    // (1920 by 1080 or 1000) takes the toolkit down, so the largest size that fits is used; the page only gains room
+    // above it.
     @Test
-    void page_largeWindow_needsNoVerticalScroll() throws TimeoutException {
+    void page_largeWindowFoldClosed_needsNoVerticalScroll() throws TimeoutException {
+        openFactsBook();
+        onFx(() -> ((TitledPane) required("import-about")).setExpanded(false));
+
+        showAtSceneSize(1440, 900);
+
+        final ScrollPane scroll = (ScrollPane) required("import-screen");
+        assertThat(contentHeight(scroll)).isLessThanOrEqualTo(viewportHeight(scroll));
+    }
+
+    // IF the open fold took the browser's room, THEN the text would shrink; the design lets the page scroll instead
+    // (D24), so the browser keeps its floor and the page reaches past the viewport.
+    @Test
+    void page_largeWindowFoldOpen_keepsTheBrowserItsFloorAndScrolls() throws TimeoutException {
         openFactsBook();
 
         showAtSceneSize(1440, 900);
 
         final ScrollPane scroll = (ScrollPane) required("import-screen");
-        assertThat(ThemeTestSupport.onFx(
-                        () -> scroll.getContent().getLayoutBounds().getHeight()))
-                .isLessThanOrEqualTo(
-                        ThemeTestSupport.onFx(() -> scroll.getViewportBounds().getHeight()));
+        assertThat(boundsOf(BROWSER).getHeight()).isGreaterThanOrEqualTo(BROWSER_MIN_HEIGHT);
+        assertThat(contentHeight(scroll)).isGreaterThan(viewportHeight(scroll));
+    }
+
+    private static double contentHeight(final ScrollPane scroll) {
+        return ThemeTestSupport.onFx(() -> scroll.getContent().getLayoutBounds().getHeight());
+    }
+
+    private static double viewportHeight(final ScrollPane scroll) {
+        return ThemeTestSupport.onFx(() -> scroll.getViewportBounds().getHeight());
     }
 
     // IF the rows came in another order, THEN the verdict would not read as the answer to the dropped file.

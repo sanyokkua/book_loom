@@ -58,6 +58,7 @@ import ua.bookloom.ui.notify.ModalErrorPresenter;
 import ua.bookloom.ui.notify.ToastStack;
 import ua.bookloom.ui.notify.Toasts;
 import ua.bookloom.ui.screen.ReviewDeskLauncher;
+import ua.bookloom.ui.state.AboutFoldState;
 import ua.bookloom.ui.state.AppLanguage;
 import ua.bookloom.ui.state.AutomationSettings;
 import ua.bookloom.ui.state.BookBriefViewModel;
@@ -219,6 +220,7 @@ public final class UiModule extends AbstractModule {
         // it,
         // and so its listener on the mirror runs before the run-state source's (see StoredBriefFollower).
         bind(StoredBriefFollower.class).asEagerSingleton();
+        bind(AboutFoldState.class).asEagerSingleton();
         bindAnnouncers();
     }
 

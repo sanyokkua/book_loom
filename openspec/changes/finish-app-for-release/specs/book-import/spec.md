@@ -61,7 +61,7 @@ WHEN `Translate automatically` is pressed, the application SHALL open the Transl
 
 ### Requirement: Show the book's details in an About this book fold that opens with the book
 
-WHEN a book is opened or shown on Import, the "About this book" fold SHALL be open and show the cover or "No cover", the file, `Title · Author`, the declared language, DRM and what is kept, omitting a row the book does not state, with a summary line (format, chapters, words, images, cover) in its title bar. A fold the person closed SHALL stay closed until another book is opened, and the text browser below SHALL keep at least 320 pixels of height.
+WHEN a book is opened or shown on Import, the "About this book" fold SHALL be open and show the cover or "No cover", the file, `Title · Author`, the declared language, DRM and what is kept, omitting a row the book does not state, with a summary line (format, chapters, words, images, cover) in its title bar. A fold the person closed SHALL stay closed until another book is opened, and the text browser below SHALL keep at least 360 pixels of height.
 
 **Source**: `design.md#d24--about-this-book-opens-with-the-book`, `research/ui-audit-workflow.md#defects` (W-32). In plain words: the first thing a person wants after dropping a file is to see that BookLoom read the right book. The details used to be one click away behind a closed fold; now they are shown, and one click puts them away for that book.
 
@@ -83,7 +83,7 @@ WHEN a book is opened or shown on Import, the "About this book" fold SHALL be op
 #### Scenario: The text browser keeps its room
 
 - **WHEN** the fold is open in a window 960 by 640 pixels
-- **THEN** the text browser is at least 320 pixels high and the page scrolls to reach its end
+- **THEN** the text browser is at least 360 pixels high and the page scrolls to reach its end
 
 #### Scenario: Both columns of the fold share one row style
 

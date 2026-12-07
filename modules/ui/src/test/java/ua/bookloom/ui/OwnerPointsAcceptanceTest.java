@@ -2,14 +2,23 @@ package ua.bookloom.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.google.inject.Injector;
+import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TitledPane;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import org.junit.jupiter.api.Test;
+import org.testfx.util.WaitForAsyncUtils;
+import ua.bookloom.api.Result;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.ui.control.SearchableCombo;
 import ua.bookloom.ui.state.CurrentProject;
+import ua.bookloom.ui.state.ImportViewModel;
 import ua.bookloom.ui.state.OpenedBookFixture;
 
 /**
@@ -17,6 +26,13 @@ import ua.bookloom.ui.state.OpenedBookFixture;
  * point, so the group is accepted where the owner saw the faults, not only in each control's own tests.
  */
 class OwnerPointsAcceptanceTest extends ShellTestBase {
+
+    private final ScriptedProjectService projects = new ScriptedProjectService();
+
+    @Override
+    protected Injector createInjector(final Locale locale) {
+        return UiTestInjector.builder(locale).projects(projects).build();
+    }
 
     private CurrentProject project() {
         return injector.getInstance(CurrentProject.class);
@@ -52,5 +68,24 @@ class OwnerPointsAcceptanceTest extends ShellTestBase {
 
         final BookBrief brief = Objects.requireNonNull(project().brief().get());
         assertThat(brief.sourceLanguage()).isEqualTo("en");
+    }
+
+    // Point 2 (task 8.3): a book is opened by the real import path and Import is shown; the "About this book" fold is
+    // open, so the person sees at once that the right book was read.
+    @Test
+    void aboutFold_bookOpened_isOpen() throws TimeoutException {
+        final Path source = Path.of("Frankenstein.epub");
+        projects.on(source, Result.ok(BookFixtures.frankensteinImport()));
+        onFx(() -> navigator.navigate(ViewNames.IMPORT));
+        final ImportViewModel viewModel = injector.getInstance(ImportViewModel.class);
+        onFx(() -> viewModel.open(source));
+        WaitForAsyncUtils.waitFor(
+                10,
+                TimeUnit.SECONDS,
+                () -> ThemeTestSupport.onFx(() -> !viewModel.opening().get()));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(ThemeTestSupport.onFx(() -> ((TitledPane) required("import-about")).isExpanded()))
+                .isTrue();
     }
 }

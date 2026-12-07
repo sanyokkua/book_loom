@@ -1349,7 +1349,7 @@ not confirmed in this dialog (the name question lives on the Book Brief, `state/
 **Decision.** The fold is open whenever a book is published to Import; the person's own collapse is kept only until
 another book is opened, not stored. The flag lives in a new small singleton `state/AboutFoldState` (one boolean
 property; it listens to `CurrentProject.book()` and opens on every change of book): `state/ImportViewModel` is 400
-lines, at the file limit, and is not edited. The text browser keeps a minimum height of 320 px so an open fold cannot squeeze it; the page scrolls.
+lines, at the file limit, and is not edited. The text browser keeps a minimum height of 360 px (the floor `StructureTextBrowser` already had) so an open fold cannot squeeze it; the page scrolls.
 
 **Why.** Owner's point 2. The Import view is rebuilt on every visit, so without the boolean a fold the person closed
 would re-open each time they return to the step.
