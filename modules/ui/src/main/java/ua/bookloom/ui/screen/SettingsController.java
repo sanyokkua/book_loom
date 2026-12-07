@@ -24,13 +24,11 @@ import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
 import ua.bookloom.ui.control.Wrapped;
 import ua.bookloom.ui.dialog.ConfirmPrompt;
-import ua.bookloom.ui.dialog.ProviderTestDialog;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.ActivityKind;
 import ua.bookloom.ui.state.ActivityTracker;
 import ua.bookloom.ui.state.ProviderDraft;
-import ua.bookloom.ui.state.ProviderEngine;
 import ua.bookloom.ui.state.ProviderForm;
 import ua.bookloom.ui.state.ProviderInUse;
 import ua.bookloom.ui.state.ProviderRow;
@@ -50,10 +48,9 @@ public final class SettingsController {
 
     private final SettingsViewModel viewModel;
     private final ProviderForm form;
-    private final ProviderEngine engine;
+    private final ProviderParts parts;
     private final Messages messages;
     private final ConfirmPrompt confirm;
-    private final ProviderTestDialog testDialog;
     private final ProviderSwitch providerSwitch;
     private final ActivityTracker activities;
     private final SettingsTabGuard guard;
@@ -125,8 +122,8 @@ public final class SettingsController {
      * Receives the collaborators the injector owns.
      *
      * @param viewModel the state this screen shows
-     * @param parts what the open provider's form holds, saves and deletes, the engine found at its address, and the
-     *     card that shows what a test sent and got back
+     * @param parts what the open provider's form holds, saves and deletes, the engine found at its address, the
+     *     card that shows what a test sent and got back, and what the program says about the picker's model
      * @param messages the catalogue the built rows are worded from
      * @param confirm the question asked before a provider is deleted
      * @param activities the model work under way, which keeps the provider in use from being deleted
@@ -146,11 +143,10 @@ public final class SettingsController {
             final ProviderGuards guards,
             final MemorySource memory) {
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
-        this.form = Objects.requireNonNull(parts, "parts").form();
-        this.engine = parts.engine();
+        this.parts = Objects.requireNonNull(parts, "parts");
+        this.form = parts.form();
         this.messages = Objects.requireNonNull(messages, "messages");
         this.confirm = Objects.requireNonNull(confirm, "confirm");
-        this.testDialog = parts.testDialog();
         this.providerSwitch = Objects.requireNonNull(guards, "guards").providerSwitch();
         this.activities = Objects.requireNonNull(activities, "activities");
         this.guard = guards.guard();
@@ -162,7 +158,7 @@ public final class SettingsController {
     @FXML
     void initialize() {
         log.debug("building the settings screen");
-        formView = new ProviderFormView(viewModel, form, engine, messages, testDialog, memory);
+        formView = new ProviderFormView(viewModel, parts, messages, memory);
         rowList = new ProviderRowList(viewModel, messages, providerList, this::open);
         formBody.getChildren().setAll(formView.node());
         installTips();

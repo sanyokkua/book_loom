@@ -9,6 +9,7 @@ import javafx.beans.value.ObservableValue;
 import javafx.beans.value.WeakChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.collections.WeakListChangeListener;
+import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -17,6 +18,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.ui.MemorySource;
 import ua.bookloom.ui.control.ModelFilterField;
 import ua.bookloom.ui.control.RecommendationLine;
@@ -26,6 +28,7 @@ import ua.bookloom.ui.control.Visibility;
 import ua.bookloom.ui.control.Wrapped;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
+import ua.bookloom.ui.state.ModelFactsSource;
 import ua.bookloom.ui.state.ModelListing;
 import ua.bookloom.ui.state.ModelNameFilter;
 import ua.bookloom.ui.state.ModelRecommendation;
@@ -34,12 +37,15 @@ import ua.bookloom.ui.state.ProviderForm;
 import ua.bookloom.ui.state.SettingsViewModel;
 
 /**
- * The Model entry with its name filter, refresh button and the hints about the listing: a free-text searchable combo
- * whose text is the view model's typed model. The view model outlives this field, so it is observed through weak
- * listeners held by the fields below, which live exactly as long as the nodes that use them.
+ * The Model entry with its name filter, refresh button, the hints about the listing and, under them, what BookLoom
+ * says about the model: a free-text searchable combo whose text is the view model's typed model. The view model
+ * outlives this field, so it is observed through weak listeners held by the fields below, which live exactly as long as
+ * the nodes that use them.
  */
 @Slf4j
 final class ModelField {
+
+    private static final double FACTS_GAP = 6;
 
     private final SettingsViewModel viewModel;
     private final ProviderForm form;
@@ -47,6 +53,8 @@ final class ModelField {
     private final MemorySource memory;
     private final SearchableCombo<String> combo = SearchableCombo.freeText(List.of(), id -> id, text -> text);
     private final ModelFilterField filter;
+    private final ModelFactsSource facts;
+    private final ModelFactsBlock factsBlock;
 
     private final VBox box = new VBox(6);
     private final ListChangeListener<String> onOffered = change -> showOffered();
@@ -55,16 +63,18 @@ final class ModelField {
     private List<String> offered = List.of();
 
     // Set while the entry follows a model set from code (a provider opened, a model adopted), so that showing it is
-    // not taken for the person settling on it, which would read the model's facts from its server. FX thread only.
+    // not taken for the person settling on it; the facts follow that model once, from showModel. FX thread only.
     private boolean following;
 
     ModelField(
             final SettingsViewModel viewModel,
-            final ProviderForm form,
+            final ProviderParts parts,
             final Messages messages,
             final MemorySource memory) {
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
-        this.form = Objects.requireNonNull(form, "form");
+        this.form = Objects.requireNonNull(parts, "parts").form();
+        this.facts = parts.facts();
+        this.factsBlock = new ModelFactsBlock(facts, parts.advice(), viewModel, messages);
         this.messages = Objects.requireNonNull(messages, "messages");
         this.memory = Objects.requireNonNull(memory, "memory");
         this.filter = new ModelFilterField(
@@ -115,12 +125,20 @@ final class ModelField {
                                 listing.noListObtained()),
                         refusal(listing),
                         Wrapped.label(messages.get(MessageKey.SETTINGS_FORM_MODEL_HINT), "hint"));
+        addAdvice();
+    }
+
+    // The recommendation for this computer, then what BookLoom says about the chosen model.
+    private void addAdvice() {
         final ObservableValue<Boolean> forOllama =
                 Bindings.createBooleanBinding(() -> isOllama(form.draft().get()), form.draft());
         RecommendationLine.nodes(messages, memory, "settings-model").forEach(line -> {
             Visibility.bind(line, forOllama);
             box.getChildren().add(line);
         });
+        // Twice the gap between the hints, so the facts about the chosen model read as their own group.
+        VBox.setMargin(factsBlock.node(), new Insets(FACTS_GAP, 0, 0, 0));
+        box.getChildren().add(factsBlock.node());
     }
 
     private static boolean isOllama(final ProviderDraft draft) {
@@ -188,8 +206,7 @@ final class ModelField {
         log.debug("model entry committed ({} characters)", model.length());
         viewModel.setModelText(model);
         viewModel.commitModel();
-        // Settling on a model of a saved provider reads its facts for the chip; typing never does.
-        viewModel.testedSubject().get().ifPresent(viewModel.quantChips()::readFacts);
+        followFacts(model);
     }
 
     // The filter only changes which names are listed; the entry, the committed name and the draft stay as they are.
@@ -204,6 +221,7 @@ final class ModelField {
         if (filter.clear()) {
             log.debug("model filter cleared: provider {} is edited now", providerId);
         }
+        followFacts(viewModel.draftModel().get());
     }
 
     private void openList() {
@@ -224,6 +242,20 @@ final class ModelField {
         } finally {
             following = false;
         }
+        // The view model sets a model before its provider; the source drops that first follow before it asks the
+        // server, because the provider arrives in the same event and the store is read first.
+        followFacts(model);
+    }
+
+    // Choosing or committing a model of a saved provider reads its facts, which asks its server; typing never does,
+    // and a provider being added is asked nothing until it is saved.
+    private void followFacts(final String model) {
+        final String providerId = viewModel.editedProviderId().get();
+        final String chosen = model.strip();
+        final boolean saved =
+                !viewModel.adding().get() && viewModel.configOf(providerId).isPresent();
+        log.debug("model facts: provider '{}' saved {}, model named {}", providerId, saved, !chosen.isEmpty());
+        facts.follow(saved && !chosen.isEmpty() ? new ModelSelection(providerId, chosen) : null);
     }
 
     private void showOffered() {

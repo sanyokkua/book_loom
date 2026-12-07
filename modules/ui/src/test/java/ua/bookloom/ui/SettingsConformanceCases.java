@@ -55,7 +55,10 @@ final class SettingsConformanceCases {
                             new Part("#settings-connection", Kind.BORDER, "border", "#ddd5c8", "#48585f"),
                             new Part("#settings-form-address", Kind.BORDER, "input-border", "#988462", "#7d949e"),
                             // The engine found at the address is a quiet line under it, not a status badge.
-                            new Part("#settings-engine-line", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"))),
+                            new Part("#settings-engine-line", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"),
+                            // The model facts under the picker are quiet lines too, the program's findings included.
+                            new Part("#models-found", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"),
+                            new Part("#models-identity-line", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"))),
             new Screen(
                     "SETTINGS_DELETE_DIALOG",
                     ViewNames.SETTINGS,
@@ -91,7 +94,7 @@ final class SettingsConformanceCases {
                     Preparation.PROVIDER_CONNECTION_FAILED,
                     Overlay.NONE,
                     List.of(new Part("#check-result-CONNECTION", Kind.BACKGROUND, "err-bg", "#f7e4df", "#3b2b28"))),
-            // The Models card is a surface, the program's findings sit in the information tint.
+            // The Models card is a surface; its chooser is edged like every field.
             new Screen(
                     "SETTINGS_MODELS",
                     ViewNames.SETTINGS,
@@ -100,8 +103,6 @@ final class SettingsConformanceCases {
                     List.of(
                             new Part("#models-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
                             new Part("#models-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"),
-                            new Part("#models-found", Kind.BACKGROUND, "info-bg", "#e5edf0", "#293940"),
-                            new Part("#models-identity-line", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"),
                             new Part("#models-model", Kind.BORDER, "input-border", "#988462", "#7d949e"))),
             new Screen(
                     "SETTINGS_MODELS_DIRTY",

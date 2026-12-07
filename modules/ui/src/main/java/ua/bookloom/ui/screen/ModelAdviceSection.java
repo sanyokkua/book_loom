@@ -1,26 +1,22 @@
 package ua.bookloom.ui.screen;
 
-import java.util.Objects;
 import java.util.Optional;
 import javafx.beans.binding.ObjectBinding;
+import javafx.beans.value.ObservableValue;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.llm.ModelSelection;
-import ua.bookloom.ui.i18n.LanguageNames;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.AdviceFollow;
-import ua.bookloom.ui.state.AdviceReader;
 import ua.bookloom.ui.state.AdviceReading;
-import ua.bookloom.ui.state.CurrentProject;
 import ua.bookloom.ui.state.ModelAdviceLines;
-import ua.bookloom.ui.state.ModelEntry;
-import ua.bookloom.ui.state.ModelForm;
+import ua.bookloom.ui.state.ModelAdviceSources;
 
 /**
- * What the Models tab says about the chosen model before its settings: how the name was read, what its quant means,
- * what its maker declares for the open project's languages, the licence note and the thinking hint; and, at the tab's
- * foot, the date of the shipped model knowledge. Advice only: no line changes a setting or blocks the tab.
+ * What BookLoom says about a model from its shipped knowledge: how the name was read, what its quant means, what its
+ * maker declares for the open project's languages, the licence note and the thinking hint; and, as a separate foot,
+ * the date of that knowledge. Advice only: no line changes a setting or blocks anything.
  */
 final class ModelAdviceSection {
 
@@ -30,15 +26,12 @@ final class ModelAdviceSection {
     private final ObjectBinding<@Nullable AdviceReading> reading;
 
     ModelAdviceSection(
-            final AdviceReader reader,
-            final CurrentProject current,
-            final ModelForm form,
-            final Messages messages,
-            final LanguageNames names) {
-        Objects.requireNonNull(form, "form");
-        final ModelAdviceLines lines = new ModelAdviceLines(messages, names);
+            final ModelAdviceSources sources,
+            final ObservableValue<@Nullable ModelSelection> chosen,
+            final Messages messages) {
+        final ModelAdviceLines lines = new ModelAdviceLines(messages, sources.names());
         this.reading = AdviceFollow.of(
-                reader, current, () -> selectionOf(form.selected().get()), form.selected());
+                sources.reader(), sources.current(), () -> Optional.ofNullable(chosen.getValue()), chosen);
         this.top = new VBox(
                 4,
                 AdviceLabels.plain("models-identity-line", reading, lines::identity),
@@ -56,9 +49,5 @@ final class ModelAdviceSection {
 
     Label foot() {
         return foot;
-    }
-
-    private static Optional<ModelSelection> selectionOf(final @Nullable ModelEntry entry) {
-        return entry == null ? Optional.empty() : Optional.of(new ModelSelection(entry.providerId(), entry.modelId()));
     }
 }

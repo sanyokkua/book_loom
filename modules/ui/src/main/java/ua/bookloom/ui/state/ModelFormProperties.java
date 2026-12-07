@@ -30,7 +30,6 @@ abstract class ModelFormProperties {
     final ReadOnlyBooleanWrapper sendingAgain = new ReadOnlyBooleanWrapper(false);
     final ReadOnlyBooleanWrapper refusedFailed = new ReadOnlyBooleanWrapper(false);
     final ReadOnlyObjectWrapper<List<MessageKey>> findings = new ReadOnlyObjectWrapper<>(List.of());
-    final ReadOnlyObjectWrapper<ModelFacts> facts = new ReadOnlyObjectWrapper<>(ModelFacts.NONE);
     final ObservableList<RefusedSetting> refused = FXCollections.observableArrayList();
 
     /** The model whose settings are shown; null until models are listed. */
@@ -86,11 +85,6 @@ abstract class ModelFormProperties {
     /** What stops a save; empty when the draft can be saved. */
     public ReadOnlyObjectProperty<List<MessageKey>> findings() {
         return findings.getReadOnlyProperty();
-    }
-
-    /** What the program says about the chosen model. */
-    public ReadOnlyObjectProperty<ModelFacts> facts() {
-        return facts.getReadOnlyProperty();
     }
 
     /** The settings the chosen model refused, as stored. */

@@ -136,7 +136,11 @@ The effective context is **not** a provider setting: it is resolved per model (s
 
 *Built (finalize 7.2)* (mockups/README.md, decision 6). The Models tab is a **list of models across
 providers** (with ↻ Refresh) and a form for the picked one. **Each model keeps its own settings, all optional — off
-means BookLoom picks the value per task.** The tab opens with **BookLoom's verdict** on the model: "BookLoom's verdict: unknown model / unknown fine-tune /
+means BookLoom picks the value per task.** **What BookLoom says about a model** is not on this tab: it stands as one
+block of quiet `hint` lines, 4 px apart, under the Providers form's model picker (the Model row, design D27), and
+describes the model the picker holds for a saved provider. It is read when a model is chosen or committed there, or the
+provider is opened with its model, never while a name is typed; a provider being added shows nothing and asks nothing.
+The block holds the advice lines (below), then **BookLoom's verdict** on the model: "BookLoom's verdict: unknown model / unknown fine-tune /
 recommended / usable / experimental / not recommended", then " · " and its warnings when it has any (the licence note has
 its own line). Under it, **Found out from the program** says how much the model can read at once and who sets the
 window, by engine: an Ollama model reached natively adds how much is loaded now ("N loaded now", read from `/api/ps`);
@@ -144,8 +148,8 @@ Ollama through `/v1` says "Window: set in Ollama, not by BookLoom"; LM Studio "l
 "set at llama-server start: 16,384 per slot"; any other server shows the readable figure only, and BookLoom never calls
 `/api/ps` for it. **Structured answers** are one row per call kind (Translate, Name reading), each "schema", "plain
 JSON" or "not checked yet" (for example gpt-oss:20b: Translate schema, Name reading plain JSON); with nothing checked
-the one line reads "structured answers: not checked yet — Test inference on the Providers tab checks it". While Use
-context window is off, the field shows the loaded figure as a suggestion; where the engine sets the window (LM Studio,
+the one line reads "structured answers: not checked yet — Test inference on the Providers tab checks it"; the block
+ends with the date of the model facts. On the Models tab, while Use context window is off, the field shows the loaded figure as a suggestion; where the engine sets the window (LM Studio,
 llama-server, Ollama `/v1`) the field is read-only and says who sets it. For an Ollama model the answer-length field
 choice is not offered, only a hint (an Ollama reached through an OpenAI-compatible provider also always receives
 `max_tokens`, whatever the stored choice); after a stored "ignored" verdict from the Advanced features check, a note
@@ -179,7 +183,7 @@ line appears for Ollama providers only (the Ollama dialect, or an engine detecte
 Studio or another server, where `ollama pull` is wrong. No larger model is offered and no model gets a profile, prompt or
 format of its own. The command is text; BookLoom never runs it.
 
-**Model advice lines (built, redesign 9.7).** Under the verdict line, wrapped plain lines, each shown only while it has
+**Model advice lines (built, redesign 9.7).** At the top of the facts block under the model picker, wrapped plain lines, each shown only while it has
 something to say; none is a dialog and none changes a setting. In order: *identity* ("Understood: {model} · {quant} ·
 exact match / recognised as {family}, not this exact model / recognised as a fine-tune of {base} (behaviour of {base}) /
 not recognised", with "(server reports {quant})" when the name and the server disagree); the *quant* sentence for the
@@ -188,7 +192,7 @@ tier, naming the project's target language (none for excellent); the *languages*
 lists languages it then says what is known about the target: "· no target language chosen yet" while no project names
 one, else "· {target} is declared", or "· {target} is not declared" only for a complete list, and nothing more where the
 list cannot tell; or, where a run exists, "· BookLoom tested it for {source} → {target}" instead); the *licence* note for a noncommercial-only model; and the
-*thinking* hint for an Ollama download that cannot turn thinking off. The foot of the tab reads "Model facts as of
+*thinking* hint for an Ollama download that cannot turn thinking off. The last line of the block reads "Model facts as of
 {date}", the `data-version` of the bundled knowledge. At Start the same advice becomes at most one language line, a quant
 line only for a poor, unusable or removed quant (or an acceptable one on a model of 5B or less, unless BookLoom measured
 it), a licence line and a thinking line; Start stays enabled.

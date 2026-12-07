@@ -53,17 +53,21 @@ abstract class ModelFormTestBase extends SettingsViewModelTestBase {
         pool = useCountingPool();
         viewModel = viewModel();
         roster = onFx(() -> new ModelRoster(configs, catalog, modelSettings, viewModel, pool, io));
-        form = onFx(() -> new ModelForm(
-                new ModelSources(
-                        modelSettings,
-                        capabilities,
-                        structured,
-                        new ModelQuantChips(capabilities, new AdviceReader(capabilities, io), io)),
-                roster,
-                viewModel,
-                EnglishMessages.create(),
-                pool,
-                io));
+        form = onFx(() -> new ModelForm(sources(), roster, viewModel, EnglishMessages.create(), pool, io));
+    }
+
+    /** A facts source over the fakes, reading the store and asking the provider on two counted threads. */
+    final ModelFactsSource buildFactsSource() {
+        pool = useCountingPool();
+        return onFx(() -> new ModelFactsSource(sources(), pool, pool));
+    }
+
+    private ModelSources sources() {
+        return new ModelSources(
+                modelSettings,
+                capabilities,
+                structured,
+                new ModelQuantChips(capabilities, new AdviceReader(capabilities, io), io));
     }
 
     final void await(final BooleanSupplier condition) throws Exception {

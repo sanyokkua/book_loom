@@ -5,7 +5,7 @@ import java.util.Objects;
 import ua.bookloom.ui.i18n.LanguageNames;
 
 /**
- * What the advice lines of the Models tab are built from, injected as one.
+ * What the advice lines under the provider form's model picker are built from, injected as one.
  *
  * @param reader where the readings come from
  * @param current the open project, whose brief holds the language pair

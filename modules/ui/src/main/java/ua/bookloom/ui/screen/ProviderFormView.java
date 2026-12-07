@@ -55,17 +55,16 @@ final class ProviderFormView {
 
     ProviderFormView(
             final SettingsViewModel viewModel,
-            final ProviderForm form,
-            final ProviderEngine engine,
+            final ProviderParts parts,
             final Messages messages,
-            final ProviderTestDialog dialog,
             final MemorySource memory) {
-        this.form = Objects.requireNonNull(form, "form");
+        this.form = Objects.requireNonNull(parts, "parts").form();
         this.messages = Objects.requireNonNull(messages, "messages");
         Objects.requireNonNull(viewModel, "viewModel");
-        model = new ModelField(viewModel, form, messages, memory);
-        connection =
-                new ProviderConnectionSection(form, engine, messages, new VBox(4, model.node(), variantLine(engine)));
+        final ProviderTestDialog dialog = parts.testDialog();
+        model = new ModelField(viewModel, parts, messages, memory);
+        connection = new ProviderConnectionSection(
+                form, parts.engine(), messages, new VBox(4, model.node(), variantLine(parts.engine())));
         extras = new ProviderExtrasSection(viewModel, form, messages);
         privacy = new ProviderPrivacyLines(form, messages);
         buildFold(new ProviderChecks(viewModel, messages, dialog));

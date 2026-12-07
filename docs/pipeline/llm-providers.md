@@ -68,9 +68,9 @@ winning:
 2. a built-in row picked from the model's name read with the server's metadata (`profile/BuiltInRows`, per-family rows
    such as `GemmaRows`, `QwenRows`, `MistralRows`, each with its evidence; `profile/ModelIdentityParser` reads a name,
    link, pull command or file name);
-3. the server's facts about the model (`capability/ModelFactsReader`) — read **only when the person acts** (selecting
-   a model, the Models tab, Test, Start, Continue), kept for the session, never stored, every failure answered as
-   "unknown";
+3. the server's facts about the model (`capability/ModelFactsReader`) — read **only when the person acts** (choosing
+   or committing a model in the provider form, Test, Start, Continue), kept for the session, never stored, every
+   failure answered as "unknown";
 4. the person's overrides on Settings › Models.
 
 An unknown model gets `ModelProfile.defaults()`: no thinking control, answers asked through the prompt, BookLoom's own

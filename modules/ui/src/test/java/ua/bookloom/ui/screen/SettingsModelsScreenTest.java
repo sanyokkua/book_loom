@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeoutException;
@@ -25,7 +24,7 @@ import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.state.ModelEntry;
 import ua.bookloom.ui.state.TechnicalDetails;
 
-/** The Models tab as the window builds it: the chooser, what the program says, and the three settings. */
+/** The Models tab as the window builds it: the chooser and the settings of the chosen model. */
 class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
 
     // IF the tab stayed disabled or listed one provider only, THEN a model of the other could not be set up.
@@ -83,39 +82,6 @@ class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
         assertThat(visible("models-unanswered")).isTrue();
         assertThat(shown("models-unanswered"))
                 .isEqualTo("Ollama did not answer, so only its models BookLoom already knows are shown.");
-    }
-
-    // IF only the context length were shown, THEN the loaded figure that suggests the window would be invisible.
-    @Test
-    void found_ollamaReportsBothFigures_showsReadableAndLoaded() throws TimeoutException {
-        capabilities.report("ollama", GEMMA, 131072, 16384);
-
-        openModels();
-
-        assertThat(shown("models-found-text")).contains("131,072 tokens").contains("16,384 loaded now");
-        assertThat(shown("models-found-structured")).contains("structured answers: not checked yet");
-    }
-
-    // IF "not checked yet" named nothing to do, THEN a person could not learn how to get the answer.
-    @Test
-    void found_noInferenceTestThisSession_saysNotCheckedYetAndNamesTheTest() throws TimeoutException {
-        openModels();
-
-        assertThat(shown("models-found-structured"))
-                .contains("not checked yet")
-                .contains("Test inference on the Providers tab");
-    }
-
-    // IF the Ukrainian hint named a label the Providers tab does not show, THEN the person could not find the test.
-    @Test
-    void found_ukrainianNoInferenceTest_namesTheUkrainianTestLabel() throws TimeoutException {
-        useLocale(Locale.of("uk"));
-
-        openModels();
-
-        assertThat(shown("models-found-structured"))
-                .contains(
-                        "\u00ab\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u0438\u0442\u0438 \u0432\u0456\u0434\u043f\u043e\u0432\u0456\u0434\u044c\u00bb");
     }
 
     // IF a stored value were not shown, THEN Save would overwrite it with defaults.
@@ -307,7 +273,8 @@ class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
         assertThat(ThemeTestSupport.onFx(() ->
                         required("models-body").lookup("#models-temperature").isDisabled()))
                 .isFalse();
-        assertThat(shown("models-found-text")).startsWith("Asking the program");
+        assertThat(ThemeTestSupport.onFx(() -> modelForm().facts().get().loading()))
+                .isTrue();
         release.countDown();
         awaitFx(() -> !modelForm().facts().get().loading());
     }

@@ -9,19 +9,23 @@ import ua.bookloom.api.llm.LanguageAdvice;
 import ua.bookloom.api.llm.LanguageState;
 import ua.bookloom.api.llm.ModelNotes;
 import ua.bookloom.api.llm.ModelReport;
+import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.QuantTier;
 import ua.bookloom.ui.AdviceReports;
 import ua.bookloom.ui.state.CurrentProject;
 import ua.bookloom.ui.state.OpenedBookFixture;
 
-/** The identity, quant, languages, licence, thinking and date lines on Settings › Models, scripted at the port. */
+/** The identity, quant, languages, licence, thinking and date lines under the provider form's model picker. */
 class ModelsAdviceLinesTest extends SettingsModelsScreenTestBase {
 
     private static final String PROVIDER = "ollama";
 
+    // The lines stand under the provider form's model picker, describing the model it holds.
     private void openFor(final String source, final String target) throws TimeoutException {
         onFx(() -> OpenedBookFixture.open(injector.getInstance(CurrentProject.class), source, target));
-        openModels();
+        openSettingsSettled();
+        onFx(() -> viewModel().adopt(new ModelSelection(PROVIDER, GEMMA)));
+        openFold();
     }
 
     private void awaitLine(final String id) throws TimeoutException {

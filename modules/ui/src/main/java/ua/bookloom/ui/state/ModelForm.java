@@ -8,15 +8,13 @@ import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.function.UnaryOperator;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.collections.ListChangeListener;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
-import ua.bookloom.api.llm.ModelCapabilities;
-import ua.bookloom.api.llm.ModelReport;
 import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.ModelSettings;
-import ua.bookloom.api.llm.ProbeVerdicts;
 import ua.bookloom.api.llm.RefusedSetting;
 import ua.bookloom.api.persistence.ModelSettingsRepository;
 import ua.bookloom.ui.BackgroundExecutor;
@@ -38,12 +36,9 @@ import ua.bookloom.ui.i18n.Messages;
 public final class ModelForm extends ModelFormProperties {
 
     private final ModelSettingsRepository store;
-    private final ModelCapabilities capabilities;
-    private final ModelQuantChips quantChips;
-    private final StructuredAnswers structured;
+    private final ModelFactsSource factsSource;
     private final SettingsViewModel viewModel;
     private final ExecutorService background;
-    private final ExecutorService io;
     private final Messages messages;
     private ModelDraft baseline = draft.get();
 
@@ -70,16 +65,13 @@ public final class ModelForm extends ModelFormProperties {
             @BackgroundExecutor final ExecutorService background,
             @IoExecutor final ExecutorService io) {
         this.store = Objects.requireNonNull(sources, "sources").store();
-        this.capabilities = sources.capabilities();
-        this.quantChips = sources.quantChips();
-        this.structured = sources.structured();
+        // Its own source: the provider form describes the model its picker holds with another one.
+        this.factsSource = new ModelFactsSource(sources, background, io);
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
         this.messages = Objects.requireNonNull(messages, "messages");
         this.background = Objects.requireNonNull(background, "background");
-        this.io = Objects.requireNonNull(io, "io");
         Objects.requireNonNull(roster, "roster").entries().addListener((ListChangeListener<ModelEntry>)
                 change -> followOffer(roster.entries()));
-        this.structured.revision().addListener(observed -> followStructured());
     }
 
     /**
@@ -102,7 +94,7 @@ public final class ModelForm extends ModelFormProperties {
         show(baseline);
         refused.clear();
         clearFeedback();
-        facts.set(new ModelFacts(null, null, null, List.of(), ProbeVerdicts.none(), structuredOf(entry), true, null));
+        factsSource.follow(new ModelSelection(entry.providerId(), entry.modelId()));
         reading.set(true);
         background.execute(() -> loadStored(entry, mine));
     }
@@ -125,7 +117,7 @@ public final class ModelForm extends ModelFormProperties {
      */
     public void switchContext(final boolean on) {
         edit(current ->
-                current.withContext(on, current.contextText(), facts.get().loaded()));
+                current.withContext(on, current.contextText(), facts().get().loaded()));
     }
 
     /**
@@ -201,6 +193,11 @@ public final class ModelForm extends ModelFormProperties {
         });
     }
 
+    /** What the program says about the chosen model; the Thinking and limits sections read it. */
+    public ReadOnlyObjectProperty<ModelFacts> facts() {
+        return factsSource.facts();
+    }
+
     /**
      * The name the unsaved changes belong to.
      *
@@ -235,42 +232,8 @@ public final class ModelForm extends ModelFormProperties {
         baseline = ModelDraft.of(settings);
         show(baseline);
         refused.setAll(settings.refused());
-        facts.set(facts.get().withVerdicts(settings.probeVerdicts()));
         reading.set(false);
         log.debug("stored settings of {} shown", entry.modelId());
-        io.execute(() -> askReport(entry, mine));
-    }
-
-    private void askReport(final ModelEntry entry, final long mine) {
-        final Result<ModelReport> asked = capabilities.report(new ModelSelection(entry.providerId(), entry.modelId()));
-        final ModelReport report =
-                asked.isOk() ? Objects.requireNonNull(asked.data()) : ModelReport.windowsOnly(null, null);
-        quantChips.publishFacts(new ModelSelection(entry.providerId(), entry.modelId()), report.quantAdvice());
-        Platform.runLater(() -> reported(entry, mine, report));
-    }
-
-    private void reported(final ModelEntry entry, final long mine, final ModelReport report) {
-        if (mine != epoch) {
-            log.debug("report #{} of {} dropped: the latest is #{}", mine, entry.modelId(), epoch);
-            return;
-        }
-        facts.set(new ModelFacts(
-                report.contextLength(),
-                report.loadedContext(),
-                report.verdict(),
-                report.warnings(),
-                facts.get().verdicts(),
-                structuredOf(entry),
-                false,
-                report.thinking()));
-        log.debug(
-                "model {} reported: context {}, loaded {}, verdict {}, warnings {}, thinking {}",
-                entry.modelId(),
-                report.contextLength(),
-                report.loadedContext(),
-                report.verdict(),
-                report.warnings().size(),
-                report.thinking().kind());
     }
 
     private void saved(
@@ -351,19 +314,8 @@ public final class ModelForm extends ModelFormProperties {
         show(baseline);
         refused.clear();
         clearFeedback();
-        facts.set(ModelFacts.NONE);
+        factsSource.follow(null);
         reading.set(false);
-    }
-
-    private void followStructured() {
-        final @Nullable ModelEntry entry = selected.get();
-        if (entry != null) {
-            facts.set(facts.get().withStructured(structuredOf(entry)));
-        }
-    }
-
-    private @Nullable Boolean structuredOf(final ModelEntry entry) {
-        return structured.lookup(entry.providerId(), entry.modelId()).orElse(null);
     }
 
     private static ModelSettings defaultsOf(final ModelEntry entry) {
