@@ -19,7 +19,6 @@ class ScreenConformanceCoverageTest {
         "PROJECTS_EMPTY",
         "IMPORT",
         "BOOK_BRIEF",
-        "BOOK_BRIEF_POLICY_KEYS",
         "IMPORT_DETECTED",
         "IMPORT_CHECKED",
         "NAMES_STYLE",

@@ -6,7 +6,6 @@ import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.function.UnaryOperator;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -53,7 +52,6 @@ public final class BookBriefViewModel {
     private final BriefLanguageFlags flags;
     private final NarratorNotice narratorNotice;
     private final StyleSuggestion style;
-    private final BriefPolicyKeys policyKeys;
     private final @Nullable BriefLock lock;
 
     /**
@@ -84,9 +82,7 @@ public final class BookBriefViewModel {
                 Objects.requireNonNull(projects, "projects"),
                 Objects.requireNonNull(executor, "executor"),
                 Objects.requireNonNull(outcomes, "outcomes"));
-        this.policyKeys = new BriefPolicyKeys(languages, this::change);
         project.brief().addListener((observed, was, now) -> derive(now));
-        project.book().addListener((observed, was, now) -> saver.clearRechecked());
         derive(project.brief().get());
         this.narratorNotice = new NarratorNotice(project, this::setNarratorPerson);
         log.debug(
@@ -110,15 +106,6 @@ public final class BookBriefViewModel {
             final ExecutorService executor,
             final LanguageSupport languages) {
         this(project, projects, executor, languages, null);
-    }
-
-    /**
-     * How many decided segments the last saved Brief change left with a finding to look at.
-     *
-     * @return a read-only property; 0 until a save says otherwise, and again when another book is opened
-     */
-    public ReadOnlyIntegerProperty rechecked() {
-        return saver.rechecked();
     }
 
     /**
@@ -374,12 +361,6 @@ public final class BookBriefViewModel {
 
     private void derive(final @Nullable BookBrief brief) {
         flags.derive(brief);
-        policyKeys.derive(brief);
-    }
-
-    /** The apostrophe, quotation-mark, address and convention choices the target offers, and their setters. */
-    public BriefPolicyKeys policyKeys() {
-        return policyKeys;
     }
 
     /**

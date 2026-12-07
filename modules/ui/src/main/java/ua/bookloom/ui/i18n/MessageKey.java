@@ -1394,8 +1394,6 @@ public enum MessageKey {
     BRIEF_SUGGEST_NO_MODEL("brief.suggest.noModel"),
     /** Banner over the brief while a translation is at work: why nothing can be changed. */
     BRIEF_READ_ONLY_BANNER("brief.readOnly.banner"),
-    /** Banner after a saved Brief key change; argument 0 is how many decided segments now need a look. */
-    BRIEF_RECHECK_BANNER("brief.recheck.banner"),
     /** Second line of the read-only banner: when a change takes effect. */
     BRIEF_READ_ONLY_NOTE("brief.readOnly.note"),
     /** Button on the read-only banner that pauses the translation. */
@@ -1589,42 +1587,6 @@ public enum MessageKey {
     BRIEF_LIKELY("brief.likely"),
     /** Hover explanation of the mark {@link #BRIEF_LIKELY}. */
     BRIEF_LIKELY_TIP("brief.likely.tip"),
-    /** Label of the apostrophe choice the target language offers. */
-    BRIEF_POLICY_APOSTROPHE("brief.policy.apostrophe"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_POLICY_APOSTROPHE}. */
-    BRIEF_POLICY_APOSTROPHE_TIP("brief.policy.apostrophe.tip"),
-    /** Hover explanation of one apostrophe: {0} the character, {1} its code point. */
-    BRIEF_POLICY_APOSTROPHE_OPTION("brief.policy.apostrophe.option"),
-    /** Caption of one apostrophe button: {0} the character, {1} its code point, so the three look different. */
-    BRIEF_POLICY_APOSTROPHE_SEGMENT("brief.policy.apostrophe.segment"),
-    /** Label of the quotation-mark choice the target language offers. */
-    BRIEF_POLICY_QUOTES("brief.policy.quotes"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_POLICY_QUOTES}. */
-    BRIEF_POLICY_QUOTES_TIP("brief.policy.quotes.tip"),
-    /** Hover explanation of one quotation-mark style: {0} the outer marks, {1} the inner marks. */
-    BRIEF_POLICY_QUOTES_OPTION("brief.policy.quotes.option"),
-    /** Label of the default address between strangers. */
-    BRIEF_POLICY_ADDRESS_STRANGERS("brief.policy.address.strangers"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_POLICY_ADDRESS_STRANGERS}. */
-    BRIEF_POLICY_ADDRESS_STRANGERS_TIP("brief.policy.address.strangers.tip"),
-    /** Label of the default address inside a family. */
-    BRIEF_POLICY_ADDRESS_FAMILY("brief.policy.address.family"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_POLICY_ADDRESS_FAMILY}. */
-    BRIEF_POLICY_ADDRESS_FAMILY_TIP("brief.policy.address.family.tip"),
-    /** Hover explanation of the familiar address: {0} the word. */
-    BRIEF_POLICY_ADDRESS_INFORMAL("brief.policy.address.informal"),
-    /** Hover explanation of the polite address: {0} the word. */
-    BRIEF_POLICY_ADDRESS_FORMAL("brief.policy.address.formal"),
-    /** Label of the Ukrainian-style hard-g convention ({@code hardG}). */
-    BRIEF_CONVENTION_HARD_G("brief.convention.hardG"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_CONVENTION_HARD_G}. */
-    BRIEF_CONVENTION_HARD_G_TIP("brief.convention.hardG.tip"),
-    /** Label of a convention the interface has no words for: {0} the convention's key. */
-    BRIEF_CONVENTION_OTHER("brief.convention.other"),
-    /** Hover explanation of a convention the interface has no words for. */
-    BRIEF_CONVENTION_OTHER_TIP("brief.convention.other.tip"),
-    /** Hover explanation of one convention choice: {0} the value. */
-    BRIEF_CONVENTION_OPTION("brief.convention.option"),
     /** Label of the character-and-place-names policy. */
     BRIEF_POLICY_NAMES("brief.policy.names"),
     /** Hover explanation of the control labelled by {@link #BRIEF_POLICY_NAMES}. */

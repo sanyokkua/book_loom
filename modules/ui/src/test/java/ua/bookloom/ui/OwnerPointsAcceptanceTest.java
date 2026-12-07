@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.project.BookBrief;
+import ua.bookloom.pipeline.prompt.LanguageRules;
 import ua.bookloom.ui.control.SearchableCombo;
 import ua.bookloom.ui.state.CurrentProject;
 import ua.bookloom.ui.state.ImportViewModel;
@@ -32,7 +33,10 @@ class OwnerPointsAcceptanceTest extends ShellTestBase {
 
     @Override
     protected Injector createInjector(final Locale locale) {
-        return UiTestInjector.builder(locale).projects(projects).build();
+        return UiTestInjector.builder(locale)
+                .projects(projects)
+                .languages(LanguageRules.bundled())
+                .build();
     }
 
     private CurrentProject project() {
@@ -91,6 +95,17 @@ class OwnerPointsAcceptanceTest extends ShellTestBase {
         assertThat(Objects.requireNonNull(project().brief().get()).targetLanguage())
                 .isNull();
         assertThat(isVisibleInScene("translating-banner")).isFalse();
+    }
+
+    // Point 4 (task 8.5): a Ukrainian target, whose language file once added an apostrophe row, gets the same "How to
+    // translate" rows as every other target.
+    @Test
+    void brief_ukrainianTarget_hasNoApostropheRow() {
+        onFx(() -> OpenedBookFixture.open(project(), null, "uk"));
+        onFx(() -> navigator.navigate(ViewNames.BOOK_BRIEF));
+
+        assertThat(scene.getRoot().lookup("#brief-policy-apostrophe-label")).isNull();
+        assertThat(scene.getRoot().lookup("#brief-policy-apostrophe")).isNull();
     }
 
     // Opens the fixture book by the real import path with Import shown, and waits until it is published.
