@@ -2,6 +2,7 @@ package ua.bookloom.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import javafx.event.Event;
 import javafx.scene.Node;
@@ -12,6 +13,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import org.junit.jupiter.api.Test;
+import ua.bookloom.ui.control.SearchableCombo;
 import ua.bookloom.ui.dialog.ModalCard;
 import ua.bookloom.ui.state.WorkVisibility;
 
@@ -91,6 +93,22 @@ class ModalHostKeyQueueTest extends ShellTestBase {
         press(progress, KeyCode.ESCAPE, false);
 
         assertThat(hidden.get()).isEqualTo(1);
+        assertThat(host().isShowing()).isFalse();
+    }
+
+    // IF the card took every Escape, THEN one slip while searching a choice box would throw the whole dialog away.
+    @Test
+    void escape_inAChoiceBoxWithTypedText_isLeftToTheBoxAndTheNextOneClosesTheCard() {
+        final SearchableCombo<String> box = SearchableCombo.strict(List.of("pl", "uk"), String::toString);
+        final ModalCard form = card("form", box);
+        onFx(() -> host().show(form, false));
+
+        onFx(() -> box.getEditor().setText("zzz"));
+        press(box.getEditor(), KeyCode.ESCAPE, false);
+
+        assertThat(host().isShowing()).isTrue();
+        assertThat(box.getEditor().getText()).isEmpty();
+        press(box.getEditor(), KeyCode.ESCAPE, false);
         assertThat(host().isShowing()).isFalse();
     }
 

@@ -15,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import ua.bookloom.ui.control.SearchableCombo;
 import ua.bookloom.ui.dialog.ModalCard;
 
 /**
@@ -41,6 +42,9 @@ final class CardKeys {
     static void handle(final Node card, final Scene scene, final KeyEvent event, final Runnable otherwise) {
         Objects.requireNonNull(otherwise, "otherwise");
         if (event.getCode() == KeyCode.ESCAPE) {
+            if (isCancellingASearch(event)) {
+                return;
+            }
             event.consume();
             final Runnable own = card instanceof ModalCard modal ? modal.onEscape() : null;
             log.debug("Escape on card {} runs {}", card.getId(), own == null ? "the layer's action" : "its own action");
@@ -51,6 +55,20 @@ final class CardKeys {
             event.consume();
             moveFocus(card, scene, event.isShiftDown());
         }
+    }
+
+    // A choice box with an unfinished search takes the Escape itself; the card closes on the next one.
+    private static boolean isCancellingASearch(final KeyEvent event) {
+        Node node = event.getTarget() instanceof Node target ? target : null;
+        while (node != null) {
+            if (node instanceof SearchableCombo<?> combo) {
+                final boolean cancelling = combo.hasEditToCancel();
+                log.debug("Escape in choice box {}: {}", combo.getId(), cancelling ? "left to it" : "the card's");
+                return cancelling;
+            }
+            node = node.getParent();
+        }
+        return false;
     }
 
     private static void enter(final Node card, final KeyEvent event) {

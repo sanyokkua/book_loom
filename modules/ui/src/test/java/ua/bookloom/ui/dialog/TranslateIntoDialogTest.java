@@ -6,10 +6,13 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -130,6 +133,66 @@ class TranslateIntoDialogTest extends ShellTestBase {
 
         assertThat(((SearchableCombo<String>) languages()).getCommitted()).isEqualTo("pl");
         assertThat(name().getPromptText()).isEqualTo("Earth Gravity · EN → PL");
+    }
+
+    @SuppressWarnings("unchecked")
+    private ListCell<String> row(final String tag) {
+        final Node list = ((ComboBoxListViewSkin<?>) languages().getSkin()).getPopupContent();
+        return list.lookupAll(".list-cell").stream()
+                .map(node -> (ListCell<String>) node)
+                .filter(cell -> tag.equals(cell.getItem()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no row " + tag + " in the open list"));
+    }
+
+    // IF the click on the only row were ignored, THEN the person would type Polish and still have no language.
+    @Test
+    void languages_typedPolThenRowClicked_choosesPolish() {
+        ask("en");
+
+        clickOn(languages());
+        write("Pol");
+        clickOn(row("pl"));
+
+        assertThat(((SearchableCombo<String>) languages()).getCommitted()).isEqualTo("pl");
+        assertThat(name().getPromptText()).isEqualTo("Earth Gravity · EN → PL");
+        assertThat(create().isDisable()).isFalse();
+        assertThat(answers).isEmpty();
+    }
+
+    // IF Escape closed the card while the search was unfinished, THEN one slip would throw the dialog away.
+    @Test
+    void languages_typedPolThenEscape_clearsTheBoxAndKeepsTheDialog() {
+        ask("en");
+        final int all = languages().getItems().size();
+
+        clickOn(languages());
+        write("Pol");
+        type(KeyCode.ESCAPE);
+
+        assertThat(languages().getEditor().getText()).isEmpty();
+        assertThat(((SearchableCombo<String>) languages()).getCommitted()).isNull();
+        assertThat(languages().getItems()).hasSize(all);
+        assertThat(answers).isEmpty();
+        assertThat(isVisibleInScene("translateinto-card")).isTrue();
+
+        type(KeyCode.ESCAPE);
+
+        assertThat(answers).containsExactly("cancelled");
+    }
+
+    // With no row left the list is closed, so only the box itself knows there is an unfinished search to cancel.
+    @Test
+    void languages_typedNoMatchThenEscape_clearsTheBoxAndKeepsTheDialog() {
+        ask("en");
+
+        clickOn(languages());
+        write("zzz");
+        type(KeyCode.ESCAPE);
+
+        assertThat(languages().getEditor().getText()).isEmpty();
+        assertThat(answers).isEmpty();
+        assertThat(isVisibleInScene("translateinto-card")).isTrue();
     }
 
     @Test

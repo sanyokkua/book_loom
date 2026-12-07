@@ -114,7 +114,11 @@ public final class SearchableCombo<T> extends ComboBox<T> {
         });
         addEventFilter(KeyEvent.KEY_RELEASED, this::released);
         // Only a choice made from code through the selection model arrives this way; gestures commit directly.
-        valueProperty().addListener((obs, was, now) -> chosenFromList(now));
+        valueProperty().addListener((obs, was, now) -> {
+            if (!updating && now != null) {
+                commit(now, Source.LIST);
+            }
+        });
     }
 
     /** A box that keeps the previous value when the typed text names no entry. */
@@ -330,22 +334,19 @@ public final class SearchableCombo<T> extends ComboBox<T> {
         return true;
     }
 
+    /** Whether Escape would cancel something here: the list is open or the text differs from the committed name. */
+    public boolean hasEditToCancel() {
+        return isShowing() || !editorText().equals(displayName(committed.get()));
+    }
+
     private boolean escape() {
-        final String shown = displayName(committed.get());
-        if (!isShowing() && editorText().equals(shown)) {
+        if (!hasEditToCancel()) {
             return false;
         }
         log.debug("search combo {} edit cancelled; the committed name is shown again", mode);
         hide();
-        showWhole(shown);
+        showWhole(displayName(committed.get()));
         return true;
-    }
-
-    private void chosenFromList(final @Nullable T chosen) {
-        if (updating || chosen == null) {
-            return;
-        }
-        commit(chosen, Source.LIST);
     }
 
     private void settle(final boolean focused) {
