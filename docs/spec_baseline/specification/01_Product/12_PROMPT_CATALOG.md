@@ -1192,8 +1192,8 @@ never touched — and check it against the target language's rules (`TargetValid
 kept as written; a stress mark; no capital at all for a capitalised name (`capitalisation differs`; a translated common
 word in lower case such as `місто` and the later part of a hyphenated name such as `Бейкер-стріт` pass); a different
 number of words for a name, a hyphenated word counting as its parts on both sides (`different number of words`;
-`Бейкер-стріт` for `Baker Street` passes); and the other alternative of a convention the Brief stores (`conventions=`
-in the language file; `hard g is spelled ґ, the book uses г`), the file's default being the unmarked spelling. A
+`Бейкер-стріт` for `Baker Street` passes). A convention's alternative spellings (Ukrainian г and ґ) are read as the same name when forms are
+compared; no target is refused for them (`glossary/TargetConventions`). A
 review flag keeps a row out too: a name's target that ends like an oblique form (the `nonNominativeEndings` check above)
 or a vocative (`-ю` in Ukrainian, an ending of the file's vocative rows that no nominative row ends in) reads `not the
 dictionary form`. A row that passes is accepted as the person's: locked when `LockRule` locks it (an identifier, a kept

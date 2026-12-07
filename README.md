@@ -57,8 +57,9 @@ The quality setting (Fast, Balanced, Max) changes only the fixing call and how f
 | **Names & style** | **Export** |
 | ![Names and style](docs/screens/03-names-and-style.png) | ![Export](docs/screens/05-export.png) |
 
-Settings has Providers (engine detection, connection tests), Models (per-model facts and overrides), Generation,
-Automation, Appearance and Storage & logs: ![Settings, Models tab](docs/screens/06-settings-models.png)
+Settings has Providers (engine detection, connection tests, the model picker with what BookLoom knows about the chosen
+model), Models (the settings of the current model), Generation, Automation, Appearance and Storage & logs:
+![Settings, Models tab](docs/screens/06-settings-models.png)
 
 The screens show invented sample books.
 

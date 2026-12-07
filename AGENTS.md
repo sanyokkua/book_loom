@@ -36,13 +36,17 @@ canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUni
 ## Where it stands — keep this section current
 
 - In progress: `finish-app-for-release` (`openspec/changes/finish-app-for-release/`), work list `tasks.md`. Groups
-  1–7 are done. Group 5's consistency pass was measured on three whole books, and its thresholds stay
+  1–8 are built. Group 5's consistency pass was measured on three whole books, and its thresholds stay
   (`docs/evaluation/results-finish-release.md#consistency-whole-books`). The proofread edit-size target of task 5.9
   was missed: 66.9 and 36.4 tokens per item against ≤ 19.7 and ≤ 7.7 (`#lean-run-step2-edits`). That result is
   reported to the owner. Group 6: every run does the Prepare steps the person left undone (brief suggestion and
   names pass inside the run), Start asks nothing, Import offers Translate automatically; the panel of that path is in
   `#autonomous-path`. Group 7 (merge at Max) was built, measured on a replayed fork and reverted: no gain on the blind panel
-  (`#merge-at-max`), so Max keeps the proofread windows alone. Next: group 8.
+  (`#merge-at-max`), so Max keeps the proofread windows alone. Group 8 answers the owner's five points
+  (`OwnerPointsAcceptanceTest`): the searchable choice box works as a standard combo box, the Import "About this book"
+  fold opens with each book, the Book Brief has the same rows for every target language, and the model facts stand under
+  the provider form's model picker with Settings › Models editing only the current model. The hand checks of tasks 8.2,
+  8.3, 8.4 and 8.7 in the running window are still to do. Next: group 9.
 - Built and accepted: `redesign-translation-pipeline`, archived 2026-11-12. What each module does today, the accepted
   known limits and the closing-run figures: `docs/architecture/overview.md#what-is-built`.
 - The whole workflow runs from the window and the command line on a stored project (SQLite `bookloom.db`).
