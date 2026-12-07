@@ -91,6 +91,7 @@ final class ConformancePreparations {
             case GLOSSARY_WHILE_HIDDEN -> listAGlossaryAndHideThePass();
             case BOOK_WITHOUT_LANGUAGE -> openABookWithoutLanguage();
             case BRIEF_SUGGESTED -> suggestTheBrief();
+            case BRIEF_TOLD_AS_I -> new ImportPreparations(injector, projects).openABookToldAsI();
             case PROJECTS_LISTED -> listProjects();
             case PROJECTS_EMPTY -> awaitNode("projects-empty-card");
             case READY_QUANT_CHIP -> new ImportPreparations(injector, projects).chooseAModelWithAGoodQuant();

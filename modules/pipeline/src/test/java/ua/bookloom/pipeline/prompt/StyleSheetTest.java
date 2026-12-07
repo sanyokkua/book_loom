@@ -6,15 +6,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import ua.bookloom.api.pipeline.QualityDial;
-import ua.bookloom.api.project.Address;
-import ua.bookloom.api.project.AddressForm;
 import ua.bookloom.api.project.AlsoTranslate;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.FootnotePolicy;
@@ -23,7 +20,6 @@ import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
-import ua.bookloom.api.project.QuoteStyle;
 import ua.bookloom.api.project.Register;
 import ua.bookloom.api.project.UnitPolicy;
 
@@ -65,15 +61,9 @@ class StyleSheetTest {
                         "Units: convert measurements given in prose to metric units."));
     }
 
-    // Written against a brief that still stores the keys (task 8.6, red first); task 8.7 drops the with… calls.
     @Test
     void of_defaultBriefForUkrainian_hasNoApostropheQuoteAddressOrHardGLine() {
-        final BookBrief brief = BookBrief.defaults("en")
-                .withLanguages("en", "uk")
-                .withApostrophe("ʼ")
-                .withQuoteStyle(new QuoteStyle("„", "“", "‚", "‘"))
-                .withDefaultAddress(new Address(AddressForm.FORMAL, AddressForm.INFORMAL))
-                .withConventions(Map.of("hardG", "ґ"));
+        final BookBrief brief = BookBrief.defaults("en").withLanguages("en", "uk");
 
         assertThat(StyleSheet.from(brief).text()).isEqualTo(DEFAULT_LINE);
     }

@@ -8,49 +8,22 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import ua.bookloom.api.pipeline.FieldEvidence.Basis;
-import ua.bookloom.api.project.Address;
-import ua.bookloom.api.project.AddressForm;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.Narrator.GenderOrigin;
 import ua.bookloom.api.project.NarratorPerson;
-import ua.bookloom.api.project.QuoteStyle;
 import ua.bookloom.api.project.Register;
 
-/** One rule writes a suggestion into the brief: the policy keys stay, the likely marks follow the suggestion. */
+/** One rule writes a suggestion into the brief: the likely marks follow the suggestion. */
 class BriefMergeTest {
 
-    private static final QuoteStyle QUOTES = new QuoteStyle("«", "»", "„", "“");
-    private static final Address ADDRESS = new Address(AddressForm.FORMAL, AddressForm.INFORMAL);
-    private static final Map<String, String> CONVENTIONS = Map.of("hyphenSpacing", "spaced");
     private static final ua.bookloom.api.project.BriefField GENRE_MARK = ua.bookloom.api.project.BriefField.GENRE;
-
-    private static BookBrief withKeys(final BookBrief brief, final Set<ua.bookloom.api.project.BriefField> likely) {
-        return brief.withApostrophe("’")
-                .withQuoteStyle(QUOTES)
-                .withDefaultAddress(ADDRESS)
-                .withConventions(CONVENTIONS)
-                .withLikely(likely);
-    }
 
     private static BriefSuggestion suggestion(
             @Nullable final String genre, final Register register, final Map<BriefField, FieldEvidence> evidence) {
         return new BriefSuggestion(
                 genre, register, null, "adults", NarratorPerson.UNSPECIFIED, Gender.UNKNOWN, evidence);
-    }
-
-    @Test
-    void apply_brief_keepsApostropheQuoteStyleAddressAndConventions() {
-        final BookBrief held = withKeys(BookBrief.defaults("en"), Set.of());
-
-        final BookBrief merged = BriefMerge.apply(held, suggestion("Gothic novel", Register.FORMAL_LITERARY, Map.of()));
-
-        assertThat(merged.genre()).isEqualTo("Gothic novel");
-        assertThat(merged.apostrophe()).isEqualTo("’");
-        assertThat(merged.quoteStyle()).isEqualTo(QUOTES);
-        assertThat(merged.defaultAddress()).isEqualTo(ADDRESS);
-        assertThat(merged.conventions()).isEqualTo(CONVENTIONS);
     }
 
     // IF a likely field were not stored, THEN a guess would later read as a settled value.

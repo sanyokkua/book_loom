@@ -222,6 +222,21 @@ class SqliteDatabaseTest {
         }
     }
 
+    @Test
+    void open_fileStampedWithTheFingerprintThatHeldTheBriefKeys_isSetAsideAndAFreshOneOpens() {
+        try (SqliteDatabase first = open()) {
+            first.write("mark", h -> {
+                h.execute("insert into settings(key, value, type) values ('k', 'v', 'STRING')");
+                return h.execute(
+                        "update meta set value = ? where key = 'record_shapes'",
+                        StoredShapesTest.HELD_THE_BRIEF_CHOICES);
+            });
+        }
+        try (SqliteDatabase second = open()) {
+            assertSetAsideAndFresh(second);
+        }
+    }
+
     private void assertSetAsideAndFresh(final SqliteDatabase fresh) {
         assertThat(dir.resolve("bookloom.db.old-20261020-101530")).exists();
         assertThat(storedShapes(fresh)).isEqualTo(StoredShapes.current());

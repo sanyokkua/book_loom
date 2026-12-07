@@ -92,6 +92,21 @@ final class ImportPreparations {
         WaitForAsyncUtils.waitForFxEvents();
     }
 
+    /** Opens a book found told as "I" with no narrator gender stated, so the brief's tone card shows its notice. */
+    void openABookToldAsI() throws TimeoutException {
+        final Path source = Path.of("/books/Frankenstein.epub");
+        projects.on(
+                source,
+                Result.ok(BookFixtures.withNarratorHint(
+                        BookFixtures.frankensteinImport(), BookFixtures.firstPersonHint())));
+        onFx(() -> {
+            injector.getInstance(ImportViewModel.class).open(source);
+            return null;
+        });
+        awaitState(ImportState.Detected.class);
+        WaitForAsyncUtils.waitForFxEvents();
+    }
+
     // The service is held, so the page stays on "Reading..." with its bar and Cancel.
     void readABook() throws TimeoutException {
         final Path source = Path.of("Frankenstein.epub");

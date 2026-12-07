@@ -114,7 +114,6 @@ public final class GlossaryLabels {
                     case STRESS_MARK -> MessageKey.NAMES_STYLE_ISSUE_STRESS_MARK;
                     case CAPITALISATION -> MessageKey.NAMES_STYLE_ISSUE_CAPITALISATION;
                     case WORD_COUNT, WORD_COUNT_DIFFERS -> MessageKey.NAMES_STYLE_ISSUE_WORD_COUNT;
-                    case CONVENTION -> MessageKey.NAMES_STYLE_ISSUE_CONVENTION;
                     case RESPELLING -> MessageKey.NAMES_STYLE_ISSUE_RESPELLING;
                     case OBLIQUE_ENDING -> MessageKey.NAMES_STYLE_ISSUE_OBLIQUE_ENDING;
                 });

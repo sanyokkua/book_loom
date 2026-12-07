@@ -14,6 +14,9 @@ class StoredShapesTest {
     /** The fingerprint at task 4.7 (commit 9d4f966), the last build that stored a summary of each finished chapter. */
     static final String HELD_THE_SUMMARY_STORE = "e2d2aedc1e7edec219ca64e7d737876dbf39a08dbf679809122f062caca26803";
 
+    /** The fingerprint at commit f3aa654 (task 8.6), the last build whose brief stored an apostrophe, quotes, an address and conventions. */
+    static final String HELD_THE_BRIEF_CHOICES = "fd75bc96b7929c105f6fd4da91f0a1650c6fef3e3e7c5a3cb773ebb6bfa21657";
+
     private enum Colour {
         RED,
         BLUE
@@ -151,13 +154,29 @@ class StoredShapesTest {
         assertThat(StoredShapes.current()).isEqualTo(StoredShapes.current()).hasSize(64);
     }
 
-    // The new Brief keys and the per-kind speeds are part of the stored shapes, so an older database is set aside.
+    // The per-kind speeds stay among the stored shapes and the old measured one is gone.
     @Test
-    void fingerprint_afterBriefKeysAndSecondsPerCall_differs() {
-        final String described = StoredShapes.describe(StoredShapes.ROOTS);
+    void describe_afterSecondsPerCall_holdsThemAndNoMeasuredSecondsPerSegment() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS))
+                .contains("secondsPerCall:")
+                .doesNotContain("measuredSecondsPerSegment");
+    }
 
-        assertThat(described).contains("secondsPerCall:", "quoteStyle:", "defaultAddress:", "apostrophe:");
-        assertThat(described).doesNotContain("measuredSecondsPerSegment");
+    // The brief holds nothing the window cannot set, so a database that stored the four is set aside (design D26).
+    @Test
+    void describe_bookBrief_holdsNoApostropheQuoteAddressOrConventions() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS))
+                .doesNotContain(
+                        "apostrophe:java.lang.String",
+                        "quoteStyle:{",
+                        "defaultAddress:{",
+                        "QUOTE_STYLE",
+                        "DEFAULT_ADDRESS");
+    }
+
+    @Test
+    void fingerprint_bookBriefWithoutTheFourComponents_differsFromTheRecordedOldOne() {
+        assertThat(StoredShapes.current()).isNotEqualTo(HELD_THE_BRIEF_CHOICES);
     }
 
     // A segment record no longer counts repair rounds (its components are listed in name order, so the reviewed mark

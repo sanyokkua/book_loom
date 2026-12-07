@@ -15,9 +15,5 @@ public enum BriefField {
     BALANCE,
     ALSO_TRANSLATE,
     DIAL,
-    NARRATOR,
-    APOSTROPHE,
-    QUOTE_STYLE,
-    DEFAULT_ADDRESS,
-    CONVENTIONS
+    NARRATOR
 }

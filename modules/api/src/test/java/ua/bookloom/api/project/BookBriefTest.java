@@ -3,7 +3,8 @@ package ua.bookloom.api.project;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.Map;
+import java.lang.reflect.RecordComponent;
+import java.util.Arrays;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -107,34 +108,13 @@ class BookBriefTest {
                 .isTrue();
     }
 
-    // One character means one code point: a pair of characters is not an apostrophe.
+    // The likely marks survive a change of language and default to none.
     @Test
-    void withApostrophe_twoCharacters_isRejected() {
+    void withLikely_thenLanguages_keepsThemAndDefaultsAreEmpty() {
         final BookBrief base = BookBrief.defaults("en");
+        final BookBrief declared = base.withLikely(Set.of(BriefField.GENRE)).withLanguages("en", "uk");
 
-        assertThatThrownBy(() -> base.withApostrophe("''")).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    // The policy keys survive a change of language and default to "the target file's default".
-    @Test
-    void withPolicyKeys_thenLanguages_keepsThemAndDefaultsAreEmpty() {
-        final BookBrief base = BookBrief.defaults("en");
-        final BookBrief declared = base.withApostrophe("\u2019")
-                .withQuoteStyle(new QuoteStyle("\u00ab", "\u00bb", "\u201e", "\u201c"))
-                .withDefaultAddress(new Address(AddressForm.INFORMAL, AddressForm.FORMAL))
-                .withConventions(Map.of("hardG", "\u0433"))
-                .withLikely(Set.of(BriefField.GENRE))
-                .withLanguages("en", "uk");
-
-        assertThat(declared.apostrophe()).isEqualTo("\u2019");
-        assertThat(declared.quoteStyle()).isEqualTo(new QuoteStyle("\u00ab", "\u00bb", "\u201e", "\u201c"));
-        assertThat(declared.defaultAddress()).isEqualTo(new Address(AddressForm.INFORMAL, AddressForm.FORMAL));
-        assertThat(declared.conventions()).containsEntry("hardG", "\u0433");
         assertThat(declared.likely()).containsExactly(BriefField.GENRE);
-        assertThat(base.apostrophe()).isNull();
-        assertThat(base.quoteStyle()).isNull();
-        assertThat(base.defaultAddress()).isNull();
-        assertThat(base.conventions()).isEmpty();
         assertThat(base.likely()).isEmpty();
     }
 
@@ -146,12 +126,34 @@ class BookBriefTest {
         final BookBrief edited = byModel.withLanguages("en", "uk")
                 .withNarrator(new Narrator(NarratorPerson.FIRST, Gender.FEMALE))
                 .withGenre("fantasy")
-                .withApostrophe("\u2019")
                 .withLikely(Set.of(BriefField.GENRE));
 
         assertThat(edited.dialByModel()).isTrue();
         assertThat(edited.dial()).isEqualTo(QualityDial.FAST);
         assertThat(edited.withDial(QualityDial.MAX).dialByModel()).isFalse();
         assertThat(BookBrief.defaults("en").dialByModel()).isFalse();
+    }
+
+    // The record holds only what the window sets (design D26): no apostrophe, quotation marks, address or conventions.
+    @Test
+    void components_areExactlyTheOnesTheWindowSets() {
+        assertThat(Arrays.stream(BookBrief.class.getRecordComponents()).map(RecordComponent::getName))
+                .containsExactly(
+                        "sourceLanguage",
+                        "targetLanguage",
+                        "genre",
+                        "register",
+                        "voiceEra",
+                        "audience",
+                        "names",
+                        "foreignPassages",
+                        "footnotes",
+                        "units",
+                        "balance",
+                        "alsoTranslate",
+                        "dial",
+                        "narrator",
+                        "likely",
+                        "dialByModel");
     }
 }

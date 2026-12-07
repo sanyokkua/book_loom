@@ -21,9 +21,6 @@ public enum TargetIssue {
     /** A name's words, counted by their hyphenated parts, differ in number from the term's. */
     WORD_COUNT,
 
-    /** The other alternative of a convention the Book Brief stores (the hard g spelled {@code ґ} where it uses {@code г}). */
-    CONVENTION,
-
     /** Not one of the forms the accepted target's name table generates. */
     RESPELLING,
 

@@ -116,7 +116,7 @@ class BookBriefSamePairScreenTest extends BriefRunScreenTestBase {
         chooseGerman();
         projects.edits()
                 .onMakeSecondTranslation(Result.ok(new ProjectChange.Saved(
-                        stored("de", NameOrigin.USER, SECOND_NAME).project(), 0)));
+                        stored("de", NameOrigin.USER, SECOND_NAME).project())));
 
         onFx(() -> samePair.makeSecond(SECOND_NAME));
         ProjectFixtures.awaitBackgroundIdle(injector);

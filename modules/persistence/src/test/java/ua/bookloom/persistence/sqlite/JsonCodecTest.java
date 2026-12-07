@@ -1,6 +1,7 @@
 package ua.bookloom.persistence.sqlite;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
 import java.nio.file.Path;
@@ -36,8 +37,6 @@ import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.PromptSection;
 import ua.bookloom.api.pipeline.ProofreadSummary;
 import ua.bookloom.api.pipeline.QualityDial;
-import ua.bookloom.api.project.Address;
-import ua.bookloom.api.project.AddressForm;
 import ua.bookloom.api.project.AlsoTranslate;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.BriefField;
@@ -58,7 +57,6 @@ import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.api.project.ProofreadOutcome;
 import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.api.project.QaFinding;
-import ua.bookloom.api.project.QuoteStyle;
 import ua.bookloom.api.project.Register;
 import ua.bookloom.api.project.RunRecord;
 import ua.bookloom.api.project.SegmentPath;
@@ -316,14 +314,10 @@ class JsonCodecTest {
         assertThat(codec.read(json, ModelSettings.class)).isEqualTo(stored);
     }
 
-    // The Brief's policy keys, a lemma entry and the seconds per call kind come back as written.
+    // The Brief's likely marks, a lemma entry and the seconds per call kind come back as written.
     @Test
-    void roundTrip_lemmaEntryBriefKeysAndSecondsPerCall() {
-        final BookBrief declared = brief().withApostrophe("\u2019")
-                .withQuoteStyle(new QuoteStyle("\u00ab", "\u00bb", "\u201e", "\u201c"))
-                .withDefaultAddress(new Address(AddressForm.INFORMAL, AddressForm.FORMAL))
-                .withConventions(Map.of("hardG", "\u0433"))
-                .withLikely(Set.of(BriefField.GENRE));
+    void roundTrip_lemmaEntryBriefLikelyAndSecondsPerCall() {
+        final BookBrief declared = brief().withLikely(Set.of(BriefField.GENRE));
         final ModelSettings measured = modelSettings().withMeasuredSpeed(CallKind.DRAFT, 3.0, MeasuredFrom.TEST);
 
         assertThat(codec.read(codec.write(glossary()), GlossaryEntry.class)).isEqualTo(glossary());
@@ -331,6 +325,17 @@ class JsonCodecTest {
         final ModelSettings back = codec.read(codec.write(measured), ModelSettings.class);
         assertThat(back.speedOf(CallKind.DRAFT)).hasValue(new MeasuredSpeed(3.0, MeasuredFrom.TEST));
         assertThat(back).isEqualTo(measured);
+    }
+
+    // A brief written before the apostrophe left the record is refused, which is why the fingerprint sets such a
+    // database aside before any record is read (design D26).
+    @Test
+    void decode_briefWrittenBeforeThisChange_isRefused() {
+        final String json = codec.write(brief());
+        final String old = json.replaceFirst("\\{", "{\"apostrophe\":\"\u2019\",");
+
+        assertThat(old).contains("\"apostrophe\"");
+        assertThatThrownBy(() -> codec.read(old, BookBrief.class)).isInstanceOf(RuntimeException.class);
     }
 
     private static ModelSettings modelSettings() {

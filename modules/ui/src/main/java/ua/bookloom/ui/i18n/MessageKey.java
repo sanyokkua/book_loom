@@ -1989,8 +1989,6 @@ public enum MessageKey {
     NAMES_STYLE_ISSUE_CAPITALISATION("namesStyle.issue.capitalisation"),
     /** Why a target is refused or flagged: another number of words. */
     NAMES_STYLE_ISSUE_WORD_COUNT("namesStyle.issue.wordCount"),
-    /** Why a target is refused: spelled against a convention the Book Brief stores. */
-    NAMES_STYLE_ISSUE_CONVENTION("namesStyle.issue.convention"),
     /** Why a target is refused: not a form of the accepted name. */
     NAMES_STYLE_ISSUE_RESPELLING("namesStyle.issue.respelling"),
     /** Why a target is flagged: it is not the dictionary form. */

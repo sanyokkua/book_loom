@@ -511,16 +511,9 @@ deferrals the code part would settle left out, each read by `WindowFingerprint.i
 already agrees with — so Continue is offered for it too).
 Events: `ProofreadForecast`, `ProofreadRoundStarted`, `ProofreadWindowRead`.
 
-## brief-key-recheck {#brief-key-recheck}
+## export-untranslated {#export-untranslated}
 
-When the person saves a Book Brief whose **apostrophe** or **quote style** changed, `run/BriefKeyRecheck` re-runs the
-typography pass by code over the masked target of every decided segment that no person reviewed or edited, with the new
-keys, and compares it with the same pass under the old keys, so only a difference the key change causes counts. A
-segment it would still change gets the finding `audit:normalised` (listed under "Worth a second look" with the label
-`typography`); its status and target are not changed, and the audit's next run replaces the finding. A changed default
-address or declared convention has no check that reads stored text yet, so it re-checks nothing. The count of segments
-carrying the finding reaches the Book Brief as `ProjectChange.Saved.rechecked`, which shows a banner; a failed re-check
-is a warning in the log and the brief is saved all the same. The Export screen separately states, before Export book,
+The Export screen separately states, before Export book,
 how many segments have no translation and will be written in the source language: the number
 `ExportOpenWork.untranslated`, which `EffectiveTargets.apply` decides (a flagged segment with no usable target, a stored
 target whose formatting marks cannot be restored). The Finished state gives the same number.

@@ -71,6 +71,7 @@ final class ConformanceCases {
         GLOSSARY_WHILE_HIDDEN,
         BOOK_WITHOUT_LANGUAGE,
         BRIEF_SUGGESTED,
+        BRIEF_TOLD_AS_I,
         PROJECTS_LISTED,
         PROJECTS_EMPTY,
         READY_QUANT_CHIP,
@@ -217,6 +218,13 @@ final class ConformanceCases {
                             // The predicted Tone & style is the right column's one card, drawn like the decisions.
                             new Part("#brief-tone-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
                             new Part("#brief-tone-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"))),
+            // A book told as "I" with no narrator gender stated: the tone card's notice, in muted text.
+            new Screen(
+                    "BOOK_BRIEF_NARRATOR_NOTICE",
+                    ViewNames.BOOK_BRIEF,
+                    Preparation.BRIEF_TOLD_AS_I,
+                    Overlay.NONE,
+                    List.of(new Part("#brief-tone-narrator-notice", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"))),
             new Screen(
                     "BOOK_BRIEF_AUTO_SOURCE",
                     ViewNames.BOOK_BRIEF,
