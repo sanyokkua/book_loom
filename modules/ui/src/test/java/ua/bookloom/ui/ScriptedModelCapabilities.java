@@ -2,6 +2,7 @@ package ua.bookloom.ui;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -38,6 +39,7 @@ public final class ScriptedModelCapabilities implements ModelCapabilities {
     private volatile String date = "";
     private final AtomicInteger fxThreadCalls = new AtomicInteger();
     private final Map<String, CountDownLatch> holds = new ConcurrentHashMap<>();
+    private volatile @Nullable RuntimeException reportFailure;
 
     /** A port that knows nothing about any model. */
     public static ScriptedModelCapabilities idle() {
@@ -116,6 +118,11 @@ public final class ScriptedModelCapabilities implements ModelCapabilities {
         return new QuantAdvice(token, null, null, false, false, false, null, null, tier, "test");
     }
 
+    /** Makes every later report throw {@code thrown}, the way a defective adapter would. */
+    public void throwOnReport(final RuntimeException thrown) {
+        reportFailure = Objects.requireNonNull(thrown, "thrown");
+    }
+
     /** Makes every later report of this model wait for {@code release}, the way a slow provider would. */
     public void holdUntil(final String providerId, final String modelId, final CountDownLatch release) {
         holds.put(providerId + "/" + modelId, release);
@@ -174,6 +181,10 @@ public final class ScriptedModelCapabilities implements ModelCapabilities {
             fxThreadCalls.incrementAndGet();
         }
         asked.add(providerId + "/" + modelId);
+        final RuntimeException failure = reportFailure;
+        if (failure != null) {
+            throw failure;
+        }
         final ModelReport report =
                 reports.getOrDefault(providerId + "/" + modelId, ModelReport.windowsOnly(null, null));
         awaitHold(holds.get(providerId + "/" + modelId));

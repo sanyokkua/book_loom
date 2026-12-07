@@ -112,6 +112,25 @@ class ModalHostKeyQueueTest extends ShellTestBase {
         assertThat(host().isShowing()).isFalse();
     }
 
+    // IF the card took every Enter, THEN the default button would fire with the value the person was typing over.
+    @Test
+    void enter_inAChoiceBoxWithTypedText_isLeftToTheBoxAndTheNextOneRunsTheDefault() {
+        final SearchableCombo<String> box = SearchableCombo.strict(List.of("pl", "uk"), String::toString);
+        final ModalCard form = card("form", box);
+        onFx(() -> {
+            host().show(form, false);
+            box.select("pl");
+            box.getEditor().setText("uk");
+        });
+
+        press(box.getEditor(), KeyCode.ENTER, false);
+
+        assertThat(confirmed.get()).isZero();
+        assertThat(box.getCommitted()).isEqualTo("uk");
+        press(box.getEditor(), KeyCode.ENTER, false);
+        assertThat(confirmed.get()).isEqualTo(1);
+    }
+
     @Test
     void escape_onACardThatMustBeAnswered_isIgnored() {
         final ModalCard must = card("must", new Button("Other"));

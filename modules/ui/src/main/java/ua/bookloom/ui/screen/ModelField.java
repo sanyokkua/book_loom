@@ -2,6 +2,7 @@ package ua.bookloom.ui.screen;
 
 import java.util.List;
 import java.util.Objects;
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableBooleanValue;
@@ -221,7 +222,7 @@ final class ModelField {
         if (filter.clear()) {
             log.debug("model filter cleared: provider {} is edited now", providerId);
         }
-        followFacts(viewModel.draftModel().get());
+        followSettled();
     }
 
     private void openList() {
@@ -242,9 +243,13 @@ final class ModelField {
         } finally {
             following = false;
         }
-        // The view model sets a model before its provider; the source drops that first follow before it asks the
-        // server, because the provider arrives in the same event and the store is read first.
-        followFacts(model);
+        followSettled();
+    }
+
+    // The view model sets a model and its provider one after the other, in either order, so the facts follow once the
+    // event is over and both have settled: a model is never paired with the provider left behind.
+    private void followSettled() {
+        Platform.runLater(() -> followFacts(viewModel.draftModel().get()));
     }
 
     // Choosing or committing a model of a saved provider reads its facts, which asks its server; typing never does,

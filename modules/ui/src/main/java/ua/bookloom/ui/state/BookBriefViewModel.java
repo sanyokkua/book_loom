@@ -4,6 +4,7 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -198,8 +199,22 @@ public final class BookBriefViewModel {
      * @param tag a normalized language tag
      */
     public void setTargetLanguage(final String tag) {
+        setTargetLanguage(tag, stored -> {});
+    }
+
+    /**
+     * Chooses the target language for a caller that may act only once it is stored, as a run started from the answer.
+     *
+     * @param tag a normalized language tag
+     * @param answered hears, on the FX thread, the stored brief once the change was stored, or null when it was not
+     *     (no book, a read-only brief, a refused or failed save)
+     */
+    public void setTargetLanguage(final String tag, final Consumer<@Nullable BookBrief> answered) {
         Objects.requireNonNull(tag, "tag");
-        change("target language", tag, brief -> brief.withLanguages(brief.sourceLanguage(), tag));
+        Objects.requireNonNull(answered, "answered");
+        if (!change("target language", tag, null, b -> b.withLanguages(b.sourceLanguage(), tag), answered)) {
+            answered.accept(null);
+        }
     }
 
     /**
@@ -210,7 +225,7 @@ public final class BookBriefViewModel {
     public void setGenre(final String genre) {
         final String text = BriefRebuild.blankToNull(genre);
         log.trace("genre is now '{}'", text);
-        change("genre", text == null ? CLEARED : "set", BriefField.GENRE, brief -> brief.withGenre(text));
+        change("genre", text == null ? CLEARED : "set", BriefField.GENRE, brief -> brief.withGenre(text), null);
     }
 
     /**
@@ -225,7 +240,8 @@ public final class BookBriefViewModel {
                 "voice and era",
                 text == null ? CLEARED : "set",
                 BriefField.VOICE_ERA,
-                brief -> brief.withVoiceEra(text));
+                brief -> brief.withVoiceEra(text),
+                null);
     }
 
     /**
@@ -236,13 +252,18 @@ public final class BookBriefViewModel {
     public void setAudience(final String audience) {
         final String text = BriefRebuild.blankToNull(audience);
         log.trace("audience is now '{}'", text);
-        change("audience", text == null ? CLEARED : "set", BriefField.AUDIENCE, brief -> brief.withAudience(text));
+        change(
+                "audience",
+                text == null ? CLEARED : "set",
+                BriefField.AUDIENCE,
+                brief -> brief.withAudience(text),
+                null);
     }
 
     /** Sets the register the translation is written in. */
     public void setRegister(final Register register) {
         Objects.requireNonNull(register, "register");
-        change("register", register.name(), BriefField.REGISTER, brief -> BriefRebuild.of(brief, register));
+        change("register", register.name(), BriefField.REGISTER, brief -> BriefRebuild.of(brief, register), null);
     }
 
     /** Sets how character and place names are rendered. */
@@ -326,37 +347,40 @@ public final class BookBriefViewModel {
     }
 
     private void change(final String field, final String value, final UnaryOperator<BookBrief> edit) {
-        change(field, value, null, edit);
+        change(field, value, null, edit, null);
     }
 
     private void changeNarrator(final String field, final String value, final UnaryOperator<Narrator> edit) {
-        change(field, value, BriefField.NARRATOR, brief -> brief.withNarrator(edit.apply(brief.narrator())));
+        change(field, value, BriefField.NARRATOR, brief -> brief.withNarrator(edit.apply(brief.narrator())), null);
     }
 
-    // A field the person edits is no longer a guess: it leaves the likely set whatever the edit made of it.
-    private void change(
+    // A field the person edits is no longer a guess: it leaves the likely set whatever the edit made of it. Answers
+    // whether a save was sent, which alone tells {@code answered} its outcome.
+    private boolean change(
             final String field,
             final String value,
             final @Nullable BriefField edited,
-            final UnaryOperator<BookBrief> edit) {
+            final UnaryOperator<BookBrief> edit,
+            final @Nullable Consumer<@Nullable BookBrief> answered) {
         final OpenedBook book = project.book().get();
         final BookBrief current = project.brief().get();
         if (book == null || current == null) {
             log.debug("{} not changed: no book is open", field);
-            return;
+            return false;
         }
         if (lock != null && lock.readOnly().get()) {
             log.debug("{} not changed: the brief is read-only", field);
-            return;
+            return false;
         }
         final BookBrief changed = BriefRebuild.confirmed(edit.apply(current), edited);
         log.debug("{} is now {}", field, value);
         if (changed.equals(current)) {
             log.debug("{} was already so; nothing is saved", field);
-            return;
+            return false;
         }
         project.replaceBrief(changed);
-        saver.enqueue(book.projectId(), changed);
+        saver.enqueue(book.projectId(), changed, answered);
+        return true;
     }
 
     private void derive(final @Nullable BookBrief brief) {

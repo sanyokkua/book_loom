@@ -60,7 +60,7 @@ abstract class ModelFormTestBase extends SettingsViewModelTestBase {
         return onFx(() -> new ModelFactsSource(sources(), pool, pool));
     }
 
-    private ModelSources sources() {
+    final ModelSources sources() {
         return new ModelSources(
                 modelSettings,
                 capabilities,

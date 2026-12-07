@@ -18,7 +18,9 @@ import ua.bookloom.ui.dialog.TargetLanguagePrompt;
  * Asks for the target language before an automatic translation starts on a brief that has none (design D23): the
  * answer is stored in the brief, which unlocks Names &amp; style and Translating, and then the start goes on. The
  * languages the book's other projects already translate into are listed off the FX thread first, so the question
- * keeps Start off for a pair the store would refuse. FX thread only.
+ * keeps Start off for a pair the store would refuse. The start waits until the brief holding the answer is stored,
+ * because the run reads the stored brief; a refused or failed save starts nothing. A press while a question or its save
+ * is pending is ignored. FX thread only.
  */
 @Slf4j
 @Singleton
@@ -29,6 +31,7 @@ public final class TargetBeforeStart {
     private final BookBriefViewModel brief;
     private final TargetLanguagePrompt prompt;
     private final OffThread calls;
+    private boolean pending;
 
     /**
      * Builds the step.
@@ -68,6 +71,11 @@ public final class TargetBeforeStart {
             start.run();
             return;
         }
+        if (pending) {
+            log.debug("automatic translation pressed again while the target language is being asked: ignored");
+            return;
+        }
+        pending = true;
         log.info("automatic translation pressed with no target language: asking for one");
         calls.call(
                 "list the projects to find the targets the book already has",
@@ -83,6 +91,7 @@ public final class TargetBeforeStart {
         final @Nullable OpenedBook open = current.book().get();
         if (open == null || !open.projectId().equals(book.projectId())) {
             log.debug("project {} was closed while its projects were listed: nothing is asked", book.projectId());
+            pending = false;
             return;
         }
         final List<String> used = usedTargets(book.projectId(), listed);
@@ -91,10 +100,28 @@ public final class TargetBeforeStart {
                 used,
                 tag -> {
                     log.info("target language {} chosen at the start: stored in the brief, then starting", tag);
-                    brief.setTargetLanguage(tag);
-                    start.run();
+                    brief.setTargetLanguage(tag, stored -> startWhenStored(book.projectId(), tag, stored, start));
                 },
-                () -> log.debug("the target language question was cancelled: nothing is started"));
+                () -> {
+                    pending = false;
+                    log.debug("the target language question was cancelled: nothing is started");
+                });
+    }
+
+    // The refusal or failure itself is reported where the save is answered (the same-pair question, its WARN line).
+    private void startWhenStored(
+            final String projectId, final String tag, final @Nullable BookBrief stored, final Runnable start) {
+        pending = false;
+        final @Nullable OpenedBook open = current.book().get();
+        if (stored == null || !tag.equals(stored.targetLanguage())) {
+            log.info(
+                    "target language {} was not stored in the brief of project {}: nothing is started", tag, projectId);
+        } else if (open == null || !open.projectId().equals(projectId)) {
+            log.debug("project {} was closed while its brief was saved: nothing is started", projectId);
+        } else {
+            log.debug("target language {} is stored in the brief of project {}: starting", tag, projectId);
+            start.run();
+        }
     }
 
     // The targets of the book's other projects; with no listing the question still opens, with nothing marked.

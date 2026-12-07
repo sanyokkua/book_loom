@@ -1,8 +1,11 @@
 package ua.bookloom.ui.state;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -20,12 +23,14 @@ import ua.bookloom.api.project.BookBrief;
  *
  * <p>The pool runs tasks on several threads, so two saves sent together could finish in either order and leave the
  * project holding the older brief. A brief handed in while a save is in flight therefore waits, and only the newest
- * waiting one is sent, since it holds every earlier change. Touched on the FX thread only.
+ * waiting one is sent, since it holds every earlier change. A caller that must act on the stored brief hands in a
+ * callback: it hears the stored brief once the save carrying its change was stored, or null when that save was refused,
+ * failed or never sent. Touched on the FX thread only.
  */
 @Slf4j
 final class BriefSaver {
 
-    private record Save(String projectId, BookBrief brief) {}
+    private record Save(String projectId, BookBrief brief, List<Consumer<@Nullable BookBrief>> answered) {}
 
     private final ProjectService projects;
     private final ExecutorService executor;
@@ -43,22 +48,44 @@ final class BriefSaver {
         return saving.getReadOnlyProperty();
     }
 
-    void enqueue(final String projectId, final BookBrief brief) {
+    /**
+     * Saves {@code brief}, now or after the save in flight.
+     *
+     * @param answered hears the stored brief, or null when this change was not stored; null when nobody waits for it
+     */
+    void enqueue(
+            final String projectId, final BookBrief brief, final @Nullable Consumer<@Nullable BookBrief> answered) {
+        final List<Consumer<@Nullable BookBrief>> callers = new ArrayList<>();
+        if (answered != null) {
+            callers.add(answered);
+        }
         // A same-language pair is shown but never stored, so the project keeps its pair and name until they differ.
         if (brief.targetLanguage() != null && Objects.equals(brief.sourceLanguage(), brief.targetLanguage())) {
             log.debug(
                     "the brief of project {} is not saved: source and target are both {}",
                     projectId,
                     brief.targetLanguage());
+            tell(callers, null);
             return;
         }
-        final Save save = new Save(projectId, brief);
         if (saving.get()) {
             log.debug("a save is in flight; the newest brief waits");
-            waiting = save;
+            final @Nullable Save before = waiting;
+            if (before != null) {
+                callers.addAll(0, before.answered());
+            }
+            waiting = new Save(projectId, brief, List.copyOf(callers));
             return;
         }
-        send(save);
+        send(new Save(projectId, brief, List.copyOf(callers)));
+    }
+
+    private static void tell(final List<Consumer<@Nullable BookBrief>> callers, final @Nullable BookBrief stored) {
+        if (!callers.isEmpty()) {
+            log.debug(
+                    "{} waiting for the save told it was {}", callers.size(), stored == null ? "not stored" : "stored");
+        }
+        callers.forEach(caller -> caller.accept(stored));
     }
 
     private void send(final Save save) {
@@ -69,6 +96,7 @@ final class BriefSaver {
         } catch (RejectedExecutionException rejected) {
             log.warn("the brief of project {} could not be saved", save.projectId(), rejected);
             saving.set(false);
+            tell(save.answered(), null);
         }
     }
 
@@ -107,13 +135,15 @@ final class BriefSaver {
 
     private void saved(final Save save, final @Nullable Result<ProjectChange> answer) {
         final UnaryOperator<BookBrief> fix = logResult(save, answer);
-        final Save next = waiting;
+        final @Nullable Save next = waiting;
         waiting = null;
         if (next == null) {
             saving.set(false);
-            return;
+        } else {
+            log.debug("sending the brief that waited");
+            send(new Save(next.projectId(), fix.apply(next.brief()), next.answered()));
         }
-        log.debug("sending the brief that waited");
-        send(new Save(next.projectId(), fix.apply(next.brief())));
+        final boolean stored = answer != null && answer.data() instanceof ProjectChange.Saved;
+        tell(save.answered(), stored ? save.brief() : null);
     }
 }

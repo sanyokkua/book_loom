@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
@@ -95,7 +96,18 @@ public final class ModelFactsSource {
         }
         log.debug("reading the facts of {} of {}, reading #{}", chosen.modelId(), chosen.providerId(), mine);
         facts.set(new ModelFacts(null, null, null, List.of(), ProbeVerdicts.none(), structuredOf(chosen), true, null));
-        background.execute(() -> loadStored(chosen, mine));
+        submit(background, () -> loadStored(chosen, mine), chosen, mine);
+    }
+
+    // A refused task (the executor shut down) still ends the loading, with no facts.
+    private void submit(
+            final ExecutorService executor, final Runnable task, final ModelSelection chosen, final long mine) {
+        try {
+            executor.execute(task);
+        } catch (RejectedExecutionException rejected) {
+            log.warn("the facts of model {} could not be read: the task was refused", chosen.modelId(), rejected);
+            reported(chosen, mine, ModelReport.windowsOnly(null, null));
+        }
     }
 
     /** What the program says about the followed model; {@link ModelFacts#NONE} while none is followed. */
@@ -115,11 +127,23 @@ public final class ModelFactsSource {
 
     // The form that edits the settings reports an unreadable store; here the verdicts are simply not known.
     private void loadStored(final ModelSelection chosen, final long mine) {
-        final Result<Optional<ModelSettings>> found = store.find(chosen.providerId(), chosen.modelId());
-        final @Nullable ModelSettings settings =
-                found.isOk() ? Objects.requireNonNull(found.data()).orElse(null) : null;
-        log.debug("stored settings of {} read: found {}, failed {}", chosen.modelId(), settings != null, found.isErr());
-        Platform.runLater(() -> stored(chosen, mine, settings));
+        @Nullable ModelSettings settings = null;
+        try {
+            final Result<Optional<ModelSettings>> found = store.find(chosen.providerId(), chosen.modelId());
+            settings = found.isOk() ? Objects.requireNonNull(found.data()).orElse(null) : null;
+            log.debug(
+                    "stored settings of {} read: found {}, failed {}",
+                    chosen.modelId(),
+                    settings != null,
+                    found.isErr());
+        } catch (RuntimeException thrown) {
+            log.warn(
+                    "reading the stored settings of model {} threw; its verdicts are not known",
+                    chosen.modelId(),
+                    thrown);
+        }
+        final @Nullable ModelSettings read = settings;
+        Platform.runLater(() -> stored(chosen, mine, read));
     }
 
     private void stored(final ModelSelection chosen, final long mine, final @Nullable ModelSettings settings) {
@@ -131,15 +155,22 @@ public final class ModelFactsSource {
             refused.setAll(settings.refused());
             facts.set(facts.get().withVerdicts(settings.probeVerdicts()));
         }
-        io.execute(() -> askReport(chosen, mine));
+        submit(io, () -> askReport(chosen, mine), chosen, mine);
     }
 
     private void askReport(final ModelSelection chosen, final long mine) {
-        final Result<ModelReport> asked = capabilities.report(chosen);
-        final ModelReport report =
-                asked.isOk() ? Objects.requireNonNull(asked.data()) : ModelReport.windowsOnly(null, null);
-        quantChips.publishFacts(chosen, report.quantAdvice());
-        Platform.runLater(() -> reported(chosen, mine, report));
+        ModelReport report = ModelReport.windowsOnly(null, null);
+        try {
+            final Result<ModelReport> asked = capabilities.report(chosen);
+            if (asked.isOk()) {
+                report = Objects.requireNonNull(asked.data());
+            }
+            quantChips.publishFacts(chosen, report.quantAdvice());
+        } catch (RuntimeException thrown) {
+            log.warn("asking the server about model {} threw; it is described with no facts", chosen.modelId(), thrown);
+        }
+        final ModelReport answered = report;
+        Platform.runLater(() -> reported(chosen, mine, answered));
     }
 
     private void reported(final ModelSelection chosen, final long mine, final ModelReport report) {

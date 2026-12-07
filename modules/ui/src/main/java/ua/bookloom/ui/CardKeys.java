@@ -22,7 +22,8 @@ import ua.bookloom.ui.dialog.ModalCard;
  * Enter, Escape and Tab the same way on every card, whichever layer shows it: Enter runs the card's enabled default
  * button (Ctrl or Command with Enter inside a text area, where plain Enter adds a line, and everywhere on a card that
  * asks for it, {@link ModalCard#setEnterNeedsShortcut}), Escape runs the card's own
- * escape action or else the layer's, and Tab walks the card's controls and wraps. FX thread only.
+ * escape action or else the layer's, and Tab walks the card's controls and wraps. A choice box with an unfinished
+ * search takes Enter and Escape itself. FX thread only.
  */
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs, so it
 // cannot see the private constructor @NoArgsConstructor generates (ADR-0024).
@@ -42,7 +43,7 @@ final class CardKeys {
     static void handle(final Node card, final Scene scene, final KeyEvent event, final Runnable otherwise) {
         Objects.requireNonNull(otherwise, "otherwise");
         if (event.getCode() == KeyCode.ESCAPE) {
-            if (isCancellingASearch(event)) {
+            if (isInAnUnfinishedSearch(event)) {
                 return;
             }
             event.consume();
@@ -57,14 +58,19 @@ final class CardKeys {
         }
     }
 
-    // A choice box with an unfinished search takes the Escape itself; the card closes on the next one.
-    private static boolean isCancellingASearch(final KeyEvent event) {
+    // A choice box with an unfinished search takes Escape and Enter itself: Escape cancels the search and Enter
+    // chooses from it, so the card closes or runs its default button only on the next press.
+    private static boolean isInAnUnfinishedSearch(final KeyEvent event) {
         Node node = event.getTarget() instanceof Node target ? target : null;
         while (node != null) {
             if (node instanceof SearchableCombo<?> combo) {
-                final boolean cancelling = combo.hasEditToCancel();
-                log.debug("Escape in choice box {}: {}", combo.getId(), cancelling ? "left to it" : "the card's");
-                return cancelling;
+                final boolean unfinished = combo.hasEditToCancel();
+                log.debug(
+                        "{} in choice box {}: {}",
+                        event.getCode(),
+                        combo.getId(),
+                        unfinished ? "left to it" : "the card's");
+                return unfinished;
             }
             node = node.getParent();
         }
@@ -72,6 +78,9 @@ final class CardKeys {
     }
 
     private static void enter(final Node card, final KeyEvent event) {
+        if (isInAnUnfinishedSearch(event)) {
+            return;
+        }
         final boolean inTextArea = event.getTarget() instanceof TextArea;
         final boolean shortcut = event.isControlDown() || event.isMetaDown();
         if (inTextArea && !shortcut) {

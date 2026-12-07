@@ -91,6 +91,19 @@ class SettingsProviderModelFactsTest extends SettingsModelsScreenTestBase {
         assertThat(capabilities.asked()).doesNotContain("ollama/lapa", "lmstudio/" + GEMMA);
     }
 
+    // IF the facts followed the model while its provider was still the old one, THEN a change of event order would
+    // send the question to the server left behind; the pair is never even looked up.
+    @Test
+    void facts_otherProvidersModelAdopted_neverPairsTheModelWithTheOldProvider() throws TimeoutException {
+        capabilities.advise("lmstudio", "lapa", understood("Lapa"), LanguageAdvice.NEUTRAL);
+        factsFor("ollama", GEMMA);
+
+        onFx(() -> viewModel().adopt(new ModelSelection("lmstudio", "lapa")));
+
+        awaitText("models-identity-line", "Understood: Lapa");
+        assertThat(modelSettings.finds()).doesNotContain("ollama/lapa");
+    }
+
     // IF a provider being added were described, THEN its server would be asked before the person saved it.
     @Test
     void facts_newProviderNothingTyped_showsNothingAndAsksNothing() throws TimeoutException {

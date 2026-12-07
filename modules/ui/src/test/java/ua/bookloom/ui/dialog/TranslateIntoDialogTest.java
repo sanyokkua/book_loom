@@ -160,6 +160,43 @@ class TranslateIntoDialogTest extends ShellTestBase {
         assertThat(answers).isEmpty();
     }
 
+    // With no row left the list is closed, so the Enter reaches the card first; IF the card took it, THEN Create would
+    // make a Polish project while the box shows the tag the person typed.
+    @Test
+    void languages_committedThenTypedGermanTagAndEnter_choosesGermanAndKeepsTheDialog() {
+        ask("en");
+        choose("pl");
+
+        clickOn(languages());
+        onFx(() -> languages().getEditor().clear());
+        write("de-LI");
+        final SearchableCombo<String> box = (SearchableCombo<String>) languages();
+        final boolean listOpen = box.isShowing();
+        type(KeyCode.ENTER);
+
+        assertThat(listOpen).isFalse();
+        assertThat(box.getCommitted()).isEqualTo("de");
+        assertThat(answers).isEmpty();
+        assertThat(isVisibleInScene("translateinto-card")).isTrue();
+    }
+
+    // IF the card's Enter ran before the box's, THEN Create would make a project with the language typed over.
+    @Test
+    void languages_committedThenTypedGerDownAndEnter_choosesGermanAndKeepsTheDialog() {
+        ask("en");
+        choose("pl");
+
+        clickOn(languages());
+        onFx(() -> languages().getEditor().clear());
+        write("German");
+        type(KeyCode.DOWN);
+        type(KeyCode.ENTER);
+
+        assertThat(((SearchableCombo<String>) languages()).getCommitted()).isEqualTo("de");
+        assertThat(answers).isEmpty();
+        assertThat(isVisibleInScene("translateinto-card")).isTrue();
+    }
+
     // IF Escape closed the card while the search was unfinished, THEN one slip would throw the dialog away.
     @Test
     void languages_typedPolThenEscape_clearsTheBoxAndKeepsTheDialog() {
