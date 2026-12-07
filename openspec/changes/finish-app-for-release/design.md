@@ -1541,8 +1541,9 @@ The mockup file moves (D37); these cases change whatever its path is.
   case's expected bounds are re-read, not its colours (task 8.3).
 - `ScreenConformanceCoverageTest`'s checklist loses `BOOK_BRIEF_POLICY_KEYS` (task 8.5); `SETTINGS_MODELS` and
   `SETTINGS_MODELS_DIRTY` stay.
-- `ThemeTokenCatalogueTest`: no token is added or removed by groups 8 and 9 (task 9.14 changes which token a rule
-  uses, not the catalogue).
+- `ThemeTokenCatalogueTest`: no token is added or removed by groups 8 and 9. Task 9.14 changes which token a rule
+  uses, and, by the owner's decision of 2026-12-07, the dark value of `-color-info-bg` (the dark information banner
+  stood almost on the page colour); the catalogue test, `09_THEMING.md` and the mockup take the new value.
 - `i18n/VocabularyTest`, `MessageBundleParityTest`, `MessageKeyRegistryTest`, `TipKeysTest`: every task that removes
   or adds a key does so in `MessageKey`, `messages_en` and `messages_uk` together, so these stay green task by task.
 

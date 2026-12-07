@@ -40,7 +40,7 @@ Every banner SHALL draw its mark with the icon set the navigation uses — one i
 
 #### Scenario: One information mark
 
-- **WHEN** the Export information banner, the Models information banner and the keep-awake note are shown
+- **WHEN** the Export information banner, the provider form's engine offer and the keep-awake note are shown
 - **THEN** all three carry the same information icon
 
 #### Scenario: The mark sits on the first line

@@ -798,6 +798,45 @@ Execution order (owner, 2026-12-06): 7.1 first half (harness, slices, arm A, the
 
 ## 9. ui-polish — the audit's layout and style defects, without restyling (after group 8)
 
+**Read before any task of this group (2026-12-07).** The tasks were written at commit `8d507357`; groups 1–8 moved
+code. A check of every task against `dba0327` found these differences, settled here so no task re-decides them:
+
+- 9.1 — the focus ring moves from the whole fold to its `> .title` for every fold of the shared rule; Modena's
+  `.titled-pane:focused > .title > .arrow-button > .arrow` effect is reset. `ThemeFocusStatesTest` gains a sample.
+- 9.2 — `TranslatingView` has no hidden heading: the extra gap is the empty `translating-head` box, whose `managed`
+  follows "a child is visible". The slot's right inset follows the content scroll bar, bound in `BannerSlot`
+  (`AppShellView` is at 369 lines).
+- 9.3 — `ModelFactsBlock` has no banner; the "Models information banner" of the scenario is the provider form's engine
+  offer (`ProviderEngineSection`). The Tone→icon table is `notify/Severity`'s, reused. Removing the glyph argument
+  also removes `ImportViews.WARNING_GLYPH`, the `ImportVerdictView` glyph constants and `glyphOf`,
+  `StructureChecksRows.WARNING_GLYPH`, `RunBanners.WARNING_GLYPH` and `RunStateTest`'s glyph assertions. The banner
+  boxes built by hand (keep-awake note, `ReviewDeskCard`, `ReviewDeskDetail`, `ReviewInlinePanels`,
+  `ProjectsEmptyView`) take the same icon and spacing. A title with no text is set in the regular weight.
+- 9.4 — `AddRecurringTermDialog` no longer exists; `AddTermDialog` keeps `Size.WIDE`. `LeaveDialog`'s other guards and
+  `ProgressCallsCard`'s lone Close are in scope; the provider test's Close stays the one filled button. A progress
+  dialog is "finished" while it shows its outcome offer.
+- 9.5 — the XL body is fit to its height (`ModalCard.Body`), without which `vgrow` does nothing; "the calls pane" is
+  `control/ProgressCallsCard`.
+- 9.6 — the Results columns share one width function between `headings()` and the cells (a `ListCell` cannot share a
+  `GridPane`).
+- 9.7 — the Kind and Gender wrap stays as the fallback for a long value with its origin; their minimum widths grow so
+  Ukrainian values fit on one line at 1000 px.
+- 9.8 — W-17 by the owner's decision of 2026-12-07: the numbers stay; the finished banner names the split ("Review 3
+  segments: 1 flagged, 2 worth a second look") and the toolbar's Review button gets the same split as its tooltip;
+  the summary card already shows both figures and is unchanged.
+- 9.9 — prompt wrapping lives in `PromptParts`/`ScrollingBody`; the readable view's height is `ReadableView`'s, cut in
+  whole lines measured from the font.
+- 9.10 — the replace question is built in `state/ReplaceCheck`; the folder form is `state/ShortPath`'s (" ▸ ").
+- 9.12 — the two-card tabs take the Providers tab's outer width.
+- 9.13 — the Settings footer stays in view at the smallest window (the main spec) if it and the 420 px card minimum
+  cannot both hold; "Save log bundle", "Refresh" and "Detect again" join the outlined row actions (S-21).
+- 9.14 — the owner chose on 2026-12-07 to change the dark value of `-color-info-bg` itself, with `09_THEMING.md`, the
+  mockup and `ThemeTokenCatalogueTest`. There are no radio rules today: new ones are added.
+- 9.15 — the run parts are `control/RunStatusBar`; the title bar has Pause and Resume, no Stop. A title-bar rule for
+  `btn-link` uses the title-bar text colour (the info text colour is about 1.9 to 1 on the light title bar).
+- The audit's shots were not kept: the before shots are taken again from `dba0327` into
+  `.temporary_context/ui-audit-2026-11-14/before/`.
+
 - [ ] 9.1 Give "How progress is counted" the flat fold look every other fold has, draw a focused fold's ring on its title with no effect on the arrow, and start the group's acceptance class with that case. Closes W-01, D-01, W-34 — the one control that looks as if it came from another program. → :ui
   - **Satisfies:** `specs/theming/spec.md` "Draw every fold with the one flat fold look".
   - **Depends on:** 8.10
