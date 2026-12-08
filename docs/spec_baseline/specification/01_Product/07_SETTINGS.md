@@ -52,6 +52,16 @@ current model), so a provider that stops being the current one, and **Use this o
 Test results are in plain words with a **Details** link to the test dialog (request line,
 body, status, time, model load, first token, speed, response).
 
+The summary card is neutral (the surface colour with the divider edge) until a test passed in this session, takes the
+success tone after a passed test and the danger tone after a failed one. Each form label stands beside its field,
+centred on the row's first control (not on the hint under it). Switches stacked in one group (Providers: extra headers
+and extra models; Models: the context window and the answer-length cap; Automation: the three switches) keep their
+words before the thumb and are as wide as the widest one, so their thumbs, and the Models number fields after them,
+stand at one x in every language. The row actions **Use this one**, **Change model**, **Refresh**, **Detect again**,
+**Open data folder**, **Make a backup…**, **Open log folder** and **Save log bundle** are outlined buttons; **Details**
+stays a link. Under a pinned banner the form card fills what is left of the window: Save stays in view at the smallest
+window, and the card is at least 420 px tall from a window about 863 px high with the welcome banner (task 9.13).
+
 The two tests that use the model, **Test inference** and **Test advanced features**, each have two buttons: the quiet
 one runs the test and leaves its result sentence beside the button, and **Test with details** runs it and opens the test
 dialog at once (the summary card's Test is the detailed one). Neither opens the generic progress dialog; the test still

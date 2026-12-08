@@ -88,4 +88,12 @@ class SettingsModelsSamplingScreenTest extends SettingsModelsScreenTestBase {
     private RadioButton radio(final String id) {
         return ThemeTestSupport.onFx(() -> (RadioButton) required(id));
     }
+
+    // IF this explanation were body text, THEN it would look unlike every other explanation on the tab (S-16).
+    @Test
+    void samplingSends_anyModel_isAHint() throws TimeoutException {
+        openModels();
+
+        assertThat(required("models-sampling-sends").getStyleClass()).contains("hint");
+    }
 }

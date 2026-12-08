@@ -24,9 +24,12 @@ import ua.bookloom.ui.state.TechnicalDetails;
 @Slf4j
 final class ModelsFormView {
 
+    // One gap between the sections of the list; the lines inside a section keep their own, tighter gaps.
+    private static final double SECTION_SPACING = 14;
+
     private final ModelForm form;
     private final Messages messages;
-    private final VBox root = new VBox(14);
+    private final VBox root = new VBox(SECTION_SPACING);
     private final ModelTemperatureSection temperature;
     private final ModelThinkingSection thinking;
     private final ModelSamplingSection sampling;

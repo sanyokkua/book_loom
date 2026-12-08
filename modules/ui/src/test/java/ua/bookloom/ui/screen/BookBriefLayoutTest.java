@@ -214,4 +214,16 @@ class BookBriefLayoutTest extends BookBriefScreenTestBase {
             });
         });
     }
+
+    // IF the label sat at the top of the row that holds the switch and its hint, THEN it would stand above the switch.
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void alsoTranslate_frontmatterLabel_isCentredOnItsSwitch(final String language) throws TimeoutException {
+        useLocale(Locale.of(language));
+        openFrankensteinThenShowBrief();
+        showAtSceneSize(1440, 900);
+
+        assertThat(boundsOf("brief-aux-frontmatter-label").getCenterY())
+                .isCloseTo(boundsOf("brief-aux-frontmatter").getCenterY(), within(2.0));
+    }
 }

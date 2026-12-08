@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.llm.ProbeVerdicts;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.llm.ServerEngine;
+import ua.bookloom.ui.control.SwitchGroup;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
 import ua.bookloom.ui.i18n.MessageKey;
@@ -81,6 +82,7 @@ final class ModelLimitsSection {
         Tips.install(messages, limitOn, MessageKey.SETTINGS_MODELS_LIMIT_TIP);
         contextOn.selectedProperty().addListener((observed, was, now) -> switched(now, true));
         limitOn.selectedProperty().addListener((observed, was, now) -> switched(now, false));
+        SwitchGroup.align(contextOn, limitOn);
         context.textProperty().addListener((observed, was, now) -> typed(now, true));
         limit.textProperty().addListener((observed, was, now) -> typed(now, false));
     }

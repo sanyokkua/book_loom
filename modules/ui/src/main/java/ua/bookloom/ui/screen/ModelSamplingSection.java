@@ -62,6 +62,7 @@ final class ModelSamplingSection {
         this.messages = Objects.requireNonNull(messages, "messages");
         box.setId("models-sampling");
         sends.setId("models-sampling-sends");
+        sends.getStyleClass().add("hint");
         choices.setId("models-sampling-choices");
         customBox.setId("models-sampling-fields");
         hint.setId("models-sampling-hint");

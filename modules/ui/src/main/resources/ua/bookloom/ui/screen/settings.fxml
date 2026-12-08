@@ -40,7 +40,7 @@
                             <Region HBox.hgrow="ALWAYS"/>
                             <Label fx:id="formUseReason" id="settings-form-use-reason" styleClass="hint"
                                    text="%settings.provider.use.dirty"/>
-                            <Button fx:id="formUse" id="settings-form-use" styleClass="btn-ghost"
+                            <Button fx:id="formUse" id="settings-form-use" styleClass="btn-secondary"
                                     text="%settings.provider.use"/>
                             <Button fx:id="providerDelete" id="settings-provider-delete" styleClass="btn-danger-outline"
                                     minWidth="-Infinity" text="%settings.provider.delete"/>

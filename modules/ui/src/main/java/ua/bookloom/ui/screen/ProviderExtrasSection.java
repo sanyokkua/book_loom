@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.llm.ModelInput;
 import ua.bookloom.api.llm.PastedModel;
 import ua.bookloom.api.llm.ProviderKind;
+import ua.bookloom.ui.control.SwitchGroup;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
 import ua.bookloom.ui.control.Wrapped;
@@ -60,6 +61,7 @@ final class ProviderExtrasSection {
         buildHeaders();
         buildModels();
         box.getChildren().addAll(headersOn, headersPart, modelsOn, modelsPart);
+        SwitchGroup.align(headersOn, modelsOn);
     }
 
     VBox node() {

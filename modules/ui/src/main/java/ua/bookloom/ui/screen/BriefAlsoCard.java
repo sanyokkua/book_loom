@@ -38,8 +38,7 @@ final class BriefAlsoCard {
                 viewModel);
         this.frontmatter = toggle("brief-aux-frontmatter", viewModel);
         final Label hint = BriefCards.hint(messages, MessageKey.BRIEF_AUX_FRONTMATTER_HINT);
-        // shortcut: the label stays at the row's top beside the switch until FormGrid centres a label on its first
-        // control (task 9.13); the hint below the switch is what keeps the row's control a box.
+        // The row's control is the switch with its hint under it; the grid centres the label on the switch.
         name(
                 grid.row(messages.get(MessageKey.BRIEF_AUX_FRONTMATTER), new VBox(FIELD_SPACING, frontmatter, hint)),
                 frontmatter,

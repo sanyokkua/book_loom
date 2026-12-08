@@ -15,6 +15,8 @@ import org.controlsfx.control.ToggleSwitch;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
@@ -359,5 +361,14 @@ class SettingsStorageScreenTest extends SettingsScreenTestBase {
         return ThemeTestSupport.onFx(() -> required("delete-data-card").lookupAll(".label").stream()
                 .map(node -> ((Labeled) node).getText())
                 .collect(Collectors.joining("\n")));
+    }
+
+    // IF a row action were bare text, THEN it would not read as a button next to the plain lines (S-21).
+    @ParameterizedTest
+    @ValueSource(strings = {"storage-open-folder", "storage-backup", "storage-open-logs", "storage-bundle"})
+    void rowActions_storage_areOutlined(final String id) throws TimeoutException {
+        openStorage();
+
+        assertThat(required(id).getStyleClass()).contains("btn-secondary").doesNotContain("btn-ghost");
     }
 }

@@ -824,7 +824,8 @@ restarts".
   px, which makes the tab 1114 px wide at most, the outer width of every Settings tab; its footer pinned; in a form too narrow for the 190 px label column beside its widest control, each label sits
   above its control, L7). Detail header: the provider's name, "current" or **Use this one**, **Delete…** (confirm); while the provider is in use, Delete is off and its reason wraps on its own line under the header.
   **Summary card:** "Your AI model: Ollama · gemma4:e4b — ready ✓ · Answers in about 1 second · 7 models available" ·
-  Test · Change model. **Connection details** (fold; opens by itself when there is a problem, for a new provider, or
+  Test · Change model (outlined); neutral until a test passed, green after a passed one, red after a failed one.
+  **Connection details** (fold; opens by itself when there is a problem, for a new provider, or
   with Show technical details): the GoText form — Name (a name another provider shows, ignoring case, is a finding
   that refuses Save) · Kind (Ollama / OpenAI-compatible) · Sign-in (None · Bearer
   token · API-key header + header name; key from environment variable, "set" / "not set"; a value that is not a

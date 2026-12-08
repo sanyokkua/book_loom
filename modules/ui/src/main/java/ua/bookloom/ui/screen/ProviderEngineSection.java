@@ -67,7 +67,7 @@ final class ProviderEngineSection {
         line.setMinWidth(Region.USE_PREF_SIZE);
         final Button detect = new Button(messages.get(MessageKey.SETTINGS_ENGINE_DETECT));
         detect.setId("settings-engine-detect");
-        detect.getStyleClass().add("btn-ghost");
+        detect.getStyleClass().add("btn-secondary");
         detect.setMinWidth(Region.USE_PREF_SIZE);
         Tips.install(messages, detect, MessageKey.SETTINGS_ENGINE_DETECT_TIP);
         detect.disableProperty().bind(engine.detecting());

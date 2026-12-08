@@ -13,6 +13,7 @@ import org.controlsfx.control.ToggleSwitch;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.ui.control.EnumSegments;
 import ua.bookloom.ui.control.ModelSwitch;
+import ua.bookloom.ui.control.SwitchGroup;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
 import ua.bookloom.ui.i18n.MessageKey;
@@ -134,6 +135,7 @@ public final class AutomationController {
         ModelSwitch.bind(openDesk, settings.openReviewDeskProperty(), settings::chooseOpenReviewDesk);
         ModelSwitch.bind(keepAwake, settings.keepAwakeProperty(), settings::chooseKeepAwake);
         ModelSwitch.bind(reopen, settings.reopenLastProjectProperty(), settings::chooseReopenLastProject);
+        SwitchGroup.align(openDesk, keepAwake, reopen);
         Tips.install(messages, openDesk, MessageKey.SETTINGS_AUTOMATION_OPEN_DESK_TIP);
         Tips.install(messages, keepAwake, MessageKey.SETTINGS_AUTOMATION_KEEP_AWAKE_TIP);
         Tips.install(messages, reopen, MessageKey.SETTINGS_AUTOMATION_REOPEN_TIP);

@@ -3072,14 +3072,20 @@
     -fx-font-size: 12.5px;
 }
 
+/* Neutral until a test passed: green means "works" on every chip and banner (S-10). */
 .summary-card {
-    -fx-background-color: -color-ok-bg;
+    -fx-background-color: -color-surface;
     -fx-background-insets: 0;
     -fx-background-radius: 9px;
-    -fx-border-color: -color-ok-bd;
+    -fx-border-color: -color-divider;
     -fx-border-width: 1px;
     -fx-border-radius: 9px;
     -fx-padding: 12px 14px 12px 14px;
+}
+
+.summary-card-ok {
+    -fx-background-color: -color-ok-bg;
+    -fx-border-color: -color-ok-bd;
 }
 
 .summary-card-bad {

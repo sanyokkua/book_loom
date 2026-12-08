@@ -1,9 +1,11 @@
 package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeoutException;
@@ -12,6 +14,9 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleButton;
 import org.controlsfx.control.ToggleSwitch;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.ModelSettings;
 import ua.bookloom.api.llm.OutputLengthField;
@@ -20,6 +25,7 @@ import ua.bookloom.api.llm.RefusedSetting;
 import ua.bookloom.api.llm.SamplingOverride;
 import ua.bookloom.api.llm.TemperatureChoice;
 import ua.bookloom.api.llm.ThinkingOverride;
+import ua.bookloom.ui.SwitchProbe;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.state.TechnicalDetails;
 
@@ -300,5 +306,28 @@ class SettingsModelsScreenTest extends SettingsModelsScreenTestBase {
                 ProbeVerdicts.none(),
                 ThinkingOverride.RECOMMENDED,
                 SamplingOverride.profileDefault());
+    }
+
+    // IF each switch's thumb followed its own words, THEN the two thumbs and the number fields after them would stand
+    // at two x (S-06).
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void switches_limits_startAtOneXAndSoDoTheirFields(final String language) throws TimeoutException {
+        useLocale(Locale.of(language));
+        // Taller than 700 px, the headless window fails the next test's blit (task 9.12's note).
+        resizeScene(1440, 700);
+        openModels();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(SwitchProbe.thumbX((ToggleSwitch) required("models-limit-on")))
+                .isCloseTo(SwitchProbe.thumbX((ToggleSwitch) required("models-context-on")), within(0.5));
+        assertThat(minX("models-limit")).isCloseTo(minX("models-context"), within(0.5));
+    }
+
+    private double minX(final String id) {
+        return ThemeTestSupport.onFx(() -> {
+            final Node node = required(id);
+            return node.localToScene(node.getBoundsInLocal()).getMinX();
+        });
     }
 }

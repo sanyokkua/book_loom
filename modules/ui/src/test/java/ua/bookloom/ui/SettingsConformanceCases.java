@@ -19,14 +19,14 @@ import ua.bookloom.ui.ConformanceCases.Screen;
 final class SettingsConformanceCases {
 
     static final List<Screen> SCREENS = List.of(
-            // A healthy provider is told apart by the success tint, not by words alone.
+            // An untested provider's card is neutral: the success tint waits for a passed test (S-10).
             new Screen(
                     "SETTINGS_SUMMARY",
                     ViewNames.SETTINGS,
                     Overlay.NONE,
                     List.of(
-                            new Part("#settings-summary", Kind.BACKGROUND, "ok-bg", "#e7efe8", "#2b3a33"),
-                            new Part("#settings-summary", Kind.BORDER, "ok-bd", "#bcd4c1", "#3f5a49"),
+                            new Part("#settings-summary", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
+                            new Part("#settings-summary", Kind.BORDER, "divider", "#eae4d8", "#3c4a51"),
                             // Where the text goes is a quiet line under the card, never a warning or a question.
                             new Part("#settings-privacy-line", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"))),
             // Typing marks the footer in the warning text role, on the form card's surface.

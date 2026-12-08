@@ -1,6 +1,7 @@
 package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +17,7 @@ import org.controlsfx.control.ToggleSwitch;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.ReviewMode;
@@ -23,6 +25,7 @@ import ua.bookloom.api.settings.AppSetting;
 import ua.bookloom.ui.FitProbe;
 import ua.bookloom.ui.MemorySettings;
 import ua.bookloom.ui.RecordingReviewModeChoice;
+import ua.bookloom.ui.SwitchProbe;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.state.AutomationSettings;
@@ -285,5 +288,22 @@ class SettingsAutomationScreenTest extends SettingsScreenTestBase {
         WaitForAsyncUtils.waitFor(WAIT_SECONDS, TimeUnit.SECONDS, () -> isShown("automation-save-error"));
         assertThat(((Labeled) required("automation-save-error")).getText())
                 .isEqualTo("The choice could not be saved. It holds until BookLoom closes.");
+    }
+
+    // IF each switch's thumb followed its own words, THEN the three would stand at three x (S-06).
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void switches_oneGroup_startAtOneX(final String language) throws TimeoutException {
+        useLocale(Locale.of(language));
+        resizeScene(1440, 700);
+        openAutomation();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        final double first = SwitchProbe.thumbX(switchOf("automation-open-desk"));
+
+        assertThat(List.of(
+                        SwitchProbe.thumbX(switchOf("automation-keep-awake")),
+                        SwitchProbe.thumbX(switchOf("automation-reopen"))))
+                .allSatisfy(x -> assertThat(x).isCloseTo(first, within(0.5)));
     }
 }

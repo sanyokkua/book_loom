@@ -115,4 +115,14 @@ class SettingsModelsThinkingScreenTest extends SettingsModelsScreenTestBase {
         return with("ollama", model, TemperatureChoice.CHOOSE, null, null, null)
                 .withOverrides(ThinkingOverride.ALWAYS, SamplingOverride.profileDefault());
     }
+
+    // IF this explanation were body text, THEN it would look unlike every other explanation on the tab (S-16).
+    @Test
+    void thinkingOffers_anyModel_isAHint() throws TimeoutException {
+        capabilities.thinking("ollama", GEMMA, SWITCH);
+
+        openModels();
+
+        assertThat(required("models-thinking-offers").getStyleClass()).contains("hint");
+    }
 }
