@@ -43,7 +43,10 @@ class ResponsiveGuardTest {
                     "screen/RenderingsFold.java",
                     "the header beside the fold's arrow takes the fold's width; no arrangement"),
             Map.entry(
-                    "control/BannerSlot.java", "leaves the content's scroll bar width out of its own; no arrangement"));
+                    "control/BannerSlot.java", "leaves the content's scroll bar width out of its own; no arrangement"),
+            Map.entry(
+                    "control/ResultColumns.java",
+                    "keeps the results headings clear of the list's scroll bar width; no arrangement"));
 
     // IF a screen measured a width and switched its own layout, THEN two widgets would decide the same thing two ways.
     @Test

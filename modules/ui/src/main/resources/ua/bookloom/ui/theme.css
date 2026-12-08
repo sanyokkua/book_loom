@@ -848,9 +848,33 @@
     -fx-spacing: 10px;
 }
 
+/* Each pane of the split keeps its rows 10px from its border and from the divider: the padding sits on the scroll
+   host (or on the calls list, which has none), so a pane holding several step lists insets them once. */
+.progress-detail-scroll,
+.progress-pane {
+    -fx-padding: 10px;
+}
+
 .progress-steps-pane {
     -fx-spacing: 8px;
-    -fx-padding: 0 8px 0 0;
+}
+
+/* The divider is one 1px line in the divider role; Modena's two layered fills drew it double. */
+.progress-split {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.progress-split > .split-pane-divider {
+    -fx-background-color: transparent, -color-divider;
+    -fx-background-insets: 0, 0 4px 0 4px;
+    -fx-padding: 0 4px 0 4px;
+}
+
+.progress-split > .split-pane-divider > .horizontal-grabber {
+    -fx-background-color: transparent;
+    -fx-padding: 0 0.5px 0 0.5px;
 }
 
 .progress-step {
@@ -889,10 +913,6 @@
 
 .progress-marker-stopped {
     -fx-text-fill: -color-muted;
-}
-
-.progress-detail {
-    -fx-padding: 0 0 0 12px;
 }
 
 .progress-heading {
@@ -1916,6 +1936,11 @@
 }
 
 /* A results row put back as it was: its words muted, so the rows still in force stand out (ResultRows). */
+/* A results row fills its cell: its own columns carry the left and right room (ResultColumns). */
+.results-list .list-cell {
+    -fx-padding: 0;
+}
+
 .results-row-reverted .glossary-term,
 .results-row-reverted .kv-value {
     -fx-text-fill: -color-muted;

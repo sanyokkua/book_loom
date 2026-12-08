@@ -1,10 +1,10 @@
 package ua.bookloom.ui.control;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import javafx.collections.FXCollections;
 import javafx.collections.SetChangeListener;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -14,6 +14,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.ui.dialog.ModalCard;
@@ -38,6 +39,7 @@ final class ProgressResultsCard extends ModalCard {
     static final String CARD_ID = "results-card";
 
     private static final double STEP_ROW_HEIGHT = 44;
+    private static final double HEADINGS_TOP = 8;
 
     private final ResultsView view;
     private final ChangeResults results;
@@ -135,10 +137,10 @@ final class ProgressResultsCard extends ModalCard {
         final SetChangeListener<Long> onReverted = change -> list.refresh();
         results.reverted().addListener(onReverted);
         results.working().addListener((observed, was, now) -> list.refresh());
-        final List<Node> parts = new ArrayList<>();
-        parts.add(rows.headings());
-        parts.add(list);
-        return parts;
+        final Region heads = rows.headings();
+        VBox.setMargin(heads, new Insets(HEADINGS_TOP, 0, 0, 0));
+        ResultColumns.followList(list, heads);
+        return List.of(heads, list);
     }
 
     // The stages with their requests; work that planned no stage lists the steps as they were announced.

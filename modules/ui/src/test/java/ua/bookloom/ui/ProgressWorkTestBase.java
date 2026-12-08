@@ -8,6 +8,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import javafx.event.Event;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
@@ -15,6 +16,7 @@ import javafx.scene.input.KeyEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.pipeline.JobEvent;
+import ua.bookloom.ui.control.ScrollHost;
 import ua.bookloom.ui.state.ActivityKind;
 import ua.bookloom.ui.state.ActivityTracker;
 
@@ -70,6 +72,20 @@ abstract class ProgressWorkTestBase extends ShellTestBase {
     /** The result line of the step list's row at {@code index}, such as "25 requests so far". */
     String stepResult(final int index) {
         return ((Label) required("progress-step-" + index).lookup(".progress-step-result")).getText();
+    }
+
+    /**
+     * How far {@code node} stands from the inner top-left corner of the scroll pane around it, in scene pixels.
+     *
+     * @return {left, top}
+     */
+    double[] insetInItsPane(final Node node) {
+        return ThemeTestSupport.onFx(() -> {
+            final Node pane = ScrollHost.around(node).orElseThrow();
+            final Bounds inner = pane.localToScene(pane.getLayoutBounds());
+            final Bounds shown = node.localToScene(node.getLayoutBounds());
+            return new double[] {shown.getMinX() - inner.getMinX(), shown.getMinY() - inner.getMinY()};
+        });
     }
 
     /** How many rows the step list has drawn. */

@@ -56,6 +56,7 @@ final class ProgressCallsCard extends ModalCard {
 
     private Node body() {
         final ProgressStepList calls = new ProgressStepList(model, messages, true);
+        calls.getStyleClass().add("progress-pane");
         VBox.setVgrow(calls, Priority.ALWAYS);
         final ScrollPane detail = new ScrollHost(new ProgressStepDetail(model, messages));
         detail.getStyleClass().add("progress-detail-scroll");
