@@ -46,6 +46,26 @@ public final class ReviewFixtures {
                 null);
     }
 
+    public static SegmentView metadata(
+            final String id, final SegmentStatus status, final String source, final String target) {
+        return new SegmentView(
+                id,
+                "title",
+                SegmentKind.METADATA_TITLE,
+                status,
+                source,
+                source,
+                target,
+                null,
+                null,
+                List.of(),
+                null,
+                SegmentPath.DRAFT,
+                false,
+                null,
+                null);
+    }
+
     /** The run's fixed frame a draft was sent with, as the desk joins it from the stored copy. */
     public static final List<PromptSection> FRAME = List.of(
             new PromptSection("role", "", PromptSection.Origin.SYSTEM, List.of("You translate a book.")),

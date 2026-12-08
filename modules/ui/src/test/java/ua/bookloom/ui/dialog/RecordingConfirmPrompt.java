@@ -8,6 +8,8 @@ public final class RecordingConfirmPrompt implements ConfirmPrompt {
 
     private final List<Question> asked = new CopyOnWriteArrayList<>();
 
+    private final List<List<Object>> texts = new CopyOnWriteArrayList<>();
+
     @Override
     public void ask(
             final Question question,
@@ -15,6 +17,11 @@ public final class RecordingConfirmPrompt implements ConfirmPrompt {
             final List<Object> textArgs,
             final Runnable confirmed) {
         asked.add(question);
+        texts.add(List.copyOf(textArgs));
+    }
+
+    public List<List<Object>> textArgs() {
+        return List.copyOf(texts);
     }
 
     public List<Question> asked() {

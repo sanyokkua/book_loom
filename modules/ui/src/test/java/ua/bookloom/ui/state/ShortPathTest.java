@@ -43,4 +43,15 @@ class ShortPathTest {
     void of_fileOutsideHome_keepsTheWholeFolderAsOneEntry() {
         assertThat(ShortPath.of(Path.of("/data/x/a.uk.md"), HOME).folders()).isEqualTo(List.of("/data/x"));
     }
+
+    // IF a name could break at its spaces, THEN a folder would read as two folders.
+    @Test
+    void displayText_namesWithSpaces_breakOnlyAfterSlashAndSeparator() {
+        final ShortPath outside = ShortPath.of(Path.of("/data/My Books/a b.uk.md"), HOME);
+        final ShortPath inside = ShortPath.of(HOME.resolve("My Books").resolve("a b.uk.md"), HOME);
+
+        assertThat(outside.displayText()).isEqualTo("/\u200Bdata/\u200BMy\u00A0Books\u00A0▸ a\u00A0b.uk.md");
+        assertThat(inside.displayText()).isEqualTo("My\u00A0Books\u00A0▸ a\u00A0b.uk.md");
+        assertThat(outside.text()).isEqualTo("/data/My Books ▸ a b.uk.md");
+    }
 }

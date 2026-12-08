@@ -6,11 +6,12 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import javafx.beans.binding.Bindings;
-import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -36,10 +37,11 @@ import ua.bookloom.ui.state.Tone;
  * What the screen reports about the book and its last export: the four tiles, the checks that hold once the file was
  * re-opened, and the visibility of Open folder and Open book, which the toolbar holds.
  *
- * <p>The tiles come from the project: before any export the first reads the segments done of those that could be,
+ * <p>The tiles share the width in four equal columns. The tiles come from the project: before any export the first reads the segments done of those that could be,
  * after one it reads what the stored export wrote, also after a restart, and the fourth says the written file was
- * checked; the second and third are always the live counts. No check is listed and no action is offered until an
- * export is shown, because each would vouch for a file that does not exist. The language line names the source and
+ * checked; the second and third are always the live counts. Before an export is shown the list holds only the
+ * Proofread line of the stored export; no other check and no action is offered until then, because each would vouch for a
+ * file that does not exist. The language line names the source and
  * target the person chose, and is listed only for a format whose metadata the export rewrites.
  */
 @Slf4j
@@ -47,6 +49,8 @@ final class ExportResult {
 
     private static final double TILE_SPACING = 12;
     private static final double ROW_SPACING = 8;
+    private static final double MARK_WIDTH = 16;
+    private static final double PERCENT = 100;
     private static final String DASH = "—";
     private static final String CHECK = "✓";
 
@@ -55,13 +59,13 @@ final class ExportResult {
     private final Label auto = number("export-auto-value");
     private final Label reviewed = number("export-reviewed-value");
     private final Label valid = number("export-valid-value");
-    private final Label proofreadLine = new Label();
     private final Label writtenCaption = new Label();
     private final Label validCaption = new Label();
     private final Navigator navigator;
     private final VBox checks = new VBox(ROW_SPACING);
     private final List<Button> actions;
     private @Nullable Path file;
+    private @Nullable ProofreadSummary storedProofread;
 
     ExportResult(final Messages messages, final FileRevealer revealer, final Navigator navigator) {
         this.messages = Objects.requireNonNull(messages, "messages");
@@ -79,7 +83,6 @@ final class ExportResult {
                         MessageKey.EXPORT_OPEN_BOOK,
                         MessageKey.EXPORT_OPEN_BOOK_TIP,
                         () -> revealer.open(target())));
-        proofreadLine.setId("export-proofread-line");
         reset();
         showFigures(null);
     }
@@ -95,8 +98,9 @@ final class ExportResult {
     }
 
     Node tiles() {
-        final HBox row = new HBox(
-                TILE_SPACING,
+        final GridPane grid = new GridPane();
+        grid.setHgap(TILE_SPACING);
+        final List<Node> tiles = List.of(
                 Tips.install(
                         messages,
                         new StatTile("export-written", written, writtenCaption),
@@ -110,8 +114,15 @@ final class ExportResult {
                         tile("export-reviewed", reviewed, MessageKey.EXPORT_TILE_REVIEWED),
                         MessageKey.TRANSLATING_STRIP_DONE_TIP),
                 new StatTile("export-valid", valid, validCaption));
-        row.setPadding(new Insets(0));
-        return new VBox(ROW_SPACING, row, proofreadLine);
+        for (int column = 0; column < tiles.size(); column++) {
+            final ColumnConstraints share = new ColumnConstraints();
+            share.setPercentWidth(PERCENT / tiles.size());
+            grid.getColumnConstraints().add(share);
+            final Region tile = (Region) tiles.get(column);
+            tile.setMaxWidth(Double.MAX_VALUE);
+            grid.add(tile, column, 0);
+        }
+        return grid;
     }
 
     Node checks() {
@@ -143,15 +154,23 @@ final class ExportResult {
                     .add(check(
                             "export-check-language", messages.get(MessageKey.EXPORT_CHECK_LANGUAGE, source, target)));
         }
-        final ProofreadSummary summary = report.proofread();
-        final String proofreadWords = ExportReportLines.proofreadLine(messages, summary);
-        checks.getChildren()
-                .add(
-                        summary.waiting() == 0
-                                ? check("export-check-proofread", proofreadWords)
-                                : warning("export-check-proofread", proofreadWords));
+        checks.getChildren().add(proofreadCheck(report.proofread()));
         addReportChecks(report);
         setActionsShown(true);
+    }
+
+    private Label proofreadCheck(final ProofreadSummary summary) {
+        final String words = ExportReportLines.proofreadLine(messages, summary);
+        return summary.waiting() == 0
+                ? check("export-check-proofread", words)
+                : warning("export-check-proofread", words);
+    }
+
+    // Before an export of this session the list holds the one line the stored export wrote, so a restart keeps it.
+    private void showStoredProofread() {
+        if (file == null) {
+            checks.getChildren().setAll(storedProofread == null ? List.of() : List.of(proofreadCheck(storedProofread)));
+        }
     }
 
     private void addReportChecks(final ExportReport report) {
@@ -196,8 +215,8 @@ final class ExportResult {
                 messages.get(last == null ? MessageKey.EXPORT_TILE_DONE : MessageKey.EXPORT_TILE_WRITTEN));
         validCaption.setText(
                 messages.get(last == null ? MessageKey.EXPORT_TILE_VALID : MessageKey.EXPORT_TILE_VALID_DONE));
-        proofreadLine.setText(last == null ? "" : ExportReportLines.proofreadLine(messages, last.proofread()));
-        Visibility.show(proofreadLine, last != null);
+        storedProofread = last == null ? null : last.proofread();
+        showStoredProofread();
         valid.setText(last == null ? DASH : CHECK);
         valid.getStyleClass().remove(Tone.OK.statusClass());
         if (last != null) {
@@ -219,7 +238,7 @@ final class ExportResult {
 
     private void reset() {
         file = null;
-        checks.getChildren().clear();
+        showStoredProofread();
         setActionsShown(false);
     }
 
@@ -245,18 +264,24 @@ final class ExportResult {
     }
 
     private static Label check(final String id, final String text) {
-        final Label line = new Label(CHECK + " " + text);
-        line.setId(id);
-        line.setWrapText(true);
-        line.getStyleClass().add(Tone.OK.statusClass());
-        return line;
+        final Label mark = new Label(CHECK);
+        mark.getStyleClass().add(Tone.OK.statusClass());
+        return line(id, text, Tone.OK, mark);
     }
 
+    // A warning has no tick, but its words start where the ticked lines' words do.
     private static Label warning(final String id, final String text) {
-        final Label line = new Label(text);
+        return line(id, text, Tone.WARN, new Region());
+    }
+
+    private static Label line(final String id, final String text, final Tone tone, final Region mark) {
+        mark.setMinWidth(MARK_WIDTH);
+        mark.setPrefWidth(MARK_WIDTH);
+        mark.setMaxWidth(MARK_WIDTH);
+        final Label line = new Label(text, mark);
         line.setId(id);
         line.setWrapText(true);
-        line.getStyleClass().add(Tone.WARN.statusClass());
+        line.getStyleClass().add(tone.statusClass());
         return line;
     }
 

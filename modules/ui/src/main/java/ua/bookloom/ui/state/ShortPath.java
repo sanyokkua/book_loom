@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * A destination as a person reads it: the folders below the home folder and the file name, or the whole folder as one
@@ -15,6 +16,9 @@ import java.util.Objects;
  * @param inHome whether the file lies inside the home folder
  */
 public record ShortPath(List<String> folders, String fileName, boolean inHome) {
+
+    private static final char NO_BREAK = '\u00A0';
+    private static final char BREAK_AFTER_SLASH = '\u200B';
 
     /** The separator between the parts of a short path. */
     public static final String SEPARATOR = " ▸ ";
@@ -63,5 +67,21 @@ public record ShortPath(List<String> folders, String fileName, boolean inHome) {
         final List<String> parts = new ArrayList<>(folders);
         parts.add(fileName);
         return String.join(SEPARATOR, parts);
+    }
+
+    /**
+     * The short path as a label shows it: a line may break only after a "/" or after a "▸", never inside a name.
+     *
+     * @return {@link #text()} with a no-break space for each space inside a name and a zero-width space after each "/";
+     *     the clipboard and the tooltip keep the plain path
+     */
+    public String displayText() {
+        final List<String> parts = new ArrayList<>(folders);
+        parts.add(fileName);
+        return parts.stream().map(ShortPath::unbreakable).collect(Collectors.joining(NO_BREAK + "▸ "));
+    }
+
+    private static String unbreakable(final String name) {
+        return name.replace(' ', NO_BREAK).replace("/", "/" + BREAK_AFTER_SLASH);
     }
 }

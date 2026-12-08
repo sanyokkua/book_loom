@@ -5,6 +5,8 @@ import com.google.inject.Singleton;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -24,6 +26,7 @@ import ua.bookloom.ui.state.ExportOutcome;
 import ua.bookloom.ui.state.ExportReportLines;
 import ua.bookloom.ui.state.FileRevealer;
 import ua.bookloom.ui.state.FileSizes;
+import ua.bookloom.ui.state.ShortPath;
 import ua.bookloom.ui.state.Tone;
 
 /**
@@ -41,6 +44,8 @@ public final class ExportCompleteDialog {
     static final String CLOSE_ID = "export-complete-close";
     static final String FOLDER_ID = "export-complete-folder";
     private static final double PATH_MAX_WIDTH = 420;
+    private static final double PROOFREAD_GAP = 10;
+    private static final Path HOME = Path.of(System.getProperty("user.home", ""));
 
     static final String OPEN_ID = "export-complete-open";
 
@@ -120,8 +125,9 @@ public final class ExportCompleteDialog {
         // The whole written path is also one hover away.
         Tips.install(written, file.toString());
         // Saved as is the written file itself, folder and name, so the person can tell which file in the folder is
-        // the book. A long path wraps inside the card instead of widening it; Copy path hands it to the clipboard.
-        final Label location = plain(file.toString());
+        // the book. A long path wraps inside the card, only after a "/" or a "▸", never inside a name; the tooltip and
+        // Copy path keep the whole path.
+        final Label location = plain(ShortPath.of(file, HOME).displayText());
         location.setId("export-complete-location");
         location.setWrapText(true);
         location.setMaxWidth(PATH_MAX_WIDTH);
@@ -149,6 +155,7 @@ public final class ExportCompleteDialog {
         final Label proofread = plain(ExportReportLines.proofreadLine(messages, report.proofread()));
         proofread.setId("export-complete-proofread");
         proofread.setWrapText(true);
+        VBox.setMargin(proofread, new Insets(PROOFREAD_GAP, 0, 0, 0));
         body.getChildren().add(proofread);
         addPartialWarnings(body, report);
     }
@@ -195,7 +202,7 @@ public final class ExportCompleteDialog {
                 new Button(messages.get(MessageKey.EXPORT_COMPLETE_COPY)),
                 MessageKey.EXPORT_COMPLETE_COPY_TIP);
         copy.setId("export-complete-copy");
-        copy.getStyleClass().add("btn-ghost");
+        copy.getStyleClass().add("btn-secondary");
         // A long path wraps beside it; the button keeps its whole word (Ukrainian is longer).
         copy.setMinWidth(Region.USE_PREF_SIZE);
         copy.setOnAction(event -> {
@@ -211,6 +218,8 @@ public final class ExportCompleteDialog {
         final HBox row = new HBox(key);
         row.getChildren().addAll(values);
         row.getStyleClass().add("kv");
+        // Copy path shares the first path line's baseline instead of hanging from the row's top.
+        row.setAlignment(Pos.BASELINE_LEFT);
         return row;
     }
 

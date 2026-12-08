@@ -1,14 +1,18 @@
 package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeoutException;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.pipeline.ExportOpenWork;
 import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.ProofreadSummary;
@@ -21,6 +25,7 @@ import ua.bookloom.api.pipeline.ReviewCounts;
 import ua.bookloom.api.pipeline.SourceFallback;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.FitProbe;
+import ua.bookloom.ui.ReviewFixtures;
 import ua.bookloom.ui.ThemeTestSupport;
 
 /**
@@ -110,6 +115,57 @@ class ExportFitTest extends ExportScreenTestBase {
         final List<String> cut = ThemeTestSupport.onFx(() -> FitProbe.cutParts(scene.getRoot()));
 
         assertThat(cut).as("parts drawn shorter than their words").isEmpty();
+    }
+
+    // IF the tiles took their pref widths plus a share of the rest, THEN four boxes in one row would differ in width.
+    @ParameterizedTest(name = "{0} at {1} x {2}")
+    @CsvSource({"en, 944, 600", "uk, 944, 600"})
+    void tiles_englishAndUkrainian_haveEqualWidths(final String language, final double width, final double height)
+            throws TimeoutException {
+        useLocale(Locale.forLanguageTag(language));
+        desk.willAnswerCounts(new ReviewCounts(142, 50, 0, 6, 6, 30, 2, 3, 4));
+        openAndShowExport(EPUB);
+        awaitFx(() -> exports().exportAvailable().get());
+        resizeScene(width, height);
+
+        assertThat(tileWidths())
+                .as("before an export")
+                .allSatisfy(w -> assertThat(w).isCloseTo(tileWidths().getFirst(), within(0.5)));
+        exportService().reportWith(report(Path.of("/books/Frankenstein.uk.epub"), List.of(), ProofreadSummary.NONE));
+        onFx(() -> button("export-run").fire());
+        awaitFx(() -> exports().outcome().get() != null);
+
+        assertThat(tileWidths())
+                .as("after an export")
+                .allSatisfy(w -> assertThat(w).isCloseTo(tileWidths().getFirst(), within(0.5)));
+    }
+
+    private List<Double> tileWidths() {
+        return ThemeTestSupport.onFx(
+                () -> List.of("export-written", "export-auto", "export-reviewed", "export-valid").stream()
+                        .map(id -> required(id).getLayoutBounds().getWidth())
+                        .toList());
+    }
+
+    // IF the read-only original were a different height from the field beside it, THEN the pair would not line up.
+    // One-line values only: a text field cannot grow, so a wrapped original is taller by design.
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"en", "uk"})
+    void titleFields_originalAndTranslated_haveOneHeight(final String language) throws TimeoutException {
+        useLocale(Locale.forLanguageTag(language));
+        desk.willAnswerSegment(
+                ReviewFixtures.metadata("aux:title", SegmentStatus.ACCEPTED, "Amber Tide", "Бурштиновий Приплив"));
+        desk.willAnswerSegment(
+                ReviewFixtures.metadata("aux:creator:0", SegmentStatus.ACCEPTED, "Ann Hale", "Анна Гейл"));
+        openAndShowExport(EPUB);
+        awaitFx(() -> "Бурштиновий Приплив".equals(((TextField) required("export-book-title")).getText()));
+
+        assertThat(heightOf("export-book-title-original")).isCloseTo(heightOf("export-book-title"), within(0.5));
+        assertThat(heightOf("export-book-author-original")).isCloseTo(heightOf("export-book-author"), within(0.5));
+    }
+
+    private double heightOf(final String id) {
+        return ThemeTestSupport.onFx(() -> required(id).getLayoutBounds().getHeight());
     }
 
     private static RenderingReport longReport() {
