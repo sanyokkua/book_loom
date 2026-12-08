@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import org.junit.jupiter.api.Test;
@@ -225,5 +226,21 @@ class BookBriefLayoutTest extends BookBriefScreenTestBase {
 
         assertThat(boundsOf("brief-aux-frontmatter-label").getCenterY())
                 .isCloseTo(boundsOf("brief-aux-frontmatter").getCenterY(), within(2.0));
+    }
+
+    // IF the hint started where the switch's box starts rather than where its track is drawn, THEN it would stand out
+    // to the left of the switch column (seen in the packaged app, 2026-12-08).
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void alsoTranslate_frontmatterHint_startsAtItsSwitchTrack(final String language) throws TimeoutException {
+        useLocale(Locale.of(language));
+        openFrankensteinThenShowBrief();
+        showAtSceneSize(1440, 900);
+
+        final double wordsStart = ThemeTestSupport.onFx(() -> {
+            final Node words = required("brief-aux-frontmatter-hint").lookup(".text");
+            return words.localToScene(words.getBoundsInLocal()).getMinX();
+        });
+        assertThat(wordsStart).isCloseTo(SwitchProbe.thumbX(toggle("brief-aux-frontmatter")), within(1.0));
     }
 }

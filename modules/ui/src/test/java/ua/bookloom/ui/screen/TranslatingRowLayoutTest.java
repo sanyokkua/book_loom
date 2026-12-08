@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Locale;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -111,5 +113,29 @@ class TranslatingRowLayoutTest extends LiveCardTestBase {
                                 .getWidths()
                                 .getBottom())
                         .isEqualTo(1.0));
+    }
+
+    private static final double CELL_INSET = 8;
+
+    // IF the empty list's words had no inset, THEN they would touch its frame (seen in the packaged app, 2026-12-08);
+    // they keep the rows' own 8px side room.
+    @ParameterizedTest
+    @CsvSource({"en", "uk"})
+    void liveList_noCallYet_placeholderWordsKeepTheRowsInset(final String tag) {
+        useLocale(Locale.forLanguageTag(tag));
+        chooseModel();
+        showTranslating();
+        mirror().publishRunStarted("Frankenstein.epub", null);
+        publish(RunState.RUNNING);
+
+        final double[] edges = ThemeTestSupport.onFx(() -> {
+            final Node words = rowList().getPlaceholder().lookup(".text");
+            final Bounds list = rowList().localToScene(rowList().getLayoutBounds());
+            final Bounds text = words.localToScene(words.getBoundsInLocal());
+            return new double[] {text.getMinX() - list.getMinX(), list.getMaxX() - text.getMaxX()};
+        });
+
+        assertThat(edges[0]).isGreaterThanOrEqualTo(CELL_INSET);
+        assertThat(edges[1]).isGreaterThanOrEqualTo(CELL_INSET);
     }
 }

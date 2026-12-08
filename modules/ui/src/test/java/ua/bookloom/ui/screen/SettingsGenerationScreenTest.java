@@ -191,6 +191,22 @@ class SettingsGenerationScreenTest extends SettingsScreenTestBase {
                         .isEqualTo(1.0));
     }
 
+    // IF each cell were only as tall as its own words, THEN the dividers of one row would stand at different heights
+    // (seen in the packaged app at 1024 px, 2026-12-08).
+    @ParameterizedTest
+    @ValueSource(strings = {"repair", "proofread", "extra"})
+    void qualityTable_eachRow_cellsEndAtOneHeight(final String row) throws TimeoutException {
+        resizeScene(1024, 700);
+        openGeneration();
+        final double labelBottom =
+                sceneBounds("generation-quality-label-" + row).getMaxY();
+
+        assertThat(DIALS)
+                .allSatisfy(dial -> assertThat(sceneBounds("generation-quality-" + row + "-" + dial)
+                                .getMaxY())
+                        .isCloseTo(labelBottom, within(0.5)));
+    }
+
     // IF the key kept the width of its unwrapped words, THEN a long Ukrainian key would push its value right of the
     // others (S-07).
     @Test

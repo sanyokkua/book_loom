@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.IntStream;
 import javafx.scene.control.Label;
 import javafx.scene.control.TitledPane;
@@ -17,6 +18,7 @@ import ua.bookloom.api.pipeline.ProofreadCoverage;
 import ua.bookloom.api.pipeline.ReviewCounts;
 import ua.bookloom.ui.TooltipProbe;
 import ua.bookloom.ui.state.FlaggedRow;
+import ua.bookloom.ui.state.ProgressFigures;
 import ua.bookloom.ui.state.RunStage;
 import ua.bookloom.ui.state.RunState;
 import ua.bookloom.ui.state.Throughput;
@@ -117,6 +119,31 @@ class TranslatingSummaryStripTest extends TranslatingScreenTestBase {
         assertThat(progressBar().getProgress()).isCloseTo(fraction, org.assertj.core.data.Offset.offset(0.01));
     }
 
+    // IF the bar kept the steps' share once the run finished, THEN a finished book with a few planned steps never made
+    // (an estimated names pass) would end at 92 % (seen in the packaged app, 2026-12-08).
+    @Test
+    void bar_completedWithStepsShortOfPlan_isFull() {
+        running(RUNNING);
+        mirror().live().publishSteps(new ProgressFigures.Figures(92, 189, 205, null));
+
+        completeWithFlagged(0, 0);
+
+        assertThat(progressBar().getProgress()).isEqualTo(1.0);
+    }
+
+    // IF the strip kept counting the run's flagged rows once it ended, THEN "2 to review" would stay after the person
+    // accepted both in the desk (seen in the packaged app, 2026-12-08).
+    @Test
+    void reviewButton_completedAndDeskCountsNoneLeft_isHidden() throws TimeoutException {
+        desk.willAnswerCounts(new ReviewCounts(164, 162, 0, 0, 2, 0, 0, 0, 0));
+        readyToStart();
+        running(RUNNING);
+
+        completeWithFlagged(2, 0);
+
+        assertThat(isShown("translating-strip-review")).isFalse();
+    }
+
     // IF the bar's tooltip did not give the steps, THEN 64 % beside 791 segments would look like a mistake.
     @Test
     void bar_hovered_givesTheStepsCountedIncludingChecks() {
@@ -149,7 +176,11 @@ class TranslatingSummaryStripTest extends TranslatingScreenTestBase {
 
     // IF a finished run's strip lost the doubts, THEN a silent leak in an accepted segment would pass unseen.
     @Test
-    void completed_sixToReviewAndThreeDoubted_offersTheReviewButtonAndTheSecondLookCount() {
+    void completed_sixToReviewAndThreeDoubted_offersTheReviewButtonAndTheSecondLookCount() throws TimeoutException {
+        // Once the run is settled the desk's own count of the open book is the one shown; it recounts the six and the
+        // three doubted.
+        desk.willAnswerCounts(new ReviewCounts(1240, 1234, 0, 6, 0, 0, 0, 0, 0, 3, 0, 0, 0));
+        readyToStart();
         running(RUNNING);
 
         completeWithFlagged(6, 3);

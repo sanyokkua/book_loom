@@ -71,7 +71,7 @@ public final class LiveRowList extends ListView<LiveRow> {
         setFixedCellSize(ROW_HEIGHT);
         setCellFactory(view -> new RowCell(messages, this));
         final Label empty = new Label(messages.get(MessageKey.LIVE_CALL_NONE));
-        empty.getStyleClass().add("muted");
+        empty.getStyleClass().addAll("muted", "live-rows-empty");
         empty.setWrapText(true);
         setPlaceholder(empty);
         getSelectionModel().selectedItemProperty().addListener((observed, was, now) -> picked(now));

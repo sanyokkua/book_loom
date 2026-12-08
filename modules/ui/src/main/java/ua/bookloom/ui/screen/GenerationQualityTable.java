@@ -81,6 +81,8 @@ final class GenerationQualityTable {
         label.getStyleClass().add(style);
         label.getStyleClass().add("quality-cell");
         label.setMaxWidth(Double.MAX_VALUE);
+        // Each cell fills its row's height, so the dividers drawn under the cells of one row stand on one line.
+        label.setMaxHeight(Double.MAX_VALUE);
         label.setWrapText(true);
         return label;
     }

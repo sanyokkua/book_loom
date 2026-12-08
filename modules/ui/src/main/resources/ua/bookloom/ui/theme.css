@@ -1773,6 +1773,12 @@
     -fx-font-size: 13px;
 }
 
+/* shortcut: ControlsFX's ToggleSwitchSkin puts a fixed 20px before the track even when the switch has no words, so the
+   hint under the text-less front-matter switch starts 20px in to stand under the track; revisit if the skin changes. */
+#brief-aux-frontmatter-hint {
+    -fx-padding: 0 0 0 20px;
+}
+
 .toggle-switch .thumb-area {
     -fx-background-color: -color-toggle-off;
     -fx-background-insets: 0;
@@ -1988,6 +1994,11 @@
 .import-details .kv-key,
 #import-facts-card .kv-key {
     -fx-min-width: 112px;
+}
+
+/* The facts' keys take the widest key's width (StructureStatsRows), so the gap keeps the longest clear of its value. */
+#import-facts-card .kv {
+    -fx-spacing: 12px;
 }
 
 .cover-placeholder {
@@ -2350,6 +2361,11 @@
     -fx-background-color: transparent;
     -fx-padding: 4px 8px 4px 8px;
     -fx-pref-width: 0;
+}
+
+/* The empty list's words keep the rows' own side room, so they do not touch the frame. */
+.live-rows-empty {
+    -fx-padding: 0 8px 0 8px;
 }
 
 /* Only a row that holds a segment carries a divider, so the empty cells below a short list stay blank. */

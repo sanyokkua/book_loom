@@ -152,6 +152,10 @@ final class TranslatingView {
                 StartAdviceLines.readyLanguageLine(reads.advice(), messages, names));
     }
 
+    private static boolean deciding(final RunState state) {
+        return state == RunState.RUNNING || state == RunState.PAUSING || state == RunState.STOPPING;
+    }
+
     private static TranslatingSummaryStrip.Inputs stripInputs(
             final StateMirror mirror, final Exits exits, final Reads reads) {
         return new TranslatingSummaryStrip.Inputs(
@@ -159,13 +163,18 @@ final class TranslatingView {
                 exits.runs().decidedSegments(),
                 exits.runs().totalSegments(),
                 reads.estimate().estimate(),
-                // The desk's count, or the run's own flagged rows while the desk has not counted them yet.
+                // The desk's count, or the run's own flagged rows while the run decides and the desk has not counted
+                // them yet; once the run is settled the desk alone counts, so a segment accepted there leaves the
+                // count.
                 Bindings.createIntegerBinding(
-                        () -> Math.max(
-                                exits.review().flaggedCount().get(),
-                                mirror.live().flaggedQueue().size()),
+                        () -> deciding(mirror.runState().get())
+                                ? Math.max(
+                                        exits.review().flaggedCount().get(),
+                                        mirror.live().flaggedQueue().size())
+                                : exits.review().flaggedCount().get(),
                         exits.review().flaggedCount(),
-                        mirror.live().flaggedQueue()),
+                        mirror.live().flaggedQueue(),
+                        mirror.runState()),
                 () -> exits.desk().open(ReviewFilter.ALL_FLAGGED));
     }
 

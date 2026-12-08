@@ -1,6 +1,7 @@
 package ua.bookloom.ui.screen;
 
 import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -11,6 +12,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import ua.bookloom.api.document.BookStats;
 import ua.bookloom.api.document.BookStats.Formatting;
+import ua.bookloom.ui.control.SameWidth;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
@@ -30,6 +32,7 @@ final class StructureStatsRows {
     private final Messages messages;
     private final NumberFormat numbers;
     private final VBox rows = new VBox();
+    private final List<Label> keys = new ArrayList<>();
 
     StructureStatsRows(final Messages messages, final NumberFormat numbers) {
         this.messages = Objects.requireNonNull(messages, "messages");
@@ -51,6 +54,8 @@ final class StructureStatsRows {
                 numbers.format(stats.footnotes()) + " · " + numbers.format(stats.tables()),
                 STATS_VALUE);
         row("formatting", MessageKey.STRUCTURE_STAT_FORMATTING, formatting(figures.protectedFormatting()), STATS_VALUE);
+        // A key longer than the column's minimum would push its value out of line, so every key takes the widest one's.
+        SameWidth.align(keys);
         return rows;
     }
 
@@ -68,6 +73,7 @@ final class StructureStatsRows {
 
     private void add(final String name, final MessageKey caption, final Node value) {
         final Node row = ImportViews.keyValueNode("structure-stat-row-" + name, messages.get(caption), value);
+        keys.add((Label) ((Pane) row).getChildren().get(0));
         if (caption == MessageKey.STRUCTURE_STAT_SEGMENTS) {
             final Node key = ((Pane) row).getChildren().get(0);
             Tips.install(messages, key, MessageKey.TRANSLATING_STRIP_DONE_TIP);

@@ -38,6 +38,7 @@ final class BriefAlsoCard {
                 viewModel);
         this.frontmatter = toggle("brief-aux-frontmatter", viewModel);
         final Label hint = BriefCards.hint(messages, MessageKey.BRIEF_AUX_FRONTMATTER_HINT);
+        hint.setId("brief-aux-frontmatter-hint");
         // The row's control is the switch with its hint under it; the grid centres the label on the switch.
         name(
                 grid.row(messages.get(MessageKey.BRIEF_AUX_FRONTMATTER), new VBox(FIELD_SPACING, frontmatter, hint)),
