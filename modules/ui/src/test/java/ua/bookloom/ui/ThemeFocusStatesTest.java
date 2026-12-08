@@ -19,6 +19,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -88,6 +89,7 @@ class ThemeFocusStatesTest extends FxTestBase {
                 Named.of("text field", new Sample(() -> new TextField("Victor"), null, "focus")),
                 Named.of("combo box", new Sample(ThemeFocusStatesTest::combo, null, "focus")),
                 Named.of("check box", new Sample(() -> new CheckBox("Bilingual"), null, "focus")),
+                Named.of("radio button", new Sample(() -> new RadioButton("Allow"), null, "focus")),
                 Named.of("switch", new Sample(() -> new ToggleSwitch("Locked"), null, "focus")),
                 Named.of("segmented picker", new Sample(ThemeFocusStatesTest::segmented, null, "focus")),
                 Named.of("slider", new Sample(() -> new Slider(0, 1, 0.5), null, "focus")),

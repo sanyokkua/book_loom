@@ -36,7 +36,7 @@ final class NamesStyleConformanceCases {
                     Preparation.GLOSSARY_LISTED,
                     Overlay.NONE,
                     List.of(
-                            new Part(".glossary-suggested-badge", Kind.BACKGROUND, "info-bg", "#e5edf0", "#293940"),
+                            new Part(".glossary-suggested-badge", Kind.BACKGROUND, "info-bg", "#e5edf0", "#18272e"),
                             new Part(".glossary-suggested-badge", Kind.BORDER, "info-bd", "#b7cbd2", "#3d525b"),
                             new Part(".glossary-suggested-badge", Kind.TEXT, "info-fg", "#4d6b78", "#b3cbd4"),
                             new Part(".glossary-unsure", Kind.BACKGROUND, "warn-bg", "#f6ecd8", "#3a3327"),
@@ -65,7 +65,7 @@ final class NamesStyleConformanceCases {
                     Preparation.GLOSSARY_WHILE_TRANSLATING,
                     Overlay.NONE,
                     List.of(
-                            new Part("#names-style-run-banner", Kind.BACKGROUND, "info-bg", "#e5edf0", "#293940"),
+                            new Part("#names-style-run-banner", Kind.BACKGROUND, "info-bg", "#e5edf0", "#18272e"),
                             new Part("#names-style-run-banner", Kind.BORDER, "info-bd", "#b7cbd2", "#3d525b"))),
             // Under work in the background the screen is read-only and says so in the information role, like the
             // mockup.
@@ -75,7 +75,7 @@ final class NamesStyleConformanceCases {
                     Preparation.GLOSSARY_WHILE_HIDDEN,
                     Overlay.NONE,
                     List.of(
-                            new Part("#names-style-hidden-banner", Kind.BACKGROUND, "info-bg", "#e5edf0", "#293940"),
+                            new Part("#names-style-hidden-banner", Kind.BACKGROUND, "info-bg", "#e5edf0", "#18272e"),
                             new Part("#names-style-hidden-banner", Kind.BORDER, "info-bd", "#b7cbd2", "#3d525b"))),
             // The Add term card, opened from the glossary card's header over the names screen.
             new Screen(

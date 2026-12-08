@@ -1543,7 +1543,7 @@ The mockup file moves (D37); these cases change whatever its path is.
   `SETTINGS_MODELS_DIRTY` stay.
 - `ThemeTokenCatalogueTest`: no token is added or removed by groups 8 and 9. Task 9.14 changes which token a rule
   uses, and, by the owner's decision of 2026-12-07, the dark value of `-color-info-bg` (the dark information banner
-  stood almost on the page colour); the catalogue test, `09_THEMING.md` and the mockup take the new value.
+  stood almost on the page colour) from `#293940` to `#18272e`; the catalogue test, `09_THEMING.md` and the mockup take the new value.
 - `i18n/VocabularyTest`, `MessageBundleParityTest`, `MessageKeyRegistryTest`, `TipKeysTest`: every task that removes
   or adds a key does so in `MessageKey`, `messages_en` and `messages_uk` together, so these stay green task by task.
 
@@ -1569,7 +1569,7 @@ if it does not reproduce.
 | 9.11 | W-27, W-31, W-32, Book Brief locked languages in dark (hand: measure) | switch column; tree indent; fold rows |
 | 9.12 | S-01, S-05, S-23, S-02, S-07 | `control/EnumSegments.show`; per-tab `maxWidth`; `GenerationQualityTable.WIDTHS` |
 | 9.13 | S-06, S-08, S-16 (Thinking, Sampling text), S-24, S-10, S-21, S-15 (the three row actions it restyles) | switch text widths, `FormGrid` label alignment, summary card tone, three looks for a row action |
-| 9.14 | dark: `Delete…` border, unselected radio (hand: measure), info banner tone; S-14 | `-color-err-bd` used as an edge |
+| 9.14 | dark: `Delete…` border, unselected radio (hand: measure), info banner tone; S-14 | `-color-err-bd` used as an edge; dark `-color-info-bg` `#293940` to `#18272e` |
 | 9.15 | D-19 | title-bar phase pill looks like the model chip, actions look like text |
 
 **Moot because of group 8 or an earlier group.**

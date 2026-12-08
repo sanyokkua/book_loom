@@ -273,7 +273,7 @@ class ThemeTokenCatalogueTest extends FxTestBase {
             err-bd        | #e4b6ad                 | #5e3f39
             err-fg        | #a04f45                 | #edbbb4
             info          | #4d6b78                 | #7a9dab
-            info-bg       | #e5edf0                 | #293940
+            info-bg       | #e5edf0                 | #18272e
             info-bd       | #b7cbd2                 | #3d525b
             info-fg       | #4d6b78                 | #b3cbd4
             """)

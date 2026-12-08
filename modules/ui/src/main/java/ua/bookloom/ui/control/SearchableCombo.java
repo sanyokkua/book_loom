@@ -18,6 +18,7 @@ import javafx.util.StringConverter;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.ui.control.ComboMode.Source;
+import ua.bookloom.ui.theme.StyleClasses;
 
 /**
  * An editable choice box that narrows a fixed list to the entries whose displayed name contains the typed text
@@ -55,6 +56,7 @@ public final class SearchableCombo<T> extends ComboBox<T> {
         this.rows = rows;
         this.typed = typed;
         setEditable(true);
+        getStyleClass().add(StyleClasses.SEARCHABLE_COMBO);
         setItems(rows.shown());
         setConverter(new StringConverter<>() {
             @Override

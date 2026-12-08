@@ -112,7 +112,7 @@ label — takes the `-fg` shade, which holds 4.5:1 on the surfaces, the selected
 | Danger  |            | `err-bd`  | `#e4b6ad` | `#5e3f39` |
 |         |            | `err-fg` | `#a04f45` | `#edbbb4` |
 | Info    | Slate-blue | `info`    | `#4d6b78` | `#7a9dab` |
-| Info    |            | `info-bg` | `#e5edf0` | `#293940` |
+| Info    |            | `info-bg` | `#e5edf0` | `#18272e` |
 | Info    |            | `info-bd` | `#b7cbd2` | `#3d525b` |
 |         |            | `info-fg` | `#4d6b78` | `#b3cbd4` |
 
@@ -135,7 +135,7 @@ label — takes the `-fg` shade, which holds 4.5:1 on the surfaces, the selected
 
 | ID          | Requirement |
 |-------------|-------------|
-| FR-THEME-11 | Every shown piece of text (labels, button words, field text and placeholders) contrasts **4.5:1** with the surface it is painted on, and every icon and every edge that tells a control apart (an input's border, a switch's track against the surface and its thumb against the track) **3:1**, in both value blocks. Card outlines and dividers are decoration (the card is told by its fill and content) and are exempt; so is a dimmed, disabled control. Informative text is at least **12px**; a badge that repeats the words beside it (the step number, "suggested", a formatting token) at least 11px. Enforced on every conformance screen by `ContrastTest`. |
+| FR-THEME-11 | Every shown piece of text (labels, button words, field text and placeholders) contrasts **4.5:1** with the surface it is painted on, and every icon and every edge that tells a control apart (an input's border, the red outline of a destructive button and of a field in error, an unselected radio's ring, a switch's track against the surface and its thumb against the track) **3:1**, in both value blocks. Card outlines and dividers are decoration (the card is told by its fill and content) and are exempt; so is a dimmed, disabled control, except a locked box that states a fact (the book's languages), which keeps its words at full opacity and 4.5:1. Informative text is at least **12px**; a badge that repeats the words beside it (the step number, "suggested", a formatting token) at least 11px. Enforced on every conformance screen by `ContrastTest`. |
 
 ## fonts {#fonts}
 

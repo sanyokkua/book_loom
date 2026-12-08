@@ -184,7 +184,7 @@
     -color-err-bg: #3b2b28;
     -color-err-bd: #5e3f39;
     -color-info: #7a9dab;
-    -color-info-bg: #293940;
+    -color-info-bg: #18272e;
     -color-info-bd: #3d525b;
     -color-ok-fg: #b0d0b7;
     -color-warn-fg: #e6c086;
@@ -650,6 +650,17 @@
 .shell-scrim {
     -fx-background-color: -color-title-bg;
     -fx-opacity: 0.45;
+}
+
+/* A locked language box states a fact, so it stays at full strength in the muted text role (4.5:1 needs it) and is
+   told apart by its words and the arrow; the shared dimming above would stack on the editor and make it ~0.2. */
+.combo-box.searchable-combo:disabled,
+.combo-box.searchable-combo:disabled > .text-field {
+    -fx-opacity: 1;
+}
+
+.combo-box.searchable-combo:disabled > .text-field {
+    -fx-text-fill: -color-muted;
 }
 
 /* Bottom right of the content area, 360px wide, the newest toast lowest; the shell supplies the 16px inset. */
@@ -1402,7 +1413,7 @@
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-background-radius: 7px;
-    -fx-border-color: -color-err-bd;
+    -fx-border-color: -color-err;
     -fx-border-width: 1px;
     -fx-border-radius: 7px;
     -fx-text-fill: -color-err-fg;
@@ -1419,7 +1430,7 @@
 }
 
 .btn-danger-outline:focus-visible {
-    -fx-border-color: -color-focus, -color-err-bd;
+    -fx-border-color: -color-focus, -color-err;
     -fx-border-width: 2px, 1px;
     -fx-border-insets: -3px, 0;
     -fx-border-radius: 10px, 7px;
@@ -1864,6 +1875,41 @@
 }
 
 .check-box:selected:focus-visible .box {
+    -fx-border-color: -color-focus, -color-primary;
+}
+
+/* A radio's ring is the input-border role like a box's; the dot is painted only when chosen (see .check-box .mark). */
+.radio-button > .radio {
+    -fx-background-color: -color-surface;
+    -fx-background-insets: 0;
+    -fx-background-radius: 1em;
+    -fx-border-color: -color-input-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 1em;
+}
+
+.radio-button:selected > .radio {
+    -fx-border-color: -color-primary;
+}
+
+.radio-button > .radio > .dot {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 1em;
+}
+
+.radio-button:selected > .radio > .dot {
+    -fx-background-color: -color-primary;
+}
+
+.radio-button:focus-visible > .radio {
+    -fx-border-color: -color-focus, -color-input-border;
+    -fx-border-width: 2px, 1px;
+    -fx-border-insets: -3px, 0;
+    -fx-border-radius: 1em, 1em;
+}
+
+.radio-button:selected:focus-visible > .radio {
     -fx-border-color: -color-focus, -color-primary;
 }
 
@@ -3203,8 +3249,13 @@
     -fx-font-size: 12px;
 }
 
+/* The edge is the error role, not its pale border role: that one is 1.1:1 to 1.8:1 on a card, below the 3:1 an edge needs. */
 .text-field.field-invalid {
-    -fx-border-color: -color-err-bd;
+    -fx-border-color: -color-err;
+}
+
+.text-field.field-invalid:focused {
+    -fx-border-color: -color-focus, -color-err;
 }
 
 .key-status-set {
