@@ -198,6 +198,7 @@
             background: transparent; border: none; color: var(--title-fg); opacity: .85; cursor: pointer;
             font-size: 12px; padding: 4px 8px; border-radius: 6px; display: flex; align-items: center; gap: 5px;
         }
+        .tbtn.link { text-decoration: underline; }
         .tbtn:hover { opacity: 1; background: rgba(255, 255, 255, .08); }
         .conn { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: var(--r-pill); background: rgba(255,255,255,.07); cursor: pointer; }
         .conn i { width: 8px; height: 8px; border-radius: 50%; background: var(--title-ok-fg); }
@@ -834,7 +835,7 @@ function renderRunStatus() {
     if (!ST.projectOpen || ST.run === 'ready' && current === 'projects') { $('#runStatus').innerHTML = ''; renderNavFoot(); return; }
     const chipCls = {'': '', idle: 'idle', bad: 'bad', slow: 'wait'}[r.chip[0]];
     const ticking = ['running', 'stuck'].includes(ST.run);
-    $('#runStatus').innerHTML = `<span class="p2" title="The open project">${PNAME}</span><b title="Share of all the work, checks included (G10)">${r.title}</b>${['running', 'stuck', 'paused', 'pausedErr'].includes(ST.run) ? `<span class="chip chip-info" title="The stage the run is in: Prepare reads the book and its brief, Translate drafts and checks each segment, Proofread rereads what a later fact may have made wrong.">Translate</span>` : ''}<span class="p3">${D.dial} · ${D.mode}</span>${ticking ? `<span class="p3">${D.elapsed} elapsed</span><span class="p3" title="How fast the model writes">${D.speed}</span>` : ''}<span class="conn ${chipCls}" onclick="go('settings')" title="The AI model's state — click for Settings"><i></i>${r.chip[1]}</span>${ticking ? `<button class="tbtn" onclick="setRun('paused')">Pause</button>` : ['paused', 'pausedErr'].includes(ST.run) ? `<button class="tbtn" onclick="setRun('running')">Resume</button>` : ''}`;
+    $('#runStatus').innerHTML = `<span class="p2" title="The open project">${PNAME}</span><b title="Share of all the work, checks included (G10)">${r.title}</b>${['running', 'stuck', 'paused', 'pausedErr'].includes(ST.run) ? `<span class="p3" title="The stage the run is in: Prepare reads the book and its brief, Translate drafts and checks each segment, Proofread rereads what a later fact may have made wrong.">Translate</span>` : ''}<span class="p3">${D.dial} · ${D.mode}</span>${ticking ? `<span class="p3">${D.elapsed} elapsed</span><span class="p3" title="How fast the model writes">${D.speed}</span>` : ''}<span class="conn ${chipCls}" onclick="go('settings')" title="The AI model's state — click for Settings"><i></i>${r.chip[1]}</span>${ticking ? `<button class="tbtn link" onclick="setRun('paused')">Pause</button>` : ['paused', 'pausedErr'].includes(ST.run) ? `<button class="tbtn link" onclick="setRun('running')">Resume</button>` : ''}`;
     renderActChip();
     renderNavFoot();
 }

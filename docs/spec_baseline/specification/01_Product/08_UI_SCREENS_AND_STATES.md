@@ -62,7 +62,7 @@ theme toggle and About. While one is, it reads, left to right: product name · t
 (`ActivityChip`, for example "▬ Names · 53 % · open") · the project's name (`#shell-run-project`: the book's title up to
 a subtitle, or the file name without its extension, then the language pair, "Earth Gravity · EN → UK") · the state text
 of its run-state row (`#shell-run-state`, `#run-states`, for example "51 % done · about 1 h 10 min left") · the quality
-dial and review mode (`#shell-run-mode`, "Balanced · Unattended") · while a run works, the **stage chip** naming its
+dial and review mode (`#shell-run-mode`, "Balanced · Unattended") · while a run works, the **stage word** (plain title-bar text; the AI-model chip is the one pill) naming its
 stage (Prepare, Translate or Proofread, with a tooltip saying what each does; it follows the run and disappears when the
 run ends, and gives way last; `RunStatusBar` from `StageTracker`) · while translating, elapsed time and speed
 (`#shell-run-elapsed`, `#shell-run-rate`, "9.4 tok/s" with its tooltip) · the **AI-model chip** (`#shell-run-connection`,

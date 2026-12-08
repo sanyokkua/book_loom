@@ -19,5 +19,6 @@ public final class StyleClasses {
     public static final String CARD_TITLE = "card-title";
     public static final String BTN_PRIMARY = "btn-primary";
     public static final String BTN_DANGER_OUTLINE = "btn-danger-outline";
+    public static final String BTN_LINK = "btn-link";
     public static final String SEARCHABLE_COMBO = "searchable-combo";
 }

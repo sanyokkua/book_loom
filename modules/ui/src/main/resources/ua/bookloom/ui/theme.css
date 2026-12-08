@@ -1461,6 +1461,22 @@
     -fx-border-radius: 8px, 5px;
 }
 
+/* A link-looking action on the always-dark title bar: the bar's own text colour, underlined. The information text
+   role is 1.9:1 on the light title bar. */
+.shell-title-bar .btn-link {
+    -fx-text-fill: -color-title-fg;
+    -fx-font-size: 12px;
+}
+
+.shell-title-bar .btn-link:hover {
+    -fx-text-fill: -color-title-fg;
+    -fx-background-color: -color-nav-bg;
+}
+
+.shell-title-bar .btn-link:focus-visible {
+    -fx-border-color: -color-nav-focus, transparent;
+}
+
 /* An unavailable button is dimmed, not recoloured, so its role stays readable and no colour is invented. */
 .btn-primary:disabled,
 .btn-secondary:disabled,
