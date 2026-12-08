@@ -135,7 +135,6 @@ class SettingsAutomationScreenTest extends SettingsScreenTestBase {
     void quality_freshDatabase_byTheModelIsOfferedFirstAndChosen() throws TimeoutException {
         openAutomation();
 
-        // Drawing the chosen segment from the first frame is task 9.12's (S-01); the choice itself is held here.
         assertThat(injector.getInstance(AutomationSettings.class)
                         .defaultQualityProperty()
                         .get())
@@ -148,6 +147,22 @@ class SettingsAutomationScreenTest extends SettingsScreenTestBase {
                 .isEqualTo("automation-quality-by-model");
         assertThat(text("automation-quality-hint"))
                 .startsWith("By the AI model: Fast on a small model, Balanced otherwise.");
+    }
+
+    // IF the chosen segment were not selected before the first click, THEN the control would show no choice at all
+    // although "Never - translate unattended" and "By the AI model" are what is in force (S-01).
+    @Test
+    void segments_freshData_showUnattendedAndByTheAiModelSelected() throws TimeoutException {
+        openAutomation();
+
+        final ToggleButton review = toggle("automation-review-unattended");
+        final ToggleButton quality = toggle("automation-quality-by-model");
+        assertThat(List.of(review.isSelected(), quality.isSelected())).containsOnly(true);
+        assertThat(List.of(
+                        review.getPseudoClassStates().toString(),
+                        quality.getPseudoClassStates().toString()))
+                .allSatisfy(states -> assertThat(states).contains("selected"));
+        assertThat(review.getToggleGroup().getSelectedToggle()).isSameAs(review);
     }
 
     // IF a segment ended its words in an ellipsis, THEN "Залежно від моделі ШІ" could not be chosen with confidence.

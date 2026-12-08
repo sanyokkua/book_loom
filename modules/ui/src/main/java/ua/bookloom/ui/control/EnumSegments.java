@@ -26,7 +26,6 @@ public final class EnumSegments<E extends Enum<E>> {
 
     private static final String OWNER_KEY = "bookloom.enumSegments";
 
-    private final ToggleGroup group;
     private final Map<E, ToggleButton> toggles;
     private final ObservableValue<E> current;
     private final Consumer<E> choose;
@@ -46,12 +45,11 @@ public final class EnumSegments<E extends Enum<E>> {
             final Map<E, ToggleButton> toggles,
             final ObservableValue<E> current,
             final Consumer<E> choose) {
-        this.group = Objects.requireNonNull(group, "group");
         this.toggles = Map.copyOf(Objects.requireNonNull(toggles, "toggles"));
         this.current = Objects.requireNonNull(current, "current");
         this.choose = Objects.requireNonNull(choose, "choose");
         show(current.getValue());
-        group.getProperties().put(OWNER_KEY, this);
+        Objects.requireNonNull(group, "group").getProperties().put(OWNER_KEY, this);
         group.selectedToggleProperty().addListener(onSelection);
         current.addListener(new WeakChangeListener<>(onValue));
     }
@@ -76,7 +74,12 @@ public final class EnumSegments<E extends Enum<E>> {
     private void show(final E value) {
         final ToggleButton toggle = toggles.get(value);
         if (toggle != null && !toggle.isSelected()) {
-            group.selectToggle(toggle);
+            log.debug("showing option {}", value);
+            // Not through the group: until the skin builds its buttons the group holds none and ignores the call.
+            toggle.setSelected(true);
+            toggles.values().stream()
+                    .filter(other -> !other.equals(toggle) && other.isSelected())
+                    .forEach(other -> other.setSelected(false));
         }
     }
 }

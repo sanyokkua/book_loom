@@ -12,7 +12,7 @@
     <padding>
         <Insets top="14"/>
     </padding>
-    <VBox id="settings-automation-card" styleClass="card" spacing="16" maxWidth="760">
+    <VBox id="settings-automation-card" styleClass="card" spacing="16" maxWidth="860">
         <Label id="automation-instant" styleClass="hint" wrapText="true" text="%settings.automation.instant"/>
         <Label fx:id="running" id="automation-running" styleClass="banner, banner-info, banner-text" wrapText="true"
                text="%settings.automation.running"/>

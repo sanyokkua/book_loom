@@ -223,7 +223,7 @@ so the rules are Java (mockup README, "Layout and sizes"):
 | **L4** | Content caps: form and list screens (Projects, Import, Brief, Export, Settings) at 1320 px; prose and hints at 680 px; Translating and Names & style use the full width. Input widths by kind: number 120, name 360, URL or path 640, model 480 | `maxWidth` on a centred content column; `prefColumnCount` / `maxWidth` per field |
 | **L5** | Screens that fill the window: Translating (the live panel), Import (the text browser, min 360 px high), Names & style (the two tables); they grow to the window height instead of scrolling inside a scroll | A `fills-viewport` style class opts out of the `minHeight = USE_PREF_SIZE` that `AppShellView.showContent` applies |
 | **L6** | Never stacks, list \| detail splits: the live panel (list 240 px … 34 %), the review desk and progress dialogs (list 220 px … 30 %), Settings › Providers (list 240, or 200 in compact). In compact, Detailed Input \| Output stacks inside the detail pane | `SplitPane` with divider positions and minimum sizes |
-| **L7** | Stacks in compact: Names & style's two cards; the Import browser (Chapters \| Segments on top, Text below, 200 px); two-column card rows (Brief, Export, Settings › Generation and Storage); four tiles go 2 × 2. A pair stacks whenever its area is narrower than the class it is built for **or** its width is below what its content needs side by side — two equal columns as wide as the wider column's minimum width plus the gap, or, for a main column with a side column (Export's side files), the main column's minimum, the gap and the side column's preferred width — so no control that cannot shrink (a segmented choice, a button) is cut in any language; it goes back side by side only 16 px past that width. The provider form's labelled rows put each label above its control the same way when the label column and the widest control do not fit | `TwoColumns` (equal, or `withSideColumn`), `FormGrid` |
+| **L7** | Stacks in compact: Names & style's two cards; the Import browser (Chapters \| Segments on top, Text below, 200 px); two-column card rows (Brief, Export, Settings › Storage); four tiles go 2 × 2. A pair stacks whenever its area is narrower than the class it is built for **or** its width is below what its content needs side by side — two equal columns as wide as the wider column's minimum width plus the gap, or, for a main column with a side column (Export's side files), the main column's minimum, the gap and the side column's preferred width — so no control that cannot shrink (a segmented choice, a button) is cut in any language; it goes back side by side only 16 px past that width. The provider form's labelled rows put each label above its control the same way when the label column and the widest control do not fit | `TwoColumns` (equal, or `withSideColumn`), `FormGrid` |
 | **L8** | Truncation: one-line text is cut with an ellipsis and gets a tooltip only when it is cut; long text wraps in detail panes and dialogs. A button never gives way to the text beside it (Rename… beside a long project name keeps its words; the name is cut, with its tooltip), a segmented choice puts its labels on two lines before it would be cut, and a stat tile's caption wraps | `Overrun` helper on `Labeled`; `minWidth = USE_PREF_SIZE` on buttons in a row |
 | **L9** | Nav width 236 px, or 200 px in a compact window (below 1040 px); no icon rail | CSS `.root:compact .shell-nav` |
 | **L10** | Ukrainian labels are about 26 % longer: every fit test (title bar, toolbar, dialog footers, segmented controls in narrow panes) also runs under `uk`. Every screen state and dialog is checked at the content widths 944 (the 960 window), 1000, 1040, 1100, 1250, 1440, 1700 and 1920: no control runs past the viewport that clips it or past its card, no button or segmented choice is narrower than it asks, and no cut one-line text lacks a tooltip holding its words | `LayoutFitTest` (it absorbed the former title-bar fit test), `ScreenFitTest` and `DialogFitTest` over `FitProbe`, in `en` and `uk` |
@@ -284,7 +284,7 @@ them by number.
   everywhere (markers, chips, badges, the title-bar chip): grey = waiting, queued, idle; blue = working; green = done;
   amber = needs you or slow; red = failed or unreachable; sand = kept as is, skipped. "Waiting" means queued only; the
   model at work is "translating…" or "answering". Links are always underlined and use `--info-fg` (4.5:1 on every
-  surface in both themes); the selected segment of a segmented control gets a 2 px `--text-strong` bar besides the fill.
+  surface in both themes); the selected segment of a segmented control is selected from the first frame (before its skin exists) and gets a 2 px `--text-strong` bar besides the fill.
 - **G12 — Simple first, technical details on request.** Main screens use plain words (`#words`); chunks, calls, tokens,
   attempts, rule codes and wire names appear only in Detailed views, in the Advanced folds, and when Settings ›
   Appearance › **Show technical details** is on. That switch is off by default and remembered; it makes every Simple /
@@ -821,7 +821,7 @@ asks **Unsaved changes** — Keep editing · Discard · Save (`LeaveGuard` gains
 restarts".
 
 - **Providers.** List \| form side by side at every width (list 240, or 200 in compact; the form column capped at 860
-  px; its footer pinned; in a form too narrow for the 190 px label column beside its widest control, each label sits
+  px, which makes the tab 1114 px wide at most, the outer width of every Settings tab; its footer pinned; in a form too narrow for the 190 px label column beside its widest control, each label sits
   above its control, L7). Detail header: the provider's name, "current" or **Use this one**, **Delete…** (confirm); while the provider is in use, Delete is off and its reason wraps on its own line under the header.
   **Summary card:** "Your AI model: Ollama · gemma4:e4b — ready ✓ · Answers in about 1 second · 7 models available" ·
   Test · Change model. **Connection details** (fold; opens by itself when there is a problem, for a new provider, or
@@ -857,7 +857,8 @@ restarts".
   neutral) and Profile default · Custom (temperature, `top_k`, `top_p`, `min_p`; an empty field keeps the profile's
   value, a typed temperature is the Temperature row's My value). Pinned footer (H1).
 - **Generation** (holds no setting): what the quality choice does (a read-only grid from `DialParameters`, "The same
-  for every model."); Time limits: fixed (`CallLimits`, read by `RequestTimeouts`), including silence while streaming.
+  for every model."); Time limits: fixed (`CallLimits`, read by `RequestTimeouts`), including silence while streaming. The
+  Models, Appearance and Automation cards stop at 860 px, Generation and Storage & logs and the one-line subtitle at 1114 px.
   Thinking and Sampling are set per model on the Models tab.
 - **Appearance:** Theme; Language of the app ("Applies after BookLoom restarts." [Restart now]); **Show technical
   details** (G12). There is no Accent row and no Reduce-motion switch in the mockup README's tab.

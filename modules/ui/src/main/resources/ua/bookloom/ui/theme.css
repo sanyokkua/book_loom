@@ -1342,6 +1342,22 @@
     -fx-padding: 6px 8px 6px 8px;
 }
 
+/* A cell of the quality table: a line under it, so a three-line answer stays with its own row. */
+.quality-cell {
+    -fx-padding: 6px 8px 6px 0;
+    -fx-border-color: transparent transparent -color-divider transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+/* The key look without its 170 px floor: a floor over a 2 / 11 column would make the whole grid 935 px wide. */
+.quality-cell.kv-key {
+    -fx-min-width: 0;
+}
+
+.quality-cell-last {
+    -fx-border-color: transparent;
+}
+
 /* Export: a value shown, never edited (the original title and author). */
 .input-readonly {
     -fx-background-color: -color-surface-2;
@@ -1631,6 +1647,12 @@
 .segmented-button .toggle-button:selected:hover,
 .segmented-button .toggle-button.center-pill:selected:hover {
     -fx-background-radius: 0, 0;
+}
+
+/* The review choice has the longest words of any segmented control and its chosen pill is bold, which is wider: at the */
+/* smallest window in Ukrainian the three pills need 24 px more than the card has, so their side room is 5 px. */
+#automation-review .toggle-button {
+    -fx-padding: 7px 5px 7px 5px;
 }
 
 /* A pill's ring is drawn above its neighbours (view order), which would otherwise paint over its outer edge. */
@@ -3108,6 +3130,13 @@
 
 .test-pane-head {
     -fx-alignment: center-left;
+}
+
+/* Time limits: one key width, so the four values start at one x whatever the key's words (a key may wrap). */
+#generation-limits .kv-key {
+    -fx-min-width: 200px;
+    -fx-pref-width: 200px;
+    -fx-max-width: 200px;
 }
 
 /* The figures pane is narrow: the key gives way so a value keeps its unit on its line. */

@@ -1,10 +1,14 @@
 package ua.bookloom.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
 import javafx.geometry.Bounds;
 import javafx.scene.control.Button;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -63,5 +67,59 @@ class UiPolishAcceptanceTest extends ShellTestBase {
         assertThat(footer)
                 .extracting(FooterRule::look)
                 .containsExactly("btn-secondary", "btn-danger-outline", "btn-primary");
+    }
+
+    private void selectSettingsTab(final String id) {
+        onFx(() -> shell.activate(ViewNames.SETTINGS));
+        final TabPane tabs = (TabPane) required("settings-tabs");
+        final Tab tab = tabs.getTabs().stream()
+                .filter(each -> id.equals(each.getId()))
+                .findFirst()
+                .orElseThrow();
+        onFx(() -> tabs.getSelectionModel().select(tab));
+        WaitForAsyncUtils.waitForFxEvents();
+    }
+
+    private double rightEdgeOn(final String tab, final String node) {
+        selectSettingsTab(tab);
+        return sceneBounds(node).getMaxX();
+    }
+
+    // IF a segmented control drew nothing as chosen until the first click, THEN a fresh installation would show
+    // Automation with no sign of what is in force (S-01).
+    @Test
+    void segments_automationOnFreshData_showTheirChosenSegments() {
+        selectSettingsTab("settings-tab-automation");
+
+        assertThat(((ToggleButton) required("automation-review-unattended")).isSelected())
+                .isTrue();
+        assertThat(((ToggleButton) required("automation-quality-by-model")).isSelected())
+                .isTrue();
+    }
+
+    // IF each single-card tab kept its own cap, THEN the cards of the tabs would end at 640, 760 and 860 px (S-05).
+    @Test
+    void settings_singleCardTabs_shareOneRightEdge() {
+        resizeScene(1440, 700);
+
+        final double appearance = rightEdgeOn("settings-tab-appearance", "settings-appearance-card");
+        final double automation = rightEdgeOn("settings-tab-automation", "settings-automation-card");
+        final double models = rightEdgeOn("settings-tab-models", "models-card");
+
+        assertThat(List.of(appearance, automation))
+                .allSatisfy(edge -> assertThat(edge).isCloseTo(models, within(0.5)));
+    }
+
+    // IF the two-card tabs had no limit of their own, THEN they would run past where Providers ends on a wide window.
+    @Test
+    void settings_twoCardTabs_endWhereProvidersEnds() {
+        resizeScene(1920, 700);
+
+        final double providers = rightEdgeOn("settings-tab-providers", "settings-form-card");
+        final double generation = rightEdgeOn("settings-tab-generation", "generation-columns");
+        final double storage = rightEdgeOn("settings-tab-storage", "storage-two-columns");
+
+        assertThat(List.of(generation, storage))
+                .allSatisfy(edge -> assertThat(edge).isCloseTo(providers, within(0.5)));
     }
 }

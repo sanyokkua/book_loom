@@ -6,13 +6,12 @@ import java.util.Objects;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.llm.CallLimits;
-import ua.bookloom.ui.control.LayoutClass;
-import ua.bookloom.ui.control.TwoColumns;
 import ua.bookloom.ui.control.Wrapped;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
@@ -72,9 +71,10 @@ public final class GenerationController {
         showQuality();
         settings.model().addListener(new WeakChangeListener<>(onModel));
         settings.selectedProviderId().addListener(new WeakChangeListener<>(onModel));
-        final TwoColumns pair = new TwoColumns(qualityCard, right, LayoutClass.Width.REGULAR);
-        pair.setId("generation-two-columns");
-        columns.getChildren().setAll(pair);
+        // The quality table takes the whole width, Time limits below it: side by side, its longest answer took 6 lines.
+        columns.setSpacing(GAP);
+        columns.setMaxWidth(SettingsWidths.OUTER);
+        columns.getChildren().setAll(qualityCard, right);
         buildLimits();
     }
 
@@ -119,6 +119,7 @@ public final class GenerationController {
         shown.setId("generation-limit-" + name);
         shown.getStyleClass().add("kv-value");
         final HBox line = new HBox(GAP, label, shown);
+        line.setAlignment(Pos.BASELINE_LEFT);
         line.getStyleClass().add("kv");
         return line;
     }

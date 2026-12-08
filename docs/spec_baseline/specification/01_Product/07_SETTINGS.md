@@ -17,6 +17,10 @@ folder. Rows marked *built* describe the code today.
 
 ## settings-tabs {#settings-tabs}
 
+**One content width (task 9.12).** The subtitle is one line and every tab ends where Providers ends: the single-card
+tabs (Models, Appearance, Automation) cap their card at 860 px, and Generation (the quality table above Time limits, so
+the longest answer keeps to three lines), Storage & logs and the subtitle at 1114 px (the 240 px list, the 14 px gap and the 860 px card, `SettingsWidths`).
+
 The Settings screen has six tabs (`TabPane`): **Providers, Models, Generation, Appearance, Automation, Storage & logs**
 (`mockups/README.md`, Settings). Its subtitle reads "Your books stay private when you use a local model. BookLoom sends your text only to the AI
 model you choose here." (never that the text always stays on this computer; ADR-0047). All six are built: Providers (form, checks, test dialog), Models, Generation, Appearance,
@@ -210,7 +214,9 @@ These provider + model choices are the **defaults for new projects**; each proje
 ## generation-tab {#generation-tab}
 
 *Built.* The tab holds no setting: it shows what Fast, Balanced and Max do, "The same for every model.", and the fixed
-time limits. The tab carries only what the code has: no judge model and no τ override. Left: the quality grid; right:
+time limits. The quality grid's columns share the width 2 : 3 : 3 : 3 (row name, Fast, Balanced, Max) with a line under
+each row, so no English answer needs more than three lines at 1440 px; the four Time limits keys have one width, so
+their values start at one x and each value shares its key's first baseline. The tab carries only what the code has: no judge model and no τ override. Left: the quality grid; right:
 Time limits. Thinking and sampling are set per model on the Models tab (redesign tasks 6.7 and 6.9).
 
 | Setting                  | Type          | Default                | Validation / meaning                                                                 | Requirement  |

@@ -211,9 +211,9 @@ class ShellLayoutTest extends ShellTestBase {
     @Test
     void screenSubtitle_atFullHdWidth_isCappedAt680() {
         resizeScene(1920, 700);
-        openAScreen(ViewNames.SETTINGS);
+        openAScreen(ViewNames.IMPORT);
 
-        assertThat(sceneBounds("settings-subtitle").getWidth()).isLessThanOrEqualTo(680);
+        assertThat(sceneBounds("import-subtitle").getWidth()).isLessThanOrEqualTo(680);
     }
 
     // IF the column kept 236 in a narrow window, THEN it would take a quarter of the screen that is left.
