@@ -275,7 +275,7 @@ public class ModalCard extends DialogPane implements FooterFeedback {
         }
         wrapping = true;
         try {
-            setContent(new Body(now));
+            setContent(new Body(now, size == Size.XL));
         } finally {
             wrapping = false;
         }
@@ -334,8 +334,9 @@ public class ModalCard extends DialogPane implements FooterFeedback {
     }
 
     private static final class Body extends ScrollHost {
-        Body(final Node content) {
+        Body(final Node content, final boolean fillHeight) {
             super(content);
+            setFitToHeight(fillHeight);
             getStyleClass().add("dialog-body");
         }
 

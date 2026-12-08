@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.Objects;
 import javafx.beans.InvalidationListener;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
@@ -75,6 +76,11 @@ public final class Wrapped {
     public static <T extends Labeled> T wholeLines(final T label) {
         Objects.requireNonNull(label, "label");
         label.setWrapText(true);
+        // The reserved height can be a line taller than the drawn text (the last line is asked for at a narrower
+        // width); centred, the text would sit half a line below the top of its box.
+        if (label.getAlignment() == Pos.CENTER_LEFT) {
+            label.setAlignment(Pos.TOP_LEFT);
+        }
         final InvalidationListener measure = observed -> {
             final double width = label.getWidth();
             if (width > SAFETY) {

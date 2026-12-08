@@ -11,7 +11,6 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.layout.Priority;
@@ -52,9 +51,6 @@ final class ProgressResultsCard extends ModalCard {
         setId(CARD_ID);
         buildHeader();
         setContent(tabs());
-        if (getContent() instanceof ScrollPane scroll) {
-            scroll.setFitToHeight(true);
-        }
         buttons();
         setOnEscape(view.onDone());
         log.info(

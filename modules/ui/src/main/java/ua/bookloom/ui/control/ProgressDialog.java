@@ -94,9 +94,6 @@ public final class ProgressDialog extends ModalCard {
         detailScroll = new ScrollHost(detail);
         buildHeader();
         setContent(body());
-        if (getContent() instanceof ScrollPane scroll) {
-            scroll.setFitToHeight(true);
-        }
         cancel = footer(onCancel, onHide);
         setOnEscape(onHide != null ? onHide : onCancel);
         model.activity().addListener((observed, was, now) -> showActivity(now));

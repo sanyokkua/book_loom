@@ -3,6 +3,7 @@ package ua.bookloom.ui.screen;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeoutException;
 import javafx.event.Event;
@@ -14,6 +15,9 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import ua.bookloom.ui.ProviderReports;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.control.Banner;
@@ -226,6 +230,57 @@ class ProviderTestDialogScreenTest extends SettingsScreenTestBase {
         assertThat(ThemeTestSupport.onFx(verdict::getStyleClass)).contains("banner-info");
         assertThat(shown("test-verdict-text")).isEqualTo("Testing...");
         verifier.release();
+    }
+
+    // IF "119 ms · uncached · 0 %" or the speed broke into two lines, THEN a unit would stand apart from its number.
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void figures_uncachedAndTokensPerSecond_areOneLineEach(final String language) throws TimeoutException {
+        useLocale(Locale.forLanguageTag(language));
+        openSettings();
+        checkWithReport(ProviderReports.allPassedWithTimings(119L, 12, 0));
+        click("check-result-INFERENCE");
+
+        final List<Double> overflow = ThemeTestSupport.onFx(() -> {
+            final javafx.scene.Node pane = required("test-metrics");
+            final double right = pane.localToScene(pane.getLayoutBounds()).getMaxX();
+            final java.util.ArrayList<Double> found = new java.util.ArrayList<>();
+            for (final String id : List.of("test-metric-firstToken", "test-metric-speed")) {
+                final Labeled value = (Labeled) required(id);
+                final boolean oneLine =
+                        value.getWidth() >= value.prefWidth(-1) - 0.5 && value.getHeight() <= value.prefHeight(-1) + 1;
+                found.add(oneLine ? 0.0 : 1.0);
+                found.add(
+                        Math.max(0, value.localToScene(value.getLayoutBounds()).getMaxX() - right));
+            }
+            return found;
+        });
+
+        assertThat(overflow)
+                .as("per figure: wrapped (1), cut past the pane (px)")
+                .containsOnly(0.0);
+    }
+
+    // IF the three panes stopped at their minimum, THEN the dialog would hold a blank band over its footer.
+    @Test
+    void panes_xlDialog_reachTheFooter() throws TimeoutException {
+        resizeScene(1280, 780);
+        passAllThree();
+        click("check-result-INFERENCE");
+
+        final double gap = ThemeTestSupport.onFx(() -> {
+            final double bar = required("test-card")
+                    .lookup(".button-bar")
+                    .localToScene(required("test-card").lookup(".button-bar").getBoundsInLocal())
+                    .getMinY();
+            double bottom = 0;
+            for (final String id : List.of("test-body", "test-response")) {
+                bottom = Math.max(bottom, sceneBounds(id).getMaxY());
+            }
+            return bar - bottom;
+        });
+
+        assertThat(gap).as("px between the panes' bottom and the footer").isBetween(0.0, 18.5);
     }
 
     private javafx.scene.Node optionalNode(final String id) {

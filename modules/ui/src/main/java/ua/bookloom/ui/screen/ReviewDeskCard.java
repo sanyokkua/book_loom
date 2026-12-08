@@ -84,9 +84,6 @@ final class ReviewDeskCard extends ModalCard {
         setOnEscape(this::closeAsked);
         buildHeader(parts.lists());
         setContent(body(parts));
-        if (getContent() instanceof ScrollPane scroll) {
-            scroll.setFitToHeight(true);
-        }
         footer(parts);
         addEventFilter(KeyEvent.KEY_PRESSED, this::moveKeys);
         log.debug("review desk built");

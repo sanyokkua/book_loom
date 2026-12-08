@@ -246,7 +246,9 @@ them by number.
   (or Ctrl/⌘+Enter inside a text area) runs the footer's main button; only About closes on a click outside. Sizes:
   `.dialog` 480 px (a confirmation), `.wide` 720 px (a form or result), `.xl` min(1180, 92 % of the window) wide with a
   fixed min(820, 90 %) height so the footer never moves (progress dialogs, the review desk, the tests). Header (icon,
-  title, one-line purpose, ✕) and footer (safe action first, main action last) are fixed; only the body scrolls. One
+  title, one-line purpose, ✕) and footer (safe action first, main action last) are fixed; only the body scrolls, and an
+  `.xl` body is fit to its height so a pane marked to grow reaches the footer. The first body line stands 16–18 px under
+  the header's last line on every card (header bottom padding 4 px, body top padding 14 px, no divider). One
   footer rule: at most one filled main button (`btn-primary`), rightmost; Cancel, Close, Not now, Keep editing and the
   other keep-as-is answers are the outlined `btn-secondary` to its left, a lone Close included; the red outlined
   `btn-danger-outline` is only for an action that discards or deletes — a progress dialog's Cancel while the work

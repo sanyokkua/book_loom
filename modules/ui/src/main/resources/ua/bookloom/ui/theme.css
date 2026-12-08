@@ -763,12 +763,10 @@
 .dialog-card > .header-panel {
     -fx-background-color: transparent;
     -fx-padding: 0;
-    -fx-border-color: -color-divider;
-    -fx-border-width: 0 0 1 0;
 }
 
 .dialog-card > .content {
-    -fx-padding: 18px;
+    -fx-padding: 14px 18px 18px 18px;
 }
 
 .dialog-card > .button-bar > .container {
@@ -815,7 +813,7 @@
 }
 
 .dialog-h {
-    -fx-padding: 15px 18px 15px 18px;
+    -fx-padding: 15px 18px 4px 18px;
     -fx-spacing: 2px;
 }
 
@@ -3075,6 +3073,11 @@
 
 .test-pane-head {
     -fx-alignment: center-left;
+}
+
+/* The figures pane is narrow: the key gives way so a value keeps its unit on its line. */
+#test-metrics .kv-key {
+    -fx-min-width: 110px;
 }
 
 .test-raw,

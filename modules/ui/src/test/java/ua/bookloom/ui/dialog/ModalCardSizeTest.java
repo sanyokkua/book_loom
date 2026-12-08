@@ -80,6 +80,21 @@ class ModalCardSizeTest extends ShellTestBase {
         assertThat(card.getHeight()).isEqualTo(576);
     }
 
+    // IF the body of an XL card were not fit to its height, THEN a growing child could never use the room below it.
+    @Test
+    void body_xlCardWithAGrowingChild_fillsTheBody() {
+        resizeScene(WINDOW_WIDTH, WINDOW_HEIGHT);
+        final javafx.scene.layout.Region grower = new javafx.scene.layout.Region();
+        grower.setPrefHeight(40);
+        javafx.scene.layout.VBox.setVgrow(grower, javafx.scene.layout.Priority.ALWAYS);
+        final ModalCard card = show(ModalCard.Size.XL, 1);
+
+        onFx(() -> card.setContent(new VBox(grower)));
+        onFx(() -> {});
+
+        assertThat(ua.bookloom.ui.ThemeTestSupport.onFx(grower::getHeight)).isGreaterThan(100);
+    }
+
     @ParameterizedTest
     @CsvSource({"DIALOG,480", "WIDE,720"})
     void show_inA1280Window_hasTheSizesWidth(final ModalCard.Size size, final double expected) {
