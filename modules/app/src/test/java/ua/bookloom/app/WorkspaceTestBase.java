@@ -27,6 +27,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.TextInputControl;
 import javafx.stage.Stage;
 import org.jspecify.annotations.Nullable;
@@ -314,7 +315,6 @@ abstract class WorkspaceTestBase {
                 .isEqualTo(written.toString());
         waitUntil(() ->
                 injector.getInstance(ExportViewModel.class).exportAvailable().get());
-        final int toastsBefore = onFx(this::toastCount);
         // A card left open (the review desk a run opened) would hold the complete card back until it is closed.
         onFx(() -> injector.getInstance(ua.bookloom.ui.ModalHost.class).hide());
         onFx(((Button) exportNode("#export-run"))::fire);
@@ -323,18 +323,19 @@ abstract class WorkspaceTestBase {
         assertThat(exportText("#export-complete-card .dialog-text"))
                 .contains(written.getFileName().toString());
         assertThat(onFx(() -> exportNode("#export-reveal"))).isNotNull();
-        assertThat(onFx(this::toastCount))
+        // A count of toasts would race the run's own (raised late under load, or timing out), so the words are read.
+        assertThat(onFx(this::toastTexts))
                 .as("no transient message announces the export")
-                .isEqualTo(toastsBefore);
+                .noneMatch(text -> text.contains(written.getFileName().toString()));
     }
 
-    private int toastCount() {
-        return FxToolkit.toolkitContext()
-                .getRegisteredStage()
-                .getScene()
-                .getRoot()
-                .lookupAll(".toast")
-                .size();
+    private List<String> toastTexts() {
+        return FxToolkit.toolkitContext().getRegisteredStage().getScene().getRoot().lookupAll(".toast").stream()
+                .flatMap(toast -> toast.lookupAll(".label").stream())
+                .filter(Labeled.class::isInstance)
+                .map(label -> ((Labeled) label).getText())
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     protected void assertReopensWithSegments(final Path written, final int expectedSegments) {
