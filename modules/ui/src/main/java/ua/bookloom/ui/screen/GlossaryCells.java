@@ -154,7 +154,9 @@ final class GlossaryCells {
     /**
      * The target as a text field that writes on Enter and on losing focus, its origin chip (person, book, rule or
      * likely), the review flags the service computed for it, and for a suggestion a tick that accepts it. A target the
-     * model suggested is slanted and its chip reads likely; Enter on an untouched suggestion accepts it too.
+     * model suggested is slanted and its chip reads likely; Enter on an untouched suggestion accepts it too. The chip
+     * and tick sit in a slot of their own, so the field is as wide in a row with no chip; the flags, the exception,
+     * still take their room from the field.
      */
     static final class TargetCell extends EntryCell<HBox> {
 
@@ -196,7 +198,7 @@ final class GlossaryCells {
             });
             field.textProperty().addListener((observed, was, now) -> typingBegan());
             control().setAlignment(Pos.CENTER_LEFT);
-            control().getChildren().addAll(field, origin, flag, accept);
+            control().getChildren().addAll(field, new GlossaryOriginSlot(origin, accept), flag);
             control().disableProperty().bind(frozen);
         }
 

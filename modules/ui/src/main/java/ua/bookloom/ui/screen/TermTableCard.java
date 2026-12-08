@@ -235,11 +235,16 @@ final class TermTableCard<R> extends VBox {
     private static void keepHeaderWhole(final TableColumn<?, ?> column, final Label caption, final double minWidth) {
         column.minWidthProperty()
                 .bind(Bindings.createDoubleBinding(
-                        () -> Math.max(minWidth, Math.ceil(caption.prefWidth(-1) + HEADER_ROOM)),
+                        () -> Math.max(minWidth, headerMin(caption)),
                         caption.textProperty(),
                         caption.fontProperty(),
                         caption.paddingProperty(),
                         caption.skinProperty()));
+    }
+
+    /** The width that holds a header's words whole, with the room its padding and sort arrow take. */
+    static double headerMin(final Label caption) {
+        return Math.ceil(caption.prefWidth(-1) + HEADER_ROOM);
     }
 
     // Says why the model actions are off while other model work (a run, an export, a provider test) is under way.
@@ -321,7 +326,7 @@ final class TermTableCard<R> extends VBox {
         more.setGraphic(new Label(MORE_GLYPH));
         more.setId(id + "-more");
         more.setAccessibleText(messages.get(MessageKey.NAMES_STYLE_MORE));
-        more.getStyleClass().addAll("btn-ghost", "menu-more");
+        more.getStyleClass().addAll("btn-ghost", "menu-more", "menu-more-bare");
         // At the right edge of its card, a menu opening to the right ran past the window; it opens towards it.
         more.setPopupSide(Side.LEFT);
         more.setMinWidth(Region.USE_PREF_SIZE);

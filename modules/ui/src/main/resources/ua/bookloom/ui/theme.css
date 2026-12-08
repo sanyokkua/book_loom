@@ -2579,13 +2579,13 @@
     -fx-border-width: 0 0 1px 0;
 }
 
-/* The header's words start 3px further in, over the rows' left edge. */
+/* The header's words start where the cells' text starts (row edge 3px + cell padding 8px), so the label adds none. */
 .glossary-table .column-header .label {
     -fx-text-fill: -color-muted;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-alignment: CENTER_LEFT;
-    -fx-padding: 0 0 0 9px;
+    -fx-padding: 0 0 0 5px;
 }
 
 /* A row's separator is its own bottom border, so the cells carry no borders and an empty row draws none. Every row */

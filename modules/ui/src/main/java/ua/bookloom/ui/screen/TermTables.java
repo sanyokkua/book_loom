@@ -20,6 +20,7 @@ import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ComboBoxBase;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -163,7 +164,19 @@ final class TermTables {
 
     private static void startOrMinimum(final TableColumnBase<?, ?> column, final boolean starting) {
         final Object start = column.getProperties().computeIfAbsent(START_WIDTH_KEY, _ -> column.getPrefWidth());
-        column.setPrefWidth(starting ? (Double) start : column.getMinWidth());
+        column.setPrefWidth(starting ? Math.max((Double) start, column.getMinWidth()) : column.getMinWidth());
+    }
+
+    /**
+     * Sets the width a column starts at while the table fits its columns; a start below the column's minimum means the
+     * minimum. A table that scrolls across keeps the minimum.
+     */
+    static void startWidth(final TableColumn<?, ?> column, final double width) {
+        column.getProperties().put(START_WIDTH_KEY, width);
+        final boolean scrolling = column.getTableView() != null
+                && TableView.UNCONSTRAINED_RESIZE_POLICY.equals(
+                        column.getTableView().getColumnResizePolicy());
+        column.setPrefWidth(scrolling ? column.getMinWidth() : Math.max(width, column.getMinWidth()));
     }
 
     // The room a vertical scroll bar takes is kept free, so a long list does not push the last column out of view.

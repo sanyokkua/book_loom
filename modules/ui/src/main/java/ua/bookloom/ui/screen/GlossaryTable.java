@@ -37,14 +37,18 @@ import ua.bookloom.ui.state.NamesStyleViewModel;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class GlossaryTable {
 
-    // Each minimum keeps its header and a typical value whole; each column starts about 60 % wider; the sum fits a 1024
-    // px window.
+    // Each minimum keeps its header and a typical value whole; each column starts about 60 % wider; the sum (718 px in
+    // English, 724 in Ukrainian, an empty Forms column at its header) fits the 730 px table of a 1024 px window. Kind
+    // and
+    // Gender hold "персонаж · книга" and "жіночий · книга" on one line (text 98.6 and 87.9 px plus 26 px of cell); the
+    // longer "організація · ймовірно" (127 px) and "середній · ймовірно" (113.5 px) wrap once. Target is the field's 96
+    // px, the 4 px gap and the 100 px origin slot.
     private static final double TERM_MIN = 96;
-    private static final double KIND_MIN = 104;
+    private static final double KIND_MIN = 126;
     private static final double FORMS_MIN = 76;
-    private static final double TARGET_MIN = 170;
+    private static final double TARGET_MIN = 200;
     private static final double STATE_MIN = 80;
-    private static final double GENDER_MIN = 84;
+    private static final double GENDER_MIN = 115;
     private static final double REMOVE_MIN = 36;
     private static final double START_SHARE = 1.6;
     // A value with its origin ("female · book") wraps under itself instead of ending in an ellipsis.
@@ -101,10 +105,13 @@ final class GlossaryTable {
 
     private static List<TableColumn<GlossaryEntry, GlossaryEntry>> columns(
             final Messages messages, final NamesStyleViewModel model, final ObservableBooleanValue frozen) {
+        final TableColumn<GlossaryEntry, GlossaryEntry> forms =
+                column(messages, FORMS, () -> new GlossaryFormsCell(messages));
+        GlossaryFormsWidth.follow(forms, model.rows(), FORMS_MIN, Math.rint(FORMS_MIN * START_SHARE));
         return List.of(
                 column(messages, TERM, () -> new GlossaryCells.TermCell(messages)),
                 column(messages, KIND, () -> typeCell(messages, model, frozen)),
-                column(messages, FORMS, () -> new GlossaryFormsCell(messages)),
+                forms,
                 column(messages, TARGET, () -> new GlossaryCells.TargetCell(messages, model, frozen)),
                 column(messages, STATE, () -> stateCell(messages, model, frozen)),
                 column(messages, GENDER, () -> genderCell(messages, model, frozen)),

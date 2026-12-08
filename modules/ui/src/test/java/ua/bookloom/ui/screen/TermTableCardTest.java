@@ -10,6 +10,8 @@ import javafx.scene.control.Labeled;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TextField;
 import javafx.stage.Window;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,6 +19,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.GlossaryReviewReport;
+import ua.bookloom.api.project.Origin;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.control.PriorityRow;
 
@@ -222,5 +225,69 @@ class TermTableCardTest extends TermTableCardTestBase {
                 .isGreaterThanOrEqualTo(400);
         final boolean fits = shownParts("names-style").containsAll(UNFOLDED);
         assertThat(fits || isShown("names-style-more")).isTrue();
+    }
+
+    // IF the three-dot menu kept Modena's drop-down arrow, THEN a stray triangle would sit beside the dots.
+    @ParameterizedTest
+    @CsvSource({"en", "uk"})
+    void overflowMenu_narrow_showsNoArrow(final String tag) throws Exception {
+        showScreen(tag, 960, 640, ROSALIND);
+
+        final MenuButton more = (MenuButton) required("names-style-more");
+        final double[] widths = ThemeTestSupport.onFx(() -> new double[] {
+            more.lookup(".arrow-button").getLayoutBounds().getWidth(),
+            more.lookup(".arrow").getLayoutBounds().getWidth()
+        });
+
+        assertThat(widths[0]).as("arrow button width").isCloseTo(0, within(0.5));
+        assertThat(widths[1]).as("arrow width").isCloseTo(0, within(0.5));
+    }
+
+    // IF a header word started left of its column's values, THEN the header and the column would not line up.
+    @ParameterizedTest
+    @CsvSource({
+        "en, 0, .text", "en, 1, .text", "en, 2, .text", "en, 3, .text-field", "en, 4, .text", "en, 5, .text",
+        "uk, 0, .text", "uk, 1, .text", "uk, 2, .text", "uk, 3, .text-field", "uk, 4, .text", "uk, 5, .text"
+    })
+    void header_everyColumn_startsAtItsCellsTextX(final String tag, final int column, final String selector)
+            throws Exception {
+        showScreen(tag, 1300, 800, ROSALIND.withForms(List.of("Розалінди")));
+
+        final TableCell<?, ?> cell = glossaryCell("Rosalind", column);
+        final double[] x = ThemeTestSupport.onFx(() -> {
+            final Node caption = table("names-style").getColumns().get(column).getGraphic();
+            return new double[] {
+                caption.lookup(".text")
+                        .localToScene(caption.lookup(".text").getBoundsInLocal())
+                        .getMinX(),
+                cell.lookup(selector)
+                        .localToScene(cell.lookup(selector).getBoundsInLocal())
+                        .getMinX()
+            };
+        });
+
+        assertThat(x[0]).as("header x against cell x").isCloseTo(x[1], within(1.0));
+    }
+
+    // IF the chip took its room from the field, THEN a row with a chip would have a narrower field than a row with
+    // none.
+    @ParameterizedTest
+    @CsvSource({"en", "uk"})
+    void translationField_rowsWithAndWithoutTheLikelyChip_haveOneWidth(final String tag) throws Exception {
+        showScreen(
+                tag,
+                1300,
+                800,
+                ROSALIND.withSuggestedTarget("Розалінда"),
+                WAND.withPinnedTarget("Паличка", Origin.USER),
+                HALE);
+
+        final List<TableCell<?, ?>> cells =
+                List.of(glossaryCell("Rosalind", 3), glossaryCell("Wand", 3), glossaryCell("Hale", 3));
+        final List<Double> widths = ThemeTestSupport.onFx(() -> cells.stream()
+                .map(cell -> ((TextField) cell.lookup(".text-field")).getWidth())
+                .toList());
+
+        assertThat(widths).hasSize(3).allSatisfy(w -> assertThat(w).isCloseTo(widths.getFirst(), within(0.5)));
     }
 }
