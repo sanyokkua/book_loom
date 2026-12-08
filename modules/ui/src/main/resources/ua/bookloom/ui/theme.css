@@ -1900,8 +1900,9 @@
     -fx-font-size: 16px;
 }
 
-/* The details card shares a row with the facts, so its keys give up part of their width to the values. */
-.import-details .kv-key {
+/* The details card shares a row with the facts, so the keys of both give up part of their width to the values. */
+.import-details .kv-key,
+#import-facts-card .kv-key {
     -fx-min-width: 112px;
 }
 
@@ -2465,6 +2466,12 @@
     -fx-text-fill: -color-text;
     -fx-font-size: 13px;
     -fx-padding: 6px 10px 6px 10px;
+}
+
+/* TreeCellSkin keeps 18px for the disclosure arrow in every row, even a leaf's, and nothing can shrink it; while no
+   row has children the padding gives that room back so the title starts at the row's own 10px. */
+.structure-tree-flat .tree-cell {
+    -fx-padding: 6px 10px 6px -8px;
 }
 
 .structure-tree .tree-cell:filled:hover {

@@ -1,8 +1,10 @@
 package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.control.Label;
 import javafx.scene.control.TitledPane;
@@ -141,5 +143,32 @@ class AboutBookFoldTest extends ImportScreenTestBase {
         final Label value = ThemeTestSupport.onFx(
                 () -> (Label) required("import-row-titleAuthor").lookup(".kv-value"));
         assertThat(value.getText()).isEqualTo("Field Notes");
+    }
+
+    // IF the right column's rows were plain grid rows, THEN their height and divider would differ from the left
+    // column's (W-32).
+    @Test
+    void fold_open_rowsOfBothColumnsHaveOneHeight() throws TimeoutException {
+        projects.on(dir.resolve("book.epub"), Result.ok(ImportBookTestBase.factsBook()));
+        openImport();
+        openBook(dir.resolve("book.epub"));
+        showAtSceneSize(1440, 900);
+
+        final List<String> ids = List.of(
+                "import-row-file",
+                "import-row-format",
+                "structure-stat-row-segments",
+                "structure-stat-row-images",
+                "structure-stat-row-fonts",
+                "structure-stat-row-verse",
+                "structure-stat-row-notes",
+                "structure-stat-row-formatting");
+        final double first = boundsOf(ids.get(0)).getHeight();
+        assertThat(ids).allSatisfy(id -> {
+            assertThat(boundsOf(id).getHeight()).as(id).isCloseTo(first, within(0.5));
+            assertThat(ThemeTestSupport.onFx(() -> required(id).getStyleClass()))
+                    .as(id)
+                    .contains("kv");
+        });
     }
 }

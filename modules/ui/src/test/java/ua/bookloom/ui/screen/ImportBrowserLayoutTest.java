@@ -5,9 +5,12 @@ import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeoutException;
 import javafx.css.Styleable;
 import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TitledPane;
@@ -16,6 +19,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import ua.bookloom.api.Result;
+import ua.bookloom.api.document.BookFormat;
+import ua.bookloom.api.document.BookStats;
+import ua.bookloom.api.document.StructureNode;
+import ua.bookloom.api.pipeline.BookPlan;
+import ua.bookloom.ui.BookFixtures;
 import ua.bookloom.ui.ThemeTestSupport;
 
 /**
@@ -176,5 +185,47 @@ class ImportBrowserLayoutTest extends ImportBookTestBase {
 
     private static boolean isCut(final Region part) {
         return part.getWidth() + CUT_TOLERANCE < part.prefWidth(-1);
+    }
+
+    // IF the disclosure arrow's room were kept for rows that have no children, THEN every chapter title would start
+    // far right of the row's padding (W-31).
+    @Test
+    void chapters_flatBook_rowTextStartsAtTheRowPadding() throws TimeoutException {
+        openFactsBook();
+        showAtSceneSize(1440, 900);
+
+        final double indent = ThemeTestSupport.onFx(() -> {
+            final Node title = required("structure-card").lookup(".structure-row-title");
+            final Node cell = required("structure-card").lookup(".structure-tree .tree-cell:filled");
+            return title.localToScene(title.getBoundsInLocal()).getMinX()
+                    - cell.localToScene(cell.getBoundsInLocal()).getMinX();
+        });
+        assertThat(indent).isLessThanOrEqualTo(12);
+    }
+
+    // IF the flat-tree fix removed the indent everywhere, THEN a part would no longer read as inside its chapter.
+    @Test
+    void chapters_nestedBook_keepsTheDisclosureIndent() throws TimeoutException {
+        scriptChecksAndSegments(FAITHFUL, new BookPlan(Map.of(), List.of()));
+        final var source = dir.resolve("nested.epub");
+        projects.on(
+                source,
+                Result.ok(BookFixtures.structured(
+                        "p1",
+                        BookFormat.EPUB,
+                        List.of(new StructureNode(
+                                "Part", "unit-0", null, List.of(new StructureNode("Chapter", "unit-1", 1, List.of())))),
+                        new BookStats(1, 10, 0, 0, 0, 0, 0, 0, Set.of()))));
+        openImport();
+        openBook(source);
+        showAtSceneSize(1440, 900);
+
+        final List<Double> starts =
+                ThemeTestSupport.onFx(() -> required("structure-card").lookupAll(".structure-row-title").stream()
+                        .map(title ->
+                                title.localToScene(title.getBoundsInLocal()).getMinX())
+                        .toList());
+        assertThat(starts).hasSize(2);
+        assertThat(starts.get(1)).isGreaterThan(starts.get(0));
     }
 }

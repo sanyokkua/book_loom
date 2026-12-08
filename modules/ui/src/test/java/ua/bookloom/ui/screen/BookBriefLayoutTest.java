@@ -4,13 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 import javafx.geometry.Bounds;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import ua.bookloom.ui.SwitchProbe;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.control.LayoutClass;
 import ua.bookloom.ui.control.TwoColumns;
@@ -168,5 +171,47 @@ class BookBriefLayoutTest extends BookBriefScreenTestBase {
         final double viewport =
                 ThemeTestSupport.onFx(() -> scroll.getViewportBounds().getWidth());
         assertThat(content).isLessThanOrEqualTo(viewport);
+    }
+
+    private static final List<String> SWITCHES =
+            List.of("brief-aux-nav", "brief-aux-alt", "brief-aux-metadata", "brief-aux-frontmatter");
+
+    // IF each switch carried its own text, THEN its thumb would follow that text's length and the four would not line
+    // up (W-27).
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void alsoTranslate_everySwitch_startsAtOneX(final String language) throws TimeoutException {
+        useLocale(Locale.of(language));
+        openFrankensteinThenShowBrief();
+        showAtSceneSize(1440, 900);
+
+        assertThat(SWITCHES.stream().map(id -> SwitchProbe.thumbX(toggle(id))).toList())
+                .allSatisfy(x -> assertThat(x).isCloseTo(SwitchProbe.thumbX(toggle(SWITCHES.get(0))), within(0.5)));
+        assertThat(SWITCHES.stream()
+                        .map(id -> boundsOf(id + "-label").getMinX())
+                        .toList())
+                .allSatisfy(x ->
+                        assertThat(x).isCloseTo(boundsOf("brief-aux-nav-label").getMinX(), within(0.5)));
+        assertThat(SWITCHES)
+                .allSatisfy(id -> assertThat(boundsOf(id + "-label").getMaxX())
+                        .isLessThanOrEqualTo(boundsOf(id).getMinX()));
+    }
+
+    // IF the words stayed on the switch, THEN the label column would be empty and the thumbs would follow the words;
+    // the label names the switch for a screen reader and both carry the tip.
+    @Test
+    void alsoTranslate_everySwitch_isNamedByItsLabelNotItsOwnText() throws TimeoutException {
+        openFrankensteinThenShowBrief();
+
+        assertThat(SWITCHES).allSatisfy(id -> {
+            final Label label = ThemeTestSupport.onFx(() -> (Label) required(id + "-label"));
+            ThemeTestSupport.onFx(() -> {
+                assertThat(toggle(id).getText()).isNullOrEmpty();
+                assertThat(toggle(id).getAccessibleText()).isEqualTo(label.getText());
+                assertThat(label.getTooltip()).isNotNull();
+                assertThat(toggle(id).getTooltip()).isNotNull();
+                return null;
+            });
+        });
     }
 }

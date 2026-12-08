@@ -6,7 +6,9 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.layout.GridPane;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import ua.bookloom.api.document.BookStats;
 import ua.bookloom.api.document.BookStats.Formatting;
 import ua.bookloom.ui.control.Tips;
@@ -23,13 +25,11 @@ final class StructureStatsRows {
 
     private static final String STATS_VALUE = "stats-value";
 
-    private static final double GAP = 8;
-    private static final double LABEL_GAP = 24;
+    private static final double CODE_GAP = 8;
 
     private final Messages messages;
     private final NumberFormat numbers;
-    private final GridPane grid = new GridPane(LABEL_GAP, GAP);
-    private int row;
+    private final VBox rows = new VBox();
 
     StructureStatsRows(final Messages messages, final NumberFormat numbers) {
         this.messages = Objects.requireNonNull(messages, "messages");
@@ -42,8 +42,7 @@ final class StructureStatsRows {
         final StructureStatistics figures = new StructureStatistics(stats);
         row("segments", MessageKey.STRUCTURE_STAT_SEGMENTS, numbers.format(stats.segments()), "stats-value-strong");
         row("images", MessageKey.STRUCTURE_STAT_IMAGES, numbers.format(stats.images()), STATS_VALUE);
-        row("code", MessageKey.STRUCTURE_STAT_CODE, numbers.format(stats.codeBlocks()), STATS_VALUE);
-        codeNote();
+        codeRow(stats);
         row("fonts", MessageKey.STRUCTURE_STAT_FONTS, numbers.format(stats.fonts()), STATS_VALUE);
         row("verse", MessageKey.STRUCTURE_STAT_VERSE, verse(stats.verseLines()), STATS_VALUE);
         row(
@@ -52,31 +51,39 @@ final class StructureStatsRows {
                 numbers.format(stats.footnotes()) + " · " + numbers.format(stats.tables()),
                 STATS_VALUE);
         row("formatting", MessageKey.STRUCTURE_STAT_FORMATTING, formatting(figures.protectedFormatting()), STATS_VALUE);
-        return grid;
+        return rows;
     }
 
     private void row(final String name, final MessageKey caption, final String value, final String valueClass) {
-        final Label label = new Label(messages.get(caption));
-        label.getStyleClass().add("muted");
+        add(name, caption, valueLabel(name, value, valueClass));
+    }
+
+    private Label valueLabel(final String name, final String value, final String valueClass) {
         final Label shown = new Label(value);
         shown.setId("structure-stat-" + name);
         shown.setWrapText(true);
-        shown.getStyleClass().add(valueClass);
-        if (caption == MessageKey.STRUCTURE_STAT_SEGMENTS) {
-            Tips.install(messages, label, MessageKey.TRANSLATING_STRIP_DONE_TIP);
-            Tips.install(messages, shown, MessageKey.TRANSLATING_STRIP_DONE_TIP);
-        }
-        grid.add(label, 0, row);
-        grid.add(shown, 1, row);
-        row++;
+        shown.getStyleClass().addAll("kv-value", valueClass);
+        return shown;
     }
 
-    private void codeNote() {
+    private void add(final String name, final MessageKey caption, final Node value) {
+        final Node row = ImportViews.keyValueNode("structure-stat-row-" + name, messages.get(caption), value);
+        if (caption == MessageKey.STRUCTURE_STAT_SEGMENTS) {
+            final Node key = ((Pane) row).getChildren().get(0);
+            Tips.install(messages, key, MessageKey.TRANSLATING_STRIP_DONE_TIP);
+            Tips.install(messages, value, MessageKey.TRANSLATING_STRIP_DONE_TIP);
+        }
+        rows.getChildren().add(row);
+    }
+
+    // The note sits beside the code count in the same row, so the row keeps the height of the others.
+    private void codeRow(final BookStats stats) {
         final Label note = new Label(messages.get(MessageKey.STRUCTURE_STAT_CODE_NOTE));
         note.setId("structure-stat-codeNote");
         note.setWrapText(true);
         note.getStyleClass().addAll("chip", "chip-neutral");
-        grid.add(note, 1, row++);
+        final Label count = valueLabel("code", numbers.format(stats.codeBlocks()), STATS_VALUE);
+        add("code", MessageKey.STRUCTURE_STAT_CODE, new FlowPane(CODE_GAP, 0, count, note));
     }
 
     private String verse(final int lines) {
