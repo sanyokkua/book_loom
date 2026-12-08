@@ -309,4 +309,31 @@ public final class ReviewFixtures {
                 before.context(),
                 null);
     }
+    /**
+     * A flagged segment whose source and target are {@code count} short lines, the first opening with a formatting mark
+     * so the readable view is shown.
+     */
+    public static SegmentView ofLines(final int count) {
+        final StringBuilder text = new StringBuilder("⟦g0⟧line 1");
+        for (int line = 2; line <= count; line++) {
+            text.append("\nline ").append(line);
+        }
+        final String masked = text.toString();
+        return new SegmentView(
+                "ch09.xhtml:" + count,
+                "ch9 · p0" + count,
+                SegmentKind.PARAGRAPH,
+                SegmentStatus.FLAGGED,
+                masked,
+                masked.replace("⟦g0⟧", ""),
+                masked,
+                null,
+                null,
+                List.of(),
+                null,
+                SegmentPath.DRAFT,
+                false,
+                null,
+                null);
+    }
 }

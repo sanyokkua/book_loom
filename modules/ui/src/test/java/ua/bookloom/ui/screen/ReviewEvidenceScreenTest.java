@@ -3,9 +3,11 @@ package ua.bookloom.ui.screen;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.stream.Collectors;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 import org.junit.jupiter.api.Test;
 import ua.bookloom.api.pipeline.SegmentView;
 import ua.bookloom.ui.ReviewFixtures;
@@ -22,13 +24,24 @@ class ReviewEvidenceScreenTest extends ReviewDeskTestBase {
 
     private List<String> textsOf(final String flowId, final String styleClass) {
         return required(flowId).lookupAll("." + styleClass).stream()
-                .map(node -> ((Label) node).getText())
+                .map(ReviewEvidenceScreenTest::wordsOf)
                 .toList();
+    }
+
+    // A chip is a label; a marked word is plain text inside a flow of its own.
+    private static String wordsOf(final Node node) {
+        return node instanceof Label label
+                ? label.getText()
+                : ((TextFlow) node)
+                        .getChildren().stream()
+                                .map(child -> ((Text) child).getText())
+                                .collect(Collectors.joining());
     }
 
     private List<String> plainTexts(final String flowId) {
         return required(flowId).lookupAll(".flow-text").stream()
                 .filter(Text.class::isInstance)
+                .filter(node -> !node.getParent().getStyleClass().contains("evidence-mark"))
                 .map(node -> ((Text) node).getText())
                 .toList();
     }

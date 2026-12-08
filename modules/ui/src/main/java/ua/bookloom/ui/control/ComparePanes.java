@@ -9,18 +9,21 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import org.jspecify.annotations.Nullable;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 
 /**
- * The review panel's two panes side by side: the source, which cannot be changed, and the target, which can.
+ * The review panel's two panes side by side: the source, which cannot be changed, and the target, which can, with an
+ * optional hint under the pair.
+ *
+ * <p>The two boxes start at one top and share one height: the source's label row holds an invisible twin of the
+ * target's chip, so the chip never makes one row taller, and the hint stands under both boxes, never under one.
  *
  * <p>Both show the segment's formatting marks as typed {@code ⟦N⟧} characters, so an edit keeps the bold and the links
  * where they were. No masking or restoring happens here; the caller sets the texts and
  * reads the target back as the person left it.
  */
-public final class ComparePanes extends HBox {
+public final class ComparePanes extends VBox {
 
     private static final double SPACING = 12;
     private static final double PANE_SPACING = 6;
@@ -28,7 +31,6 @@ public final class ComparePanes extends HBox {
 
     private final TextArea source = area("review-source", false);
     private final TextArea target = area("review-target", true);
-    private final VBox targetPane;
 
     /**
      * Builds the two panes.
@@ -51,8 +53,12 @@ public final class ComparePanes extends HBox {
         // The mark follows whether the target can be typed into, so it never promises an edit a run is locking out.
         target.editableProperty().addListener((observed, was, now) -> showMark(mark, now, messages));
         showMark(mark, target.isEditable(), messages);
-        targetPane = pane("review-target-head", targetName, mark, target);
-        getChildren().addAll(pane("review-source-head", sourceName, null, source), targetPane);
+        final HBox pair = new HBox(
+                SPACING,
+                pane("review-source-head", sourceName, twinOf(mark), source),
+                pane("review-target-head", targetName, mark, target));
+        VBox.setVgrow(pair, Priority.ALWAYS);
+        getChildren().add(pair);
     }
 
     /**
@@ -74,12 +80,26 @@ public final class ComparePanes extends HBox {
     }
 
     /**
-     * Puts a node directly under the target pane, so it reads as the editor's own footer.
+     * Puts a node under both panes, so a hint as tall as its wording never makes one box shorter than the other.
      *
-     * @param footer the non-null node to show under the editor
+     * @param hint the node to show under the pair
      */
-    public void targetFooter(final Node footer) {
-        targetPane.getChildren().add(Objects.requireNonNull(footer, "footer"));
+    public void hint(final Node hint) {
+        getChildren().add(Objects.requireNonNull(hint, "hint"));
+    }
+
+    // Takes the chip's height in the source's label row, gives up its width first, and is never seen, read or focused.
+    private static Label twinOf(final Label mark) {
+        final Label twin = new Label();
+        twin.setMinWidth(0);
+        twin.setId("review-source-head-pad");
+        // The border is drawn only with a colour, so the twin takes one too, or its row stands two pixels lower.
+        twin.getStyleClass().addAll("chip", "chip-neutral");
+        twin.textProperty().bind(mark.textProperty());
+        twin.setVisible(false);
+        twin.setMouseTransparent(true);
+        twin.setFocusTraversable(false);
+        return twin;
     }
 
     private static void showMark(final Label mark, final boolean editable, final Messages messages) {
@@ -101,17 +121,14 @@ public final class ComparePanes extends HBox {
     }
 
     private static VBox pane(
-            final String headId,
-            final ObservableValue<String> heading,
-            final @Nullable Label mark,
-            final TextArea body) {
+            final String headId, final ObservableValue<String> heading, final Label mark, final TextArea body) {
         final Label head = new Label();
         head.setId(headId);
         head.getStyleClass().add("stat-caption");
         head.textProperty().bind(heading);
         final Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        final HBox header = mark == null ? new HBox(PANE_SPACING, head) : new HBox(PANE_SPACING, head, spacer, mark);
+        final HBox header = new HBox(PANE_SPACING, head, spacer, mark);
         final VBox pane = new VBox(PANE_SPACING, header, body);
         pane.setPrefWidth(0);
         pane.setMinWidth(0);

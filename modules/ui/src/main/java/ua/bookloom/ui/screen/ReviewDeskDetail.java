@@ -69,7 +69,7 @@ final class ReviewDeskDetail extends VBox {
         readable = new ReadableView(messages);
         tabs = new ReviewDeskTabs(viewModel, messages);
         shareHeight();
-        panes.targetFooter(new ReviewMarkStrip(viewModel.editor(), messages));
+        panes.hint(new ReviewMarkStrip(viewModel.editor(), messages));
         bindTarget();
         getStyleClass().add("review-desk-detail");
         getChildren()

@@ -718,7 +718,11 @@ without leaving the screen shown. **Built** as an `.xl` `ModalCard` (`ReviewDesk
   edit · proofread — a kept proofread rewrite — · later · kept as source) and a one-line "why · text" with no formatting tokens; a muted line under the list
   names the shortcuts.
 - **Detail:** the locator, the worst finding said in plain words ("may be missing words", never the rule's code) and the Technical details switch (the shared one); Original
-  (read-only) \| Translation (the editor); the readable view under them. **Planned (6.6b):** protected formatting marks
+  (read-only) \| Translation (the editor), both boxes at one top and one height — the Translation label carries the
+  lower-case chip "editable" (or "read-only" while a run translates) and the hint about the formatting marks stands
+  under the pair, never under one box; the readable view under them, its source and its target each as tall as their
+  lines up to four whole lines and scrolling beyond, its chips and marked words with no border so no line stands taller
+  than the text. **Planned (6.6b):** protected formatting marks
   `⟦1⟧` in the editor and the strip naming them; until then the editor shows the `⟦gN⟧` tokens and a refused save
   names the tokens it lacks.
 - **Tabs:** **What may be wrong** (one label per finding — kind · severity · who raised it — and the plain reason plus

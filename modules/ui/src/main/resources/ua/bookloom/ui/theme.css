@@ -2834,12 +2834,10 @@
     -fx-fill: -color-text;
 }
 
+/* No border on a chip or a mark: the readable view's height counts text lines, so nothing inline may stand taller. */
 .placeholder-chip {
     -fx-background-color: -color-surface-2;
-    -fx-border-color: -color-border;
-    -fx-border-width: 1px;
     -fx-background-radius: 8px;
-    -fx-border-radius: 8px;
     -fx-padding: 0px 6px 0px 6px;
     -fx-font-size: 11px;
     -fx-text-fill: -color-text;
@@ -2847,12 +2845,12 @@
 
 .evidence-mark {
     -fx-background-color: -color-warn-bg;
-    -fx-border-color: -color-warn-bd;
-    -fx-border-width: 1px;
     -fx-background-radius: 4px;
-    -fx-border-radius: 4px;
     -fx-padding: 0px 3px 0px 3px;
-    -fx-text-fill: -color-warn-fg;
+}
+
+.evidence-mark > .flow-text {
+    -fx-fill: -color-warn-fg;
 }
 
 .diff-removed {
