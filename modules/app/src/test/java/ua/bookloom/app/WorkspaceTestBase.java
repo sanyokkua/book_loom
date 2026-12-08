@@ -323,7 +323,6 @@ abstract class WorkspaceTestBase {
         assertThat(exportText("#export-complete-card .dialog-text"))
                 .contains(written.getFileName().toString());
         assertThat(onFx(() -> exportNode("#export-reveal"))).isNotNull();
-        // A count of toasts would race the run's own (raised late under load, or timing out), so the words are read.
         assertThat(onFx(this::toastTexts))
                 .as("no transient message announces the export")
                 .noneMatch(text -> text.contains(written.getFileName().toString()));
