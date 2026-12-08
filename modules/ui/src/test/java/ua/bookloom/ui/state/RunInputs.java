@@ -25,6 +25,7 @@ final class RunInputs {
     private @Nullable WaitingCall waiting;
     private int decided = 74;
     private int toReview = 6;
+    private int doubted;
     private int untranslated;
     private int inFlight = 4;
     private ModelChoice model = OLLAMA;
@@ -47,6 +48,12 @@ final class RunInputs {
 
     RunInputs toReview(final int count) {
         toReview = count;
+        return this;
+    }
+
+    /** How many of the segments to review are audit doubts rather than flagged ones; default none. */
+    RunInputs doubted(final int count) {
+        doubted = count;
         return this;
     }
 
@@ -139,6 +146,7 @@ final class RunInputs {
                 decided,
                 142,
                 toReview,
+                doubted,
                 untranslated,
                 inFlight,
                 model,

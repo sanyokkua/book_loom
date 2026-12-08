@@ -3,10 +3,13 @@ package ua.bookloom.ui.screen;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Locale;
+import javafx.scene.control.ListCell;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import ua.bookloom.ui.LiveRowFixtures;
+import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.state.LiveRow.Stage;
 import ua.bookloom.ui.state.RunState;
 
@@ -64,5 +67,49 @@ class TranslatingRowLayoutTest extends LiveCardTestBase {
         publish(state);
 
         assertThat(markerWords()).isEqualTo(List.of("translating...", "translating..."));
+    }
+
+    // IF the finished banner (and the scroll bar it brings) narrowed the list, THEN the rows would jump sideways when
+    // the run ends.
+    @ParameterizedTest
+    @CsvSource({"en", "uk"})
+    void liveList_runningAndFinished_hasOneWidth(final String tag) {
+        useLocale(Locale.forLanguageTag(tag));
+        showRows(LiveRowFixtures.rows(3, Stage.ACCEPTED));
+        final double running = ThemeTestSupport.onFx(() -> rowList().getWidth());
+
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        publish(RunState.COMPLETED);
+        final double finished = ThemeTestSupport.onFx(() -> rowList().getWidth());
+
+        assertThat(running).isGreaterThan(0);
+        assertThat(finished).isCloseTo(running, org.assertj.core.data.Offset.offset(0.5));
+    }
+
+    // IF empty cells drew their divider, THEN a short list would show lines under nothing.
+    @org.junit.jupiter.api.Test
+    void liveList_fewRows_emptyCellsDrawNoDivider() {
+        showRows(LiveRowFixtures.rows(2, Stage.ACCEPTED));
+
+        final List<ListCell<?>> all = ThemeTestSupport.onFx(() -> rowList().lookupAll(".list-cell").stream()
+                .<ListCell<?>>map(node -> (ListCell<?>) node)
+                .toList());
+        final List<ListCell<?>> empty = all.stream().filter(ListCell::isEmpty).toList();
+        final List<ListCell<?>> filled =
+                all.stream().filter(cell -> !cell.isEmpty()).toList();
+
+        assertThat(empty).isNotEmpty();
+        assertThat(filled).hasSize(2);
+        assertThat(empty)
+                .allSatisfy(cell -> assertThat(cell.getBorder() == null
+                                || cell.getBorder().getStrokes().isEmpty())
+                        .isTrue());
+        assertThat(filled)
+                .allSatisfy(cell -> assertThat(cell.getBorder()
+                                .getStrokes()
+                                .getFirst()
+                                .getWidths()
+                                .getBottom())
+                        .isEqualTo(1.0));
     }
 }

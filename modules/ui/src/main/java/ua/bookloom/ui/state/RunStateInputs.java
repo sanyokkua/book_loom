@@ -18,6 +18,8 @@ import ua.bookloom.api.pipeline.ProofreadTally;
  * @param decided the segments decided so far; at least zero
  * @param total the book's segments; at least zero
  * @param toReview the segments that need the person's review; at least zero
+ * @param doubted how many of {@code toReview} are accepted segments the audit still doubts rather than flagged ones;
+ *     at least zero and at most {@code toReview}
  * @param untranslated the segments export would write in the source language for want of a translation; at least
  *     zero
  * @param inFlight the segments of the call in flight, which Skip and Stop name; at least zero
@@ -41,6 +43,7 @@ public record RunStateInputs(
         int decided,
         int total,
         int toReview,
+        int doubted,
         int untranslated,
         int inFlight,
         ModelChoice model,
@@ -56,8 +59,13 @@ public record RunStateInputs(
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(model, "model");
         Objects.requireNonNull(controls, "controls");
-        if (decided < 0 || total < 0 || toReview < 0 || untranslated < 0 || inFlight < 0) {
+        if (decided < 0 || total < 0 || toReview < 0 || doubted < 0 || untranslated < 0 || inFlight < 0) {
             throw new IllegalArgumentException("counts must not be negative");
         }
+    }
+
+    /** The segments to review that the pipeline flagged, as against the audit's doubts. */
+    public int flagged() {
+        return toReview - doubted;
     }
 }

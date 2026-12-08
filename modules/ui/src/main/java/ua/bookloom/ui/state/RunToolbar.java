@@ -142,6 +142,8 @@ final class RunToolbar {
                 Text.of(MessageKey.RUN_ACTION_REVIEW, in.toReview()),
                 false,
                 true,
-                Text.of(MessageKey.RUN_ACTION_REVIEW_TIP));
+                in.doubted() > 0
+                        ? Text.of(MessageKey.RUN_ACTION_REVIEW_SPLIT_HINT, in.flagged(), in.doubted())
+                        : Text.of(MessageKey.RUN_ACTION_REVIEW_TIP));
     }
 }

@@ -2262,10 +2262,14 @@
 
 .live-rows .list-cell {
     -fx-background-color: transparent;
-    -fx-border-color: transparent transparent -color-divider transparent;
-    -fx-border-width: 0 0 1px 0;
     -fx-padding: 4px 8px 4px 8px;
     -fx-pref-width: 0;
+}
+
+/* Only a row that holds a segment carries a divider, so the empty cells below a short list stay blank. */
+.live-rows .list-cell:filled {
+    -fx-border-color: transparent transparent -color-divider transparent;
+    -fx-border-width: 0 0 1px 0;
 }
 
 .live-rows .list-cell:filled:selected,

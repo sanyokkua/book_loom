@@ -4,9 +4,11 @@ import java.util.List;
 import java.util.Objects;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.CallKind;
@@ -107,6 +109,11 @@ public final class LiveRowDetail extends VBox {
         grid.addRow(1, source, target);
         grid.setHgap(SPACING);
         grid.setVgap(SPACING / 2);
+        for (int row = 0; row < 2; row++) {
+            final RowConstraints top = new RowConstraints();
+            top.setValignment(VPos.TOP);
+            grid.getRowConstraints().add(top);
+        }
         return grid;
     }
 

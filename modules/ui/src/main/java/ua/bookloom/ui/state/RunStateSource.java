@@ -285,6 +285,7 @@ public final class RunStateSource {
                 counts.decided(),
                 counts.total(),
                 toReview(state) + mirror.live().suspicious().get(),
+                mirror.live().suspicious().get(),
                 untranslated(),
                 inFlight(call, waiting),
                 choice,

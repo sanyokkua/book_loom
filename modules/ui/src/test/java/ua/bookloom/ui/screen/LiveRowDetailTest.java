@@ -247,4 +247,32 @@ class LiveRowDetailTest extends LiveCardTestBase {
         assertThat(labelText("translating-live-call-timings"))
                 .isEqualTo("first token 210 ms · speed 25.0 tok/s · cached 33 %");
     }
+
+    // IF the grid centred the shorter text, THEN a short source would float beside the middle of a long translation.
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Short. | word
+            Коротко. | слово
+            """)
+    void detail_shortSourceLongTarget_bothStartAtTheSameY(final String source, final String word) {
+        showRows(List.of(new LiveRow(
+                "s-1",
+                "ch7 · p41",
+                source,
+                (word + " ").repeat(80),
+                Stage.ACCEPTED,
+                null,
+                List.of(),
+                null,
+                List.of())));
+
+        pick(0);
+
+        final List<Double> tops =
+                ua.bookloom.ui.ThemeTestSupport.onFx(() -> required(DETAIL).lookupAll(".live-detail-text").stream()
+                        .map(node -> node.localToScene(node.getLayoutBounds()).getMinY())
+                        .toList());
+        assertThat(tops).hasSize(2);
+        assertThat(tops.get(0)).isCloseTo(tops.get(1), org.assertj.core.data.Offset.offset(0.5));
+    }
 }

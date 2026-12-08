@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
@@ -222,6 +225,39 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
 
         awaitFx(() -> "Review (92)".equals(button("translating-review-flagged").getText()));
         assertThat(button("translating-review-flagged").getText()).isEqualTo("Review (92)");
+    }
+
+    // IF the banner and the Review button gave one number for two kinds of segment while the card gave two, THEN the
+    // person would think the figures disagree.
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            en | Review 3 segments: 1 to review, 2 worth a second look | Review (3) | Opens the review desk: 1 to review, 2 worth a second look. | 1 to review | 2 worth a second look
+            uk | Переглянути 3 сегменти: на перевірку — 1, варто переглянути ще раз — 2 | Перегляд (3) | Відкриває стіл перегляду: на перевірку — 1, варто переглянути ще раз — 2. | на перевірку: 1 | варто переглянути ще раз: 2
+            """)
+    void finished_oneToReviewTwoDoubted_everyReviewCountSaysWhatItCounts(
+            final String tag,
+            final String action,
+            final String toolbar,
+            final String tip,
+            final String toReview,
+            final String secondLook)
+            throws Exception {
+        useLocale(Locale.forLanguageTag(tag));
+        bookReadyWithPending(0);
+        desk.willAnswerCounts(new ReviewCounts(1240, 0, 0, 1, 0, 0, 0, 0, 0, 2));
+        showTranslating();
+        publishRunning(1180, 45, 1, 0);
+        publishFlaggedQueue(1);
+        mirror().live().publishSuspicious(2);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(button("translating-review-segments").getText()).isEqualTo(action);
+        assertThat(button("translating-review-flagged").getText()).isEqualTo(toolbar);
+        assertThat(ua.bookloom.ui.TooltipProbe.tipText(required("translating-review-flagged")))
+                .isEqualTo(tip);
+        assertThat(labelText("translating-count-to-review")).isEqualTo(toReview);
+        assertThat(labelText("translating-count-second-look")).isEqualTo(secondLook);
     }
 
     // IF a completed run showed only counts, THEN a person would have nowhere to go next.

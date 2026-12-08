@@ -2938,6 +2938,8 @@ public enum MessageKey {
     RUN_ACTION_REVIEW("run.action.review"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_REVIEW}. */
     RUN_ACTION_REVIEW_TIP("run.action.review.tip"),
+    /** The hover text of {@link #RUN_ACTION_REVIEW} when some of its segments are audit doubts: flagged count, doubted count. */
+    RUN_ACTION_REVIEW_SPLIT_HINT("run.action.review.splitHint"),
     /** Pause offered while the run waits for the AI program by itself. */
     RUN_ACTION_PAUSE_WAIT("run.action.pauseWait"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_PAUSE_WAIT}. */
@@ -2958,6 +2960,8 @@ public enum MessageKey {
     RUN_ACTION_REVIEW_SEGMENTS("run.action.reviewSegments"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_REVIEW_SEGMENTS}. */
     RUN_ACTION_REVIEW_SEGMENTS_TIP("run.action.reviewSegments.tip"),
+    /** The finished banner's review action when some segments are audit doubts: total, flagged, doubted. */
+    RUN_ACTION_REVIEW_SEGMENTS_SPLIT("run.action.reviewSegmentsSplit"),
     /** Banner action that flags the segments in flight and goes on: their count. */
     RUN_ACTION_SKIP("run.action.skip"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_SKIP}. */

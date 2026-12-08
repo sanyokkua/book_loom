@@ -215,7 +215,10 @@ final class RunBanners {
     private static BannerView finishedToReview(final RunStateInputs in) {
         final RunAction review = new RunAction(
                 RunStateView.REVIEW_SEGMENTS,
-                Text.of(MessageKey.RUN_ACTION_REVIEW_SEGMENTS, in.toReview()),
+                in.doubted() > 0
+                        ? Text.of(
+                                MessageKey.RUN_ACTION_REVIEW_SEGMENTS_SPLIT, in.toReview(), in.flagged(), in.doubted())
+                        : Text.of(MessageKey.RUN_ACTION_REVIEW_SEGMENTS, in.toReview()),
                 false,
                 true,
                 Text.of(MessageKey.RUN_ACTION_REVIEW_SEGMENTS_TIP));
