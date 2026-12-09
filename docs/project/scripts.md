@@ -94,5 +94,5 @@ results: [evaluation/eval-suites.md](../evaluation/eval-suites.md).
 `test_packaging_common.py`, `test_sync_agent_files.py` and `test_check_docs.py`. `test_packaging_common.py` loads
 `scripts/jpackage-common.sh` in bash and checks the pre-release numeric version, the refusal of a version whose first
 number is `0`, and `arch_word`. Gradle and the local check do not run these tests. The `static` job of CI runs them
-with `python3 -m unittest discover -s scripts/tests`, and it will run `python3 scripts/check-docs.py` too. Run them by
+with `python3 -m unittest discover -s scripts/tests`, and runs `python3 scripts/check-docs.py` too. Run them by
 hand with the same commands.

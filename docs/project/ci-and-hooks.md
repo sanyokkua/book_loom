@@ -97,7 +97,7 @@ Everything a pull request to `master` must pass, in parallel jobs. None waits fo
 
 | Job (name) | Steps |
 |---|---|
-| `static` ("Static analysis") | the strict lock check of the root build and of `modules/build-logic` (`verifyLocks`, which also fails a configuration with no lock state); the `static` command of the table above; `python3 scripts/sync-agent-files.py --check`; `python3 -m unittest discover -s scripts/tests`; `./gradlew checkLicense`. The job will also run `python3 scripts/check-docs.py` |
+| `static` ("Static analysis") | the strict lock check of the root build and of `modules/build-logic` (`verifyLocks`, which also fails a configuration with no lock state); the `static` command of the table above; `python3 scripts/sync-agent-files.py --check`; `python3 -m unittest discover -s scripts/tests`; `python3 scripts/check-docs.py`; `./gradlew checkLicense` |
 | `test-core` ("Core tests") | Xvfb on `:99`, then the `test-core` command |
 | `test-ui` ("Window tests") | Xvfb on `:99`, then the `test-ui` command |
 | `package` | `package.yml` with version `dev`, `smoke: true`, artifacts kept 14 days |

@@ -1113,7 +1113,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `python3 scripts/check-docs.py` reports the ADR ids that have no section (red: all 47)
   - **Done when:** each of the 47 ids ADR-0001 … ADR-0047 is either a `### ADR-00NN — …` heading of the page or a row of the table under `## Retired decisions` (a one-line shell loop over the 47 ids prints none missing; the five amendment ids are headings); the unknown-ADR count of `check-docs.py` is 0; every `DD-NN` cited under `modules/` (`git grep -ohE 'DD-[0-9]{2}' -- modules | sort -u`) has a row; the page holds no link into `docs/spec_baseline`
 
-- [ ] 11.7 Fold the still-valid specification text into the architecture, development and project pages, as the ledger says, so those pages can stand alone when the tree is gone. → repository (docs)
+- [x] 11.7 Fold the still-valid specification text into the architecture, development and project pages, as the ledger says, so those pages can stand alone when the tree is gone. → repository (docs)
   - **Satisfies:** design D38 "`docs/spec_baseline` is folded by a ledger, and ids stay as labels with one place to resolve them"
   - **Depends on:** 11.5, 10.8
   - **Excludes:** behaviour text (it lives in `openspec/specs/`; a `folded` row never copies a requirement into `docs/`)
@@ -1158,7 +1158,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Done when:** all five checks pass (only `**Source**:` lines changed; 818 lines, each with "In plain words:"; no dead path or short form; every one of the 818 `**Source**:` lines — the hundred or so that never held a retired path included — holds at least one path with an anchor that resolves to an existing file and heading, the ADR anchors against the real headings of `decisions.md`; `openspec validate --specs` 17 passed); twenty rewritten lines picked at random read as sentences
   - **Note (done):** the script worked on whole Source paragraphs, not single lines: 18 start with `**Source:**` and 60 with `Source:`, and many wrap onto continuation lines that held retired paths too, so a wrapped paragraph now stands on one line. Three requirement sentences also cited the retired tree and were reworded by hand (`app-shell` "Use the control each drawn widget stands for" and "Match the reference rendering", `theming` "Carry the whole published catalogue"). Results: 778 Source paragraphs had no live anchor before, 0 after; the dead-path grep prints nothing; "In plain words" 895 before and after; `openspec validate --specs` 17 passed.
 
-- [ ] 11.12 Delete `docs/spec_baseline` and make the document check a hard gate, so the tree is gone and cannot be cited again. → repository (docs)
+- [x] 11.12 Delete `docs/spec_baseline` and make the document check a hard gate, so the tree is gone and cannot be cited again. → repository (docs)
   - **Satisfies:** design D38 "`docs/spec_baseline` is folded by a ledger, and ids stay as labels with one place to resolve them"; design D40 "A document check script is the acceptance test of the cleanup and a step of the `static` job"
   - **Depends on:** 11.1, 11.2, 11.4, 11.6, 11.7, 11.8, 11.9, 11.10, 11.11, 10.5 (the `static` job)
   - **Read:** `fold-ledger.md` (every row carried out); `docs/README.md:63-84`; `README.md:103`; the remaining `spec_baseline` lines in `docs/`
@@ -1175,7 +1175,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `grep -n -iE '^#### Scenario: .*(reviewer|directed fix|repair round|consistency)' openspec/specs/*/spec.md` prints two lines (red)
   - **Done when:** that grep prints nothing; `openspec validate --specs` reports 17 passed; `openspec validate finish-app-for-release --strict` passes
 
-- [ ] 11.14 Remove or wire in the scripts and pages nothing uses, so every file under `scripts/` and `docs/` has a reader. → repository (scripts, docs)
+- [x] 11.14 Remove or wire in the scripts and pages nothing uses, so every file under `scripts/` and `docs/` has a reader. → repository (scripts, docs)
   - **Satisfies:** design D42 "Scripts and clutter: a verdict for each"
   - **Depends on:** 10.5, 11.12
   - **Read:** `docs/project/scripts.md`; `docs/evaluation/results-quality-rounds.md` (the `segment-histogram.py` mention); `docs/DEVELOPMENT.md`; `scripts/eval-matrix.sh:15,53,55,62,76`; `scripts/eval-score.py:2`; `lefthook.yml` (comments)
@@ -1253,7 +1253,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** for outcome (b) the re-pointed test is run before the method is deleted and must pass through the production entry; a re-pointed test that fails shows a difference between the two entries, which is reported in the commit message and fixed in the production entry
   - **Done when:** the commit message gives the three counts, which add up to the rows judged; no method of outcome (a) or (b) is left (`git grep` per name, or the compiler for a common name); every method of outcome (c) carries its comment; `./gradlew :api:check :util:check :document:check :llm:check :persistence:check :pipeline:check :ui:check :app:check` is green
 
-- [ ] 11.23 Refresh `README.md` for a person who downloads a release, so the first page says where the five files are and how to start an unsigned app on each system. → repository (docs)
+- [x] 11.23 Refresh `README.md` for a person who downloads a release, so the first page says where the five files are and how to start an unsigned app on each system. → repository (docs)
   - **Satisfies:** design D34 "Release: a tag on master builds five archives and publishes them; no tests and no launch check"; design D35 "Packaging scripts: five portable archives, one name pattern, no installer types"
   - **Depends on:** 10.9, 11.12; groups 1–9 complete (the "What it does" and "How it works" sections describe the final behaviour)
   - **Read:** `README.md`; `.github/release-notes.md`; `research/ci-and-release.md#d-packaging-facts` (unsigned macOS app, SmartScreen); the `codesign -dv` output recorded by 10.9
@@ -1261,7 +1261,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none: a document change; `scripts/check-docs.py` and the checks in **Done when** are the evidence
   - **Done when:** `check-docs.py` exits 0; every command in the README was run once on this machine or is marked with the system it is for; no sentence describes a removed feature (the five language rows, the Models chooser, the recurring-terms card, chapter summaries) or calls one model "the recommended model"
 
-- [ ] 11.24 Bring `AGENTS.md` and the `docs/` pages to the finished change, so the operating manual and the documents describe the app as built, say what the pipeline does not do and why, and carry the rules for how to implement. → repository (docs)
+- [x] 11.24 Bring `AGENTS.md` and the `docs/` pages to the finished change, so the operating manual and the documents describe the app as built, say what the pipeline does not do and why, and carry the rules for how to implement. → repository (docs)
   - **Satisfies:** design D39 "Source lines and authoring rules after the reference tree is gone"; design D42 "Scripts and clutter: a verdict for each"; design D13 "Chapter summaries are removed, with their switch and the story shape" (the documents say so); design D45 "Simplification of the existing code: a verdict for each inventory item" (the three switches are documented)
   - **Depends on:** 11.12, 11.14, 11.22; groups 1–9 complete
   - **Read:** `AGENTS.md` (185 lines; "Where it stands" is lines 27–62); every page under `docs/architecture`, `docs/pipeline`, `docs/development`, `docs/project`, `docs/known-limits.md`, against the code after groups 1–9; `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`, `research/review-digest.md#time-breakdown-of-the-traced-run`, `research/review-digest.md#context-block-replay` and `research/review-digest.md#not-acted-on` (the measured reasons); the "How to implement" paragraph of this file's preamble; `U/control/SmoothScroll.java`, `U/control/ScrollStats.java`, `modules/app/src/main/java/ua/bookloom/app/WindowPlacement.java` (the three switches); the private memory index `~/.claude/projects/-Users-ok-Development-GitHub-book-loom/memory/MEMORY.md`
@@ -1269,7 +1269,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none: a document change; `scripts/check-docs.py` and the greps in **Done when** are the evidence
   - **Done when:** `check-docs.py` exits 0; `python3 scripts/sync-agent-files.py --check` passes; `AGENTS.md` "Where it stands" names no group number; `AGENTS.md` holds the section "How to implement" and no rule of it twice (read against that paragraph); each of the three pipeline pages holds the section "What the pipeline does not do, and why" with a line for chapter summaries, recurring terms and the removed context blocks, and `git grep -n -i "chapter summar" -- docs` shows only lines that say they are not used; a `git grep` for each removed class, message key and setting of groups 1–9 finds no line in `docs/` or `AGENTS.md`
 
-- [ ] 11.25 Retake the six README screenshots and write down how, so the pictures show the window as it is and the next person can retake them. → repository (docs)
+- [x] 11.25 Retake the six README screenshots and write down how, so the pictures show the window as it is and the next person can retake them. → repository (docs)
   - **Satisfies:** design D42 "Scripts and clutter: a verdict for each"
   - **Depends on:** 11.23; groups 8–9 complete
   - **Read:** `docs/screens/` (six files, their sizes); `README.md:11,52-61`; `docs/development/running.md` (`BOOKLOOM_DATA_DIR`)

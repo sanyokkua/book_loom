@@ -70,6 +70,9 @@ jobs:
       - name: Script tests
         run: python3 -m unittest discover -s scripts/tests
 
+      - name: Document check
+        run: python3 scripts/check-docs.py
+
       # CI-only: it resolves the dependency graph against remote POM metadata.
       - name: License gate
         run: ./gradlew checkLicense

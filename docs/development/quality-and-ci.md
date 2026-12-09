@@ -186,7 +186,7 @@ CI has four workflow files in `.github/workflows/`. The full description, with c
 | `package.yml` | called by `verify.yml` and `release.yml` | the five packaging jobs, written once |
 | `release.yml` | a tag `vX.Y.Z`, `vX.Y.Z-alpha<n>`, `-beta<n>` or `-RC<n>` on `master` | builds the five archives and publishes them with `SHA256SUMS`; runs no test and starts no image |
 
-The `static` job will also run `python3 scripts/check-docs.py`, which checks the documents (see
+The `static` job also runs `python3 scripts/check-docs.py`, which checks the documents (see
 [scripts.md](../project/scripts.md#documents)).
 
 A direct commit to `master` is compiled, not tested. The Gradle build cache is on in CI only, through `--build-cache`.

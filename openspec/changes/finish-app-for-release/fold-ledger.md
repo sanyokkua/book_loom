@@ -6,64 +6,64 @@ Facts listed under "Headings to fold" were checked against the code on 2026-12-0
 
 | Path | Verdict | Target or reason | Headings to fold |
 |---|---|---|---|
-| `docs/spec_baseline/adr/ADR-0001-language-and-ui-toolkit.md` | folded | `docs/architecture/decisions.md#adr-0001` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0002-build-tool-gradle.md` | folded | `docs/architecture/decisions.md#adr-0002` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0003-document-skeleton-segment-model.md` | folded | `docs/architecture/decisions.md#adr-0003` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0004-formats-scope-epub-fb2-md-txt.md` | folded | `docs/architecture/decisions.md#adr-0004` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0005-provider-abstraction.md` | folded | `docs/architecture/decisions.md#adr-0005` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0006-credentials-as-reference.md` | folded | `docs/architecture/decisions.md#adr-0006` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0007-automatic-first-tiered-pipeline.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [ ] row: what it said, what replaced it |
-| `docs/spec_baseline/adr/ADR-0008-inference-concurrency-gate.md` | folded | `docs/architecture/decisions.md#adr-0008` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0009-persistence-sqlite.md` | folded | `docs/architecture/decisions.md#adr-0009` | [ ] decision, reason, falsifier; merge ADR-0043 |
-| `docs/spec_baseline/adr/ADR-0010-offline-network-policy.md` | folded | `docs/architecture/decisions.md#adr-0010` | [ ] decision, reason, falsifier; merge ADR-0044 and ADR-0047 |
-| `docs/spec_baseline/adr/ADR-0011-app-icon-and-branding.md` | folded | `docs/architecture/decisions.md#adr-0011` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0012-per-project-provider-model-binding.md` | folded | `docs/architecture/decisions.md#adr-0012` | [ ] decision, reason, falsifier; merge ADR-0046 |
-| `docs/spec_baseline/adr/ADR-0013-response-handling-contract.md` | folded | `docs/architecture/decisions.md#adr-0013` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0014-lombok-hybrid.md` | folded | `docs/architecture/decisions.md#adr-0014` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0015-app-environment-and-paths.md` | folded | `docs/architecture/decisions.md#adr-0015` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0016-openspec-delivery-tracking.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [ ] row: what it said, what replaced it |
-| `docs/spec_baseline/adr/ADR-0017-infrastructure-first-delivery-order.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [ ] row: what it said, what replaced it |
-| `docs/spec_baseline/adr/ADR-0018-requirement-id-canonical-form.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [ ] row: what it said, what replaced it |
-| `docs/spec_baseline/adr/ADR-0019-javafx-26-for-built-in-headless-testing.md` | folded | `docs/architecture/decisions.md#adr-0019` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0020-public-domain-license-exception-for-aopalliance.md` | folded | `docs/architecture/decisions.md#adr-0020` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0021-modules-under-a-single-parent-directory.md` | folded | `docs/architecture/decisions.md#adr-0021` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0022-busy-error-code-covers-the-single-instance-lock.md` | folded | `docs/architecture/decisions.md#adr-0022` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0023-backend-complete-milestone-and-backlog-interstitials.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [ ] row: what it said, what replaced it |
-| `docs/spec_baseline/adr/ADR-0024-lombok-private-noargs-constructor.md` | folded | `docs/architecture/decisions.md#adr-0024` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0025-reassembly-replaces-run-inner-content.md` | folded | `docs/architecture/decisions.md#adr-0025` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0026-drm-adjudication-by-encrypted-resource.md` | folded | `docs/architecture/decisions.md#adr-0026` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0027-structural-block-segmentation.md` | folded | `docs/architecture/decisions.md#adr-0027` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0028-xhtml-self-closed-raw-text-repair.md` | folded | `docs/architecture/decisions.md#adr-0028` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0029-transcode-to-utf8-on-unrepresentable-target-text.md` | folded | `docs/architecture/decisions.md#adr-0029` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0030-synthesize-a-missing-epub-mimetype-entry-on-write.md` | folded | `docs/architecture/decisions.md#adr-0030` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md` | folded | `docs/architecture/decisions.md#adr-0031` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0032-tests-are-the-evidence.md` | folded | `docs/architecture/decisions.md#adr-0032` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0033-bound-chat-model-and-pausable-translation-job.md` | folded | `docs/architecture/decisions.md#adr-0033` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0034-storage-ports-with-in-memory-adapters.md` | folded | `docs/architecture/decisions.md#adr-0034` | [ ] decision, reason, falsifier; merge ADR-0043 |
-| `docs/spec_baseline/adr/ADR-0035-export-is-a-separate-action.md` | folded | `docs/architecture/decisions.md#adr-0035` | [ ] decision, reason, falsifier; merge ADR-0046 |
-| `docs/spec_baseline/adr/ADR-0036-review-modes-pause-the-run.md` | folded | `docs/architecture/decisions.md#adr-0036` | [ ] decision, reason, falsifier; merge ADR-0045 |
-| `docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md` | folded | `docs/architecture/decisions.md#adr-0037` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0038-judge-a-chunk-translate-a-segment.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [ ] row: what it said, what replaced it |
-| `docs/spec_baseline/adr/ADR-0039-import-refusal-kind-is-data.md` | folded | `docs/architecture/decisions.md#adr-0039` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md` | folded | `docs/architecture/decisions.md#adr-0040` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md` | folded | `docs/architecture/decisions.md#adr-0041` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0042-auto-source-language.md` | folded | `docs/architecture/decisions.md#adr-0042` | [ ] decision, reason, falsifier |
-| `docs/spec_baseline/adr/ADR-0043-state-in-sqlite-as-json-documents.md` | folded | `docs/architecture/decisions.md#adr-0043` | [ ] short section linking ADR-0009 and ADR-0034 |
-| `docs/spec_baseline/adr/ADR-0044-look-for-a-local-ai-program-at-first-launch.md` | folded | `docs/architecture/decisions.md#adr-0044` | [ ] short section linking ADR-0010 |
-| `docs/spec_baseline/adr/ADR-0045-review-is-a-dialog-and-the-review-mode-a-setting.md` | folded | `docs/architecture/decisions.md#adr-0045` | [ ] short section linking ADR-0036 |
-| `docs/spec_baseline/adr/ADR-0046-three-stages-one-repair-never-worse.md` | folded | `docs/architecture/decisions.md#adr-0046` | [ ] short section linking ADR-0012 and ADR-0035 |
-| `docs/spec_baseline/adr/ADR-0047-server-engines-and-model-profiles.md` | folded | `docs/architecture/decisions.md#adr-0047` | [ ] short section linking ADR-0010 |
+| `docs/spec_baseline/adr/ADR-0001-language-and-ui-toolkit.md` | folded | `docs/architecture/decisions.md#adr-0001` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0002-build-tool-gradle.md` | folded | `docs/architecture/decisions.md#adr-0002` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0003-document-skeleton-segment-model.md` | folded | `docs/architecture/decisions.md#adr-0003` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0004-formats-scope-epub-fb2-md-txt.md` | folded | `docs/architecture/decisions.md#adr-0004` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0005-provider-abstraction.md` | folded | `docs/architecture/decisions.md#adr-0005` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0006-credentials-as-reference.md` | folded | `docs/architecture/decisions.md#adr-0006` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0007-automatic-first-tiered-pipeline.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [x] row: what it said, what replaced it |
+| `docs/spec_baseline/adr/ADR-0008-inference-concurrency-gate.md` | folded | `docs/architecture/decisions.md#adr-0008` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0009-persistence-sqlite.md` | folded | `docs/architecture/decisions.md#adr-0009` | [x] decision, reason, falsifier; merge ADR-0043 |
+| `docs/spec_baseline/adr/ADR-0010-offline-network-policy.md` | folded | `docs/architecture/decisions.md#adr-0010` | [x] decision, reason, falsifier; merge ADR-0044 and ADR-0047 |
+| `docs/spec_baseline/adr/ADR-0011-app-icon-and-branding.md` | folded | `docs/architecture/decisions.md#adr-0011` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0012-per-project-provider-model-binding.md` | folded | `docs/architecture/decisions.md#adr-0012` | [x] decision, reason, falsifier; merge ADR-0046 |
+| `docs/spec_baseline/adr/ADR-0013-response-handling-contract.md` | folded | `docs/architecture/decisions.md#adr-0013` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0014-lombok-hybrid.md` | folded | `docs/architecture/decisions.md#adr-0014` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0015-app-environment-and-paths.md` | folded | `docs/architecture/decisions.md#adr-0015` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0016-openspec-delivery-tracking.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [x] row: what it said, what replaced it |
+| `docs/spec_baseline/adr/ADR-0017-infrastructure-first-delivery-order.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [x] row: what it said, what replaced it |
+| `docs/spec_baseline/adr/ADR-0018-requirement-id-canonical-form.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [x] row: what it said, what replaced it |
+| `docs/spec_baseline/adr/ADR-0019-javafx-26-for-built-in-headless-testing.md` | folded | `docs/architecture/decisions.md#adr-0019` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0020-public-domain-license-exception-for-aopalliance.md` | folded | `docs/architecture/decisions.md#adr-0020` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0021-modules-under-a-single-parent-directory.md` | folded | `docs/architecture/decisions.md#adr-0021` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0022-busy-error-code-covers-the-single-instance-lock.md` | folded | `docs/architecture/decisions.md#adr-0022` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0023-backend-complete-milestone-and-backlog-interstitials.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [x] row: what it said, what replaced it |
+| `docs/spec_baseline/adr/ADR-0024-lombok-private-noargs-constructor.md` | folded | `docs/architecture/decisions.md#adr-0024` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0025-reassembly-replaces-run-inner-content.md` | folded | `docs/architecture/decisions.md#adr-0025` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0026-drm-adjudication-by-encrypted-resource.md` | folded | `docs/architecture/decisions.md#adr-0026` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0027-structural-block-segmentation.md` | folded | `docs/architecture/decisions.md#adr-0027` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0028-xhtml-self-closed-raw-text-repair.md` | folded | `docs/architecture/decisions.md#adr-0028` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0029-transcode-to-utf8-on-unrepresentable-target-text.md` | folded | `docs/architecture/decisions.md#adr-0029` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0030-synthesize-a-missing-epub-mimetype-entry-on-write.md` | folded | `docs/architecture/decisions.md#adr-0030` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md` | folded | `docs/architecture/decisions.md#adr-0031` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0032-tests-are-the-evidence.md` | folded | `docs/architecture/decisions.md#adr-0032` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0033-bound-chat-model-and-pausable-translation-job.md` | folded | `docs/architecture/decisions.md#adr-0033` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0034-storage-ports-with-in-memory-adapters.md` | folded | `docs/architecture/decisions.md#adr-0034` | [x] decision, reason, falsifier; merge ADR-0043 |
+| `docs/spec_baseline/adr/ADR-0035-export-is-a-separate-action.md` | folded | `docs/architecture/decisions.md#adr-0035` | [x] decision, reason, falsifier; merge ADR-0046 |
+| `docs/spec_baseline/adr/ADR-0036-review-modes-pause-the-run.md` | folded | `docs/architecture/decisions.md#adr-0036` | [x] decision, reason, falsifier; merge ADR-0045 |
+| `docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md` | folded | `docs/architecture/decisions.md#adr-0037` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0038-judge-a-chunk-translate-a-segment.md` | folded | `docs/architecture/decisions.md#retired-decisions` | [x] row: what it said, what replaced it |
+| `docs/spec_baseline/adr/ADR-0039-import-refusal-kind-is-data.md` | folded | `docs/architecture/decisions.md#adr-0039` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md` | folded | `docs/architecture/decisions.md#adr-0040` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md` | folded | `docs/architecture/decisions.md#adr-0041` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0042-auto-source-language.md` | folded | `docs/architecture/decisions.md#adr-0042` | [x] decision, reason, falsifier |
+| `docs/spec_baseline/adr/ADR-0043-state-in-sqlite-as-json-documents.md` | folded | `docs/architecture/decisions.md#adr-0043` | [x] short section linking ADR-0009 and ADR-0034 |
+| `docs/spec_baseline/adr/ADR-0044-look-for-a-local-ai-program-at-first-launch.md` | folded | `docs/architecture/decisions.md#adr-0044` | [x] short section linking ADR-0010 |
+| `docs/spec_baseline/adr/ADR-0045-review-is-a-dialog-and-the-review-mode-a-setting.md` | folded | `docs/architecture/decisions.md#adr-0045` | [x] short section linking ADR-0036 |
+| `docs/spec_baseline/adr/ADR-0046-three-stages-one-repair-never-worse.md` | folded | `docs/architecture/decisions.md#adr-0046` | [x] short section linking ADR-0012 and ADR-0035 |
+| `docs/spec_baseline/adr/ADR-0047-server-engines-and-model-profiles.md` | folded | `docs/architecture/decisions.md#adr-0047` | [x] short section linking ADR-0010 |
 | `docs/spec_baseline/adr/README.md` | dropped | Index and process text of the ADR folder; `decisions.md` is the index now. | |
 | `docs/spec_baseline/adr/template.md` | dropped | The ADR template; new decisions are sections of `decisions.md` (D39). | |
 | `docs/spec_baseline/implementation_plan/01_MODULE_INVENTORY.md` | covered | `docs/project/repository-map.md#modules` and `docs/architecture/overview.md#module-layering` already hold the module and package map, layers, ports and Guice modules. Not carried over: the `:persistence` `ua.bookloom.persistence.lock` package (it does not exist in the code), the citation rules for changes. | |
 | `docs/spec_baseline/implementation_plan/04_ADR_FORMAT.md` | dropped | ADR file format; no ADR files remain (D38, D39). | |
 | `docs/spec_baseline/implementation_plan/07_ROADMAP.md` | dropped | Delivery history, not a fact about the code. | |
-| `docs/spec_baseline/implementation_plan/CHANGE_BACKLOG.md` | folded | `docs/known-limits.md#document-engine` | [ ] open rows D4, D6, D9, D11, D13, D15, D16, D18, each in plain words: what happens, where, what would fix it (D20 to D25 are already on the page) |
+| `docs/spec_baseline/implementation_plan/CHANGE_BACKLOG.md` | folded | `docs/known-limits.md#document-engine` | [x] open rows D4, D6, D9, D11, D13, D15, D16, D18, each in plain words: what happens, where, what would fix it (D20 to D25 are already on the page) |
 | `docs/spec_baseline/implementation_plan/notes-corpus-verification.md` | moved | `docs/evaluation/corpus-verification.md` (task 11.8) | |
 | `docs/spec_baseline/specification/00_Foundation/01_VISION_AND_SCOPE.md` | dropped | Vision is the root `README.md` and `docs/architecture/overview.md#what-bookloom-is`. | |
 | `docs/spec_baseline/specification/00_Foundation/02_GLOSSARY.md` | dropped | Terms are defined where they are used in `docs/architecture/` and `docs/pipeline/`; requirement ids are labels (D38). | |
 | `docs/spec_baseline/specification/00_Foundation/03_PERSONAS_AND_USECASES.md` | dropped | Planning text; the behaviour is in `openspec/specs/`. | |
-| `docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md` | folded | `docs/architecture/decisions.md#design-decisions-dd` | [ ] table of every DD id: id, one line, where it is described now (every `DD-NN` cited under `modules/` needs a row) |
+| `docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md` | folded | `docs/architecture/decisions.md#design-decisions-dd` | [x] table of every DD id: id, one line, where it is described now (every `DD-NN` cited under `modules/` needs a row) |
 | `docs/spec_baseline/specification/00_Foundation/05_SPEC_INDEX.md` | dropped | Index of the retired tree. | |
 | `docs/spec_baseline/specification/00_Foundation/06_IMPLEMENTATION_STAGES.md` | dropped | Delivery history. | |
 | `docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md` | covered | `openspec/specs/` (the capability specs carry each requirement and its `Source` line). | |
@@ -87,22 +87,22 @@ Facts listed under "Headings to fold" were checked against the code on 2026-12-0
 | `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md` | covered | `docs/architecture/ui.md` (state mirror, theming, i18n, error presentation, tests). | |
 | `docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md` | covered | `docs/architecture/overview.md#threading` and `.claude/rules/threading-concurrency.md`. | |
 | `docs/spec_baseline/specification/02_Architecture/09_ERROR_HANDLING.md` | covered | `docs/architecture/overview.md#error-envelope` and `docs/architecture/ui.md#error-presentation`. | |
-| `docs/spec_baseline/specification/02_Architecture/10_DI_AND_LIFECYCLE.md` | folded | `docs/architecture/overview.md#startup-and-the-composition-root` | [ ] eager-singletons (the settings service exists in phase 1 but stored values are readable only after phase 2; restart is a hand-off through `PendingRestart`); [ ] graceful-shutdown (`stop()` calls `AppLifecycle.close`; check the cancel, flush and executor steps in `AppLifecycle.close` before writing them) |
-| `docs/spec_baseline/specification/02_Architecture/11_APP_ENVIRONMENT_AND_PATHS.md` | folded | `docs/architecture/overview.md#startup-and-the-composition-root` | [ ] 4. Resolution mechanism (a pure resolver in `:util` with injected `getEnv`/`getProperty` seams; `BOOKLOOM_DATA_DIR` must be absolute and non-blank); [ ] 6. Single-instance lock and atomic writes (temp file in the same directory, then `ATOMIC_MOVE` with replace, as `FileWrites` and `Publication` do). Per-OS folders are already in `docs/development/running.md`. |
+| `docs/spec_baseline/specification/02_Architecture/10_DI_AND_LIFECYCLE.md` | folded | `docs/architecture/overview.md#startup-and-the-composition-root` | [x] eager-singletons (the settings service exists in phase 1 but stored values are readable only after phase 2; restart is a hand-off through `PendingRestart`); [x] graceful-shutdown (`stop()` calls `AppLifecycle.close`; check the cancel, flush and executor steps in `AppLifecycle.close` before writing them) |
+| `docs/spec_baseline/specification/02_Architecture/11_APP_ENVIRONMENT_AND_PATHS.md` | folded | `docs/architecture/overview.md#startup-and-the-composition-root` | [x] 4. Resolution mechanism (a pure resolver in `:util` with injected `getEnv`/`getProperty` seams; `BOOKLOOM_DATA_DIR` must be absolute and non-blank); [x] 6. Single-instance lock and atomic writes (temp file in the same directory, then `ATOMIC_MOVE` with replace, as `FileWrites` and `Publication` do). Per-OS folders are already in `docs/development/running.md`. |
 | `docs/spec_baseline/specification/03_NonFunctional/01_QUALITY_ATTRIBUTES.md` | dropped | Priorities and conflict rules; behaviour is in `openspec/specs/`, limits in `docs/known-limits.md`. | |
 | `docs/spec_baseline/specification/03_NonFunctional/02_PERFORMANCE.md` | dropped | Targets not measured by any gate; measured figures are in `docs/evaluation/`. | |
 | `docs/spec_baseline/specification/03_NonFunctional/03_PRIVACY_AND_OFFLINE.md` | covered | `.claude/rules/offline-and-privacy.md`, `docs/architecture/overview.md#offline-and-privacy`, `docs/pipeline/llm-providers.md#network-rules-and-the-first-launch-listing`. | |
-| `docs/spec_baseline/specification/03_NonFunctional/04_ACCESSIBILITY.md` | folded | `docs/architecture/ui.md#accessibility-and-affordances` | [ ] keyboard-and-focus (the ring and Tab rules are behaviour in `openspec/specs/`; fold only that `FocusTraversalTest` walks every workflow screen, after checking the test); contrast and motion are already under `#theming` |
+| `docs/spec_baseline/specification/03_NonFunctional/04_ACCESSIBILITY.md` | folded | `docs/architecture/ui.md#accessibility-and-affordances` | [x] keyboard-and-focus (the ring and Tab rules are behaviour in `openspec/specs/`; fold only that `FocusTraversalTest` walks every workflow screen, after checking the test); contrast and motion are already under `#theming` |
 | `docs/spec_baseline/specification/03_NonFunctional/05_RELIABILITY_AND_RESUME.md` | covered | `openspec/specs/resume/spec.md` and `docs/architecture/overview.md#threading` (resume row). | |
 | `docs/spec_baseline/specification/04_Build_and_Release/01_BUILD_AND_TOOLING.md` | covered | `docs/development/getting-started.md#build-config` (catalog, constraints, locks, convention plugins). | |
 | `docs/spec_baseline/specification/04_Build_and_Release/02_QUALITY_GATES.md` | covered | `docs/development/quality-and-ci.md#quality-gate` and `docs/project/ci-and-hooks.md`. | |
 | `docs/spec_baseline/specification/04_Build_and_Release/03_PACKAGING_JPACKAGE.md` | covered | `docs/project/release-and-packaging.md` (jlink image, no cross-compile, unsigned archives, launch smoke). | |
 | `docs/spec_baseline/specification/04_Build_and_Release/04_CI_CD.md` | dropped | Replaced by the four workflows of D30, described in `docs/project/ci-and-hooks.md`. | |
-| `docs/spec_baseline/specification/04_Build_and_Release/05_ICON_AND_BRANDING.md` | folded | `docs/project/release-and-packaging.md#icons` | [ ] 3. Processing contract (what `process_icon.py` does); [ ] 4. Single master, per-OS derivation (`generate_platform_icons.py` writes the sizes, the `.icns` and the `.ico`); [ ] 5. jpackage integration (`bookloom-512.png` for Linux, `ICON_DIR` in `scripts/jpackage-common.sh`); [ ] never hand-edit generated files; the window icon is `WindowIcons` (D36), not the text of section 6 |
+| `docs/spec_baseline/specification/04_Build_and_Release/05_ICON_AND_BRANDING.md` | folded | `docs/project/release-and-packaging.md#icons` | [x] 3. Processing contract (what `process_icon.py` does); [x] 4. Single master, per-OS derivation (`generate_platform_icons.py` writes the sizes, the `.icns` and the `.ico`); [x] 5. jpackage integration (`bookloom-512.png` for Linux, `ICON_DIR` in `scripts/jpackage-common.sh`); [x] never hand-edit generated files; the window icon is `WindowIcons` (D36), not the text of section 6 |
 | `docs/spec_baseline/specification/04_Build_and_Release/06_TESTING_STRATEGY.md` | covered | `docs/development/testing.md`, `docs/project/verification.md`, `docs/evaluation/eval-suites.md`. The "ui-matches-mockup-conformance" section is stale (D37) and is not carried over. | |
 | `docs/spec_baseline/specification/05_Dependencies/01_DEPENDENCIES.md` | dropped | `gradle/libs.versions.toml` is the inventory. | |
-| `docs/spec_baseline/specification/05_Dependencies/02_DEPENDENCY_POLICY.md` | folded | `docs/development/quality-and-ci.md#dependency-policy` | [ ] exact-versions (no ranges; versions only in the catalog); [ ] narrowest-scope (declare in the one module, narrowest configuration); [ ] adding-a-dependency (licence gate, catalog pin plus `constraints {}`, owning module, regenerated lock). Not folded: renovate (no configuration in the repository); the dropped vulnerability scan is already in `docs/project/ci-and-hooks.md#licence-and-secret-checks`. |
-| `docs/spec_baseline/specification/05_Dependencies/03_LICENSING.md` | folded | `docs/development/quality-and-ci.md#licence-gate` | [ ] app-license (MIT, `LICENSE`); [ ] permissive-only-gate (Apache-2.0, MIT, BSD; GPL, LGPL, AGPL, SSPL banned; the named exceptions are in `config/license/README.md`); [ ] build-tool-exception (the gate reads only `runtimeClasspath`); [ ] notices (`THIRD-PARTY-NOTICES` from `checkLicense`) |
+| `docs/spec_baseline/specification/05_Dependencies/02_DEPENDENCY_POLICY.md` | folded | `docs/development/quality-and-ci.md#dependency-policy` | [x] exact-versions (no ranges; versions only in the catalog); [x] narrowest-scope (declare in the one module, narrowest configuration); [x] adding-a-dependency (licence gate, catalog pin plus `constraints {}`, owning module, regenerated lock). Not folded: renovate (no configuration in the repository); the dropped vulnerability scan is already in `docs/project/ci-and-hooks.md#licence-and-secret-checks`. |
+| `docs/spec_baseline/specification/05_Dependencies/03_LICENSING.md` | folded | `docs/development/quality-and-ci.md#licence-gate` | [x] app-license (MIT, `LICENSE`); [x] permissive-only-gate (Apache-2.0, MIT, BSD; GPL, LGPL, AGPL, SSPL banned; the named exceptions are in `config/license/README.md`); [x] build-tool-exception (the gate reads only `runtimeClasspath`); [x] notices (`THIRD-PARTY-NOTICES` from `checkLicense`) |
 | `docs/spec_baseline/specification/IMPLEMENTED_REQUIREMENTS.md` | dropped | `openspec/specs/` is the ledger of what is built. | |
 | `docs/spec_baseline/specification/INDEX.md` | dropped | Index of the retired tree. | |
 | `docs/spec_baseline/specification/assets/icon/BookLoom-source.png` | moved | `modules/app/src/packaging/icon/BookLoom-source.png` (D36) | |
