@@ -9,7 +9,7 @@ import ua.bookloom.api.project.Project;
 
 /**
  * Stores and retrieves a project, keyed by its stable id — one book kept as if there could be many
- * ({@code docs/spec_baseline/adr/0034}).
+ * ({@code docs/architecture/decisions.md}, ADR-0034).
  */
 public interface ProjectRepository {
 
