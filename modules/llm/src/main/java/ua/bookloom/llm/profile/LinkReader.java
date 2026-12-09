@@ -24,7 +24,6 @@ final class LinkReader {
     private static final Set<String> NOT_REPOS =
             Set.of("datasets", "spaces", "docs", MODELS, "collections", "papers", "api");
     private static final Set<String> REVISION_MARKERS = Set.of("tree", "blob", "resolve", "raw");
-    private static final String MAIN = "main";
     private static final String GGUF = ".gguf";
     private static final int REPO_PARTS = 2;
     private static final int PATH_WITH_REVISION = 4;
@@ -104,10 +103,6 @@ final class LinkReader {
     }
 
     private static @Nullable String filePath(final List<String> parts, final PasteContext ctx) {
-        final String revision = parts.get(3);
-        if (!MAIN.equals(revision)) {
-            ctx.revision = revision;
-        }
         final String sub = parts.size() > PATH_WITH_REVISION
                 ? String.join("/", parts.subList(PATH_WITH_REVISION, parts.size()))
                 : null;

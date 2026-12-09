@@ -21,7 +21,6 @@ final class FamilyAssembler {
     /** Mutable state of one assembly. */
     private static final class Parts {
         final List<String> family = new ArrayList<>();
-        final List<String> finetune = new ArrayList<>();
         final List<String> distillOf = new ArrayList<>();
 
         @Nullable
@@ -50,7 +49,6 @@ final class FamilyAssembler {
                 family,
                 parts.version,
                 parts.line,
-                parts.finetune.isEmpty() ? null : String.join("-", parts.finetune),
                 parts.distillOf.isEmpty() ? null : String.join("-", parts.distillOf));
     }
 
@@ -59,8 +57,6 @@ final class FamilyAssembler {
             parts.distillOf.add(word);
         } else if (!parts.distillOf.isEmpty() && PLAIN_WORD.matcher(word).matches()) {
             parts.distillOf.add(word);
-        } else {
-            parts.finetune.add(word);
         }
     }
 
@@ -81,9 +77,7 @@ final class FamilyAssembler {
             parts.line = text;
         } else if (parts.version == null && isLine && !parts.family.isEmpty() && !"omni".equals(text)) {
             parts.family.add(text);
-        } else if (word.afterSize() && !parts.family.isEmpty()) {
-            parts.finetune.add(text);
-        } else {
+        } else if (!word.afterSize() || parts.family.isEmpty()) { // else a fine-tune's own label, no family word
             parts.family.add(text);
         }
     }

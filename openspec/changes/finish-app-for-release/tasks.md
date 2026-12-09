@@ -1235,7 +1235,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none new: a removal of a path that never runs in the app; the existing check, audit and proofread tests are the proof
   - **Done when:** `git grep -nE "\bWordValidator\b|NoWordValidator|FindingKind\.UNKNOWN_WORD|CheckName\.UNKNOWN_WORD|unknown[-_]word" -- modules` prints nothing; `./gradlew :pipeline:check :ui:check :app:check` is green
 
-- [ ] 11.21 Stop parsing model-name facts that only tests read, so the name parser holds the facts the window and the model settings use. → :llm
+- [x] 11.21 Stop parsing model-name facts that only tests read, so the name parser holds the facts the window and the model settings use. → :llm
   - **Satisfies:** design D45 "Simplification of the existing code: a verdict for each inventory item"
   - **Depends on:** 11.20; 8.9 (the model facts block is in its final place)
   - **Excludes:** any component read by main code outside the parser — the model facts block, the model settings, the quant sentence, the recommendation; the knowledge tables' CSV files

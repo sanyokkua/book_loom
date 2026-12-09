@@ -24,14 +24,12 @@ final class QuantScanner {
             found.add(low.substring(span.start(), span.end()));
         }
         if (found.isEmpty()) {
-            return new QuantScan(null, null, false, List.of(), low);
+            return new QuantScan(null, null, false, low);
         }
         final String first = found.getFirst();
-        final List<String> extra =
-                found.stream().skip(1).map(QuantScanner::normal).toList();
         final String rest = QuantTokens.replaceAll(low, "-");
-        log.debug("Quant scan text={} first={} extra={}", text, first, extra);
-        return new QuantScan(normal(first), label, first.startsWith(DYNAMIC_PREFIX), extra, rest);
+        log.debug("Quant scan text={} first={} count={}", text, first, found.size());
+        return new QuantScan(normal(first), label, first.startsWith(DYNAMIC_PREFIX), rest);
     }
 
     /** Reads a folder such as "BF16" that holds the quant the file name leaves out. */
@@ -41,7 +39,7 @@ final class QuantScanner {
             return named;
         }
         log.debug("Quant from folder {}", folder);
-        return new QuantScan(normal(low), folder, low.startsWith(DYNAMIC_PREFIX), List.of(), named.rest());
+        return new QuantScan(normal(low), folder, low.startsWith(DYNAMIC_PREFIX), named.rest());
     }
 
     private static String normal(final String quant) {

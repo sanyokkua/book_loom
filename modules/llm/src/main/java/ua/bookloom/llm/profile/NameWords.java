@@ -11,21 +11,12 @@ import org.jspecify.annotations.Nullable;
  *
  * @param tokens the lower-case words, vendor word and tuner prefix removed
  * @param org the vendor of an {@code Org_Model} name, or null
- * @param finetuner the tuner prefix ("huihui"), or null
- * @param shard "part/total" of a split file, or null
  */
-record NameWords(
-        List<String> tokens,
-        @Nullable String org,
-        @Nullable String finetuner,
-        @Nullable String shard) {
+record NameWords(List<String> tokens, @Nullable String org) {
 
     static NameWords of(final String rest, final @Nullable String sidecar) {
         String low = rest;
-        final Matcher shard = NameVocabulary.SHARD.matcher(low);
-        final String shardText =
-                shard.find() ? Integer.parseInt(shard.group(1)) + "/" + Integer.parseInt(shard.group(2)) : null;
-        low = shard.reset().replaceFirst("");
+        low = NameVocabulary.SHARD.matcher(low).replaceFirst("");
         if (sidecar != null && low.matches(sidecar + "[-_.].*")) {
             low = low.substring(sidecar.length() + 1);
         }
@@ -38,12 +29,10 @@ record NameWords(
         low = low.replace('_', '-').replaceAll("\\.+(?=-|$)", "").replaceAll("\\.(?=[a-z])", "-");
         List<String> tokens = withoutPublishers(
                 Stream.of(low.split("-+")).filter(t -> !t.isEmpty()).toList(), sidecar != null);
-        String finetuner = null;
         if (tokens.size() > 1 && NameVocabulary.FINETUNER_PREFIX.contains(tokens.getFirst())) {
-            finetuner = tokens.getFirst();
             tokens = tokens.subList(1, tokens.size());
         }
-        return new NameWords(tokens, org, finetuner, shardText);
+        return new NameWords(tokens, org);
     }
 
     private static List<String> withoutPublishers(final List<String> words, final boolean sidecar) {

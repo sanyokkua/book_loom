@@ -1,7 +1,5 @@
 package ua.bookloom.llm.profile;
 
-import java.util.ArrayList;
-import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -20,18 +18,7 @@ final class PasteContext {
     String repo;
 
     @Nullable
-    String revision;
-
-    @Nullable
     String subfolder;
-
-    @Nullable
-    String serverAlias;
-
-    @Nullable
-    String alias;
-
-    final List<String> routerVariants = new ArrayList<>();
 
     /** True when a link named a page that is not a model (a dataset, a space). */
     boolean notModel;

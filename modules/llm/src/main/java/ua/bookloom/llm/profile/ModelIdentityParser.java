@@ -26,7 +26,6 @@ public final class ModelIdentityParser {
     private static final String EMBEDDING = "embedding";
     private static final String TEXT = "text";
     private static final String MLX = "mlx";
-    private static final String MLX_COMMUNITY = "mlx-community";
 
     private final PasteReader pasteReader = new PasteReader();
     private final NameSplitter splitter = new NameSplitter();
@@ -64,10 +63,7 @@ public final class ModelIdentityParser {
 
     private ParsedName parseContext(final PasteContext ctx) {
         if (ctx.notModel && ctx.repo == null) {
-            return new ParsedName(
-                    identityOnly(ModelKind.NOT_MODEL),
-                    emptyFacts(null, null, null),
-                    origin(ctx, null, null, null, null));
+            return new ParsedName(identityOnly(ModelKind.NOT_MODEL), origin(ctx, null, null));
         }
         final NameShape shape = splitter.split(ctx);
         final Auxiliary aux = shape.auxiliary();
@@ -77,8 +73,7 @@ public final class ModelIdentityParser {
         if (aux.stem() != null) {
             return model(splitter.split(new PasteContext(aux.stem())).withSidecar(IMATRIX), ctx);
         }
-        final NameFacts facts = emptyFacts(aux.format(), aux.shard(), aux.sidecar());
-        return new ParsedName(identityOnly(aux.kind()), facts, origin(ctx, null, null, null, null));
+        return new ParsedName(identityOnly(aux.kind()), origin(ctx, null, null));
     }
 
     private ParsedName model(final NameShape shape, final PasteContext ctx) {
@@ -98,10 +93,7 @@ public final class ModelIdentityParser {
                 family.version(),
                 quant.quant(),
                 identity.kind());
-        return new ParsedName(
-                identity,
-                facts(shape, quant, reading, words, family),
-                origin(ctx, shape, words.org(), shape.file(), shape.subfolder()));
+        return new ParsedName(identity, origin(ctx, shape, words.org()));
     }
 
     private static boolean dropReranker(final TokenReading reading) {
@@ -180,99 +172,12 @@ public final class ModelIdentityParser {
         return reasons;
     }
 
-    private static @Nullable String formatOf(final NameShape shape, final TokenReading reading) {
-        if (shape.ggufFile()) {
-            return "gguf";
-        }
-        return shape.format() != null ? shape.format() : reading.format;
-    }
-
-    private static NameFacts facts(
-            final NameShape shape,
-            final QuantScan quant,
-            final TokenReading reading,
-            final NameWords words,
-            final FamilyWords family) {
-        final String format = formatOf(shape, reading);
-        final boolean implied = MLX_COMMUNITY.equals(shape.quantizer()) && reading.format == null && !shape.ggufFile();
-        return new NameFacts(
-                shape.namespace(),
-                format,
-                quant.quant(),
-                quant.extra(),
-                quant.dynamic() || reading.dynamic,
-                reading.qat,
-                reading.unquantized,
-                reading.date,
-                reading.context,
-                reading.spec,
-                reading.release,
-                words.shard(),
-                shape.instance(),
-                shape.unspecified(),
-                reading.experts,
-                reading.expertSize,
-                QuantTypes.of(quant.quant()),
-                reading.imatrix || IMATRIX.equals(shape.sidecar()),
-                reading.dwq,
-                implied ? MLX : null,
-                shape.sidecar(),
-                reading.dateEight,
-                reading.monthDay,
-                family.finetune(),
-                words.finetuner());
-    }
-
-    private static NameFacts emptyFacts(
-            final @Nullable String format, final @Nullable String shard, final @Nullable String sidecar) {
-        return new NameFacts(
-                null,
-                format,
-                null,
-                List.of(),
-                false,
-                false,
-                false,
-                null,
-                null,
-                List.of(),
-                null,
-                shard,
-                null,
-                null,
-                null,
-                null,
-                null,
-                IMATRIX.equals(sidecar),
-                false,
-                null,
-                sidecar,
-                null,
-                null,
-                null,
-                null);
-    }
-
     private static ModelIdentity identityOnly(final ModelKind kind) {
         return new ModelIdentity(null, null, null, null, null, null, List.of(), kind, null, null, null, List.of());
     }
 
     private static NameOrigin origin(
-            final PasteContext ctx,
-            final @Nullable NameShape shape,
-            final @Nullable String org,
-            final @Nullable String file,
-            final @Nullable String subfolder) {
-        return new NameOrigin(
-                ctx.inputForm,
-                shape == null ? null : shape.quantizer(),
-                org,
-                shape == null ? ctx.repo : shape.repo(),
-                file,
-                subfolder,
-                ctx.revision,
-                ctx.routerVariants,
-                ctx.serverAlias,
-                ctx.alias);
+            final PasteContext ctx, final @Nullable NameShape shape, final @Nullable String org) {
+        return new NameOrigin(org, shape == null ? ctx.repo : shape.repo());
     }
 }

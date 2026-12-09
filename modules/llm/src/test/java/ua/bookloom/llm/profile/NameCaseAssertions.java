@@ -94,7 +94,8 @@ final class NameCaseAssertions {
         put(out, "size_b", id.sizeB());
         put(out, "eff_b", id.effB());
         put(out, "active_b", id.activeB());
-        // qat and imatrix are listed as variants too (the quant advisor reads them) but the corpus keeps them as flags.
+        // qat and imatrix are listed as variants too (the quant advisor reads them) but the case files do not list
+        // them.
         put(
                 out,
                 "variant",
@@ -110,54 +111,13 @@ final class NameCaseAssertions {
         put(out, "base_family", id.baseFamily());
         put(out, "distill_of", id.distillOf());
         put(out, "needs_show", id.needsShow());
-        putFacts(out, parsed.facts());
-        putPackaging(out, parsed.facts());
         putOrigin(out, parsed.origin());
         return out;
     }
 
-    private static void putPackaging(final Map<String, Object> out, final NameFacts f) {
-        put(out, "quant_type", f.quantType());
-        put(out, "imatrix", f.imatrix() ? Boolean.TRUE : null);
-        put(out, "dwq", f.dwq() ? Boolean.TRUE : null);
-        put(out, "implied_format", f.impliedFormat());
-        put(out, "sidecar", f.sidecar());
-        put(out, "date8", f.dateEight());
-        put(out, "date_mmdd", f.monthDay());
-        put(out, "finetune", f.finetune());
-        put(out, "finetuner", f.finetuner());
-    }
-
     private static void putOrigin(final Map<String, Object> out, final NameOrigin o) {
-        put(out, "input_form", o.inputForm());
-        put(out, "quantizer", o.quantizer());
         put(out, "org", o.org());
         put(out, "repo", o.repo());
-        put(out, "file", o.file());
-        put(out, "subfolder", o.subfolder());
-        put(out, "revision", o.revision());
-        put(out, "router_variant", o.routerVariants());
-        put(out, "server_alias", o.serverAlias());
-        put(out, "alias", o.alias());
-    }
-
-    private static void putFacts(final Map<String, Object> out, final NameFacts f) {
-        put(out, "namespace", f.namespace());
-        put(out, "format", f.format());
-        put(out, "quant", f.quant());
-        put(out, "quant_extra", f.quantExtra());
-        put(out, "dynamic", f.dynamic() ? Boolean.TRUE : null);
-        put(out, "qat", f.qat() ? Boolean.TRUE : null);
-        put(out, "unquantized", f.unquantized() ? Boolean.TRUE : null);
-        put(out, "date", f.date());
-        put(out, "ctx", f.ctx());
-        put(out, "spec", f.spec());
-        put(out, "release", f.release());
-        put(out, "shard", f.shard());
-        put(out, "instance", f.instance());
-        put(out, "unspecified", f.unspecified());
-        put(out, "experts", f.experts());
-        put(out, "expert_b", f.expertB());
     }
 
     private static void put(final Map<String, Object> out, final String key, final @Nullable Object value) {

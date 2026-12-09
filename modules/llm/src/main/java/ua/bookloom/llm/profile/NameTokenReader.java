@@ -34,9 +34,8 @@ final class NameTokenReader {
         if (NameVocabulary.FORMATS.containsKey(token)) {
             reading.format = NameVocabulary.FORMATS.get(token);
         } else if (NameVocabulary.SPEC.contains(token)) {
-            reading.spec.add(token);
+            log.trace("Speculative-decoding companion word {}", token);
         } else if ("i1".equals(token) || "imatrix".equals(token)) {
-            reading.imatrix = true;
             reading.variants.add("imatrix");
         } else if (isMarker(token, sidecar, reading)) {
             log.trace("Marker word {}", token);
@@ -55,9 +54,7 @@ final class NameTokenReader {
                 reading.qat = true;
                 reading.variants.add("qat");
             }
-            case "unquantized" -> reading.unquantized = true;
-            case "dwq" -> reading.dwq = true;
-            case "ud" -> reading.dynamic = true;
+            case "unquantized", "ud" -> log.trace("Quant marker word {}", token);
             case "model" -> {
                 return sidecar != null;
             }
@@ -82,7 +79,6 @@ final class NameTokenReader {
             reading.active = Double.valueOf(active.group(1));
         } else if (experts.matches()) {
             reading.experts = Integer.valueOf(experts.group(1));
-            reading.expertSize = Double.valueOf(experts.group(2));
         } else if (size.matches()) {
             reading.size = Double.valueOf(size.group(1));
         } else if (count.matches() && reading.size != null && reading.experts == null) {
@@ -97,22 +93,17 @@ final class NameTokenReader {
         return true;
     }
 
+    // Context sizes, dates and releases are words of the name that are no part of the family.
     private boolean readDated(final String token, final TokenReading reading) {
-        final Matcher release = NameVocabulary.RELEASE.matcher(token);
-        if (NameVocabulary.CONTEXT.matcher(token).matches()) {
-            reading.context = token;
-        } else if (NameVocabulary.DATE.matcher(token).matches()) {
-            reading.date = token;
-        } else if (NameVocabulary.DATE_EIGHT.matcher(token).matches()) {
-            reading.dateEight = token;
-        } else if (release.matches()) {
-            reading.release = release.group(1);
-        } else if (NameVocabulary.MONTH_DAY.matcher(token).matches() && !reading.pending.isEmpty()) {
-            reading.monthDay = token;
-        } else {
-            return false;
+        final boolean dated = NameVocabulary.CONTEXT.matcher(token).matches()
+                || NameVocabulary.DATE.matcher(token).matches()
+                || NameVocabulary.DATE_EIGHT.matcher(token).matches()
+                || NameVocabulary.RELEASE.matcher(token).matches()
+                || (NameVocabulary.MONTH_DAY.matcher(token).matches() && !reading.pending.isEmpty());
+        if (dated) {
+            log.trace("Dated word {}", token);
         }
-        return true;
+        return dated;
     }
 
     private boolean readVariant(final String token, final TokenReading reading) {

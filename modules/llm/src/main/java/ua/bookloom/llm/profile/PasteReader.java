@@ -1,6 +1,5 @@
 package ua.bookloom.llm.profile;
 
-import java.util.Arrays;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -33,12 +32,10 @@ final class PasteReader {
         }
         if (ctx.text.startsWith("~")) {
             ctx.text = ctx.text.substring(1);
-            ctx.alias = "latest";
         }
         ctx.text = DIGEST.matcher(ctx.text).replaceFirst("");
         final Matcher router = ROUTER_SUFFIX.matcher(ctx.text);
         if (router.matches() && router.group(1).contains("/")) {
-            ctx.routerVariants.addAll(Arrays.asList(router.group(2).substring(1).split(":")));
             ctx.text = router.group(1);
             ctx.inputForm = ctx.inputForm == null ? "openrouter-id" : ctx.inputForm;
         }

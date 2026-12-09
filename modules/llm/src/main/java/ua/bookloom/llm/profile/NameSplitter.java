@@ -22,7 +22,6 @@ final class NameSplitter {
     private static final String SAFETENSORS = "safetensors";
     private static final List<String> HUB_PREFIXES = List.of("hf.co/", "huggingface.co/");
     private static final List<String> OLLAMA_PREFIXES = List.of("registry.ollama.ai/library/", "ollama.com/library/");
-    private static final Pattern SHARD_IN_NAME = Pattern.compile("(\\d{5})-of-(\\d{5})");
     private static final Pattern MMPROJ_WORD = Pattern.compile("(?:^|[-_.])mmproj(?:$|[-_.])");
     private static final Pattern IMATRIX_WORD = Pattern.compile("(?:^|[-_.])imatrix(?:$|[-_.])");
     private static final Pattern IMATRIX_DOT = Pattern.compile("\\.imatrix-");
@@ -43,9 +42,6 @@ final class NameSplitter {
         String unspecified;
 
         @Nullable
-        String file;
-
-        @Nullable
         String subfolder;
 
         boolean gguf;
@@ -57,10 +53,8 @@ final class NameSplitter {
 
     NameShape split(final PasteContext ctx) {
         String rest = ctx.text;
-        Integer instance = null;
         final Matcher copy = NameVocabulary.INSTANCE.matcher(rest);
         if (copy.matches()) {
-            instance = Integer.valueOf(copy.group(2));
             rest = copy.group(1);
         }
         String variant = null;
@@ -71,7 +65,6 @@ final class NameSplitter {
         }
         final Stem stem = stemOf(rest);
         rest = stem.name();
-        final String format = stem.format();
         final Auxiliary aux = rest.toLowerCase(Locale.ROOT).endsWith(GGUF_EXTENSION)
                 ? null
                 : auxiliaryOf(rest, stem.base(), stem.ext());
@@ -79,26 +72,25 @@ final class NameSplitter {
             log.debug("Auxiliary name={} kind={}", rest, aux.kind());
             return NameShape.ofAuxiliary(rest, aux);
         }
-        return splitPath(rest, ctx, instance, variant, format);
+        return splitPath(rest, ctx, variant);
     }
 
     /** The name with a weights extension taken off, plus the lower-case file name and extension the checks read. */
-    private record Stem(
-            String name, String base, String ext, @Nullable String format) {}
+    private record Stem(String name, String base, String ext) {}
 
     private static Stem stemOf(final String name) {
         final String base = lastSegment(name.toLowerCase(Locale.ROOT));
         final String ext = base.contains(".") ? base.substring(base.lastIndexOf('.') + 1) : "";
         if (NameVocabulary.WEIGHT_EXTENSIONS.contains(ext) && !isModelShard(base)) {
             final String bare = lastSegment(name.substring(0, name.length() - ext.length() - 1));
-            return new Stem(bare, bare.toLowerCase(Locale.ROOT), "", SAFETENSORS.equals(ext) ? SAFETENSORS : null);
+            return new Stem(bare, bare.toLowerCase(Locale.ROOT), "");
         }
-        return new Stem(name, base, ext, null);
+        return new Stem(name, base, ext);
     }
 
     private static @Nullable Auxiliary auxiliaryOf(final String name, final String base, final String ext) {
         if ("gguf_file".equals(ext)) {
-            return new Auxiliary(ModelKind.SIDECAR, IMATRIX, null, null, null);
+            return new Auxiliary(ModelKind.SIDECAR, null);
         }
         if (!NameVocabulary.AUXILIARY_NAMES.contains(base)
                 && !NameVocabulary.AUXILIARY_EXTENSIONS.contains(ext)
@@ -107,27 +99,19 @@ final class NameSplitter {
         }
         if (IMATRIX.equals(ext) || ("dat".equals(ext) && base.contains(IMATRIX))) {
             final String stem = IMATRIX.equals(ext) ? name.substring(0, name.length() - IMATRIX.length() - 1) : null;
-            return new Auxiliary(ModelKind.SIDECAR, IMATRIX, null, null, stem);
+            return new Auxiliary(ModelKind.SIDECAR, stem);
         }
         if (SAFETENSORS.equals(ext)) {
-            final Matcher shard = SHARD_IN_NAME.matcher(base);
-            final String text =
-                    shard.find() ? Integer.parseInt(shard.group(1)) + "/" + Integer.parseInt(shard.group(2)) : null;
-            return new Auxiliary(ModelKind.WEIGHTS_SHARD, null, SAFETENSORS, text, null);
+            return new Auxiliary(ModelKind.WEIGHTS_SHARD, null);
         }
-        return new Auxiliary(ModelKind.NOT_MODEL, null, null, null, null);
+        return new Auxiliary(ModelKind.NOT_MODEL, null);
     }
 
     private static boolean isModelShard(final String base) {
         return NameVocabulary.WEIGHT_STEMS.stream().anyMatch(base::startsWith);
     }
 
-    private NameShape splitPath(
-            final String name,
-            final PasteContext ctx,
-            final @Nullable Integer instance,
-            final @Nullable String variant,
-            final @Nullable String format) {
+    private NameShape splitPath(final String name, final PasteContext ctx, final @Nullable String variant) {
         final Work work = new Work(name);
         stripSources(work);
         hubTag(work, ctx);
@@ -138,7 +122,7 @@ final class NameSplitter {
             work.tag = work.text.substring(work.text.lastIndexOf(':') + 1);
             work.text = work.text.substring(0, work.text.lastIndexOf(':'));
         }
-        return finish(work, ctx, instance, variant, format);
+        return finish(work, ctx, variant);
     }
 
     private static String lastSegment(final String text) {
@@ -210,7 +194,6 @@ final class NameSplitter {
             ctx.repo = dirs.get(0) + "/" + dirs.get(1);
             dirs = dirs.subList(2, dirs.size());
         }
-        work.file = dirs.getLast() + GGUF_EXTENSION;
         final String parent = dirs.size() >= 2 ? dirs.get(dirs.size() - 2) : null;
         final boolean folder =
                 parent != null && (ctx.repo != null || QuantTokens.isToken(parent.toLowerCase(Locale.ROOT)));
@@ -218,37 +201,14 @@ final class NameSplitter {
         work.text = dirs.getLast();
     }
 
-    private NameShape finish(
-            final Work work,
-            final PasteContext ctx,
-            final @Nullable Integer instance,
-            final @Nullable String variant,
-            final @Nullable String format) {
-        final int slash = work.text.lastIndexOf('/');
-        final String rest = work.text.substring(slash + 1);
-        String namespace = slash >= 0 ? work.text.substring(0, slash) : null;
-        if (namespace == null && ctx.repo != null) {
-            namespace = ctx.repo.split("/", 2)[0];
-        }
+    private NameShape finish(final Work work, final PasteContext ctx, final @Nullable String variant) {
+        final String rest = work.text.substring(work.text.lastIndexOf('/') + 1);
         final String unspecified = isMovingTag(work) ? LATEST : work.unspecified;
         final String text = textOf(work, rest, variant);
         final String subfolder = work.subfolder != null ? work.subfolder : ctx.subfolder;
         final boolean noTag = "hf".equals(work.source) && work.tag == null && !work.gguf;
-        log.debug("Split text={} namespace={} unspecified={} file={}", text, namespace, unspecified, work.file);
-        return new NameShape(
-                namespace,
-                quantizerOf(namespace),
-                text,
-                instance,
-                unspecified,
-                noTag,
-                work.gguf,
-                sidecarOf(work),
-                subfolder,
-                work.file,
-                ctx.repo,
-                format,
-                null);
+        log.debug("Split text={} unspecified={} subfolder={}", text, unspecified, subfolder);
+        return new NameShape(text, unspecified, noTag, work.gguf, sidecarOf(work), subfolder, ctx.repo, null);
     }
 
     private static boolean isMovingTag(final Work work) {
@@ -260,11 +220,6 @@ final class NameSplitter {
         final String tagged = work.tag == null ? rest : rest + "-" + work.tag;
         final String text = NameVocabulary.LATEST_TAIL.matcher(tagged).replaceFirst("");
         return variant == null ? text : text + "-" + variant.toLowerCase(Locale.ROOT);
-    }
-
-    private static @Nullable String quantizerOf(final @Nullable String namespace) {
-        final String lower = namespace == null ? null : namespace.toLowerCase(Locale.ROOT);
-        return lower != null && NameVocabulary.QUANTIZERS.contains(lower) ? lower : null;
     }
 
     private static @Nullable String sidecarOf(final Work work) {
