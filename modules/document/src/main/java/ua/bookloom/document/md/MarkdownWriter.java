@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.document.model.BufferTextWriter;
 import ua.bookloom.document.model.DocumentNotOpenException;
@@ -27,6 +28,7 @@ import ua.bookloom.document.model.DocumentNotOpenException;
  * frontmatter already declares a top-level {@code lang}; inventing one the source never had would add content that
  * was not there and break the byte-exact round trip for a field nothing reads.
  */
+@Slf4j
 @RequiredArgsConstructor(onConstructor_ = {@Inject})
 public final class MarkdownWriter {
 
@@ -46,6 +48,12 @@ public final class MarkdownWriter {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(destination, "destination");
         Objects.requireNonNull(targetLanguage, "targetLanguage");
+        log.debug(
+                "Writing Markdown document={} destination={} targetLanguage={} hasBom={}",
+                document.id(),
+                destination.getFileName(),
+                targetLanguage,
+                document.hasBom());
         final ParsedMarkdown parsed =
                 registry.find(document.id()).orElseThrow(() -> new DocumentNotOpenException(document.id()));
 
@@ -56,6 +64,7 @@ public final class MarkdownWriter {
                 MarkdownReplacements.of(document, parsed, targetLanguage),
                 document.id(),
                 document.format());
+        log.debug("Markdown assembled bytes={} charset={}", output.length, parsed.charset());
         try {
             Files.write(destination, output);
         } catch (IOException e) {

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -32,6 +33,7 @@ import org.jspecify.annotations.Nullable;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CharsetLadder {
@@ -63,12 +65,15 @@ public final class CharsetLadder {
      */
     public static Resolution resolve(byte[] fileBytes, @Nullable String declaredCharsetName) {
         Objects.requireNonNull(fileBytes, "fileBytes");
+        log.debug("Resolving the encoding bytes={} declared={}", fileBytes.length, declaredCharsetName);
         final Charset fromBom = charsetFromBom(fileBytes);
         if (fromBom != null) {
+            log.debug("Encoding from the byte-order mark charset={}", fromBom);
             return new Resolution(fromBom, true, bomLengthOf(fileBytes));
         }
         final Charset declared = charsetOrNull(declaredCharsetName);
         if (declared != null) {
+            log.debug("Encoding from the declaration charset={}", declared);
             return new Resolution(declared, false, 0);
         }
         return new Resolution(detectOrDefault(fileBytes), false, 0);
@@ -87,12 +92,14 @@ public final class CharsetLadder {
      */
     public static List<Detection> detectAll(byte[] fileBytes) {
         Objects.requireNonNull(fileBytes, "fileBytes");
+        log.debug("Detecting every possible encoding bytes={}", fileBytes.length);
         final CharsetDetector detector = new CharsetDetector();
         detector.setText(fileBytes);
         final List<Detection> candidates = new ArrayList<>();
         for (final CharsetMatch match : detector.detectAll()) {
             addIfKnown(candidates, match);
         }
+        log.debug("Detection candidates={}", candidates.size());
         return candidates;
     }
 
@@ -118,17 +125,25 @@ public final class CharsetLadder {
      */
     private static Charset detectOrDefault(byte[] fileBytes) {
         if (isPureAscii(fileBytes)) {
+            log.debug("Pure ASCII resolves to UTF-8");
             return StandardCharsets.UTF_8;
         }
         final List<Detection> candidates = detectAll(fileBytes);
         if (candidates.isEmpty()) {
+            log.debug("No detection candidate; UTF-8");
             return StandardCharsets.UTF_8;
         }
         final Detection top = candidates.get(0);
         if (top.confidence() < MINIMUM_USABLE_CONFIDENCE) {
+            log.debug(
+                    "Best detection charset={} confidence={} is below the minimum; UTF-8",
+                    top.charset(),
+                    top.confidence());
             return StandardCharsets.UTF_8;
         }
         final Charset preferred = ForeignWordCoherence.prefer(fileBytes, candidates);
+        log.debug(
+                "Detected charset={} confidence={} coherencePreferred={}", top.charset(), top.confidence(), preferred);
         return preferred != null ? preferred : top.charset();
     }
 
@@ -173,6 +188,7 @@ public final class CharsetLadder {
         try {
             return Charset.forName(charsetName.trim());
         } catch (IllegalCharsetNameException | UnsupportedCharsetException _) {
+            log.debug("Charset name {} is not usable", charsetName);
             return null;
         }
     }

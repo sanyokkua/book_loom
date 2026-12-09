@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jdom2.Element;
 import org.jdom2.JDOMException;
 import org.jdom2.Namespace;
@@ -42,6 +43,7 @@ import ua.bookloom.document.model.SecureXml;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class DrmAdjudicator {
@@ -70,10 +72,16 @@ final class DrmAdjudicator {
      */
     static void adjudicate(@Nullable RawEntry encryptionEntry, ParsedOpf opf) {
         if (encryptionEntry == null) {
+            log.debug("No encryption manifest; nothing to adjudicate");
             return;
         }
         final Map<String, String> mediaTypesByPath = manifestMediaTypesByContainerPath(opf);
-        for (final String cipherPath : encryptedResourcePaths(encryptionEntry)) {
+        final List<String> encrypted = encryptedResourcePaths(encryptionEntry);
+        log.debug(
+                "Adjudicating encryption manifestItems={} encryptedResources={}",
+                mediaTypesByPath.size(),
+                encrypted.size());
+        for (final String cipherPath : encrypted) {
             refuseUnlessFont(cipherPath, mediaTypesByPath.get(cipherPath));
         }
     }
@@ -93,9 +101,12 @@ final class DrmAdjudicator {
     static EncryptionFinding probeEncryption(
             @Nullable RawEntry encryptionEntry, ParsedOpf opf, Map<String, RawEntry> archiveEntries) {
         if (encryptionEntry == null || !probeContentEncrypted(encryptionEntry, opf)) {
+            log.debug("Probe found no encrypted content hasManifest={}", encryptionEntry != null);
             return EncryptionFinding.notEncrypted();
         }
-        return EncryptionFinding.encrypted(schemeOf(encryptionEntry, archiveEntries));
+        final String scheme = schemeOf(encryptionEntry, archiveEntries);
+        log.debug("Probe found encrypted content scheme={}", scheme);
+        return EncryptionFinding.encrypted(scheme);
     }
 
     /**
@@ -110,11 +121,13 @@ final class DrmAdjudicator {
             for (final String cipherPath : encryptedResourcePaths(encryptionEntry)) {
                 final String mediaType = mediaTypesByPath.get(cipherPath);
                 if (mediaType == null || !FontMediaTypes.isFont(mediaType)) {
+                    log.debug("Encrypted resource is not a declared font path={} mediaType={}", cipherPath, mediaType);
                     return true;
                 }
             }
             return false;
         } catch (DrmRefusedException _) {
+            log.debug("Encryption manifest cannot be read; reported as encrypted");
             return true;
         }
     }
@@ -126,18 +139,23 @@ final class DrmAdjudicator {
      */
     private static @Nullable String schemeOf(RawEntry encryptionEntry, Map<String, RawEntry> archiveEntries) {
         if (declaresNamespace(encryptionEntry.content(), ADEPT_NS)) {
+            log.debug("Scheme named by the encryption manifest scheme={}", ADEPT_SCHEME);
             return ADEPT_SCHEME;
         }
         final RawEntry rightsXml = archiveEntries.get(RIGHTS_XML_ENTRY);
         if (rightsXml != null && declaresNamespace(rightsXml.content(), ADEPT_NS)) {
+            log.debug("Scheme named by {} scheme={}", RIGHTS_XML_ENTRY, ADEPT_SCHEME);
             return ADEPT_SCHEME;
         }
         if (archiveEntries.containsKey(LCP_LICENSE_ENTRY)) {
+            log.debug("Scheme named by {} scheme={}", LCP_LICENSE_ENTRY, LCP_SCHEME);
             return LCP_SCHEME;
         }
         if (archiveEntries.containsKey(FAIRPLAY_ENTRY)) {
+            log.debug("Scheme named by {} scheme={}", FAIRPLAY_ENTRY, FAIRPLAY_SCHEME);
             return FAIRPLAY_SCHEME;
         }
+        log.debug("No identifiable DRM scheme");
         return null;
     }
 
@@ -167,9 +185,11 @@ final class DrmAdjudicator {
 
     private static void refuseUnlessFont(String cipherPath, @Nullable String mediaType) {
         if (mediaType == null) {
+            log.debug("Refusing: encrypted resource not in the manifest path={}", cipherPath);
             throw new DrmRefusedException("Encrypted resource is not declared in the package manifest: " + cipherPath);
         }
         if (!FontMediaTypes.isFont(mediaType)) {
+            log.debug("Refusing: encrypted resource is content path={} mediaType={}", cipherPath, mediaType);
             throw new DrmRefusedException(
                     "Encrypted resource is content rather than a font: " + cipherPath + " (" + mediaType + ")");
         }
@@ -177,6 +197,7 @@ final class DrmAdjudicator {
 
     /** Every {@code CipherReference/@URI}, resolved against the <strong>container root</strong>. */
     private static List<String> encryptedResourcePaths(RawEntry encryptionEntry) {
+        log.debug("Reading encrypted resources manifestBytes={}", encryptionEntry.content().length);
         final Element root = parse(encryptionEntry.content()).getRootElement();
         final List<String> paths = new ArrayList<>();
         for (final Element encryptedData : root.getChildren("EncryptedData", ENC_NS)) {
@@ -209,6 +230,10 @@ final class DrmAdjudicator {
     /** Manifest {@code href}s, resolved against the <strong>OPF directory</strong>, mapped to their media types. */
     private static Map<String, String> manifestMediaTypesByContainerPath(ParsedOpf opf) {
         final String opfDir = OpfPaths.parentOf(opf.opfPath());
+        log.debug(
+                "Resolving manifest media types opfDir={} items={}",
+                opfDir,
+                opf.manifestItems().size());
         final Map<String, String> byPath = new LinkedHashMap<>();
         for (final ManifestItem item : opf.manifestItems()) {
             byPath.put(percentDecode(OpfPaths.resolve(opfDir, item.href())), item.mediaType());
@@ -260,6 +285,7 @@ final class DrmAdjudicator {
         try {
             return SecureXml.builder().build(new ByteArrayInputStream(content));
         } catch (JDOMException | IOException e) {
+            log.debug("Encryption manifest is malformed bytes={}", content.length);
             throw new DrmRefusedException("Encryption manifest is malformed and cannot be adjudicated", e);
         }
     }

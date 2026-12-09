@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.document.mask.MaskWriter;
 import ua.bookloom.document.mask.MaskedContent;
@@ -25,6 +26,7 @@ import ua.bookloom.document.mask.MaskedContent;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class TreeMasker {
@@ -74,6 +76,7 @@ public final class TreeMasker {
     public static MaskedContent mask(List<TreeNode> runNodes, TreeDialect dialect) {
         Objects.requireNonNull(runNodes, "runNodes");
         Objects.requireNonNull(dialect, "dialect");
+        log.debug("Masking a run dialect={} nodes={}", dialect, runNodes.size());
         final MaskWriter writer = new MaskWriter();
         maskNodes(runNodes, dialect, writer);
         return writer.build();
@@ -102,13 +105,19 @@ public final class TreeMasker {
 
     private static void maskElement(TreeNode element, TreeDialect dialect, MaskWriter writer) {
         if (isNamedAtomic(element, dialect)) {
+            log.debug("Named-atomic element masked as one token tag={}", element.tagName());
             writer.appendAtomic(atomicFragment(element, dialect));
             return;
         }
         if (element.childNodes().isEmpty()) {
+            log.trace("Childless element tag={}", element.tagName());
             appendChildless(element, writer);
             return;
         }
+        log.trace(
+                "Paired element tag={} children={}",
+                element.tagName(),
+                element.childNodes().size());
         writer.appendPairOpen(element.openMarkup(), declaredLanguageOf(element));
         maskNodes(element.childNodes(), dialect, writer);
         writer.appendPairClose(element.closeMarkup());
@@ -144,6 +153,7 @@ public final class TreeMasker {
     static String translatableText(List<TreeNode> nodes, TreeDialect dialect) {
         Objects.requireNonNull(nodes, "nodes");
         Objects.requireNonNull(dialect, "dialect");
+        log.debug("Collecting the translatable text dialect={} nodes={}", dialect, nodes.size());
         final StringBuilder text = new StringBuilder();
         appendTranslatableText(nodes, dialect, text);
         return text.toString();
@@ -188,6 +198,7 @@ public final class TreeMasker {
         if (dialect != TreeDialect.XHTML || !hasDiscardedLineFeed(element)) {
             return element.markup();
         }
+        log.debug("Restoring the line feed jsoup discarded in an atomic element tag={}", element.tagName());
         return composeWithRestoredLineFeeds(element);
     }
 

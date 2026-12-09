@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.document.BookInspector;
 
@@ -37,6 +38,7 @@ import ua.bookloom.api.document.BookInspector;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FormatResolver {
@@ -62,12 +64,15 @@ public final class FormatResolver {
      */
     public static BookFormat resolve(Path source) {
         Objects.requireNonNull(source, "source");
-        refuseUnlessRegularFile(source);
         final String fileName = source.getFileName().toString();
-        final BookFormat candidate = BookFormat.ofFileName(fileName)
-                .orElseThrow(
-                        () -> new CorruptContainerException("This file type is not one this application can open"));
+        log.debug("Resolving the format file={}", fileName);
+        refuseUnlessRegularFile(source);
+        final BookFormat candidate = BookFormat.ofFileName(fileName).orElseThrow(() -> {
+            log.debug("Refusing: the extension names no supported format file={}", fileName);
+            return new CorruptContainerException("This file type is not one this application can open");
+        });
         confirmAgainstContent(source, fileName, candidate);
+        log.debug("Format resolved file={} format={}", fileName, candidate);
         return candidate;
     }
 
@@ -83,6 +88,7 @@ public final class FormatResolver {
         try {
             return Optional.of(resolve(source));
         } catch (CorruptContainerException _) {
+            log.debug("Probe could not resolve a format file={}", source.getFileName());
             return Optional.empty();
         }
     }
@@ -93,6 +99,7 @@ public final class FormatResolver {
      */
     private static void refuseUnlessRegularFile(Path source) {
         if (!Files.isRegularFile(source)) {
+            log.debug("Refusing: not a regular file file={}", source.getFileName());
             throw new CorruptContainerException("This is not a file that can be opened as a book");
         }
     }
@@ -105,6 +112,7 @@ public final class FormatResolver {
      */
     private static void confirmAgainstContent(Path source, String fileName, BookFormat candidate) {
         final byte[] prolog = readProlog(source);
+        log.debug("Confirming the format file={} candidate={} prologBytes={}", fileName, candidate, prolog.length);
         if (candidate == BookFormat.EPUB || candidate.matchedSuffix(fileName).equalsIgnoreCase(".fb2.zip")) {
             refuseUnless(startsWithZipMagic(prolog), "This file does not contain the archive its name promises");
             return;
@@ -118,21 +126,25 @@ public final class FormatResolver {
 
     private static boolean looksLikeText(byte[] prolog) {
         if (startsWithZipMagic(prolog)) {
+            log.debug("Not text: the prolog opens with the zip signature");
             return false;
         }
         if (hasWideBom(prolog)) {
+            log.debug("Text: the prolog opens with a UTF-16 or UTF-32 byte-order mark");
             return true;
         }
         int controls = 0;
         for (final byte b : prolog) {
             final int value = b & 0xFF;
             if (value == 0) {
+                log.debug("Not text: the prolog holds a NUL byte");
                 return false;
             }
             if ((value < FIRST_PRINTABLE && !Character.isWhitespace(value)) || value == DELETE) {
                 controls++;
             }
         }
+        log.debug("Control characters in the prolog controls={} of bytes={}", controls, prolog.length);
         return controls * MAX_CONTROL_SHARE_DIVISOR <= prolog.length;
     }
 
@@ -151,6 +163,7 @@ public final class FormatResolver {
 
     private static void refuseUnless(boolean confirmed, String reason) {
         if (!confirmed) {
+            log.debug("Refusing: the content contradicts the extension");
             throw new CorruptContainerException(reason);
         }
     }
@@ -173,6 +186,7 @@ public final class FormatResolver {
         try (InputStream in = Files.newInputStream(source)) {
             return in.readNBytes(PROLOG_PROBE_BYTES);
         } catch (IOException e) {
+            log.debug("Unable to read the prolog file={}", source.getFileName());
             throw new CorruptContainerException("Unable to read this file", e);
         }
     }

@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.SegmentKind;
@@ -27,6 +28,7 @@ import ua.bookloom.document.epub.NavigationParser.NavEntry;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class EpubStructureBuilder {
@@ -45,9 +47,15 @@ final class EpubStructureBuilder {
         Objects.requireNonNull(navigation, "navigation");
         Objects.requireNonNull(document, "document");
         final Map<String, Unit> unitsByHref = unitsByHref(document);
+        log.debug(
+                "Building the EPUB structure navigationEntries={} units={} listedUnits={}",
+                navigation.entries().size(),
+                document.units().size(),
+                unitsByHref.size());
         final Set<String> reachedUnitIds = new HashSet<>();
         final IdentityHashMap<NavEntry, Boolean> ownership = new IdentityHashMap<>();
         markOwnership(navigation.entries(), unitsByHref, reachedUnitIds, ownership);
+        log.debug("Navigation reaches units={}", reachedUnitIds.size());
         return placeTopLevelNodes(navigation.entries(), document, unitsByHref, ownership, reachedUnitIds);
     }
 
@@ -122,6 +130,7 @@ final class EpubStructureBuilder {
         int fallbackTiebreak = topEntries.size();
         for (final Unit unit : document.units()) {
             if (!unit.isAuxiliary() && !reachedUnitIds.contains(unit.id())) {
+                log.debug("Unit {} is not reached by navigation; listed at its spine position", unit.id());
                 placed.add(new Placed(unit.order(), fallbackTiebreak++, fallbackNode(unit)));
             }
         }
@@ -144,6 +153,7 @@ final class EpubStructureBuilder {
 
     private static StructureNode fallbackNode(Unit unit) {
         final String title = firstHeadingText(unit).orElseGet(() -> fileNameOf(unit.href()));
+        log.debug("Unlisted unit {} is titled by its file name={}", unit.id(), title.equals(fileNameOf(unit.href())));
         return new StructureNode(title, unit.id(), unit.segments().size(), List.of(), null, false);
     }
 

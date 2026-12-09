@@ -12,6 +12,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Reads every entry of a zip container, in physical stream order, within explicit resource limits. Serves
@@ -31,6 +32,7 @@ import lombok.NoArgsConstructor;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ZipEntryReader {
@@ -76,15 +78,19 @@ public final class ZipEntryReader {
      * @return every entry, in the order encountered; never empty
      */
     static List<RawEntry> readAll(byte[] fileBytes, Limits limits) {
+        log.debug("Reading zip entries bytes={} limits={}", fileBytes.length, limits);
         List<RawEntry> entries;
         try {
             entries = readWith(fileBytes, StandardCharsets.UTF_8, limits);
         } catch (IOException e) {
+            log.debug("Entry names are not UTF-8; retrying in the legacy code page");
             entries = readWithLegacyEntryNames(fileBytes, limits, e);
         }
         if (entries.isEmpty()) {
+            log.debug("Archive contains no entries");
             throw new CorruptContainerException("Archive contains no entries");
         }
+        log.debug("Read zip entries count={}", entries.size());
         return entries;
     }
 
@@ -97,6 +103,7 @@ public final class ZipEntryReader {
         try {
             return readWith(fileBytes, LEGACY_ENTRY_NAME_CHARSET, limits);
         } catch (IOException retryFailure) {
+            log.debug("The legacy code page does not read the archive either");
             first.addSuppressed(retryFailure);
             throw new CorruptContainerException("Not a readable zip archive", first);
         }
@@ -122,6 +129,7 @@ public final class ZipEntryReader {
 
     private static void refuseIfTooManyEntries(int soFar, Limits limits) {
         if (soFar >= limits.maxEntries()) {
+            log.debug("Refusing: entries={} reach the limit {}", soFar, limits.maxEntries());
             throw new CorruptContainerException("Archive declares more than " + limits.maxEntries() + " entries");
         }
     }
@@ -138,6 +146,7 @@ public final class ZipEntryReader {
         while (read > 0) {
             remaining -= read;
             if (remaining < 0) {
+                log.debug("Refusing: the archive expands beyond the byte limit budget={}", budget);
                 throw new CorruptContainerException(
                         "Archive expands beyond the " + limits.maxTotalUncompressedBytes() + " byte limit");
             }
@@ -155,9 +164,19 @@ public final class ZipEntryReader {
     private static void refuseIfRatioImplausible(ZipEntry entry, int uncompressedBytes, Limits limits) {
         final long compressed = entry.getCompressedSize();
         if (compressed <= 0 || uncompressedBytes < RATIO_CHECK_FLOOR_BYTES) {
+            log.debug(
+                    "Ratio check skipped entry={} compressed={} bytes={}",
+                    entry.getName(),
+                    compressed,
+                    uncompressedBytes);
             return;
         }
         if (uncompressedBytes / compressed > limits.maxCompressionRatio()) {
+            log.debug(
+                    "Refusing: implausible ratio entry={} compressed={} bytes={}",
+                    entry.getName(),
+                    compressed,
+                    uncompressedBytes);
             throw new CorruptContainerException(
                     "Archive entry compresses beyond a plausible ratio: " + entry.getName());
         }
