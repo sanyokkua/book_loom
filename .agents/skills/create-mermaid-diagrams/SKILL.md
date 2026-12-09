@@ -2,44 +2,41 @@
 name: create-mermaid-diagrams
 description: >-
   Use when authoring or validating a mermaid diagram for the BookLoom
-  specification — flowchart label quoting rules and avoiding `<`, `>`, and `->` inside
+  docs — flowchart label quoting rules and avoiding `<`, `>`, and `->` inside
   labels so the diagram renders. Covers the safe-label conventions and validating a
-  `.mermaid` file. Note the two canonical pipeline diagrams already at
-  `docs/spec_baseline/specification/diagrams/` — reference them, do not duplicate them.
+  diagram. Note the pipeline diagrams already in `docs/pipeline/translation-pipeline.md` —
+  reference them, do not duplicate them.
 allowed-tools: Read, Write, Bash, Glob, Grep
 ---
 
 # Create Mermaid Diagrams
 
-Diagrams in the spec are `.mermaid` files under `docs/spec_baseline/specification/diagrams/`. They must
-render in a standard mermaid renderer without escaping errors. The two canonical pipeline
-diagrams already exist — reference them, never invent parallel copies.
+Diagrams live as fenced `mermaid` blocks inside the `docs/` pages, the pipeline ones in
+`docs/pipeline/translation-pipeline.md`. They must render in a standard mermaid renderer without escaping
+errors. The pipeline diagrams already exist — reference them, never invent parallel copies.
 
 ## When to use
 
-- Adding a new diagram to `docs/spec_baseline/specification/diagrams/` for a spec section — the spec is
-  editable, but a new diagram there should accompany the change that needs it; diagrams elsewhere (e.g. in a note)
-  follow the same syntax rules.
+- Adding a new diagram to a `docs/` page — it should accompany the change that needs it; diagrams
+  elsewhere (e.g. in a note) follow the same syntax rules.
 - Fixing a diagram that fails to render (parse/escaping error).
-- Validating a `.mermaid` file's syntax before committing.
+- Validating a diagram's syntax before committing.
 
 ## When NOT to use
 
-- Do NOT create a new pipeline or chunk-loop diagram — the canonical ones already exist at
-  `docs/spec_baseline/specification/diagrams/pipeline.mermaid` (whole-book flow) and
-  `docs/spec_baseline/specification/diagrams/chunk-translate-loop.mermaid` (per-chunk loop). Reference
-  them from prose instead.
-- Do NOT embed a diagram's meaning only in the diagram — the spec text is authoritative;
+- Do NOT create a new pipeline or chunk-loop diagram — the ones in
+  `docs/pipeline/translation-pipeline.md` already exist. Reference them from prose instead.
+- Do NOT embed a diagram's meaning only in the diagram — the page text is authoritative;
   the diagram illustrates it.
-- Do NOT edit spec prose merely to fit a diagram.
+- Do NOT edit page prose merely to fit a diagram.
 
 ## Workflow
 
-1. **Check for an existing diagram** in `docs/spec_baseline/specification/diagrams/` before authoring; if
-   the concept is the pipeline or the chunk loop, cite the canonical file rather than
+1. **Check for an existing diagram** in `docs/` before authoring; if
+   the concept is the pipeline or the chunk loop, cite `docs/pipeline/translation-pipeline.md` rather than
    redraw it.
 2. **Choose the diagram type** (`flowchart TD`/`LR`, `stateDiagram-v2`, `sequenceDiagram`)
-   that matches the spec section (e.g. the segment status state machine -> `stateDiagram-v2`).
+   that matches the page section (e.g. the segment status state machine -> `stateDiagram-v2`).
 3. **Write node labels safely** (see quoting rules) — this is where diagrams break most.
 4. **Keep it self-contained** — no references to any out-of-repo project or history; labels
    name only in-repo concepts (modules, ports, states, `⟦gN⟧`, `Result`/`AppError`).
@@ -70,12 +67,8 @@ diagrams already exist — reference them, never invent parallel copies.
 
 ## Reference index
 
-- Canonical in-repo diagrams (reference, do not duplicate):
-  `docs/spec_baseline/specification/diagrams/pipeline.mermaid`,
-  `docs/spec_baseline/specification/diagrams/chunk-translate-loop.mermaid`.
-- In-repo authorities: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md`,
-  `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md`,
-  `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md` (state machine).
+- Existing in-repo diagrams (reference, do not duplicate): `docs/pipeline/translation-pipeline.md`.
+- In-repo authorities: `docs/pipeline/translation-pipeline.md`, `docs/pipeline/quality-gates.md`.
 
 ## Mandatory validation checklist
 
@@ -87,7 +80,7 @@ diagrams already exist — reference them, never invent parallel copies.
       or starts with a digit.
 - [ ] Every `%%` comment sits on its own line, never trailing an edge/node statement.
 - [ ] The diagram is self-contained — no out-of-repo names or decision history.
-- [ ] No duplicate of the two canonical pipeline diagrams was created.
+- [ ] No duplicate of the existing pipeline diagrams was created.
 
 ## Gotchas
 

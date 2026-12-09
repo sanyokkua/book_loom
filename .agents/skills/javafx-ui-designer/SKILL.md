@@ -21,7 +21,7 @@ read it for the original intent, never as a reference to match.
 ## When to use
 
 - Building a new screen or dialog listed in
-  `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md`.
+  `docs/architecture/ui.md`.
 - Adding a state to an existing screen (e.g. Import `language-mismatch`, Translating
   `paused`, `provider-error`).
 - Wiring a view to core progress/state through the state mirror.
@@ -39,9 +39,8 @@ read it for the original intent, never as a reference to match.
 
 ## Workflow
 
-1. **Read the spec of the screen.** Read the target screen's requirements in `openspec/specs/`, and its clause in
-   `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md` plus the UI architecture in
-   `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md`.
+1. **Read the spec of the screen.** Read the target screen's requirements in `openspec/specs/`, and the UI architecture in
+   `docs/architecture/ui.md`.
 2. **Create the View (FXML + thin controller).** The controller holds node references and
    forwards gestures only — no business logic. It binds nodes to the ViewModel's
    observable properties.
@@ -67,7 +66,7 @@ read it for the original intent, never as a reference to match.
    `SegmentedButton`, and `Notifications`; Ikonli for icons.
 8. **Theme with tokens only.** Apply token-only CSS at the Scene level: **one set of token
    roles with two value blocks** (light + dark) swapped at `.root`, per the full published
-   token catalogue in `docs/spec_baseline/specification/01_Product/09_THEMING.md#token-catalog` (never
+   token catalogue in `modules/ui/src/main/resources/ua/bookloom/ui/theme.css` and `docs/architecture/ui.md` (never
    invent a token); JavaFX 25 reads OS `prefers-color-scheme`. The accent is **fixed to
    Cognac** (FR-THEME-4, not user-selectable) and there is **no density/compact mode** in
    v1. AtlantaFX supplies the base control theme; app tokens override brand colors.
@@ -106,15 +105,13 @@ read it for the original intent, never as a reference to match.
 
 The brand hexes above are the light-block anchors; the normative per-role light AND dark
 values (incl. surface, nav-*, status `-bg`/`-bd`, shadow, `focus`) are the token catalogue:
-`docs/spec_baseline/specification/01_Product/09_THEMING.md#token-catalog`.
+`modules/ui/src/main/resources/ua/bookloom/ui/theme.css` and `docs/architecture/ui.md`.
 
 ## Reference index
 
 - In-repo authorities: `openspec/specs/` (behaviour), `modules/ui/src/main/resources/ua/bookloom/ui/theme.css` (tokens),
-  `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md`,
-  `docs/spec_baseline/specification/01_Product/09_THEMING.md`,
-  `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md`,
-  `docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md`.
+  `docs/architecture/ui.md`, `docs/architecture/overview.md` (threading),
+  `modules/ui/src/test/mockup/ui-mockup.html` (the first mockup; a historical reference, not binding).
 - Supporting skill files (this skill's own reference material): `css-control-patterns.md`
   (layout-pane selection, the `Region` box model, CSS property/pseudo-class reference,
   `derive()`/`ladder()` color functions, the layered-background depth trick, per-control
@@ -145,7 +142,7 @@ values (incl. surface, nav-*, status `-bg`/`-bd`, shadow, `focus`) are the token
 - Provider errors surface as an error-with-details dialog (expandable typed
   `AppError.details`) plus a toast — do not swallow them into a label.
 - The add/edit-provider dialog's Test connection/models/inference trio maps to the
-  three-stage verification in `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md`;
+  three-stage verification in `docs/pipeline/llm-providers.md`;
   run it against the DRAFT config, not the saved one.
 - Screen states are view state, not separate FXML — reuse one FXML with a state property.
 - A ViewModel that imports a `javafx.scene.*` node type defeats headless unit testing;

@@ -14,16 +14,16 @@ context: |
 
   ## Authoritative documents
 
-  - `docs/spec_baseline/specification/**` is the reference for requirements, architecture and decisions. It is editable:
-    when the shipped code legitimately differs from a clause, fix the clause in the same change. It holds
-    the FR-*/NFR-*/DD-*/EC-* ids, the prompt catalog, the SQLite DDL, the theming palette, the mermaid
-    diagrams, and `docs/spec_baseline/specification/mockups/ui-mockup.html` (the binding visual reference for every UI
-    screen, state, dialog, and the standalone "Component library" screen). Cite it by file and anchor.
-  - `docs/spec_baseline/adr/ADR-NNNN-*.md` holds architecture decisions. ADR-0016 governs this delivery process;
-    ADR-0017 governs the delivery order. A decision that is costly to reverse becomes an ADR; a clause
-    that is simply wrong is edited.
-  - `docs/spec_baseline/implementation_plan/CHANGE_BACKLOG.md` is the ordered change backlog (names and order only).
-  - `docs/spec_baseline/implementation_plan/01_MODULE_INVENTORY.md` is the canonical module/package map.
+  - `openspec/specs/` is what is built: one folder per capability. `docs/` describes the built app (architecture, pipeline,
+    development, project, guide, `known-limits.md`). It is editable: when the shipped code legitimately differs from a
+    page, fix the page in the same change.
+  - `docs/architecture/decisions.md` holds the architecture decisions (`### ADR-00NN` sections, the retired ones, the
+    DD table). A decision that is costly to reverse is written in the change's `design.md` and, in the same change,
+    added there as the next ADR with what would prove it wrong; a clause that is simply wrong is edited.
+  - `docs/README.md#retired-specification-ids` explains the old FR-/NFR-/DD-/EC- ids that requirements still cite.
+  - `modules/ui/src/test/mockup/ui-mockup.html` is the mockup the screens were first drawn from. It is a historical
+    reference, not binding; the running app and `docs/architecture/ui.md` say what is true.
+  - `docs/project/repository-map.md` is the module/package map.
   - `AGENTS.md` carries the working rules and the Definition of Done: the gate green AND the change exercised in
     the running app. This file holds the rules every change must satisfy; `.claude/rules/` holds the detail per area.
   - Which source wins: `AGENTS.md` ("Engineering principles").
@@ -122,10 +122,8 @@ context: |
   not exist and must never be reintroduced. A test's name and its one-line comment say what it proves;
   there is no requirement-id marker and no coverage script (ADR-0032). The tests are the evidence.
 
-  `openspec/specs/` starts EMPTY and grows: each change ADDs only what it actually implements, and
-  `openspec archive` folds it in. So `openspec/specs/` always means "what is actually built", while
-  `docs/spec_baseline/specification/` means "what is ultimately intended". A `Source:` pointer to the spec file and anchor
-  is the bridge between them.
+  `openspec/specs/` means "what is actually built": each change ADDs only what it actually implements, and
+  `openspec archive` folds it in.
 
   ## The authoring standard (R1-R4, from ADR-0016 as amended by ADR-0032)
 
@@ -157,7 +155,7 @@ context: |
   | `localization`         | fr-ui (FR-UI-06, FR-UI-08) + **fr-i18n (FR-I18N-01..09)** |
   | `notifications`        | fr-notif (incl. the FR-NOTIF-03a..06c refinements) |
 
-  Do not invent a capability outside this list without recording an ADR first.
+  Do not invent a capability outside this list without recording a decision in `docs/architecture/decisions.md` first.
 
   ## Requirement-id form (ADR-0018)
 
@@ -183,9 +181,8 @@ rules:
     - Name the existing code the change reuses or extends, with paths, and what it will not do (out of scope).
     - Use only the 17 capability names listed in the project context, and check `openspec/specs/` before
       calling one NEW - if the folder already exists it is a MODIFIED capability and needs a delta spec.
-    - Cite the spec by file and anchor, with the FR-id when one exists (for example `FR-DOC-04`
-      (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`)) so the citation resolves. Never cite a story id -
-      stories do not exist.
+    - Cite the `docs/` page, `openspec/specs/` requirement or decision the change rests on, so the citation
+      resolves. Never cite a story id - stories do not exist.
     - Under Impact, name the affected Gradle modules explicitly (`:api`, `:document`, `:ui`, ...) and any
       new dependency, which must be Apache-2.0/MIT/BSD or a recorded exception.
     - "Set `skip_specs: true` in the change's `.openspec.yaml` when there is genuinely no user-observable
@@ -199,7 +196,7 @@ rules:
     - R1 - Decompose a dense FR into several atomic EARS requirements rather than transcribing it. One
       requirement states one testable obligation. Several requirements may share the same `FR-*` citation,
       and that shared citation is what keeps coverage checkable across the split.
-    - "R2 - Every requirement ends with ONE line, `**Source**: <spec file#anchor or task id>. In plain words:
+    - "R2 - Every requirement ends with ONE line, `**Source**: <where it comes from: a `research/` or `design.md` anchor of its own change, a `docs/` page, or a decision in `docs/architecture/decisions.md`>. In plain words:
       <what the requirement means and why it matters>`, before its scenarios. The pointer locates; the gloss
       explains. A Source line that is only ids is incomplete. It is one unwrapped line written `**Source**:`
       (colon outside the bold) because OpenSpec reads such a line as metadata, not as requirement text, so
@@ -216,8 +213,8 @@ rules:
     - No class names, no library names, no method signatures, no step-by-step implementation. A spec is a
       behavior contract; if the implementation can change without changing observable behavior, it does not
       belong here - put it in `design.md`.
-    - When the correct behavior differs from `docs/spec_baseline/specification/**`, fix that clause in the same change;
-      a decision that is costly to reverse gets an ADR. Do not re-specify the spec silently here.
+    - When the correct behavior differs from a `docs/` page or an existing requirement, fix it in the same change;
+      a decision that is costly to reverse is added to `docs/architecture/decisions.md`. Do not re-specify the spec silently here.
     - "Mark anything not known `TODO: confirm`; never invent a value, endpoint or default to make a spec look finished."
     - New capabilities open with a `## Purpose` section of one or two real sentences (50+ characters)
       describing what the capability is for.
@@ -228,9 +225,10 @@ rules:
       dependency, changes the persisted schema, touches a forward-compatibility seam (F1-F9), or contains a
       genuine ambiguity worth deciding before coding.
     - Name the concrete types, packages, and Gradle modules here - this is the one artifact where
-      implementation detail belongs. Anchor them to `01_MODULE_INVENTORY.md`.
-    - If the change takes an architecturally significant decision that no existing ADR covers, write the ADR
-      under `docs/spec_baseline/adr/` first and cite it - do not bury the decision in design.md.
+      implementation detail belongs. Anchor them to `docs/project/repository-map.md`.
+    - If the change takes a decision that is costly to reverse and no existing ADR covers it, write it in design.md
+      and, in the same change, add it to `docs/architecture/decisions.md` as the next `ADR-00NN` section with what
+      would prove it wrong.
     - Show current behaviour with file paths before the new design, and name the single owner of each new behaviour
       or piece of state.
     - Explain why a simpler option is not enough whenever the design adds an abstraction or a dependency.
@@ -242,17 +240,17 @@ rules:
       A bare id such as `- [ ] 2.1 FR-DOC-04` is a defect: the reader must know what to do without opening
       another file. A checkbox is a claim, never evidence - the test and the running app are."
     - Group tasks under `## <n>. <group name>` headings and order them by dependency - a task needs only existing
-      code or an earlier task. Keep each task small enough to finish in one session.
+      code or an earlier task. Keep each task small enough to finish in one session, and about 10 tasks per group; a change the owner keeps whole is split into numbered groups, each a mergeable unit, the last being the gate and the hand run.
     - Each task (or its group) names the files to read, the failing test written first, and the verify command
       with its expected result.
     - "The FINAL task group is always the green gate, and it always contains: `./gradlew clean build check
       spotlessCheck` green across the WHOLE project with no pre-existing-failure exemption; the change's
-      user-visible behaviour exercised in the running app; and `01_MODULE_INVENTORY.md` updated if a module
+      user-visible behaviour exercised in the running app; and `docs/project/repository-map.md` updated if a module
       or package was added."
     - Name the test type explicitly where the change implies one - WireMock at the HTTP seam for BOTH
       dialects (Ollama-native `/api/*` and OpenAI-compatible `/v1/*`) on provider work; a canonical-equal
       golden round-trip per format on document work; headless TestFX widget + screen/state +
-      mockup-conformance on `:ui` work; temp SQLite with the schema applied on persistence work; EN/UK bundle parity
+      conformance on `:ui` work; temp SQLite with the schema applied on persistence work; EN/UK bundle parity
       on i18n work; a `liveLocal`-tagged case on provider work.
     - "Do not add tasks that reintroduce retired machinery: no `trace`/`traceCheck` Gradle task, no
       `docs/traceability.yaml`, no story file, no `Proves:` marker, no `// Covers:` marker, no
@@ -270,22 +268,22 @@ operations:
       - Run `./gradlew spotlessApply` before the gate; the pre-commit hook does the same.
       - "Add the test types the change implies (provider -> WireMock for both dialects; document -> golden
         canonical-equal round trip; pipeline -> e2e against a stub provider; `:ui` -> TestFX widget +
-        screen/state + mockup conformance; i18n -> EN/UK bundle parity; persistence -> temp SQLite with the
+        screen/state + conformance; i18n -> EN/UK bundle parity; persistence -> temp SQLite with the
         schema applied)."
       - Provider-related changes additionally add or update a `liveLocal`-tagged, env-gated test that skips
         cleanly when no local endpoint is configured. It never runs in CI.
       - ArchUnit boundary tests must be green - FX-free core, dependency direction, ports-not-concretes,
         no-http-outside-`:llm`, no-sql-outside-`:persistence`, api-framework-free, records-first,
         bootstrap-no-static-logger, no-inline-style-in-ui.
-      - "`:ui` changes must match `docs/spec_baseline/specification/mockups/ui-mockup.html` for each named screen, state,
-        and theme, asserted structurally and by looked-up palette token."
+      - "`:ui` changes are asserted structurally and by looked-up palette token for each named screen, state, and theme;
+        `modules/ui/src/test/mockup/ui-mockup.html` is a historical reference, not binding."
       - The offline invariant in the context above holds; no new background, scheduled or unsolicited network
         call and no telemetry (`.claude/rules/offline-and-privacy.md`).
       - Stop and ask when a task contradicts the code, or the same failure survives one fix attempt.
       - No secret may be persisted, logged, or placed in an `AppError`. Credentials stay env-var names (keychain
         references allowed later, not built) resolved at call time.
-      - Update `docs/spec_baseline/implementation_plan/01_MODULE_INVENTORY.md` if the change adds a module or package.
-      - Cite any ADR the change relies on and make sure it exists under `docs/spec_baseline/adr/` with status `accepted`.
+      - Update `docs/project/repository-map.md` if the change adds a module or package.
+      - Cite any ADR the change relies on and make sure it exists in `docs/architecture/decisions.md`.
         A decision that is costly to reverse means a new ADR; a spec clause the code legitimately outgrew
         is edited in the same change.
       - "Do not create story files, `docs/traceability.yaml`, a `trace`/`traceCheck` Gradle task, or

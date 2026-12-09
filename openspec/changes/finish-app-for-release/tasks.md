@@ -1140,7 +1140,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** the grep above lists 30 lines (red)
   - **Done when:** the grep prints nothing; `./gradlew build -x test` is green (Javadoc and Checkstyle still pass)
 
-- [ ] 11.10 Rewrite the agent files for a repository without the reference tree, so rules, skills and agent definitions cite pages that exist and state the new authoring rules. → repository (agent files)
+- [x] 11.10 Rewrite the agent files for a repository without the reference tree, so rules, skills and agent definitions cite pages that exist and state the new authoring rules. → repository (agent files)
   - **Satisfies:** design D39 "Source lines and authoring rules after the reference tree is gone"
   - **Depends on:** 11.6, 11.7
   - **Read:** `openspec/config.yaml` (lines 14–26, 108–135, 200–280); `.claude/rules/*.md` (13 of 14 cite the tree); `.agents/skills/*/SKILL.md` and the two extra files of `javafx-ui-designer`; `.claude/agents/docs-writer.md`, `investigator.md`; `AGENTS.md`; `docs/project/ai-agent-setup.md`

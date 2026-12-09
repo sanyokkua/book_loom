@@ -113,7 +113,7 @@ ADR-0043) behind the `:api` storage ports · `:pipeline` the translation engine 
 launcher, composition root, the `archTest` suite.
 
 Edges point downward only; `:pipeline` sees the three services, services see only `:api`/`:util`. Physical layout is
-`modules/<name>` (ADR-0021); Gradle names are unchanged. As-built history: `docs/spec_baseline/implementation_plan/01_MODULE_INVENTORY.md`.
+`modules/<name>` (ADR-0021); Gradle names are unchanged. The module map: `docs/project/repository-map.md`.
 
 ## Non-negotiables
 
@@ -133,13 +133,14 @@ Edges point downward only; `:pipeline` sees the three services, services see onl
 ## How work is planned
 
 - A change is small: a brief of at most one page (an OpenSpec proposal under `openspec/` when the owner wants one —
-  `/opsx:*` is available, not required), at most ~10 tasks in dependency order, each naming the files to read, the
+  `/opsx:*` is available, not required), about 10 tasks per group in dependency order (a change the owner keeps whole is split into numbered groups, each a mergeable unit, the last being the gate and the hand run), each naming the files to read, the
   failing test, the verify command and its expected result. The acceptance test is seen **red** before the
   implementation, then green, then the app run by hand. A checkbox is a claim; the test is the evidence. No task
   ledger is maintained after a change ships.
-- `docs/spec_baseline/specification/` is the baseline reference and is **editable**: when the code legitimately
-  differs, fix the clause in the same change. `docs/spec_baseline/adr/` records decisions that are costly to reverse,
-  each naming what would falsify it.
+- `docs/` and `openspec/specs/` describe what is built and are **editable**: when the code legitimately differs, fix
+  the page or clause in the same change. A decision that is costly to reverse is written in the change's `design.md`
+  and, in the same change, added to `docs/architecture/decisions.md` as the next `ADR-00NN` section with what would
+  prove it wrong.
 - Sub-agents in `.claude/agents/` (Codex mirrors in `.codex/agents/`) take independent read-heavy work: mapping,
   searching, diagnosing a red gate. Brief them with the goal, files, limits, expected output and verify command; two
   agents never edit the same files. Model by task: Haiku for search and mechanical edits, Sonnet by default, Opus for
@@ -206,8 +207,8 @@ Never `--no-verify`, never force-push; a wrong hook is fixed and reported. Once 
 
 | What | Where |
 |---|---|
-| Documentation index; architecture and what is built; pipeline; build/run/test; evals; scripts, CI, hooks, agent setup; known limits | `docs/README.md`; `docs/architecture/`; `docs/pipeline/`; `docs/development/`; `docs/evaluation/`; `docs/project/`; `docs/known-limits.md` |
-| **Baseline** the app was built from (specification, ADRs, backlog, module inventory; editable) | `docs/spec_baseline/{specification,adr,implementation_plan}`; new ADRs in `docs/spec_baseline/adr/` |
+| Documentation index; architecture and what is built; pipeline; build/run/test; evals; scripts, CI, hooks, agent setup; known limits | `docs/README.md`; `docs/architecture/`; `docs/pipeline/`; `docs/development/`; `docs/evaluation/`; `docs/project/`; `docs/guide/`; `docs/known-limits.md` |
+| Decisions (ADRs, retired decisions, the DD table); new ADRs go here | `docs/architecture/decisions.md` |
 | Built behaviour (ledger), changes, durable rules every change must satisfy | `openspec/specs/`, `openspec/changes/`, `openspec/config.yaml` |
 | Rules scoped by `paths:` — Claude loads them itself; **any other agent reads the matching file before editing those paths** | `.claude/rules/` |
 | Skills (canonical) | `.agents/skills/` (Claude: `.claude/skills` symlink, kept by `python3 scripts/sync-agent-files.py --apply`) |

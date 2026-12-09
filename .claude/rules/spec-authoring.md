@@ -1,15 +1,14 @@
 ---
 paths:
   - "openspec/**"
-  - "docs/spec_baseline/adr/**"
-  - "docs/spec_baseline/implementation_plan/**"
+  - "docs/architecture/decisions.md"
 ---
 
 # Spec & Change Authoring
 
-Scope: `openspec/**`, `docs/spec_baseline/adr/**`, `docs/spec_baseline/implementation_plan/**`. `docs/spec_baseline/specification/**` is the reference and is
+Scope: `openspec/**` and `docs/architecture/decisions.md`. The documents under `docs/` describe what is built and are
 editable. Rules that steer OpenSpec generation live in `openspec/config.yaml`; the retired ID-tracking machinery is
-recorded in ADR-0032. See also `testing.md`.
+recorded in `docs/architecture/decisions.md` (ADR-0032). See also `testing.md`.
 
 ## MUST
 
@@ -19,7 +18,7 @@ recorded in ADR-0032. See also `testing.md`.
 - **MUST** write requirements in **EARS** (R1) — `The <system> SHALL …` / `WHEN <trigger>, the <system> SHALL …` /
   `WHILE <state>, …` / `IF <condition>, THEN …` / `WHERE <feature>, …` — decomposing a dense FR into **several atomic
   requirements** rather than transcribing it. — Rationale: one requirement, one testable obligation.
-- **MUST** end every requirement with **one unwrapped `**Source**: … In plain words: …` line** (R2; colon outside the bold, so OpenSpec reads it as metadata and the statement itself stays within its 500-character limit): the spec file and anchor it comes from, and an
+- **MUST** end every requirement with **one unwrapped `**Source**: … In plain words: …` line** (R2; colon outside the bold, so OpenSpec reads it as metadata and the statement itself stays within its 500-character limit): where the requirement comes from (a `research/` or `design.md` anchor of its own change, a `docs/` page, or a decision in `docs/architecture/decisions.md`; a requirement written before this change cites at least `docs/README.md#retired-specification-ids` beside its ids), and an
   **"In plain words:"** sentence saying what it means and why it matters. — Rationale: the pointer locates, the gloss
   explains.
 - **MUST** write scenarios with **concrete values** (R3) — `ErrorCode.validation`, not "an error"; `⟦g1⟧⟦g2⟧` vs
@@ -28,17 +27,18 @@ recorded in ADR-0032. See also `testing.md`.
 - **MUST** write every `tasks.md` checkbox as a **full sentence** stating what changes and why it matters, then the
   owning module (R4). The **final task group is always the gate and the app run by hand**. A checkbox is a claim, never
   evidence. — Rationale: the reader must know what to do without a second file; the test is the proof.
-- **MUST** keep a change small: a proposal of at most one page, at most ~10 tasks, the acceptance test observed red
-  before the implementation. — Rationale: a change that does not fit on a page is two changes.
+- **MUST** keep a change small: a proposal of at most one page, about 10 tasks per group, the acceptance test observed red
+  before the implementation; a change the owner keeps whole is split into numbered groups, each a mergeable unit, the
+  last being the gate and the hand run. — Rationale: a group that does not fit on a page is two groups.
 - **MUST** anchor every spec citation to a **real** in-repo `<file>#<anchor>` and every module reference to a real
   module. — Rationale: a citation that does not resolve is worse than none.
-- **MUST** use only the **17 capability names** in `openspec/config.yaml`; a new capability requires an ADR first.
+- **MUST** use only the **17 capability names** in `openspec/config.yaml`; a new capability is recorded as a decision in `docs/architecture/decisions.md` first.
   — Rationale: the ledger stays navigable.
 - **MUST** set `skip_specs: true` in a change's `.openspec.yaml` when there is genuinely **no user-observable
   behaviour** (build tooling, lint config, CI, packaging), and **MUST NOT** invent a fake requirement to satisfy
   validation. — Rationale: `openspec/specs/` is a ledger of product behaviour.
-- **MUST** edit a spec clause the code legitimately outgrew **in the same change**; write an ADR only for a decision
-  that is costly to reverse, and name in it what would falsify it. — Rationale: a frozen document forces every
+- **MUST** edit a spec clause the code legitimately outgrew **in the same change**; a decision that is costly to reverse is written in the change's `design.md` and, in the same change, added to
+  `docs/architecture/decisions.md` as the next `ADR-00NN` section with what would prove it wrong. — Rationale: a frozen document forces every
   learning into an ADR and the project into reconciling documents instead of shipping.
 - **MUST** keep IDs **permanent**: never renumber `FR/NFR/DD/EC/ADR`. An archived change is not reopened — follow-up
   work is a new change. — Rationale: stable references.
@@ -64,5 +64,5 @@ recorded in ADR-0032. See also `testing.md`.
 - A citation points at a non-existent file, anchor, module, or capability name.
 - A fake requirement is invented to avoid `skip_specs: true` on a pure-infrastructure change.
 - An existing id is renumbered, or an archived change is reopened instead of superseded by a new one.
-- **Retired machinery is reintroduced** (ADR-0016, ADR-0032): a story file, `docs/traceability.yaml`, a trace Gradle
+- **Retired machinery is reintroduced** (ADR-0016, ADR-0032): a story file, a traceability YAML file, a trace Gradle
   task, a `Proves:` or `// Covers:` test marker, a requirement-id coverage script, or a checkbox gate.
