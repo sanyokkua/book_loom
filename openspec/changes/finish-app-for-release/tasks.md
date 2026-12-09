@@ -1210,7 +1210,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none new: a deletion; the bundle-parity, key-registry and vocabulary tests of `:ui` and `LanguageFilesTest` are the proof
   - **Done when:** `git grep -nE "ACTIVITY_DETAIL_SEGMENTS|MessageKey\.REVIEW_RETRY|^review\.retry=|BRIEF_SOON|^brief\.soon=|batchExamples|clippedVocative|femSurnameMap" -- modules` prints nothing, and `git grep -n "^honorifics=" -- modules` prints nothing; `./gradlew :pipeline:check :ui:check` and `scripts/ci-linux-ui.sh` are green
 
-- [ ] 11.18 Delete what two closed experiments left behind — the "relevant earlier pairs" lookup and the long-paragraph dataset — so no code or data stays for an arm that was decided and removed. → :pipeline
+- [x] 11.18 Delete what two closed experiments left behind — the "relevant earlier pairs" lookup and the long-paragraph dataset — so no code or data stays for an arm that was decided and removed. → :pipeline
   - **Satisfies:** design D45 "Simplification of the existing code: a verdict for each inventory item"
   - **Depends on:** 11.17
   - **Read:** `research/simplification-inventory.md` (sections 1.4 "Experiment leftovers" and 5); `P/index/BookIndex.java` (`sharing`), `PT/index/BookIndexSharingTest.java`; `PT/eval/LongParagraph.java`, `PT/eval/LongParagraphsTest.java`, `modules/pipeline/src/test/resources/eval/long-paragraphs.json`

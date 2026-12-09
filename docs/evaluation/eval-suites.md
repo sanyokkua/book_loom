@@ -90,8 +90,7 @@ reads `obeyed=N`; offline tests prove the patterns). The cases that need a whole
 their own (a stray `\u001e` at the start of a directed fix, a fix that wraps tokens in a tokenless segment, a gender that
 is only suggested, a redraft that mends a mixed-script word and drops one dash, `data → data`) are tests wrapped in
 `KnownRed.until("15i.Tn", id, () -> …)`: the assertions are the behaviour the task delivers, they must still fail while
-the task is open, and the wrapper's message tells the fixing task to drop it. `eval/long-paragraphs.json` holds twenty
-public-domain paragraphs of more than 180 words (title, author, chapter, Project Gutenberg number) for 15i.X3. The
+the task is open, and the wrapper's message tells the fixing task to drop it. The
 sequence report adds LTCR-1 (DelTA, ICLR 2025), as implemented in `SequenceMeasure`: for each fixture term and name, the decided
 segments with a target are read in order, and a segment counts only if its source names the term and its target carries at least one
 listed rendering or spelling. The first such segment fixes the term's rendering (the first listed one when it carries several); each
