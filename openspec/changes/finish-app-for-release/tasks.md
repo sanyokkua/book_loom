@@ -983,7 +983,7 @@ code. A check of every task against `dba0327` found these differences, settled h
 
 ## 10. ci-cd-release — build on a branch push, verify on a pull request, release on a tag (after group 9)
 
-- [ ] 10.1 Record the "before" times once, before anything about caching changes, so the speed-up is a measured number and not the research's estimate. → repository (docs)
+- [x] 10.1 Record the "before" times once, before anything about caching changes, so the speed-up is a measured number and not the research's estimate. → repository (docs)
   - **Satisfies:** design D30 "Four workflow files: build, verify, release and one reusable packaging matrix" (risk: the estimate is unmeasured)
   - **Depends on:** none
   - **Read:** `research/ci-and-release.md#0-what-exists-today-from-the-repository` (run 43389463240: quality 32.6 min, wall 41 min); `docs/project/ci-and-hooks.md`

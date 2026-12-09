@@ -163,3 +163,38 @@ the gate at the end of each change group, with 0 open issues and the quality gat
 | Vulnerability scan | none | an OWASP dependency check was dropped on 2026-09-11 (comment in `ci.yml` and `build.gradle.kts`) |
 | Secret scan | gitleaks in the pre-commit hook | staged diff only |
 | Dependency integrity | `gradle/verification-metadata.xml`, lockfiles, `verifyLocks` | |
+
+## Timings
+
+Measured on 2026-12-09, before the workflows were split (group 10 of `finish-app-for-release`), so the split's speed-up
+is a measured number.
+
+**Before — the last `ci.yml` pull-request run**, run 43389463240 (2026-11-13, commit `9bf17a0`), read with
+`gh run view`: 40 min 53 s wall clock.
+
+| Job | Time |
+|---|---|
+| Quality gate | 32 min 36 s |
+| Package (linux-x86_64) | 3 min 19 s |
+| Package (linux-aarch64) | 4 min 10 s |
+| Package (macos-aarch64) | 4 min 44 s |
+| Package (windows-x86_64) | 4 min 53 s |
+| Package (macos-x86_64) | 8 min 11 s |
+
+The packaging legs waited for the quality gate, so the wall clock is the gate plus the slowest leg.
+
+**The local gate**, `./gradlew clean build check spotlessCheck --profile` on the owner's Mac: 20 min 11 s. The ten
+slowest tasks (seconds):
+
+| Task | Seconds |
+|---|---|
+| `:ui:test` | 764.2 |
+| `:pipeline:test` | 71.6 |
+| `:pipeline:spotbugsTest` | 42.9 |
+| `:ui:spotbugsTest` | 38.0 |
+| `:pipeline:compileTestJava` | 37.9 |
+| `:ui:spotbugsMain` | 37.1 |
+| `:pipeline:spotbugsMain` | 33.7 |
+| `:ui:compileTestJava` | 33.5 |
+| `:app:test` | 31.7 |
+| `:api:compileJava` | 25.8 |
