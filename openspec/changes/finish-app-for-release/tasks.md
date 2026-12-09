@@ -1105,7 +1105,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** a one-line shell check compares the two sets — the first column of the ledger's rows and the lines of `fold-manifest.txt`, both sorted (`comm -3`) — and must print nothing; it prints every manifest line before the ledger exists (red)
   - **Done when:** the set check prints nothing (no count is hard-coded: the manifest is the list); every `covered` row names a page or spec that exists; the verdicts follow the folder table of the design, and every deviation has its reason in the row
 
-- [ ] 11.6 Rewrite `docs/architecture/decisions.md` as the one decisions document, so no separate ADR file is needed to know what was decided and why. → repository (docs)
+- [x] 11.6 Rewrite `docs/architecture/decisions.md` as the one decisions document, so no separate ADR file is needed to know what was decided and why. → repository (docs)
   - **Satisfies:** design D38 "`docs/spec_baseline` is folded by a ledger, and ids stay as labels with one place to resolve them"
   - **Depends on:** 11.5
   - **Read:** `docs/architecture/decisions.md`; `docs/spec_baseline/adr/ADR-0001…0047`; `docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md`
