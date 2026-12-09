@@ -26,6 +26,9 @@ final class SetupCalls {
     // A line shown for what a call asked is cut here so one long passage does not fill the dialog.
     private static final int ASKED_CHARS = 160;
 
+    // The member of a field answered with its evidence that holds the answer itself.
+    private static final String VALUE_FIELD = "value";
+
     private final ContextBuilder builder;
     private final ObjectMapper mapper;
 
@@ -99,13 +102,18 @@ final class SetupCalls {
         if (root == null) {
             return fields;
         }
-        root.properties()
-                .forEach(member -> fields.put(
-                        member.getKey(),
-                        member.getValue().isValueNode()
-                                ? excerpt(member.getValue().asText())
-                                : excerpt(member.getValue().toString())));
+        root.properties().forEach(member -> fields.put(member.getKey(), excerpt(shown(member.getValue()))));
         return fields;
+    }
+
+    // A field answered with its evidence ({"basis": …, "value": …}) reads as its value; any other object stays raw.
+    private static String shown(final JsonNode field) {
+        final JsonNode value = field.path(VALUE_FIELD);
+        if (field.isObject() && value.isValueNode()) {
+            log.trace("Setup field answered with evidence, shown as its value");
+            return value.asText();
+        }
+        return field.isValueNode() ? field.asText() : field.toString();
     }
 
     /**
