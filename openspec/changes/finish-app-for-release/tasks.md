@@ -1201,7 +1201,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none new: a deletion, proved by the compiler and the existing tests. Before each deletion the `git grep` of **Done when** is run and its output — the declaration and nothing else, or for a class its own tests — is kept for the commit message
   - **Done when:** for every deleted class, method and constant `git grep -nw <name> -- modules` prints no line that names it (a common method name is checked by compiling instead: the module and every module above it compile with their tests); the commit message lists the rows of Appendix A that were skipped and why; `StoredShapesTest` is green (the two stored enums lose constants no code writes; the database is new at this release); `./gradlew :api:check :util:check :document:check :llm:check :persistence:check :pipeline:check :ui:check :app:check` is green
 
-- [ ] 11.17 Delete the message keys, language-file keys and the one flag that nothing reads, so both bundles and the language files hold only words the app can show or use. → :ui, :pipeline
+- [x] 11.17 Delete the message keys, language-file keys and the one flag that nothing reads, so both bundles and the language files hold only words the app can show or use. → :ui, :pipeline
   - **Satisfies:** design D45 "Simplification of the existing code: a verdict for each inventory item"
   - **Depends on:** 11.16
   - **Excludes:** the five constants of Appendix D that are label keys of a used `.tip` key (kept, design D45)

@@ -96,7 +96,6 @@ class VocabularyTest {
             value = {
                 "run.action.tryAgain|en|Try again now",
                 "run.action.tryAgain|uk|Спробувати знову зараз",
-                "review.retry|en|↻ Try again",
                 "error.retry|en|Try again",
                 "settings.models.refused.send|en|Try again now",
                 "brief.option.transliterate|en|Spell in the target alphabet",

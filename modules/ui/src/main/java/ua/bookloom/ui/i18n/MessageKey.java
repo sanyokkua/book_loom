@@ -109,8 +109,6 @@ public enum MessageKey {
     EXPORT_PROGRESS_WRITING("export.progress.writing"),
     /** Busy-card detail label: the file being worked on. */
     ACTIVITY_DETAIL_FILE("activity.detail.file"),
-    /** Busy-card detail label: how many segments of a step counted by segment are done. */
-    ACTIVITY_DETAIL_SEGMENTS("activity.detail.segments"),
     /** Progress dialog: label of the button that stops the work. */
     BUSY_CANCEL("busy.cancel"),
     /** Hover explanation of the progress dialog's Cancel button. */
@@ -1490,8 +1488,6 @@ public enum MessageKey {
     BRIEF_CARD_QUALITY("brief.card.quality"),
     /** Hover explanation of the control labelled by {@link #BRIEF_CARD_QUALITY}. */
     BRIEF_CARD_QUALITY_TIP("brief.card.quality.tip"),
-    /** Tag on a card whose choices nothing reads yet. */
-    BRIEF_SOON("brief.soon"),
     /** Label of the source language box. */
     BRIEF_SOURCE_LABEL("brief.source.label"),
     /** Hover explanation of the control labelled by {@link #BRIEF_SOURCE_LABEL}. */
@@ -2794,8 +2790,6 @@ public enum MessageKey {
     REVIEW_EDIT_DELETED("review.edit.deleted"),
     /** Hover explanation of the diff of an applied edit: red is what was removed, green what was put there. */
     REVIEW_EDIT_TIP("review.edit.applied.tip"),
-    /** Button that retries the selected segment's translation as it is. */
-    REVIEW_RETRY("review.retry"),
     /** Shown in place when a retry is asked for and no model is chosen. */
     REVIEW_RETRY_NO_MODEL("review.retryNoModel"),
     /** Heading of the results dialog: the operation's name. */
