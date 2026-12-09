@@ -17,7 +17,8 @@ import ua.bookloom.persistence.sqlite.SqliteDatabase;
 /**
  * Two-phase startup, with the ordering enforced rather than described.
  *
- * <p>Phase 1 constructs services and performs no I/O. Phase 2 opens resources — the window's database, whose
+ * <p>Phase 1 marks the services as constructed. It adds no I/O of its own, but in the window the database is already
+ * open by then: an eager singleton reads the providers while the injector is built. Phase 2 opens resources — the window's database, whose
  * schema is applied on open. Its <em>position</em> is the load-bearing part: the database must be open before any job
  * handle exists, and the first scene must be built after Phase 2 so a settings read has a database behind it.
  *
@@ -29,7 +30,7 @@ import ua.bookloom.persistence.sqlite.SqliteDatabase;
 @Slf4j
 public final class AppLifecycle {
 
-    /** Services constructed; no I/O performed. */
+    /** Services constructed; this phase adds no I/O of its own. */
     public static final String PHASE_ONE = "phase-1-construct";
 
     /** Resources opened: the database file, its schema applied. */
@@ -44,7 +45,7 @@ public final class AppLifecycle {
     private final AtomicReference<@Nullable SqliteDatabase> opened = new AtomicReference<>();
 
     /**
-     * Phase 1: construct services from the assembled graph, touching no I/O.
+     * Phase 1: record that the graph assembled; this step itself touches no I/O.
      *
      * @param injector the built injector
      */
@@ -122,8 +123,8 @@ public final class AppLifecycle {
 
     private void require(String prerequisite, String step) {
         if (!completed.contains(prerequisite)) {
-            throw new IllegalStateException(step + " ran before " + prerequisite
-                    + "; the startup order is a contract, not a convention (10_DI_AND_LIFECYCLE.md#two-phase-init)");
+            throw new IllegalStateException(
+                    step + " ran before " + prerequisite + "; the startup order is a contract, not a convention");
         }
     }
 }

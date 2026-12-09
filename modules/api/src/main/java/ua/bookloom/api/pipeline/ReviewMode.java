@@ -4,8 +4,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * How much of a run's outcome a person must confirm before it is treated as decided, resolved once at launch
- * ({@code specs/translation-pipeline/spec.md} "Resolve the review mode once at launch").
+ * How much of a run's outcome a person must confirm before it is treated as decided. It is read again each time a
+ * run starts, so a change takes effect at the next run.
  */
 // Each constant's Set.of(...) is genuinely immutable at runtime, copied again defensively in the constructor;
 // Error Prone's ImmutableEnumChecker only checks the declared field type.

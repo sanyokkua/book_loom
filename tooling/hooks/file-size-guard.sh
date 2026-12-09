@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 #
-# Pre-commit file-size guard (docs/spec_baseline/specification/04_Build_and_Release/02_QUALITY_GATES.md#lefthook-stages).
+# Pre-commit file-size guard (docs/project/ci-and-hooks.md#git-hooks-lefthook).
 #
 # Rejects a commit that stages a file larger than the threshold. The failure mode this exists to catch is
 # mechanical, not malicious: a build output, a heap dump, a downloaded model, or a packaged artifact dragged in
