@@ -1656,7 +1656,7 @@ under `.temporary_context/ui-audit-2026-11-14/after/` with the audit's shot numb
   | `build` (`build.yml`) | `./gradlew assemble testClasses :app:archTestClasses --build-cache` |
   | `static` | `./gradlew build check spotlessCheck -x test -x jacocoTestCoverageVerification --build-cache` |
   | `test-core` | `./gradlew test jacocoTestCoverageVerification -x :ui:test --build-cache` |
-  | `test-ui` | `./gradlew :ui:test --build-cache` |
+  | `test-ui` | `./gradlew :ui:test --build-cache -Pbookloom.forks=3` (three forks on the 4-CPU runner: task 10.9 measured 14–17 min against 25 min with the default two) |
 
   The three pull-request commands add up to the gate by how they are written: `static` is the gate command minus two
   named tasks, and `test-core` plus `test-ui` are exactly those two tasks. A task that later joins `check` runs in
@@ -1685,7 +1685,7 @@ under `.temporary_context/ui-audit-2026-11-14/after/` with the audit's shot numb
   `cache: gradle`. The Gradle build cache is switched on only by `--build-cache` on the CI command lines (no
   `gradle.properties`), lives in `.gradle/build-cache` (set in `settings.gradle.kts`, so it stays out of the
   dependency entry), and is saved and restored by an `actions/cache` step with key
-  `build-cache-${{ github.sha }}-${{ github.job }}` and restore key `build-cache-`. `build`, `static`, `test-core`
+  `build-cache-${{ github.job }}-${{ github.sha }}` and restore keys `build-cache-${{ github.job }}-`, then `build-cache-` (task 10.9: with `build-cache-` alone `static` restored the newest entry of another job and reran its analysis). `build`, `static`, `test-core`
   and `test-ui` use it; the packaging legs do not. Every `Test` task is marked never cacheable
   (`outputs.doNotCacheIf` in `bookloom.test-conventions.gradle.kts`), so a test result is never loaded from the
   build cache and each pull-request commit runs every test on its fresh runner.

@@ -1052,7 +1052,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `git grep -nE 'ci\.yml|character for character|fakeroot|\.dmg\b|\.deb\b' -- scripts .github lefthook.yml .lefthook AGENTS.md docs ':!docs/spec_baseline' .claude/rules` lists the lines to fix (red). The search is limited to scripts, workflows, hooks and maintained documents: under `modules/` the pattern `.deb` would match every `log.debug(`, the tree `docs/spec_baseline` is deleted by group 11, and the main specs are not edited by this task
   - **Done when:** that grep prints nothing; `git grep -nE '\.dmg\b|\.deb\b|fakeroot' -- scripts .github` prints nothing (no installer type is left in a script or a workflow); `python3 scripts/sync-agent-files.py --check` passes
 
-- [ ] 10.9 Open the pull request of this change, read the first runs, and write down what was measured, so the documents hold real times and the cache claim is confirmed or corrected. → repository (docs)
+- [x] 10.9 Open the pull request of this change, read the first runs, and write down what was measured, so the documents hold real times and the cache claim is confirmed or corrected. → repository (docs)
   - **Satisfies:** design D32 "Caching: dependencies through setup-gradle `basic`, the build cache in its own entry, tests never cached" (the promise to confirm); design D30 "Four workflow files: build, verify, release and one reusable packaging matrix"
   - **Depends on:** 10.1, 10.8
   - **Read:** the runs with `gh run view --log`

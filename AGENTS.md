@@ -48,9 +48,8 @@ canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUni
   the provider form's model picker with Settings › Models editing only the current model. All five points were walked in the
   packaged app on 2026-12-07 with `gemma4:e4b-nvfp4`. Group 9 (UI polish from the screenshot audit) is built and
   was walked in the packaged app on 2026-12-08; the walk's five fixes are in task 9.16's note. Group 10 is built:
-  the four workflows `build.yml`, `verify.yml`, `package.yml` and `release.yml` replace the old single workflow, and the
-  first pull-request runs are measured in `docs/project/ci-and-hooks.md#timings`. Next: the first pull-request runs
-  (task 10.9), then group 11.
+  the four workflows `build.yml`, `verify.yml`, `package.yml` and `release.yml` replace the old single workflow; on pull
+  request 5 a run takes about 18 min against 41 min before (`docs/project/ci-and-hooks.md#timings`). Next: group 11.
 - Built and accepted: `redesign-translation-pipeline`, archived 2026-11-12. What each module does today, the accepted
   known limits and the closing-run figures: `docs/architecture/overview.md#what-is-built`.
 - The whole workflow runs from the window and the command line on a stored project (SQLite `bookloom.db`).

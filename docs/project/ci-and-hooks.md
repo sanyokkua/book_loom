@@ -22,7 +22,7 @@ the workflow that runs it:
 | `build` | `build.yml` | `./gradlew assemble testClasses :app:archTestClasses --build-cache` |
 | `static` | `verify.yml` | `./gradlew build check spotlessCheck -x test -x jacocoTestCoverageVerification --build-cache` |
 | `test-core` | `verify.yml` | `./gradlew test jacocoTestCoverageVerification -x :ui:test --build-cache` |
-| `test-ui` | `verify.yml` | `./gradlew :ui:test --build-cache` |
+| `test-ui` | `verify.yml` | `./gradlew :ui:test --build-cache -Pbookloom.forks=3` |
 
 The three `verify.yml` commands add up to the gate by how they are written: `static` is the gate command minus two named
 tasks, and `test-core` plus `test-ui` are exactly those two tasks (`:ui:test` is the one test task that `test-core`
@@ -175,15 +175,14 @@ entry is written once per state of the build files and never updated, so compile
   `gradle.properties`). Its folder is `.gradle/build-cache`, set in `settings.gradle.kts`; without the flag the setting
   does nothing, so local builds are unchanged.
 - `build`, `static`, `test-core` and `test-ui` save and restore that folder with `actions/cache` under the key
-  `build-cache-<sha>-<job>` and the restore key `build-cache-`. The packaging legs do not use it.
+  `build-cache-<job>-<sha>`; a job restores its own newest entry first (`build-cache-<job>-`), else any job's (`build-cache-`). The packaging legs do not use it.
 - Tests are never cached. `bookloom.test-conventions` marks every `Test` task with `outputs.doNotCacheIf`, so a test
   result is never stored in or loaded from the build cache and each pull-request commit runs every test. The reason is
   the platform font that the fit tests measure with: it is an input Gradle does not see. Gradle's ordinary up-to-date
   check is untouched, so a second local run with unchanged inputs still reports `UP-TO-DATE`.
-- What a job can load: compile outputs from a `build` job of the branch (it runs only for pushes made before the pull
-  request was opened) or from an earlier job of the same pull request, and analysis outputs only from an earlier
-  `static` job of the same pull request. Whether a pull-request run can restore the entry the branch push wrote is
-  measured in [Timings](#timings).
+- What a job can load: compile outputs from an earlier job of the same pull request (or of `master`), and analysis
+  outputs from an earlier `static` job. The entry a branch push's `build` job wrote is not visible to the pull request
+  (GitHub's cache scope), so the first run of a pull request compiles once per job; measured in [Timings](#timings).
 
 ### What CI does not run
 
@@ -241,9 +240,8 @@ the gate at the end of each change group, with 0 open issues and the quality gat
 
 ## Timings
 
-Measured on 2026-12-09, before the workflows were split (group 10 of `finish-app-for-release`), so the split's speed-up
-is a measured number. The "after" column is filled by the first pull-request runs (task 10.9); until then it holds no
-number and the design's estimate of 15 to 18 minutes wall clock is unmeasured.
+Measured on 2026-12-09, before and after the workflows were split (group 10 of `finish-app-for-release`), so the
+split's speed-up is a measured number.
 
 **Before — the last pull-request run of the old single workflow (CI)**, run 43389463240 (2026-11-13, commit `9bf17a0`),
 read with `gh run view`: 40 min 53 s wall clock.
@@ -274,3 +272,36 @@ slowest tasks (seconds):
 | `:ui:compileTestJava` | 33.5 |
 | `:app:test` | 31.7 |
 | `:api:compileJava` | 25.8 |
+
+**After — `verify.yml` on pull request 5.** The wall clock is the slowest job, because every job starts at once.
+
+| Job | First run 48295144204 (`26f5dc8`, two test forks) | Fix-up push 48315527032 (`3954be3`, three test forks) |
+|---|---|---|
+| Static analysis | 8 min 58 s | 10 min 4 s |
+| Core tests | 4 min 36 s (red: a click race, fixed in this pull request; the rerun took 6 min 6 s) | 5 min 24 s |
+| Window tests | 25 min 14 s | 17 min 31 s, 17 min 31 s, 14 min 42 s (three runs) |
+| Package (linux-x86_64) | 3 min 47 s | 3 min 21 s |
+| Package (linux-aarch64) | 3 min 43 s | 3 min 48 s |
+| Package (macos-aarch64) | 5 min 5 s | 5 min 23 s |
+| Package (windows-x86_64) | 3 min 24 s | 5 min 26 s |
+| Package (macos-x86_64) | 10 min 46 s | 8 min 21 s |
+| **Wall clock** | 25 min 25 s | about 18 min (the window tests) |
+
+Three test forks on the 4-CPU runner (`-Pbookloom.forks=3` in the `test-ui` line) were tried on three runs: all green,
+`:ui:test` 17 min 12 s, 17 min 12 s and 14 min 23 s against 24 min 51 s with the default two, so they stay. The first
+window-test attempt of the fix-up push failed in 48 s on a `429 Too Many Requests` from Maven Central while resolving
+the build-logic plugins, and passed when rerun. A `build.yml` run that builds took 4 min 50 s; one skipped because a
+pull request covered the commit took about 10 s. The `release.yml` dry run took 8 min 35 s.
+
+**What the cache did.**
+
+- The first pull-request run restored nothing ("Cache not found" in `static`, `test-core` and `test-ui`): GitHub lets a
+  pull-request run read only the caches of its own merge ref and of the base branch, so the entry the branch push saved
+  (`build-cache-…-build`) is not visible to it. The first run of a pull request therefore compiles once per job; later
+  pushes and reruns reuse it.
+- Inside the pull request the entries are reused. The rerun of `test-core` restored the `test-ui` entry of the same
+  run and loaded 13 compile tasks `FROM-CACHE`; on the fix-up push `static` loaded 14 (`compileJava` and
+  `compileTestJava` of the seven modules) and `test-core` 20. No `Test` task read `FROM-CACHE` in any run.
+- With the restore key `build-cache-` alone, `static` restored the newest entry of whichever job saved last, so its
+  analysis tasks (Checkstyle, SpotBugs) ran again. The key is now `build-cache-<job>-<sha>` and a job restores its own
+  newest entry first, so `static` reads the analysis outputs of the previous `static` run.

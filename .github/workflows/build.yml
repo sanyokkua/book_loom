@@ -72,8 +72,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .gradle/build-cache
-          key: build-cache-${{ github.sha }}-${{ github.job }}
-          restore-keys: build-cache-
+          key: build-cache-${{ github.job }}-${{ github.sha }}
+          # Its own job's newest entry first (static: the analysis outputs), else any job's.
+          restore-keys: |
+            build-cache-${{ github.job }}-
+            build-cache-
 
       - name: Build
         run: ./gradlew assemble testClasses :app:archTestClasses --build-cache

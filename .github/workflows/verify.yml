@@ -46,8 +46,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .gradle/build-cache
-          key: build-cache-${{ github.sha }}-${{ github.job }}
-          restore-keys: build-cache-
+          key: build-cache-${{ github.job }}-${{ github.sha }}
+          # Its own job's newest entry first (static: the analysis outputs), else any job's.
+          restore-keys: |
+            build-cache-${{ github.job }}-
+            build-cache-
 
       # Strict mode also fails a configuration with no lock state at all; `build-logic` has its own lockfiles.
       - name: Verify dependency lock state (strict)
@@ -111,8 +114,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .gradle/build-cache
-          key: build-cache-${{ github.sha }}-${{ github.job }}
-          restore-keys: build-cache-
+          key: build-cache-${{ github.job }}-${{ github.sha }}
+          # Its own job's newest entry first (static: the analysis outputs), else any job's.
+          restore-keys: |
+            build-cache-${{ github.job }}-
+            build-cache-
 
       # JavaFX 26 tests run on its built-in headless platform (ADR-0019); the display only absorbs incidental AWT or
       # native-dialog use that reproduces on no developer machine.
@@ -169,8 +175,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .gradle/build-cache
-          key: build-cache-${{ github.sha }}-${{ github.job }}
-          restore-keys: build-cache-
+          key: build-cache-${{ github.job }}-${{ github.sha }}
+          # Its own job's newest entry first (static: the analysis outputs), else any job's.
+          restore-keys: |
+            build-cache-${{ github.job }}-
+            build-cache-
 
       - name: Start Xvfb
         run: |
@@ -187,6 +196,7 @@ jobs:
           test -e /tmp/.X11-unix/X99 || { echo "::error::Xvfb failed to start on :99"; exit 1; }
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
+      # Three forks on the 4-CPU runner (the default is half the cores): 14-17 min against 25 min, measured in task 10.9.
       - name: Window tests
         run: ./gradlew :ui:test --build-cache -Pbookloom.forks=3
 
