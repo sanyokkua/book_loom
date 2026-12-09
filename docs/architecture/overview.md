@@ -1,43 +1,50 @@
 # BookLoom architecture overview
 
-This page explains how BookLoom is put together: the eight Gradle modules and their layering, the ports between them, how the app starts, how a book travels from import to export, and which invariants (offline, privacy, errors, threading, persistence, logging) the code enforces and how.
+*How BookLoom is built: its eight modules, how they call each other, how the app starts, and the rules the code keeps
+about errors, threads, storage, logs and the network. For developers, and for the owner to recall why it is built so.*
 
 ## What BookLoom is
 
-BookLoom is a local-first desktop application that translates whole books (EPUB, FB2, Markdown, TXT) with a locally run language model (Ollama, LM Studio, llama-server and similar) or any OpenAI-compatible endpoint. It keeps the book's structure, IDs, images and fonts: the translated book is the original skeleton with only its text replaced, and a book with zero edits round-trips canonical-equal to its source.
+BookLoom is a desktop app that translates whole books. It reads EPUB, FB2, Markdown and TXT files. The translating is
+done by a language model that runs on the same computer (Ollama, LM Studio, llama-server and similar) or by any
+service that speaks the OpenAI-compatible protocol.
 
-The same pipeline runs from the JavaFX window and from a headless command line (`./gradlew -q :app:translate`, see [running](../development/running.md)). A run works on a stored project in SQLite, so projects, settings, briefs, glossaries and every decided segment survive a restart. Export is a separate action that makes no model call.
+The translated book keeps everything except the words: chapters, ids, links, images and fonts stay as they were. If
+nothing is translated, the written book is equal to the source when both are compared in a normalised form (see
+[document engine](document-engine.md)).
+
+The same translation code runs from the window and from a command line without a window
+(`./gradlew -q :app:translate`, see [running](../development/running.md)). Work is kept in a project, so a stopped
+run continues where it stopped. Export is a separate action and never calls the model.
 
 ## Goals and constraints
 
-| Constraint | What it means in code |
+| Goal | What it means in code |
 |---|---|
-| Local-first, offline | Opening, parsing, masking, translating against a local model and exporting need no network. Only `:llm` holds HTTP code. |
-| Private when used with local models | A book stays on this computer when the provider is a local model. With a provider outside this computer, the text being translated is sent to that provider's host, which is the person's own choice. There is no consent step for a remote provider. |
-| Structure-preserving round trip | The skeleton is never regenerated; only text nodes and a short list of attribute values change. Guarded by per-format golden tests. See [document engine](document-engine.md). |
-| Single-flight local inference | One model call at a time, through one `InferenceGate` (a one-permit semaphore). |
-| Failures are data | `Result<T>` with a typed `AppError` at every port; no exception crosses a module edge. |
-| Secrets are references | A credential is an environment-variable name, never a stored value. |
+| Works offline | Opening, translating with a local model and exporting need no network. Only `:llm` holds HTTP code. |
+| Private when used with local models | With a local model the book stays on this computer. With a provider on another computer, the text being translated goes to that provider's host; that is the person's choice, and there is no consent step for it. |
+| The book keeps its structure | The parsed book is never rebuilt; only text and a short list of attribute values change. |
+| One model call at a time | A local model serves one request well; all calls wait in one queue (`InferenceGate`). |
+| Failures are values | Every call between modules returns a `Result`; no exception crosses a module edge. |
+| No stored secrets | A provider's key is stored as the *name* of an environment variable, never as the key itself. |
 
 ## Module layering
 
-Edges point downward only. `settings.gradle.kts` maps each project onto `modules/<name>` (ADR-0021).
+BookLoom is eight Gradle modules. Each lives in `modules/<name>` (ADR-0021). A module may only call the modules
+below it, so the graph has no cycles:
 
 ```mermaid
 flowchart TD
-    app["app: launcher, composition root, CLI"]
-    ui["ui: JavaFX views, state mirror, i18n, theme"]
-    pipeline["pipeline: translation engine, project, export"]
-    document["document: parse, mask, unmask, write"]
-    llm["llm: providers, gate, profiles"]
-    persistence["persistence: SQLite and in-memory adapters"]
-    util["util: paths, hashing, languages"]
-    api["api: contracts, records, ports"]
+    app[":app — start, wiring, command line"]
+    ui[":ui — JavaFX screens"]
+    pipeline[":pipeline — translation engine"]
+    document[":document — read and write books"]
+    llm[":llm — talk to the model"]
+    persistence[":persistence — storage"]
+    util[":util — paths, hashing, languages"]
+    api[":api — interfaces and records"]
     app --> ui
     app --> pipeline
-    app --> document
-    app --> llm
-    app --> persistence
     ui --> pipeline
     pipeline --> document
     pipeline --> llm
@@ -48,205 +55,313 @@ flowchart TD
     util --> api
 ```
 
-`:app` and `:ui` also see `:api` and `:util` directly; the allowed-edge table is `ModuleGraph.ALLOWED_EDGES` in `modules/app/src/archTest/java/ua/bookloom/archtest/ModuleGraph.java`. Only `:ui` and `:app` may see JavaFX.
+The picture leaves out some arrows to stay readable: every module may also use `:api` and `:util`, and `:app` may use
+every module. The exact list of allowed edges is `ModuleGraph.ALLOWED_EDGES` in
+`modules/app/src/archTest/java/ua/bookloom/archtest/ModuleGraph.java`, and a test fails the build on any other edge.
+Only `:ui` and `:app` may use JavaFX.
 
-| Module | Responsibility | Key packages (`ua.bookloom.…`) | Notable classes |
-|---|---|---|---|
-| `:api` | Contracts only, framework-free: the failure envelope, the document model, project and brief records, and every port. | `api`, `api.document`, `api.llm`, `api.pipeline`, `api.persistence`, `api.project`, `api.settings` | `Result`, `AppError`, `ErrorCode`, `SafeDetails`, `DocumentPort`, `ChatModel`, `TranslationEngine`, `TranslationJob`, `ProjectRepository` |
-| `:util` | Foundation: per-OS paths, hashing, the language catalogue, text helpers, the evidence-log marker. | `util.paths`, `util.hash`, `util.lang`, `util.files`, `util.text`, `util.log` | `AppPaths`, `AppPathsResolver`, `AppEnvironment`, `Languages`, `HashUtil`, `EvidenceLog` |
-| `:document` | Parse, mask, unmask and reassemble the four formats; inspect a book; split sentences; detect charsets. | `document.epub`, `.fb2`, `.md`, `.txt`, `.mask`, `.model`, `.inspect`, `.split`, `.detect` | `DocumentService`, `BookInspectorService`, `PlaceholderGate`, `Unmasker`, `CharsetLadder`, `IcuSentenceSplitter` |
-| `:llm` | Chat-model contract implementations, gated and retried clients, engine detection, per-model profiles, verification, discovery. | `llm`, `llm.client.ollama`, `llm.client.openai`, `llm.gate`, `llm.engine`, `llm.profile`, `llm.verify`, `llm.pseudo`, `llm.response`, `llm.retry` | `ChatModelFactoryImpl`, `GatedChatModel`, `InferenceGate`, `OllamaClient`, `OpenAiCompatibleClient`, `EngineDetector`, `ModelProfiles`, `ProviderVerifierImpl`, `PseudoChatModel` |
-| `:persistence` | Storage adapters behind the `:api` storage ports: SQLite (window) and in-memory (CLI, tests). | `persistence.sqlite`, `persistence.memory` | `SqlitePersistenceModule`, `InMemoryPersistenceModule`, `SqliteDatabase`, `WriteExecutor`, `StoredShapes`, `SqliteCheckpoint` |
-| `:pipeline` | The translation engine: prompts, context builder, chunk packing, deterministic checks, the repair gate, Proofread, glossary, memory, project service, export. | `pipeline`, `.context`, `.chunk`, `.checks`, `.qa`, `.proofread`, `.memory`, `.glossary`, `.project`, `.export`, `.review`, `.setup` | `TranslationEngineImpl`, `TranslationJobImpl`, `ContextBuilder`, `ChunkPacker`, `NeverWorse`, `ProofreadStage`, `TranslationMemory`, `StallWatchdog`, `ExportServiceImpl`, `PipelineModule` |
-| `:ui` | JavaFX views, the observable state mirror, i18n, theming, dialogs. See [ui](ui.md). | `ui`, `ui.screen`, `ui.control`, `ui.dialog`, `ui.state`, `ui.i18n`, `ui.theme`, `ui.notify` | `AppShellView`, `Navigator`, `ViewNames`, `StateMirror`, `TranslationRunner`, `ThemeController`, `Messages`, `MessageKey`, `UiModule` |
-| `:app` | Boot, logging, single-instance lock, DI, the window, the command line, the `archTest` suite. | `app`, `app.bootstrap`, `app.cli`, `app.env` | `Launcher`, `BookLoomApplication`, `AppLifecycle`, `CoreModules`, `AppModule`, `LoggingBootstrap`, `SingleInstanceLock`, `TranslateLauncher`, `TranslateCommand` |
+**`:api` — the contracts.** Interfaces, records and enums that every other module shares, with no framework in them:
+the book model (`Document`, `Segment`), the error types (`Result`, `AppError`, `ErrorCode`) and the interfaces each
+module offers. Example: `DocumentPort.open(Path)` is declared here; `:pipeline` calls it and `:document` answers it.
 
-`modules/build-logic` is an included build holding the shared Gradle conventions, not a runtime module. A package-by-package inventory is `docs/spec_baseline/implementation_plan/01_MODULE_INVENTORY.md`.
+**`:util` — small shared helpers.** Data and log folders per operating system (`AppPathsResolver`), hashing
+(`HashUtil`), the list of 34 languages offered in the window (`Languages`), and safe file writes (`FileWrites`).
+Example: `Launcher` calls `AppPathsResolver.resolve()` to learn where `bookloom.db` lives.
 
-## Ports and who implements them
+**`:document` — books in and out.** Opens the four formats, splits them into paragraphs, hides inline markup behind
+placeholders, puts the markup back, and writes the book. Example: `DocumentPort.unmask(format, segment, text)` turns
+`the ⟦g0⟧old⟦g1⟧ door` back into `the *old* door`. Details: [document engine](document-engine.md).
 
-Consumers hold `:api` ports, never another module's concrete classes (ArchUnit `PORTS_NOT_CONCRETES`).
+**`:llm` — talking to the model.** Two clients (Ollama's own protocol and the OpenAI-compatible one), the one-at-a-time
+queue, retries, engine detection, per-model settings and provider checks. Example: `ChatModelFactory.create(selection)`
+returns a `ChatModel`, and `ChatModel.chat(request)` sends one request. Details:
+[LLM providers](../pipeline/llm-providers.md).
 
-| Port (`ua.bookloom.api…`) | Implemented by | Module |
+**`:persistence` — storage.** Two sets of storage classes behind the same interfaces: SQLite for the window, in memory
+for the command line and tests. Example: `CheckpointPort.commit(chunkCommit)` saves a finished piece of the book in
+one transaction.
+
+**`:pipeline` — the translation engine.** Prompts, the context of each call, the checks, the one repair, Proofread,
+the glossary, the translation memory, projects and export. Example: `TranslationEngine.newJob(request, model)` returns a
+`TranslationJob` whose `run()` translates the stored project. Details:
+[translation pipeline](../pipeline/translation-pipeline.md).
+
+**`:ui` — the window.** JavaFX screens, the state mirror, themes and the two interface languages. Example:
+`TranslationRunner` calls `TranslationJob.run()` on a background thread and shows its events. Details: [UI](ui.md).
+
+**`:app` — start and wiring.** The process entry point, logging setup, the single-instance lock, the Guice setup that
+connects interfaces to implementations, the command line and the architecture tests. Example: `Launcher.main` takes
+the lock, configures logging, then starts `BookLoomApplication`.
+
+`modules/build-logic` holds the shared Gradle settings; it is not part of the app.
+
+## Interfaces and who implements them
+
+A module that needs another module's work holds an `:api` interface, never the other module's class. This keeps the
+arrows pointing down and lets a test hand in a small fake. Guice, the wiring library, decides at startup which class
+answers each interface.
+
+| Interface (`ua.bookloom.api…`) | Implemented by | Module |
 |---|---|---|
-| `document.DocumentPort` | `DocumentService` | `:document` |
-| `document.BookInspector` | `BookInspectorService` | `:document` |
-| `document.SentenceSplitter` | `IcuSentenceSplitter` | `:document` |
-| `llm.ChatModelFactory` | `ChatModelFactoryImpl` (builds `PseudoChatModel` or a gated, retried client) | `:llm` |
-| `llm.ProviderVerifier`, `llm.ModelCatalog` | `ProviderVerifierImpl`, `ModelCatalogService` | `:llm` |
-| `llm.ProviderConfigs`, and the repositories `SettingsRepository`, `ModelSettingsRepository`, `ProjectRepository`, `SegmentRepository`, `GlossaryRepository`, `TmRepository`, `DeferralRepository`, `RunRepository`, `PromptFrameRepository`, `StorageInfo` | `Sqlite…` and `InMemory…` adapters, one pair per port | `:persistence` |
-| `persistence.CheckpointPort` | `SqliteCheckpoint`, `InMemoryCheckpoint` | `:persistence` |
-| `pipeline.TranslationEngine` (returns a `TranslationJob`) | `TranslationEngineImpl` | `:pipeline` |
+| `document.DocumentPort`, `document.BookInspector`, `document.SentenceSplitter` | `DocumentService`, `BookInspectorService`, `IcuSentenceSplitter` | `:document` |
+| `llm.ChatModelFactory`, `llm.ProviderVerifier`, `llm.ModelCatalog` | `ChatModelFactoryImpl`, `ProviderVerifierImpl`, `ModelCatalogService` | `:llm` |
+| `llm.ProviderConfigs` and the storage interfaces in `persistence` (`SettingsRepository`, `ModelSettingsRepository`, `ProjectRepository`, `SegmentRepository`, `GlossaryRepository`, `TmRepository`, `DeferralRepository`, `RunRepository`, `PromptFrameRepository`, `StorageInfo`, `CheckpointPort`) | one `Sqlite…` and one `InMemory…` class each | `:persistence` |
+| `pipeline.TranslationEngine` | `TranslationEngineImpl` | `:pipeline` |
 | `pipeline.ProjectService`, `ExportService`, `GlossaryService`, `NamesPass`, `ReviewDesk`, `SetupAssistant` | `ProjectServiceImpl`, `ExportServiceImpl`, `GlossaryServiceImpl`, `NamesPassImpl`, `ReviewDeskImpl`, `SetupAssistantImpl` | `:pipeline` |
 
-The engine never names a provider: it is handed a `ChatModel` already bound to one (ADR-0033). Model profiles (reasoning field, system role, samplers, structured-output rung, window) are resolved inside `:llm` per call (ADR-0047).
+The engine never picks a provider. It is handed a `ChatModel` that is already bound to one (ADR-0033). Per-model
+details such as the reasoning switch or the sampling values are looked up inside `:llm` on every call (ADR-0047).
 
 ## Startup and the composition root
 
-`Launcher.main` runs before JavaFX starts, so it holds no static logger and touches the network and UI toolkit not at all:
+The "composition root" is the one place where all modules are connected. In BookLoom it is `:app`.
 
-1. Resolve the environment (`BOOKLOOM_ENV`, then `-Dbookloom.env`, else dev) and the data and log directories per OS (`AppPathsResolver`, `AppPaths`). Dev uses a `-Dev` suffix; `BOOKLOOM_DATA_DIR` overrides.
-2. Take the single-instance lock: `FileChannel.tryLock` on `bookloom.lock` in the data directory (`SingleInstanceLock`). A second launch is `ErrorCode.busy`, shows "BookLoom is already running" and exits 0.
-3. Resolve the log level (`LoggingLevelResolver`) and the review mode (`ReviewModeResolver`), then configure Logback programmatically (`LoggingBootstrap`). The log directory is published before the first logger is created.
-4. `Application.launch`. A startup failure shows `StartupFailureDialog` and exits 1.
+**Before the window.** `Launcher.main` runs these steps in order, before JavaFX and before any logging exists:
 
-`BookLoomApplication.init` builds the Guice injector from `CoreModules` plus `UiModule` and `DesktopModule`, then runs `AppLifecycle`:
+1. Decide the environment: `BOOKLOOM_ENV`, else the `-Dbookloom.env` stamp of a packaged build, else the packaged
+   launcher's own property, else a development run.
+2. Decide the data and log folders (`AppPathsResolver`). A development run uses its own folder, for example
+   `BookLoom-Dev` instead of `BookLoom` on macOS, so test work never mixes with real projects. `BOOKLOOM_DATA_DIR`
+   replaces the folder when it is an absolute path; a blank or relative value is ignored.
+3. Create those folders.
+4. Take the single-instance lock (below).
+5. Configure logging, then start JavaFX. A failure before the window shows `StartupFailureDialog` and exits with
+   code 1.
 
-- Phase 1 constructs services and does no I/O.
-- Phase 2 opens resources: the SQLite database (schema applied on open) and the bundled model-knowledge files. A database that cannot be opened is a startup error.
-- The first scene is built only after phase 2; `AppLifecycle` refuses to run the steps out of order.
+The resolver reads environment variables and system properties through two functions passed to it, not by calling
+`System.getenv` itself. That lets a test check the Windows, macOS and Linux layouts on one machine. The folders for
+each system are listed in [running](../development/running.md).
 
-`CoreModules(startup, persistenceModule)` installs `AppModule` (paths, environment, startup context, the two executors), `DocumentModule`, `LlmModule`, the persistence module it is given, and `PipelineModule`. The window passes `SqlitePersistenceModule`; the command line (`TranslateLauncher`, which repeats the pre-injector steps without JavaFX) and most tests pass `InMemoryPersistenceModule`. Both entry points therefore build the same service graph and differ only in storage. With `-Dbookloom.smoke.resolveAll=true`, `ResolveAll` loads every screen and resolves every explicit `ua.bookloom.api` binding in Guice's production stage.
+**The single-instance lock.** `SingleInstanceLock` locks the file `bookloom.lock` in the data folder without waiting
+(`FileChannel.tryLock`). A second copy of the app cannot get it: it shows "BookLoom is already running" and exits with
+code 0, because doing nothing is the right result there (`ErrorCode.busy`, ADR-0022). The lock exists so that two
+copies never write one database. The operating system frees it if the app crashes, so a crash never leaves the app
+unable to start.
 
-Constructor injection only; no field or setter injection, no service locator. A Guice-built service uses `@RequiredArgsConstructor(onConstructor_ = {@Inject})`.
+**Building the window.** `BookLoomApplication.init` builds the Guice injector from `CoreModules` (wiring shared with
+the command line), `DesktopModule` and `UiModule`. Then `AppLifecycle` runs two phases:
+
+- Phase 1 records that the service graph is built.
+- Phase 2 makes sure the database is open and loads the bundled model-knowledge files. A damaged file or a database
+  that cannot be opened stops the start with a message.
+- The first screen is built only after phase 2. `AppLifecycle` throws if a later step runs before an earlier one, so a
+  future change cannot reorder them by accident.
+
+The database is in fact opened while Guice builds the graph, because one service that is created at once reads the
+stored providers. After phase 2, `init` reads the stored interface language and theme once, before any screen exists,
+so a screen never shows half in one language.
+
+`CoreModules(startup, persistence)` installs `AppModule` (paths, environment, the two thread pools), `DocumentModule`,
+`LlmModule`, the storage module it is given, and `PipelineModule`. The window gives it `SqlitePersistenceModule`; the
+command line (`TranslateLauncher`, which repeats the launcher steps without JavaFX) and most tests give it
+`InMemoryPersistenceModule`. Both paths therefore build the same services and differ only in storage.
+
+Services get what they need through their constructor, never by looking it up. A Guice-built service uses
+`@RequiredArgsConstructor(onConstructor_ = {@Inject})`.
+
+**Closing.** Closing the window while work is under way asks first (`ExitGuard`). `BookLoomApplication.stop` keeps the
+window's place for a restart and closes the database (`AppLifecycle.close`). The launcher then releases the lock.
+
+**Restart.** "Restart now" (offered, for example, after the interface language changes) leaves the next command in
+`PendingRestart`. The launcher starts the new copy only after this one has closed the database and released the lock,
+so the new copy never meets files that are still held. The window's size and place go with it.
+
+**Safe file writes.** A file BookLoom writes, such as a glossary CSV or an exported book, is first written to a new
+hidden file beside the target, then moved onto the target in one step (`ATOMIC_MOVE` with replace). A reader never sees
+a half-written file, and a crash leaves the old file intact. `FileWrites` does this for text files and `Publication`
+for exported books.
 
 ## Data flow: import to export
 
 ```mermaid
 flowchart TD
-    file["Book file"] --> inspect["BookInspector.inspect: verdict, language evidence, structure"]
-    inspect --> open["DocumentPort.open: skeleton, ordered segments, masked text"]
-    open --> store["ProjectService: stored project, brief, segments in SQLite"]
-    store --> names["Prepare: style sheet, names scan"]
-    names --> translate["Translate: chunks, drafts, checks, one repair, NeverWorse"]
-    translate --> unmask["DocumentPort.unmask: placeholder gate"]
-    unmask --> decide["Segment decided and stored with its chunk checkpoint"]
-    decide --> proofread["Proofread: consistency pass, audit, marks, minimal edits"]
-    proofread --> review["Review desk: accept, edit, revert, skip"]
-    review --> export["ExportService: validate, DocumentPort.write, side files"]
+    file["Book file"] --> inspect["Inspect: readable? language? chapters?"]
+    inspect --> open["Open: skeleton plus ordered paragraphs, markup hidden"]
+    open --> store["Store the project, brief and paragraphs"]
+    store --> prepare["Prepare: style sheet, brief suggestion, names"]
+    prepare --> translate["Translate: chunks, drafts, checks, one repair"]
+    translate --> unmask["Put the markup back, behind the placeholder check"]
+    unmask --> save["Save each piece of the book in one transaction"]
+    save --> proofread["Proofread: consistency by code, then marked windows"]
+    proofread --> review["Review: accept, edit, revert, skip"]
+    review --> export["Export: write the book and the chosen side files"]
 ```
 
-In words:
+1. **Inspect and open.** `:document` says what the file is (readable, protected by DRM, damaged, not supported), then
+   opens it into a `Document`: ordered units (chapters and similar) holding segments (paragraphs, headings, captions).
+2. **Store.** `ProjectService` compares a hash of the book file's bytes with the stored projects, so the same book is
+   never imported twice, and stores the project, its Book Brief and its segments.
+3. **Run.** `TranslationEngine.newJob` returns a `TranslationJob` that can pause and resume. It runs three stages over
+   the stored project, starting at the first segment not yet translated:
+   - **Prepare** settles the style sheet from the brief, fills a brief nobody touched with a suggestion, and prepares
+     the names of the book.
+   - **Translate** sends the book in chunks and checks each answer. A draft that fails a check gets one repair call, and
+     the repaired text is kept only if it is not worse (ADR-0046). The chunk's decisions and the run record are saved in
+     one transaction.
+   - **Proofread** first makes the book consistent by code, then, depending on the quality setting, lets the model
+     re-read marked windows.
 
-1. **Inspect and open.** `:document` reports what the book is (readable, DRM-protected, unsupported), then parses it into a `Document`: ordered `Unit`s and `Segment`s, each with a masked form where inline markup is replaced by `⟦gN⟧` tokens. Detail: [document engine](document-engine.md).
-2. **Store.** `ProjectService` matches the book's content against stored projects (a known book is never imported twice) and keeps the project, the Book Brief, the segments and their status in the storage ports.
-3. **Run.** `TranslationEngine.newJob` returns a pausable `TranslationJob`. It runs the stages Prepare, Translate and Proofread over the stored project from its first pending segment. Translate packs units into token-budgeted chunks, drafts them in JSON batches, resolves protected spans by code, runs deterministic checks and decides each segment by the acceptance rule: a failing draft gets one repair call, and the new text stays only through `NeverWorse` (ADR-0046). A chunk's decisions and the run record commit in one transaction (`CheckpointPort.commit`). The full algorithm is in the pipeline documentation, with the canonical diagrams `docs/spec_baseline/specification/diagrams/pipeline.mermaid` and `chunk-translate-loop.mermaid` ([pipeline](../spec_baseline/specification/diagrams/pipeline.mermaid), [chunk loop](../spec_baseline/specification/diagrams/chunk-translate-loop.mermaid)).
-4. **Review.** The review mode (Unattended, Assisted, Manual) decides only when the run pauses; the quality dial (Fast, Balanced, Max) decides the fixing call and how far Proofread reads. The review desk works on stored decisions.
-5. **Export.** A separate action (ADR-0035). `ExportServiceImpl` validates each segment, writes the book in its own format, the chosen side files (glossary CSV, bilingual HTML, quality report) and reports the stored Proofread summary. It asks before replacing a file and makes no model call, which ArchUnit enforces (`EXPORT_MAKES_NO_MODEL_CALL`). A stopped or partial run can be exported; untranslated text stays in the source language.
+   The full algorithm: [translation pipeline](../pipeline/translation-pipeline.md).
+4. **Review.** The review mode (Unattended, Assisted, Manual) decides only when the run pauses for the person. The
+   quality setting (Fast, Balanced, Max) decides how the fixing call works and how far Proofread reads.
+5. **Export.** A separate action (ADR-0035). `ExportServiceImpl` checks each segment, writes the book in its own
+   format, and writes the side files the person chose (glossary CSV, a two-language HTML copy, a quality report). It
+   asks before replacing a file and makes no model call, which a test enforces. A stopped run can be exported; text
+   not yet translated stays in the source language.
 
 ## Error envelope
 
-Every `:api` port method returns `Result<T>(data, error)`: exactly one of the two is non-null, with `isOk`, `isErr`, `map` and `flatMap`. A failure is always an `AppError(code, title, message, details, retryable, cause)`; there is no per-module error type.
+Every interface method in `:api` returns a `Result<T>`: a small box that holds either the answer or an error, never
+both. The caller asks `isOk()` or `isErr()` and does not need a `try`/`catch`.
 
-- `ErrorCode` has 15 constants: `auth`, `timeout`, `rateLimited`, `unreachable`, `modelNotFound`, `discoveryFailed`, `modelUnavailable`, `upstream`, `missingCredential`, `contextWindow`, `emptyCompletion`, `cancelled`, `validation`, `internal`, `busy`. `timeout`, `rateLimited`, `unreachable`, `discoveryFailed` and `upstream` are retryable; `retryable` must agree with the code.
-- A known failure is classified to its code where it is recognised: HTTP in `:llm`, SQL in `:persistence`, parse and gate failures in `:document` (both map to `validation`).
-- `details` can only be built through `SafeDetails`, an allowlist type (HTTP status, endpoint host only, model name, timeout, attempt count, QA finding names, bounded placeholder lists). There is no way to put an exception message, a body or a secret into it; `cause` is for logs and never shown.
-- Every public port method has a boundary `try/catch` that wraps an escaping `Exception` as `Result.err(internal)`. An `Error` is never swallowed.
-- A failure is logged once, where the `AppError` is first built.
-- Long operations return partial results rather than failing all-or-nothing: a run carries accepted and flagged counts plus an optional terminal error, so export stays available after a mid-book provider failure.
+```java
+Result<Document> opened = documents.open(Path.of("book.epub"));
+if (opened.isErr()) {
+    show(opened.error());          // an AppError with code, title and message
+}
+```
+
+The error is always one record, `AppError(code, title, message, details, retryable, cause)`. There is no
+per-module error type, so the window can show any failure the same way.
+
+- `ErrorCode` has 15 values: `auth`, `timeout`, `rateLimited`, `unreachable`, `modelNotFound`, `discoveryFailed`,
+  `modelUnavailable`, `upstream`, `missingCredential`, `contextWindow`, `emptyCompletion`, `cancelled`, `validation`,
+  `internal`, `busy`. Five are worth trying again (`retryable`): `timeout`, `rateLimited`, `unreachable`,
+  `discoveryFailed`, `upstream`.
+- A failure gets its code where it is first understood: an HTTP failure in `:llm`, a SQL failure in `:persistence`, a
+  broken book or a failed placeholder check in `:document` (both `validation`).
+- `details` can only be built through `SafeDetails`, which accepts a short list of harmless facts (HTTP status,
+  endpoint host, model name, timeout, attempt count, check names). An exception message, a request body or a secret
+  cannot get in. `cause` goes to the log and is never shown.
+- Every public interface method catches any unexpected `Exception` at its edge and returns it as `internal`. An
+  `Error` (such as out of memory) is never swallowed.
+- A failure is logged once, where the `AppError` is made.
+- Long work returns what it finished. A run that loses its provider halfway still keeps every translated segment, and
+  export stays available. A normal Stop is not an error: the run returns `Result.ok` with a report whose end is
+  `CANCELLED` and which keeps the counts.
 
 ## Threading
 
-| Rule | Mechanism |
+| Rule | How |
 |---|---|
-| The FX Application Thread is for the scene graph only | No blocking, I/O or translation work on it. See [ui](ui.md#the-state-mirror-and-the-fx-thread-rule). |
-| Background work runs on injected executors | `@BackgroundExecutor` is a fixed daemon pool for bounded, cancellable work; `@IoExecutor` is `Executors.newVirtualThreadPerTaskExecutor()` for blocking I/O fan-out. Both are provided in `AppModule`. Virtual threads are not used for gated inference. |
-| One model call at a time | `InferenceGate` (`ua.bookloom.llm.gate`) is a `Semaphore(1)` that blocks; every client call goes through it via `GatedChatModel`. |
-| Pause and Stop are prompt | `JobControl` interrupts the job thread inside `CancellableChatModel`; the client returns `cancelled` and the gate is released. |
-| A hung call ends | Each call has an output cap, a per-kind timeout and one retry with a new seed and lower cap; `StallWatchdog` ends a call held 1.5 times its timeout, or a run with no progress for 20 minutes. |
-| No `synchronized` in new code | Immutability, thread confinement, `java.util.concurrent`, the gate. |
-| Resume | A chunk's decisions commit atomically, so a pause or crash resumes at the first pending segment without redoing accepted work. |
+| The JavaFX thread only draws | No waiting, file work or translation on it. See [UI](ui.md#the-state-mirror-and-the-fx-thread-rule). |
+| Background work runs on two injected pools | `@BackgroundExecutor`: a fixed pool of daemon threads for runs and similar work. `@IoExecutor`: one virtual thread per task, for many small waits such as checking providers. Both are made in `AppModule`. Model calls never use virtual threads. |
+| One model call at a time | `InferenceGate` is a semaphore with one permit; every client call passes through it (`GatedChatModel`). A caller waits its turn; the gate never refuses (ADR-0008). |
+| Pause and Stop act at once | `JobControl` interrupts the job's thread inside `CancellableChatModel`; the client returns `cancelled` and the permit is freed. |
+| A stuck call ends | Each call has an output limit, a timeout and one retry. `StallWatchdog` ends a call held 1.5 times its timeout, and a run with no decision for 20 minutes. |
+| No `synchronized` in new code | Immutable data, one owning thread, `java.util.concurrent`, or the gate instead. |
+| Resume | A chunk's decisions are saved in one transaction, so after a pause or a crash the run continues at the first open segment without redoing accepted work. |
 
 ## Persistence
 
-`:persistence` has two adapter families behind the same `:api` storage ports, each with its own Guice module:
+Storage has two sets of classes behind the same `:api` interfaces:
 
-- `SqlitePersistenceModule(file, clock)` binds the SQLite adapters over one singleton `SqliteDatabase`. The window installs it, and the database is `bookloom.db` in the per-OS data directory.
-- `InMemoryPersistenceModule` binds in-memory adapters over one `InMemoryStore`, for the command line and tests (ADR-0034). It never creates `bookloom.db`.
+- **SQLite, for the window.** `SqlitePersistenceModule` keeps everything in one file, `bookloom.db`, in the data
+  folder (ADR-0009, ADR-0043).
+- **In memory, for the command line and tests.** `InMemoryPersistenceModule` never creates `bookloom.db` (ADR-0034).
 
-`RepositoryContractTest` (`modules/persistence/src/test/java/ua/bookloom/persistence/contract/`) runs the same contract against both families.
+`RepositoryContractTest` runs the same checks against both sets, so they behave alike.
 
-SQLite details (ADR-0043):
+How the SQLite file is used:
 
-- WAL mode through `sqlite-jdbc` and JDBI 3; explicit SQL, no ORM. `journal_mode=WAL`, `foreign_keys=ON`, `synchronous=NORMAL` and a busy timeout are applied on every connection.
-- Reads use their own connections; all writes go through one `WriteExecutor`.
-- State is kept as JSON documents in a few tables (`meta`, `settings`, `providers`, `model_settings`, `books`, `projects`, `project_docs`, `segments`, `tm_entries`, `deferrals`), with real columns only where an index, a uniqueness rule or a cascade needs them. Preferences live in a typed key-value `settings` table.
-- A chunk's decisions, memory entries, deferrals and new names are one transaction (`CheckpointPort.commit`). WAL with `synchronous=NORMAL` is process-crash-safe; on power loss the last in-flight commit may be lost, never earlier accepted work.
-- **One schema file, no migrations before the first release.** `modules/persistence/src/main/resources/db/schema.sql` is a list of `CREATE TABLE IF NOT EXISTS` statements whose number is held in `PRAGMA user_version`. A database with another `user_version`, another stored-record fingerprint (`meta.record_shapes`, kept by `StoredShapes`) or one that cannot be opened is renamed `bookloom.db.old-<yyyyMMdd-HHmmss>` and a fresh one is created, with one WARN line and no data carried over. From the first release, schema changes become additive Flyway migrations.
-- Secrets are never stored: a provider keeps an environment-variable name.
-
-## Offline and privacy
-
-- No background, scheduled or unsolicited network call. The expected outbound calls are user-triggered provider communication (inference, model discovery, verification, server-engine detection on Save, Test or Detect again) to the configured provider.
-- **The one exception (ADR-0044):** on the very first launch only (a fresh database counts), after the window is shown, one silent model listing of exactly `http://127.0.0.1:11434` (Ollama `/api/tags`) and `http://127.0.0.1:1234/v1` (LM Studio `/models`). No other address, no prompt or book text; nothing answering is not an error; it is never repeated by itself and applies to the desktop window only. The code is `LocalModelProbe` in `:ui`, which calls the `:llm` port, and a stored `firstLaunch.probed` setting records that it ran.
-- Opening a book never fetches anything: an XML DOCTYPE is answered from a bundled entity list. Fonts, icons, stylesheets and bundles are packaged, never fetched.
-- Model recommendations come from the computer's memory read locally; the pull command is shown as text and never run by BookLoom.
-- No telemetry, crash reporting or analytics.
-- Privacy wording is always "private when used with local models".
+- WAL mode through `sqlite-jdbc` and JDBI, with plain SQL and no ORM. Every connection sets `journal_mode=WAL`,
+  `foreign_keys=ON`, `synchronous=NORMAL` and a busy timeout.
+- Reads use their own connections. Every write goes through one writer thread (`WriteExecutor`). A caller that is
+  interrupted while waiting keeps waiting until the write has committed or rolled back, so a saved write is never
+  reported as lost.
+- Data is kept as JSON documents in a few tables (`meta`, `settings`, `providers`, `model_settings`, `books`,
+  `projects`, `project_docs`, `segments`, `tm_entries`, `deferrals`). Real columns exist only where an index, a unique
+  rule or a cascade needs one. Preferences are rows of a typed key-value `settings` table. Why JSON documents: a record
+  can gain a field without a schema change.
+- A chunk's decisions, memory entries, deferrals and new names are one transaction (`CheckpointPort.commit`). This
+  survives a crash of the app. After a power cut, at most the last save in progress is lost, never earlier work.
+- A backup (Settings › Storage & logs) runs `VACUUM INTO` on the writer thread, so it never interleaves with a write.
+- **No migrations before the first release.** `modules/persistence/src/main/resources/db/schema.sql` creates the
+  tables, and its number is kept in `PRAGMA user_version`. On start the file must pass SQLite's `quick_check`, carry
+  that number and match the stored record shapes of this build (`StoredShapes`). A file that does not is renamed
+  `bookloom.db.old-<yyyyMMdd-HHmmss>` and a fresh one is made, with one WARN line. From the first release, schema
+  changes become Flyway migrations.
+- Secrets are never stored: a provider keeps the name of an environment variable.
 
 ## Logging
 
-Logging is SLF4J with Logback configured programmatically in `LoggingBootstrap` (the only class that may touch Logback types). `BOOKLOOM_LOG_LEVEL` (or `-Dbookloom.log.level`) raises the level of the `ua.bookloom` loggers: default `INFO` installed, `TRACE` in a development run; other loggers stay at `WARN`. INFO marks lifecycle, DEBUG marks method entry with parameters and branches taken, TRACE holds values and book text. Book text, prompts and replies are never logged above TRACE; secrets never.
+Logging uses SLF4J with Logback, set up in code by `LoggingBootstrap`, the only class allowed to touch Logback.
 
-| File (per-OS log directory) | What it holds |
+The level of BookLoom's own lines is set by `BOOKLOOM_LOG_LEVEL` (or `-Dbookloom.log.level`), for example
+`BOOKLOOM_LOG_LEVEL=DEBUG`. The default is `INFO` for an installed app and `TRACE` for a development run; other
+libraries stay at `WARN`. INFO marks start and end of work, DEBUG each method's inputs and each decision, TRACE the
+values and the book text. Book text, prompts and replies appear only at TRACE; secrets never.
+
+| File (in the log folder) | What it holds |
 |---|---|
-| `bookloom.log` | The ordinary rolling log at the resolved level. |
-| `bookloom-trace.log` | The detailed log: every `ua.bookloom` line down to TRACE, rotated into gzip archives. On in a development run; off in an installed app unless `BOOKLOOM_TRACE_FILE=1` or the Settings switch. |
-| `bookloom-trace-evidence.log` | With the detailed log on, the full TRACE of every flagged or repaired segment, outside the rolling cap. |
-| `bookloom-trace-run-<launch time>.log` | One small file per launch, always on: BookLoom lines at INFO and above (never book text), the last 10 kept. |
+| `bookloom.log` | The ordinary rolling log at the chosen level. |
+| `bookloom-trace.log` | The detailed log: every BookLoom line down to TRACE, rotated into gzip archives. On in a development run; in an installed app only with `BOOKLOOM_TRACE_FILE=1` or the Settings switch. |
+| `bookloom-trace-evidence.log` | With the detailed log on: the full TRACE of every flagged or repaired segment, kept outside the rolling limit. |
+| `bookloom-trace-run-<launch time>.log` | One small file per launch, always on: INFO and above, never book text. The last 10 are kept. |
 
-How to share logs and run the app: [running](../development/running.md).
+How to find and share them: [running](../development/running.md).
+
+## Offline and privacy
+
+- BookLoom makes no network call by itself: no update check, no statistics, no crash reports.
+- The expected calls go to the provider the person configured, and only when they act: a translation, a model list, a
+  check, or engine detection on Save, Test or Detect again (ADR-0010, ADR-0047).
+- **One exception (ADR-0044).** On the very first launch only, after the window appears, BookLoom asks
+  `http://127.0.0.1:11434` (Ollama, `/api/tags`) and `http://127.0.0.1:1234/v1` (LM Studio, `/models`) for their model
+  lists, to offer a model. Both addresses are on this computer; no text is sent; no answer is not an error; it never
+  repeats by itself. The code is `LocalModelProbe` in `:ui`, and the stored setting `firstLaunch.probed` records that
+  it ran.
+- Opening a book never fetches anything: an XML DOCTYPE is answered from a bundled list. Fonts, icons and styles are
+  packaged.
+- Model advice comes from the computer's memory size, read locally. A suggested `ollama pull` command is shown as
+  text and never run.
+- The wording everywhere is "private when used with local models".
 
 ## ArchUnit rules
 
-The rules live in `modules/app/src/archTest/java/ua/bookloom/archtest/ArchitectureRules.java` and run in `BoundaryRulesTest`; `RuleViolationFixtureTest` proves each fires on a deliberate violation and `RuleSuiteCompletenessTest` guards the set.
+ArchUnit is a library that checks the compiled classes against rules. The rules are in
+`modules/app/src/archTest/java/ua/bookloom/archtest/ArchitectureRules.java` and run in `BoundaryRulesTest`.
+`RuleViolationFixtureTest` shows each rule fails on a deliberate mistake, and `RuleSuiteCompletenessTest` makes sure
+no rule is dropped.
 
-| Rule | Guarantees |
+| Rule | What it prevents |
 |---|---|
-| `FX_FREE_CORE` | No `javafx.*` in the six core modules. |
-| `DEPENDENCY_DIRECTION` | Module edges equal the allowed-edge table above. |
-| `PORTS_NOT_CONCRETES` | `:ui` and `:pipeline` hold ports, never another module's implementation classes. |
-| `NO_HTTP_IN_CORE_EXCEPT_LLM` | `java.net.http` only in `:llm`. |
-| `NO_SQL_IN_CORE_EXCEPT_PERSISTENCE` | SQL, JDBI and Flyway reach no other module. |
-| `API_IS_FRAMEWORK_FREE` | `:api` depends on no Guice, Lombok or JavaFX. |
-| `RECORDS_FIRST` | Data carriers (`dto`, `api` packages) are records. |
-| `BOOTSTRAP_NO_STATIC_LOGGER` | `ua.bookloom.app.bootstrap` and `ua.bookloom.util.paths` hold no static logger. |
-| `NO_INLINE_STYLE_IN_UI` | No `:ui` class calls `setStyle` on a JavaFX type. |
-| `EXPORT_MAKES_NO_MODEL_CALL` | `ua.bookloom.pipeline.export` cannot reach `ChatModel`, `ChatModelFactory` or `InferenceGate`. |
+| `FX_FREE_CORE` | JavaFX in any of the six modules below `:ui`, so the engine runs without a window. |
+| `DEPENDENCY_DIRECTION` | A module calling a module it may not (any edge outside `ModuleGraph.ALLOWED_EDGES`). |
+| `PORTS_NOT_CONCRETES` | `:ui` or `:pipeline` holding another module's class instead of its interface. |
+| `NO_HTTP_IN_CORE_EXCEPT_LLM` | Network code (`java.net.http`) outside `:llm`. |
+| `NO_SQL_IN_CORE_EXCEPT_PERSISTENCE` | SQL, JDBI or Flyway outside `:persistence`. |
+| `API_IS_FRAMEWORK_FREE` | Guice, Lombok or JavaFX inside `:api`. |
+| `RECORDS_FIRST` | A data class that is not a record. |
+| `BOOTSTRAP_NO_STATIC_LOGGER` | A logger created before logging is configured (in `ua.bookloom.app.bootstrap` and `ua.bookloom.util.paths`). |
+| `NO_INLINE_STYLE_IN_UI` | A `setStyle` call in `:ui`; colours come from the theme. |
+| `EXPORT_MAKES_NO_MODEL_CALL` | Export code reaching `ChatModel`, `ChatModelFactory` or `InferenceGate`. |
 
-Two further guard tests in the same source set (`NoReasoningVariableTest`, `NoSamplingVariableTest`) keep retired environment variables out of production code. Rules not enforced by ArchUnit (single-flight inference, credentials as references, scene graph on the FX thread, logging at every level) are advisory and checked in review; see `AGENTS.md`.
+Two more tests in the same folder, `NoReasoningVariableTest` and `NoSamplingVariableTest`, keep retired environment
+variables out of the code. Rules without a test (one model call at a time, keys as references, drawing only on the
+JavaFX thread, logging at every level) are checked in review; see `AGENTS.md`.
 
 ## What is built
 
-The state after the `redesign-translation-pipeline` change (archived 2026-11-12,
-`openspec/changes/archive/2026-11-12-redesign-translation-pipeline/`). `AGENTS.md` names the change in progress.
+The app as it stands after the `redesign-translation-pipeline` change (archived 2026-11-12). `AGENTS.md` names the
+change in progress.
 
-- **Document engine** (`:document`): four-format round trip, inline masking to `⟦gN⟧`, unmask behind a placeholder
-  hard gate (multiset and order of paired placeholders), inspection, sentence splitting, auxiliary text units; verified
-  on the owner's local corpus (235 books at the last sweep).
-- **LLM layer** (`:llm`): chat-model port, pseudo model, gated and retried Ollama-native and OpenAI-compatible
-  clients, detected engines, per-model profiles, bundled quant and language knowledge, per-engine timings (a missing
-  figure is an en dash, never 0), verification, model discovery. Every call is bounded (output cap, per-kind timeout,
-  one retry with a new seed, streamed Ollama replies with an idle gap, a stall watchdog); single-flight through one
-  `InferenceGate`.
-- **Pipeline** (`:pipeline`): a run has three stages. **Prepare** (style sheet, names scan), **Translate** (chunks
-  close on the token budget and at chapter boundaries; JSON batches sized by the model profile; checks with levels
-  BLOCK, REPAIR, NOTE; the acceptance rule: a failing draft gets **one repair** and the new text stays only through
-  `NeverWorse`, else the segment is flagged; translation memory; one context builder plans every call from the book
-  map), **Proofread** (the consistency pass — agreed names pinned, the term sweep, one dialogue style, by code —, final
-  audit, narrator inference, deferrals settled by code, a mark list; Fast stops there, Balanced reads each marked
-  window once, Max adds a second round; the run's rendering report is counted at the end). Completed only after
-  Proofread. The quality
-  dial (Fast / Balanced / Max) sets only the fixing call and how far Proofread reads; the review mode (Unattended /
-  Assisted / Manual) decides only when the run pauses (ADR-0046). Export is a separate action with no model call.
-- **UI** (`:ui`, `:app`): five numbered steps (Import, Book Brief, Names & style, Translating, Export), Settings
-  (Providers, Models, Generation, Automation, Appearance, Storage & logs), a Projects screen, English and Ukrainian
-  bundles chosen by the OS, light and dark theme (token-only, WCAG AA), every operable control explains itself on
-  hover. The command line (`:app:translate`, `scripts/e2e-fixture.sh`) is the headless proof tool.
-- **Storage**: a stored project in SQLite `bookloom.db` in the data folder, a chunk's decisions and run record in one
-  transaction; an old database whose schema or record shapes changed is set aside as `bookloom.db.old-<time>` until the
-  first release (ADR-0043).
-- **Accepted known limits (2026-11-11)**, guarded by the review desk, written in [known limits](../known-limits.md)
-  and backlog D20–D25: quality not proven better than the old pipeline (Q1); narrator gender slips; source-language
-  words in ru to uk output; possessives and case forms stored as separate glossary rows.
-- **Figures** of the closing run:
-  [results-redesign-closing-run.md](../evaluation/results-redesign-closing-run.md#redesign-closing-run).
+| Part | What it does today |
+|---|---|
+| Document engine (`:document`) | The four formats in and out, markup hidden behind `⟦gN⟧` placeholders, the placeholder check, book inspection, sentence splitting, the extra unit for titles, tables of contents and image text. Checked on the owner's own collection of books (235 at the last sweep). |
+| Model layer (`:llm`) | Ollama-native and OpenAI-compatible clients, engine detection, per-model settings, bundled knowledge about model sizes and languages, provider checks and model lists. Every call has an output limit, a timeout and one retry, and passes the one-at-a-time gate. |
+| Pipeline (`:pipeline`) | Three stages: Prepare, Translate (chunks, checks, one repair kept only if not worse, translation memory), Proofread. A run is complete only after Proofread. Export is separate and calls no model. |
+| Window (`:ui`, `:app`) | Five steps (Import, Book Brief, Names & style, Translating, Export), Settings, a Projects screen, English and Ukrainian, light and dark themes, a tooltip on every control. |
+| Command line | `:app:translate` and `scripts/e2e-fixture.sh` run a whole book without a window. |
+| Storage | Projects in `bookloom.db`; each chunk saved in one transaction; an outdated file set aside until the first release (ADR-0043). |
+
+Accepted limits are in [known limits](../known-limits.md). Figures from the closing run of the redesign:
+[closing run](../evaluation/results-redesign-closing-run.md).
 
 ## See also
 
-- [Document engine](document-engine.md), [UI](ui.md), [Decisions index](decisions.md)
-- [Getting started](../development/getting-started.md), [Running](../development/running.md), [Testing](../development/testing.md), [Quality and CI](../development/quality-and-ci.md)
-- [Translation pipeline](../pipeline/translation-pipeline.md), [Known limits](../known-limits.md)
-- [Module inventory](../spec_baseline/implementation_plan/01_MODULE_INVENTORY.md)
-- [System architecture spec](../spec_baseline/specification/02_Architecture/01_SYSTEM_ARCHITECTURE.md), [modules and layering spec](../spec_baseline/specification/02_Architecture/02_MODULES_AND_LAYERING.md)
-- [Privacy and offline spec](../spec_baseline/specification/03_NonFunctional/03_PRIVACY_AND_OFFLINE.md)
+- [Document engine](document-engine.md), [UI](ui.md), [Decisions](decisions.md)
+- [Getting started](../development/getting-started.md), [Running](../development/running.md),
+  [Testing](../development/testing.md), [Quality and CI](../development/quality-and-ci.md)
+- [Translation pipeline](../pipeline/translation-pipeline.md), [LLM providers](../pipeline/llm-providers.md),
+  [Known limits](../known-limits.md), [Repository map](../project/repository-map.md)

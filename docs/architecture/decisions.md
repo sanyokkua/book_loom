@@ -471,7 +471,7 @@ Smaller settled choices, each with the page that describes it today. A row marke
 | DD-44 | Tokens are estimated from characters, no tokenizer; the context window has a default and a per-model override. | [Window and budgets](../pipeline/context-glossary-memory.md#window-and-budgets) |
 | DD-45 | A segment is accepted per segment by the checks (`AcceptanceRule`). Retired part: the review mode no longer owns a trust threshold. | [Acceptance, the one repair and the never-worse gate](../pipeline/translation-pipeline.md#acceptance-the-one-repair-and-the-never-worse-gate) |
 | DD-46 | The glossary is seeded by a code scan; the model's names pass runs once per project in Prepare, or when the person asks on Names & style. | [The names pass](../pipeline/context-glossary-memory.md#the-names-pass) |
-| DD-47 | Metadata title and author, navigation labels, image alt text and Markdown frontmatter are translatable, each behind an "Also translate" switch. | [Auxiliary text units](document-engine.md#auxiliary-text-units) |
+| DD-47 | Metadata title and author, navigation labels, image alt text and Markdown frontmatter are translatable, each behind an "Also translate" switch. | [The extra unit](document-engine.md#the-extra-unit) |
 | DD-48 | Window text uses ICU4J `MessageFormat`, so Ukrainian plural forms are right. | [Internationalisation](ui.md#internationalisation) |
 | DD-49 | Code, code listings and MathML are kept word for word and never translated. | [Masking](document-engine.md#masking) |
 | DD-50 | The app version comes from the git tag through a generated `version.properties`; a local build says `dev`. | [Releasing](../project/release-and-packaging.md#releasing) |
