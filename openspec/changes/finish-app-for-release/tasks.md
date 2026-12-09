@@ -1166,7 +1166,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `python3 scripts/check-docs.py` (exit 1 since 11.1) must exit 0
   - **Done when:** `check-docs.py` exits 0; `git grep -l spec_baseline -- . ':!openspec/changes' ':!scripts/check-docs.py' ':!scripts/tests/test_check_docs.py'` prints nothing (the same exclusion as rule 1 of the script: active and archived changes and the checker's own source and tests); `actionlint .github/workflows/verify.yml` is clean; `./gradlew clean build check spotlessCheck` is green; `scripts/package-macos.sh` and `scripts/launch-smoke.sh` pass
 
-- [ ] 11.13 Finish the spec housekeeping the last change left, so no scenario title or requirement wording in the main specs names a stage that no longer exists. → repository (openspec)
+- [x] 11.13 Finish the spec housekeeping the last change left, so no scenario title or requirement wording in the main specs names a stage that no longer exists. → repository (openspec)
   - **Satisfies:** design D41 "Spec housekeeping left by the last change: what is done here and what is not"
   - **Depends on:** 11.11
   - **Excludes:** splitting long requirements (recorded in `docs/known-limits.md` instead)

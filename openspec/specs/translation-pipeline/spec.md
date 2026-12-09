@@ -1894,7 +1894,7 @@ prompt's foreign-passage rule.
 
 WHILE a run is running, the system SHALL watch its model calls on a daemon ticker of its own and SHALL end a call when the attempt has been outstanding longer than 1.5 times its own timeout (15 min for a call whose model announces none), or when for 20 minutes no segment has been decided, the run has not resumed and no proofread call has been answered while a call is outstanding. The ended call SHALL answer `ErrorCode.timeout` and go through the run's ordinary timeout path.
 
-**Source**: the overnight plan, step 11, the decision that a stalled call must never hold a night's run, `docs/README.md#retired-specification-ids`. In plain words: a provider that accepts a request and never finishes it would otherwise keep the run waiting forever, so the call is interrupted through the job's control as a pause does; this holds for every call kind, the proofread and chapter-summary calls included.
+**Source**: the overnight plan, step 11, the decision that a stalled call must never hold a night's run, `docs/README.md#retired-specification-ids`. In plain words: a provider that accepts a request and never finishes it would otherwise keep the run waiting forever, so the call is interrupted through the job's control as a pause does; this holds for every call kind, the proofread calls included.
 
 #### Scenario: A proofread call that never returns is ended at 135 s
 
@@ -2535,7 +2535,7 @@ The system SHALL render every prompt of a run from the prompt catalogue's files,
 
 The system SHALL never put segments of two chapters into one batch.
 
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: a chapter's summary is written when the chapter is finished, so the next chapter's first batch must wait for it rather than share a call with the chapter's last paragraphs.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: a batch holds the paragraphs of one chapter only, so the context a call is given — the chapter's names and the paragraphs just before — always belongs to the chapter being translated.
 
 #### Scenario: Two chapters, two batches
 
@@ -2630,7 +2630,7 @@ IF a segment is FLAGGED because its reply's markup never restored, THEN the syst
 
 The system SHALL take a book's chapters from its body structure, a chapter being one node, with everything under it, of the shallowest level of the body's tree that holds at least two nodes; body text before the first such node SHALL join the first chapter, a body file with no navigation entry SHALL continue the chapter before it, a chapter under the fixed minimum length SHALL join the next one, and a book with no such level SHALL be cut into pseudo-chapters at paragraph ends.
 
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: one rule for EPUB, FB2, Markdown and TXT, taken from the book's own navigation, decides where a summary is written; front and back matter are never chapters, and a chapter split over two files stays one chapter.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: one rule for EPUB, FB2, Markdown and TXT, taken from the book's own navigation, decides where a chapter starts and ends; front and back matter are never chapters, and a chapter split over two files stays one chapter.
 
 #### Scenario: A sub-heading stays inside its chapter
 

@@ -1943,8 +1943,8 @@ The system SHALL assign placeholder indices densely from `0`, in the order the p
 segment.
 
 Source: FR-DOC-04 ("assigned densely from `0` in first-appearance order"), `docs/README.md#retired-specification-ids`. In plain words: zero-based is what the normative uniqueness clause states, and what the masking bullet above it
-illustrates, even though the worked appendix in and the templates in
- illustrate with `⟦g1⟧` as their first token — those are marked non-normative.
+illustrates, even though the old specification's worked appendix and prompt templates
+illustrate with `⟦g1⟧` as their first token — those are marked non-normative.
 Dense numbering also makes a gate failure readable: a gap in the sequence means something was lost, with no
 ambiguity about whether the index ever existed.
 
@@ -3625,7 +3625,7 @@ that navigation-label segment's target text.
 - **THEN** the navigation document's entry and the NCX's label for that chapter carry exactly the same target text
 - **AND** the book's auxiliary unit holds one navigation-label segment for `The Storm`, not two
 
-#### Scenario: A reviewer's edit reaches both labels
+#### Scenario: A person's edit reaches both labels
 
 - **WHEN** the navigation-label segment `The Storm` was translated `Буря`, the person saved the edit `Шторм`, and the
   book is exported

@@ -1726,7 +1726,7 @@ WHILE a run is at work, the Translating summary strip SHALL show the stages Prep
 
 #### Scenario: Prepare comes first
 
-- **WHEN** a run has just started and is preparing the book (the style sheet from the brief and, with an empty glossary, the name scan)
+- **WHEN** a run has just started and is preparing the book (the style sheet, the brief suggestion and the names)
 - **THEN** `Prepare` is marked
 
 ### Requirement: Show a proofread window as a live-card row with its verdict

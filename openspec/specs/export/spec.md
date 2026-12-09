@@ -658,10 +658,10 @@ findings, and the proofread notes (each segment the Proofread stage read, with i
 - **WHEN** a book with `3` flagged segments is exported with the report chosen, after the Proofread stage rejected its rewrite of `ch2 · p05` because it added a source-language word
 - **THEN** `Frankenstein.uk.report.md` holds the segment counts, the `3` flagged segments with their findings, and a proofread note naming `ch2 · p05` as rejected with that reason, in place of the former consistency notes
 
-#### Scenario: The report holds no section of consistency notes
+#### Scenario: The report holds no notes of the removed review stage
 
 - **WHEN** any report is written
-- **THEN** it holds no section of consistency notes
+- **THEN** it holds no section of the notes the removed consistency review once wrote
 
 ### Requirement: Write no side file when the book is not written
 

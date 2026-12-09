@@ -1000,7 +1000,7 @@ pinned. Every path that accepts a suggestion SHALL apply the rule.
 
 - **WHEN** a name is decided as a name by the in-context readings
 - **THEN** it is verified
-- **AND** a decision by the batch review or the pronoun count alone is not
+- **AND** a decision by the batch review alone is not
 
 #### Scenario: Keep original locks every kept name
 
