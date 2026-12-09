@@ -6,7 +6,7 @@ paths:
 
 # JavaFX UI
 
-Scope: `:ui` and `:app` (`**/ui/src/main/java/**`, FXML/CSS under `**/ui/src/main/resources/**`). Spec: `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md`, `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md`. Visual acceptance: `docs/spec_baseline/specification/mockups/ui-mockup.html`.
+Scope: `:ui` and `:app` (`**/ui/src/main/java/**`, FXML/CSS under `**/ui/src/main/resources/**`). Spec: `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md`, `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md`.
 
 ## MUST
 
@@ -18,11 +18,11 @@ Scope: `:ui` and `:app` (`**/ui/src/main/java/**`, FXML/CSS under `**/ui/src/mai
   **Carve-out (D12 of `add-ui-translation-workspace`):** a JavaFX `Task`/`Service` is used where the work reports failure by *throwing*; a plain submission returning a typed `Result` is used where it does not (`TranslationJob.run()`, provider verification, opening a book), and then the outcome is logged where the `Result` is read, the one place it exists. The reason is that `Task.setOnFailed` never fires for a call that returns its failure, so a `Task` around it would always succeed and the failure would still have to be read off the `Result`. Off the FX thread, on the injected executor, and through the mirror are not relaxed.
 - **MUST NOT** read or mutate the scene graph (nodes, properties, `ObservableList`s bound to controls) off the FX Application Thread. Bridge every update through `Platform.runLater`/the state mirror. — Rationale: JavaFX controls are not thread-safe; off-thread mutation corrupts or crashes the UI.
 - **MUST** style with **token-only CSS applied at the `Scene` level** (looked-up colors on `.root`); never `node.setStyle("...")` inline. — Rationale: theming stays centralized and swappable; see `theming-tokens.md`.
-- **MUST** bind visual acceptance of every screen/state/dialog to `docs/spec_baseline/specification/mockups/ui-mockup.html` (P6 pattern) and back it with a headless TestFX assertion where practical. — Rationale: the mockup is the binding UI source of truth.
+- **MUST** back every screen, state and dialog with a headless TestFX test of what its spec scenarios in `openspec/specs/` say. The old mockup (`modules/ui/src/test/mockup/`) is a historical drawing, not a reference: the window has moved on from it. — Rationale: the specs describe the window as built; a drawing that is wrong on purpose misleads.
 
 ## SHOULD
 
-- **SHOULD** map each mockup widget to its real JavaFX control (segmented picker → `SegmentedButton`/`ToggleGroup`, side-by-side → two `TextArea`, tables → `TableView`, chapter tree → `TreeView`, toggle → `ToggleSwitch`, tabs → `TabPane`, dialog → `Dialog`/`Alert`, toast → native token-styled nodes, icon → Ikonli). — Rationale: consistency with the mockup and the control catalogue.
+- **SHOULD** use the standard JavaFX or ControlsFX control for each kind of widget (segmented picker → `SegmentedButton`/`ToggleGroup`, side-by-side → two `TextArea`, tables → `TableView`, chapter tree → `TreeView`, toggle → `ToggleSwitch`, tabs → `TabPane`, dialog → `Dialog`/`Alert`, toast → native token-styled nodes, icon → Ikonli). — Rationale: one control for one job across the window.
 - **SHOULD** keep controllers thin — bind to a viewmodel/state-mirror property, delegate logic to `:pipeline`/`:api` ports. — Rationale: presentation logic stays out of business modules and stays FX-free downstream.
 - **SHOULD** batch high-frequency `Platform.runLater` updates (e.g. progress) rather than one call per segment. — Rationale: avoids flooding the FXAT event queue.
 
@@ -33,4 +33,4 @@ Scope: `:ui` and `:app` (`**/ui/src/main/java/**`, FXML/CSS under `**/ui/src/mai
 - A view is referenced by a hard-coded FXML path instead of `ViewNames`.
 - Styling uses inline `node.setStyle(...)` or a hard-coded color instead of Scene-level tokens.
 - Shared state is mutated outside the `@Singleton` state mirror's `publish*`/`Platform.runLater` seam.
-- A screen/state/dialog ships with no reference to the mockup and no TestFX visual check.
+- A screen/state/dialog ships with no TestFX test of its spec scenarios.

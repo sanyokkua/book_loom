@@ -4,7 +4,7 @@
  * FR-THEME-5 fixes both the location and the count: theme CSS lives in the `:ui` module resources as ONE stylesheet
  * declaring the role set once, with the value blocks applied on `.root`. Never add a second one beside it.
  *
- * The full published token catalogue (01_Product/09_THEMING.md#token-catalog and #status-colours) is carried here:
+ * The full token catalogue (`.claude/rules/theming-tokens.md`) is carried here:
  * 49 looked-up colour roles as `-color-<role>` (and three switch roles), plus the three elevation roles. The light values sit on `.root`;
  * `.root.theme-dark` overrides the same names, so switching theme is one style-class toggle on the Scene root
  * (`Theme.DARK_STYLE_CLASS`) and never a second stylesheet. Colours may hold `rgba(...)`, but a box-shadow is not a
@@ -14,10 +14,13 @@
  *
  * Every colour literal lives in a selector beginning `.root`; component rules below reference roles only, and no
  * Java code calls `setStyle`.
+ *
+ * A section title such as "(ui-mockup.html: .seg)" names the part of the old mockup the rules were first drawn from.
+ * The mockup now lives in modules/ui/src/test/mockup/ for one test and no longer describes the window.
  */
 
 .root {
-    /* --- Brand palette anchors (theme-independent, 01_Product/09_THEMING.md#palette) --------------------- */
+    /* --- Brand palette anchors (theme-independent) --------------------- */
     -color-brand-charcoal: #3a4a52;
     -color-brand-slate: #b2babd;
     -color-brand-sand: #e7d6c0;

@@ -107,9 +107,8 @@ governs how the *check* is enforced, not whether the *feature* exists.
 
 ## Design Audit Checklist
 
-A reusable pre-merge scan across four dimensions. This **supplements** the existing P6 mockup-conformance check in
-`javafx-ui.md`/`theming-tokens.md` — it does not replace it; P6 remains the binding acceptance gate against the
-mockup.
+A reusable pre-merge scan across four dimensions. It **supplements** the TestFX conformance tests that
+`javafx-ui.md` and `theming-tokens.md` require; it does not replace them.
 
 - **Color & contrast** — every color is a looked-up token (no hex in a selector, no `setStyle`); AA contrast holds
   for body and large text in both themes; status colors map to the correct `ok`/`warn`/`err`/`info` role, not an

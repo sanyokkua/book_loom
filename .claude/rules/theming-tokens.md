@@ -5,7 +5,7 @@ paths:
 
 # Theming Tokens
 
-Scope: `:ui` styling — `**/ui/src/main/resources/**/*.css`, theme setup in `:ui`. Spec: `docs/spec_baseline/specification/01_Product/09_THEMING.md`. Visual source of truth: `docs/spec_baseline/specification/mockups/ui-mockup.html`. See also `javafx-ui.md`.
+Scope: `:ui` styling — `**/ui/src/main/resources/**/*.css`, theme setup in `:ui`. Spec: `docs/spec_baseline/specification/01_Product/09_THEMING.md`. Values: `modules/ui/src/main/resources/ua/bookloom/ui/theme.css`. See also `javafx-ui.md`.
 
 ## MUST
 
@@ -20,7 +20,7 @@ Scope: `:ui` styling — `**/ui/src/main/resources/**/*.css`, theme setup in `:u
 ## SHOULD
 
 - **SHOULD** name tokens by role, not by hue (e.g. `-color-primary`, `-color-sand-soft`, `-color-err`), so a palette change is a value swap. — Rationale: semantic tokens survive re-theming.
-- **SHOULD** validate rendered screens against the mockup for the named screen/state/theme (P6). — Rationale: the mockup is binding for visuals.
+- **SHOULD** look at a changed screen in the running app in both themes before calling it done. — Rationale: a token test proves the roles exist, not that the screen reads well.
 - **SHOULD** keep the accent **fixed to Cognac** (FR-THEME-4 — not user-selectable in v1) and add **no density/spacing tokens** (density is deferred; no compact mode exists in v1). — Rationale: the v1 Appearance surface is theme light/dark/system + fixed accent only.
 
 ## Reject if
@@ -29,6 +29,6 @@ Scope: `:ui` styling — `**/ui/src/main/resources/**/*.css`, theme setup in `:u
 - Java code calls `node.setStyle("...")` to set visual styling.
 - Light and dark are maintained as separate per-component stylesheets rather than one token set with swapped values.
 - A stylesheet is attached at node level instead of Scene level.
-- A palette or status colour deviates from the values above without a spec/mockup change.
+- A palette or status colour deviates from the values above without a change of this rule and of `theme.css`.
 - A status brand hue (`-color-ok`/`-warn`/`-err`/`-info`) is used as a text fill, or a new token pair falls under the contrast floors.
 - The initial theme ignores the OS colour-scheme.

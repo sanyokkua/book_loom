@@ -3,7 +3,7 @@ name: testing-javafx
 description: >-
   Use when writing tests for BookLoom — choosing the test tier (unit, persistence,
   provider-WireMock both dialects, golden round-trip, pipeline e2e, UI widget/screen/state,
-  UI-matches-mockup conformance, i18n, smoke, and the local-only liveLocal / promptEval /
+  UI conformance, i18n, smoke, and the local-only liveLocal / promptEval /
   visual / corpus / soak tagged sets), using JUnit 5
   + AssertJ, WireMock for the LLM HTTP seam, TestFX on JavaFX 26's built-in headless platform for UI, the
   test-naming convention, coverage targets, and running `./gradlew test`. Covers what to test where and keeping the offline
@@ -48,7 +48,7 @@ what it proves; the test was observed red before the implementation (ADR-0032).
 | Golden | per-format document round-trip canonical equality (DD-43; TXT exact bytes) | JUnit 5 over fixtures |
 | UI widget | one control's state + bindings | TestFX, built-in headless platform |
 | UI screen/state | each screen's enumerated states/dialogs | TestFX, built-in headless platform |
-| UI conformance | matches the mockup: structure, palette tokens, coverage checklist (P6) | TestFX, built-in headless platform |
+| UI conformance | structure, palette tokens, a case for every reachable screen | TestFX, built-in headless platform |
 | i18n | EN default + UK bundle completeness, locale selection, planned DB switch | JUnit 5 over resource bundles |
 | Smoke | app boots (injector + two-phase init, temp SQLite with the schema applied); jpackage image launches | JUnit 5 (boot), packaging matrix |
 | Live-local (`liveLocal`) | real prompt/request/response vs real servers | JUnit 5, real Ollama + LM Studio (env-gated, NOT CI) |
@@ -62,7 +62,7 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
 1. **Pick the tier from the scenario pattern.** P1 Given/When/Then and P2 state transition ->
    unit/integration; P3 contract -> assert the `Result`/`ErrorCode` shape; P4 rendering ->
    TestFX control-state; P5 guard/negative -> pair with an `EC-` id; P6 visual reference ->
-   TestFX screenshot matching the mockup screen/state/theme.
+   TestFX structure and palette-token assertions, then a look at the running app in both themes.
 2. **Name the test and say what it proves.** `method_state_expected`, plus — when the name is
    not enough — one plain-language comment line above the method:
    `// IF the placeholder multiset of the target differs from the source, THEN the chunk`
@@ -106,9 +106,8 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
      populated-vs-empty, each dialog in the modal host) and assert the expected controls,
      banners, and empty states.
    - **Conformance (P6):** back a **screen/state coverage checklist** (one entry per screen +
-     enumerated state/dialog/toast/banner/empty-state) with a proving test each, plus a
-     **mockup-vs-checklist diff meta-test** (a surface in the mockup but not the checklist
-     fails, and vice versa). Use **structural** look-ups (control present, mapped JavaFX
+     enumerated state/dialog/toast/banner/empty-state) with a proving test each, plus the
+     coverage test that fails when a reachable screen has no conformance case. Use **structural** look-ups (control present, mapped JavaFX
      type) with "**wired**" asserted **behaviourally**, not by inspecting bindings:
      property → node (drive the viewmodel property / `publish*` and assert the node
      updates) and node → command (fire the control with TestFX and assert the viewmodel
@@ -202,7 +201,7 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
       only from the first release); no Testcontainers.
 - [ ] Document golden round-trip (per format, canonical-equal; TXT exact bytes) and a
       pipeline e2e (accepted/flagged + first-PENDING resume + same-format export) exist.
-- [ ] Core-module tests are FX-free; UI widget, screen/state, and mockup-conformance tests are
+- [ ] Core-module tests are FX-free; UI widget, screen/state, and conformance tests are
       TestFX headless, with palette-token/looked-up-colour and coverage-checklist
       assertions.
 - [ ] i18n: `messages_en` + `messages_uk` key sets identical, OS-locale first-start selection;

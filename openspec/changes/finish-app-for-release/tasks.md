@@ -1088,7 +1088,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `WindowIconsTest.apply_newStage_carriesSixSizes` (widths exactly 16, 32, 48, 64, 128, 256, on the FX thread, headless) and `apply_stageWithIcons_replacesThem` (a second call leaves six, not twelve); red: the class does not exist
   - **Done when:** both tests pass; `scripts/test-focused.sh --full-module` is green; the packaged image still passes `scripts/launch-smoke.sh` (the resources are inside the module)
 
-- [ ] 11.4 Move the mockup beside the test that reads it and stop calling it binding, so the build input leaves the tree that is about to be deleted and no rule points agents at a design the window no longer follows. → :ui
+- [x] 11.4 Move the mockup beside the test that reads it and stop calling it binding, so the build input leaves the tree that is about to be deleted and no rule points agents at a design the window no longer follows. → :ui
   - **Satisfies:** design D37 "The mockup moves beside the test that reads it and stops being binding"
   - **Depends on:** 11.2 (the manifest is frozen before another file leaves the tree)
   - **Read:** `modules/ui/build.gradle.kts:30-46`; `modules/ui/src/test/java/ua/bookloom/ui/ThemeTokenCatalogueTest.java`; the mockup mentions in `modules/ui/src/main/resources/ua/bookloom/ui/theme.css`, `.claude/rules/javafx-ui.md`, `.claude/rules/theming-tokens.md`, `.agents/skills/javafx-ui-designer/SKILL.md`, `.agents/skills/testing-javafx/SKILL.md`, `.claude/rules/testing.md` (it still requires "UI-matches-mockup conformance" and a mockup-vs-checklist meta-test)

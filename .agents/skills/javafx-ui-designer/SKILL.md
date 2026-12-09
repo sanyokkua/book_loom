@@ -2,25 +2,26 @@
 name: javafx-ui-designer
 description: >-
   Use when building or editing a JavaFX screen or dialog for BookLoom so it
-  matches `docs/spec_baseline/specification/mockups/ui-mockup.html`. Covers FXML views with a Guice
+  does what its spec scenarios in `openspec/specs/` say. Covers FXML views with a Guice
   controller factory, the `ViewNames` enum + `Navigator`, token-only theming (the fixed
-  palette), the observable state mirror and `Platform.runLater`, mapping mockup widgets
+  palette), the observable state mirror and `Platform.runLater`, mapping widgets
   to real JavaFX/ControlsFX controls (SegmentedButton, TableView, TreeView, ToggleSwitch,
-  TabPane, Dialog/Alert, Notifications, Ikonli), and the TestFX visual reference.
+  TabPane, Dialog/Alert, Notifications, Ikonli), and the TestFX checks.
 allowed-tools: Read, Write, Bash, Glob, Grep
 ---
 
 # JavaFX UI Designer
 
 `:ui` (with `:app`) is the only module that `requires javafx.*`. It is an MVVM front-end
-over the FX-free core, driven by an observable state mirror. The mockup at
-`docs/spec_baseline/specification/mockups/ui-mockup.html` is the binding visual acceptance reference
-(pattern P6): every screen, state, and dialog must map to it.
+over the FX-free core, driven by an observable state mirror. What a screen does comes from its spec under
+`openspec/specs/`; colours and sizes come from the tokens in `theme.css`. The old HTML mockup
+(`modules/ui/src/test/mockup/ui-mockup.html`) is a historical drawing the window has moved on from:
+read it for the original intent, never as a reference to match.
 
 ## When to use
 
 - Building a new screen or dialog listed in
-  `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md` and the mockup.
+  `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md`.
 - Adding a state to an existing screen (e.g. Import `language-mismatch`, Translating
   `paused`, `provider-error`).
 - Wiring a view to core progress/state through the state mirror.
@@ -31,15 +32,14 @@ over the FX-free core, driven by an observable state mirror. The mockup at
 - Do NOT put business logic in `:ui`. Translation, parsing, provider, and persistence
   logic live in the FX-free core and are reached only through `:api` ports and `:pipeline`.
 - Do NOT `requires javafx.*` from any core module — ArchUnit `fx-free-core` fails the build.
-- Do NOT invent screens, states, widgets, or colors not in the mockup. The mockup is the
-  source of truth; deviations fail the P6 visual reference.
+- Do NOT invent screens, states, widgets, or colors the specs and `theme.css` do not
+  have. A new one starts as a spec scenario and a token.
 - Do NOT hard-code hex colors in FXML/CSS — use looked-up color tokens only.
 - Do NOT touch the scene graph from a worker thread — go through the state mirror.
 
 ## Workflow
 
-1. **Read the mockup and the spec screen.** Open `docs/spec_baseline/specification/mockups/ui-mockup.html`
-   for the target screen/state, and its clause in
+1. **Read the spec of the screen.** Read the target screen's requirements in `openspec/specs/`, and its clause in
    `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md` plus the UI architecture in
    `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md`.
 2. **Create the View (FXML + thin controller).** The controller holds node references and
@@ -79,11 +79,11 @@ over the FX-free core, driven by an observable state mirror. The mockup at
    `Locale` provider**'s locale; no user text concatenated into layout; the Appearance tab
    selects app language independent of the translation target.
 10. **Prove it with TestFX.** Add a headless TestFX control-state assertion
-    (P4) and, where practical, a screenshot matching the mockup screen/state/theme (P6).
+    (P4), and look at the screen in the running app in both themes.
 
-## Control mapping (mockup -> JavaFX)
+## Control mapping (widget -> JavaFX)
 
-| Mockup element | Control |
+| Widget | Control |
 |---|---|
 | segmented pickers | `SegmentedButton` / `ToggleGroup` |
 | side-by-side compare panes | two `TextArea` (no diff) |
@@ -110,7 +110,7 @@ values (incl. surface, nav-*, status `-bg`/`-bd`, shadow, `focus`) are the token
 
 ## Reference index
 
-- In-repo authorities: `docs/spec_baseline/specification/mockups/ui-mockup.html` (visual truth),
+- In-repo authorities: `openspec/specs/` (behaviour), `modules/ui/src/main/resources/ua/bookloom/ui/theme.css` (tokens),
   `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md`,
   `docs/spec_baseline/specification/01_Product/09_THEMING.md`,
   `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md`,
@@ -121,11 +121,11 @@ values (incl. surface, nav-*, status `-bg`/`-bd`, shadow, `focus`) are the token
   recipes on BookLoom's actual tokens, anti-patterns) and
   `layout-motion-and-accessibility.md` (responsive/adaptive layout without JavaFX 26 media
   queries, CSS transitions, accessibility techniques, and a pre-merge Design Audit
-  Checklist that supplements — not replaces — the P6 mockup-conformance check).
+  Checklist that supplements the TestFX conformance tests).
 
 ## Mandatory validation checklist
 
-- [ ] Screen/state/dialog matches the named mockup element (P6), including empty states.
+- [ ] Screen/state/dialog does what its spec scenarios say, including empty states.
 - [ ] Controller is thin (nodes + gestures only); ViewModel holds no scene-graph nodes.
 - [ ] Controller is Guice-constructed via the controller factory; package `opens` set.
 - [ ] Every widget uses the mapped control (SegmentedButton/TableView/TreeView/
