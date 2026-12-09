@@ -1,6 +1,5 @@
 package ua.bookloom.llm.knowledge;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import ua.bookloom.api.llm.LanguageDeclaration;
@@ -44,14 +43,5 @@ public record LanguageRow(
      */
     public LanguageDeclaration declaration() {
         return new LanguageDeclaration(listKind, codes, source);
-    }
-
-    /**
-     * The pattern split into its whole segments.
-     *
-     * @return the segments in order; never empty
-     */
-    public List<String> segments() {
-        return List.of(pattern.split("[-:]"));
     }
 }

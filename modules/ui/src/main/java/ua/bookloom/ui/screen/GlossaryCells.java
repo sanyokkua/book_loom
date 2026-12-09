@@ -46,7 +46,6 @@ final class GlossaryCells {
     abstract static class EntryCell<N extends Node> extends TableCell<GlossaryEntry, GlossaryEntry> {
 
         private final N control;
-        private boolean syncing;
 
         EntryCell(final N control) {
             this.control = control;
@@ -55,10 +54,6 @@ final class GlossaryCells {
 
         final N control() {
             return control;
-        }
-
-        final boolean isSyncing() {
-            return syncing;
         }
 
         abstract void show(N shown, GlossaryEntry entry);
@@ -70,12 +65,7 @@ final class GlossaryCells {
                 setGraphic(null);
                 return;
             }
-            syncing = true;
-            try {
-                show(control, entry);
-            } finally {
-                syncing = false;
-            }
+            show(control, entry);
             setGraphic(control);
         }
     }

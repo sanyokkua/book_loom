@@ -143,11 +143,6 @@ final class ReviewInlinePanels {
         condition.addListener(stillHolds);
     }
 
-    /** Whether a question is waiting for its answer. */
-    boolean isAsking() {
-        return question.isVisible();
-    }
-
     void closeQuestion() {
         stopWatching();
         onConfirm = null;

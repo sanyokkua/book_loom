@@ -30,18 +30,6 @@ import ua.bookloom.api.document.PlaceholderPair;
 public final class PlaceholderGate {
 
     /**
-     * Compares {@code target}'s placeholder multiset against {@code expectedMasked}'s, with no pair or line-break
-     * rule to apply.
-     *
-     * @param expectedMasked the segment's masked form, the source of truth for which tokens may appear; never null
-     * @param target the text to validate — a translated target, supplied back to restore; never null
-     * @return the comparison outcome, carrying both token lists in full; never null
-     */
-    public static GateOutcome compare(String expectedMasked, String target) {
-        return compare(expectedMasked, target, List.of(), List.of());
-    }
-
-    /**
      * Compares {@code target} against {@code expectedMasked}: the token multiset first, then — when the multisets
      * match — that every pair opens before it closes and nests with the others, that a pair which held text still
      * holds text, and that a line-break token keeps its innermost pair. Atomic tokens stay free to move.

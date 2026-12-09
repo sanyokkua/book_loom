@@ -57,7 +57,6 @@ public final class ProgressDialogModel {
 
     private final ProgressFigures figuresOf;
     private final Supplier<Instant> now;
-    private final boolean hideable;
     private final ObservableList<StepEntry> rows = FXCollections.observableArrayList();
     private final ReadOnlyObjectWrapper<@Nullable StepEntry> selected = new ReadOnlyObjectWrapper<>();
     private final BooleanProperty follow = new SimpleBooleanProperty(true);
@@ -92,7 +91,6 @@ public final class ProgressDialogModel {
         this.figuresOf = Objects.requireNonNull(figuresOf, "figuresOf");
         this.now = Objects.requireNonNull(now, "now");
         this.mode = new SimpleObjectProperty<>(Objects.requireNonNull(initial, "initial"));
-        this.hideable = first.kind().isHideable();
         this.activity = new ReadOnlyObjectWrapper<>(first);
         follow.addListener((observed, was, on) -> {
             log.debug("progress dialog #{}: follow turned {}", first.id(), on ? "on" : "off");
@@ -381,14 +379,5 @@ public final class ProgressDialogModel {
     /** {@return the activity as last read} */
     public ReadOnlyObjectProperty<Activity> activity() {
         return activity.getReadOnlyProperty();
-    }
-
-    /**
-     * Whether the work may continue in the background.
-     *
-     * @return {@code true} for long work, {@code false} otherwise
-     */
-    public boolean isHideable() {
-        return hideable;
     }
 }

@@ -250,7 +250,6 @@ class ReviewDeskImplTest {
                 desk.retryDraft(ReviewMode.ASSISTED),
                 desk.projects(),
                 throwing(failure),
-                desk.audits(desk.segments()),
                 desk.openProjects());
 
         final Result<ReviewCounts> result = port.counts(desk.projectId());
@@ -275,7 +274,6 @@ class ReviewDeskImplTest {
                 desk.retryDraft(ReviewMode.ASSISTED),
                 desk.projects(),
                 desk.segments(),
-                desk.audits(desk.segments()),
                 desk.openProjects());
 
         final Result<SegmentRecord> result = port.accept(desk.projectId(), FLAGGED_ID);

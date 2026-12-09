@@ -1,7 +1,6 @@
 package ua.bookloom.ui;
 
 import com.google.inject.Inject;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -83,21 +82,6 @@ public final class SettingWriter {
      */
     public <T> T read(final AppSetting<T> setting) {
         return stored(setting).orElseGet(() -> Objects.requireNonNull(setting.defaultValue(), "default"));
-    }
-
-    /**
-     * Whether a value has ever been written under the key, read off the FX thread.
-     *
-     * @param setting the key
-     * @return {@code true} if written, {@code false} if not or the keys could not be listed
-     */
-    public boolean isWritten(final AppSetting<?> setting) {
-        final Map<String, String> all = settings.all().data();
-        if (all == null) {
-            log.warn("the stored keys could not be listed; {} counts as not written", setting.key());
-            return false;
-        }
-        return all.containsKey(setting.key());
     }
 
     /**

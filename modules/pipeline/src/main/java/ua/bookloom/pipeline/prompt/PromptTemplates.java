@@ -133,19 +133,6 @@ public final class PromptTemplates {
     }
 
     /**
-     * As {@link #sectionsOf(PromptName, CallFrame, Map, Map)} with the system message's default slots.
-     *
-     * @param name the non-null call
-     * @param frame the non-null run's language pair, style sheet and foreign-passage policy
-     * @param userValues the non-null user slot values, as {@link #renderUser} takes them
-     * @return never null; the parts with a value
-     */
-    public List<PromptSection> sectionsOf(
-            final PromptName name, final CallFrame frame, final Map<String, String> userValues) {
-        return sectionsOf(name, frame, Map.of(), userValues);
-    }
-
-    /**
      * The filled parts of {@code name}'s prompt as {@link #renderSystem(PromptName, CallFrame)} and
      * {@link #renderUser} send them: the system message's parts first, then the user message's, each in its
      * template's order.

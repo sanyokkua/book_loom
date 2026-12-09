@@ -59,9 +59,6 @@ public final class RevisionWriter {
         /** A re-render for a character's now-known gender. Agreement is never a recorded finding, so it fixes none. */
         GENDER(false, false),
 
-        /** A fix made against the neighbouring paragraphs. It is a repair of unnamed defects, so it fixes no finding. */
-        NEIGHBOUR(false, false),
-
         /**
          * A paragraph's speech rewritten into the book's one dialogue style: punctuation only, no word changes, so it
          * fixes no finding and an ACCEPTED segment stays ACCEPTED.

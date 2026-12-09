@@ -128,11 +128,6 @@ final class NameField {
         }
     }
 
-    /** Whether the person has changed the field since it opened. */
-    boolean isTouched() {
-        return touched;
-    }
-
     /**
      * Updates the refusal line for the current verdict.
      *

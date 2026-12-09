@@ -9,11 +9,6 @@ public enum BriefField {
     VOICE_ERA,
     AUDIENCE,
     NAMES,
-    FOREIGN_PASSAGES,
-    FOOTNOTES,
-    UNITS,
-    BALANCE,
-    ALSO_TRANSLATE,
     DIAL,
     NARRATOR
 }

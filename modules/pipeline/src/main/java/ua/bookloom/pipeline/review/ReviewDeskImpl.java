@@ -23,10 +23,8 @@ import ua.bookloom.api.pipeline.ReviewCounts;
 import ua.bookloom.api.pipeline.ReviewDesk;
 import ua.bookloom.api.pipeline.ReviewFilter;
 import ua.bookloom.api.pipeline.SegmentView;
-import ua.bookloom.api.pipeline.SuspiciousSegment;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentRecord;
-import ua.bookloom.pipeline.audit.AuditRecorder;
 import ua.bookloom.pipeline.project.OpenProjects;
 import ua.bookloom.pipeline.project.OriginalTitles;
 
@@ -47,7 +45,6 @@ public final class ReviewDeskImpl implements ReviewDesk {
     private final RetryDraft retryDraft;
     private final ProjectRepository projects;
     private final SegmentRepository segments;
-    private final AuditRecorder audits;
     private final OpenProjects openProjects;
 
     @Override
@@ -147,13 +144,6 @@ public final class ReviewDeskImpl implements ReviewDesk {
                                         ReviewCounting.count(
                                                 records,
                                                 project.brief().alsoTranslate().keptKinds())))));
-    }
-
-    @Override
-    public Result<List<SuspiciousSegment>> audit(final String projectId) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        log.debug("audit project={} part=AuditRecorder", projectId);
-        return guarded("audit", null, () -> audits.run(projectId));
     }
 
     @Override

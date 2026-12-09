@@ -40,15 +40,6 @@ public record WaitingCall(
     }
 
     /**
-     * The word the catalogue selects the call kind's name by.
-     *
-     * @return the kind's name in lower case, such as {@code draft} or {@code repair}
-     */
-    public String kindToken() {
-        return tokenOf(kind);
-    }
-
-    /**
      * The word the catalogue selects a call kind's name by, shared by the banner and the activity log.
      *
      * @param kind the non-null kind

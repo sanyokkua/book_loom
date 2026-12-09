@@ -27,8 +27,4 @@ final class ReplyFormatFinding {
                 "Your previous reply " + diagnostic + ". Reply with the one JSON object only.",
                 RAISED_BY);
     }
-
-    static boolean isReplyFormat(final QaFinding finding) {
-        return RAISED_BY.equals(finding.raisedBy());
-    }
 }

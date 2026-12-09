@@ -373,10 +373,6 @@ public final class SegmentTranslator {
         return requests.build(attempt, step, rejected, diagnostic);
     }
 
-    String targetLanguage() {
-        return prompts.targetLanguage();
-    }
-
     /** How this draft step's requests are made and read. */
     DraftPrompts prompts() {
         return prompts;

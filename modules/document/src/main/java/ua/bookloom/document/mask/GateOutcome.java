@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The result of comparing a target's placeholder multiset against a segment's masked form
- * ({@link PlaceholderGate#compare(String, String)}).
+ * ({@link PlaceholderGate#compare}).
  *
  * <p>Both token lists are the whole-grammar matches <strong>in appearance order, duplicates included</strong> —
  * not the deduplicated multiset — so a caller reporting a failure (the requirement <em>Report the expected

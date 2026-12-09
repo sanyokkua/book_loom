@@ -22,7 +22,6 @@ import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.StepChanged;
 import ua.bookloom.api.pipeline.StepsPlanned;
 import ua.bookloom.ui.KeepAwake;
-import ua.bookloom.ui.i18n.MessageKey;
 
 /**
  * Every model or provider activity under way, so that one that would compete with another for the model is not
@@ -267,12 +266,6 @@ public final class ActivityTracker {
         /** Records how many model requests the activity has sent so far; ignored once it has ended. */
         public void requests(final int count) {
             update(shown -> shown.requests() == count ? shown : shown.withRequests(count));
-        }
-
-        /** Words the card's heading more closely than the kind's name; ignored once ended. */
-        public void title(final MessageKey title) {
-            Objects.requireNonNull(title, "title");
-            update(shown -> shown.withTitle(title));
         }
 
         /**

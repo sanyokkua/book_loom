@@ -91,11 +91,6 @@ public final class PromptRequests {
             Objects.requireNonNull(context, "context");
             Objects.requireNonNull(plan, "plan");
         }
-
-        /** The segment ids of the shown slots, in order. */
-        public List<String> segmentIds() {
-            return shown.stream().map(slot -> slot.segment().id()).toList();
-        }
     }
 
     /**

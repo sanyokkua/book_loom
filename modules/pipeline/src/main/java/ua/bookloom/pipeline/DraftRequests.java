@@ -195,9 +195,4 @@ public final class DraftRequests {
             final DraftAttempt attempt, final DraftStep step, final String rejected, final String diagnostic) {
         return prompts.descriptor(Objects.requireNonNull(attempt, "attempt"), step, rejected, diagnostic);
     }
-
-    /** The prompts this draft step's requests are made and read with. */
-    DraftPrompts prompts() {
-        return prompts;
-    }
 }

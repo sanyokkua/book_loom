@@ -1,7 +1,6 @@
 package ua.bookloom.ui.control;
 
 import java.util.Objects;
-import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
@@ -86,15 +85,6 @@ public final class LayoutClass {
         host.widthProperty().addListener((observed, was, now) -> layout.update(now.doubleValue()));
         layout.update(host.getWidth());
         return layout;
-    }
-
-    /**
-     * The class now in force.
-     *
-     * @return a read-only property, {@link Width#COMPACT} until the host has a width
-     */
-    public ReadOnlyObjectProperty<Width> widthClass() {
-        return current.getReadOnlyProperty();
     }
 
     /**

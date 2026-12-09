@@ -56,15 +56,6 @@ public final class ReviewPauseFollower {
     }
 
     /**
-     * Whether the run is paused for review, which is when the panel opens on its own.
-     *
-     * @return a read-only property; FX thread only
-     */
-    public ReadOnlyBooleanProperty pausedForReview() {
-        return pausedForReview.getReadOnlyProperty();
-    }
-
-    /**
      * Whether Accept confirms the paused segment and resumes: the run is paused for review in Manual mode.
      *
      * @return a read-only property; FX thread only

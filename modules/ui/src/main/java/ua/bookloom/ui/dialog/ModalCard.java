@@ -167,15 +167,6 @@ public class ModalCard extends DialogPane implements FooterFeedback {
     }
 
     /**
-     * The card's width class.
-     *
-     * @return the size given at construction
-     */
-    public Size size() {
-        return size;
-    }
-
-    /**
      * Sets what Escape does on this card, for a card whose Escape is not a plain close (a progress dialog hides its
      * work).
      *
