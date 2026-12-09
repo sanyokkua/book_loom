@@ -1009,7 +1009,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `test_packaging_common.py`: `numeric_version_prerelease_keepsNumbers` (`APP_VERSION=1.0.0-RC1` → `NUMERIC_VERSION` is `1.0.0`), `source_zeroMajor_exitsNonZero` (`APP_VERSION=0.9.0` → exit 1, message names jpackage), `arch_word_arm64_isAarch64`, `arch_word_x86_64_isUnchanged`; each sources the script in `bash` through `subprocess`; red before the change
   - **Done when:** the four tests pass; on this machine `./gradlew :app:collectDist && APP_VERSION=1.0.0-RC1 scripts/package-macos.sh` leaves `build/package/BookLoom-1.0.0-RC1-macos-aarch64.tar.gz` and no `.dmg`; `shellcheck` is clean on the three `.sh` files
 
-- [ ] 10.4 Write the reusable `package.yml`, so the five packaging legs exist once and both the pull request and the release call them. The matrix is 110 lines today; two copies would drift. → repository (.github)
+- [x] 10.4 Write the reusable `package.yml`, so the five packaging legs exist once and both the pull request and the release call them. The matrix is 110 lines today; two copies would drift. → repository (.github)
   - **Satisfies:** design D30 "Four workflow files: build, verify, release and one reusable packaging matrix"; design D35 (the checks `package.yml` makes on each archive, the macOS icon included, and the one `smoke` input)
   - **Depends on:** 10.3
   - **Excludes:** calling it (10.5 and 10.7); `ci.yml` keeps its own matrix until task 10.5 deletes it, so pull requests stay verified between the two tasks; any change of `scripts/launch-smoke.sh`
@@ -1018,7 +1018,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `actionlint .github/workflows/package.yml` on the first draft (red until the file parses)
   - **Done when:** `actionlint` is clean; every step that starts an image carries `if: inputs.smoke` (read against the step list); the first pull-request run (10.9) is the real proof
 
-- [ ] 10.5 Replace `ci.yml` by `verify.yml`, which calls `package.yml`, so a pull request runs static analysis, core tests, window tests and five packaging legs side by side and one `verified` job sums them up. Today the same work runs in a row and takes 41 minutes. → repository (.github)
+- [x] 10.5 Replace `ci.yml` by `verify.yml`, which calls `package.yml`, so a pull request runs static analysis, core tests, window tests and five packaging legs side by side and one `verified` job sums them up. Today the same work runs in a row and takes 41 minutes. → repository (.github)
   - **Satisfies:** design D30 "Four workflow files: build, verify, release and one reusable packaging matrix"; design D32 "Caching: dependencies through setup-gradle `basic`, the build cache in its own entry, tests never cached"; design D31 "The gate after the split: three job commands that together are the gate command"
   - **Depends on:** 10.2, 10.4
   - **Excludes:** `build.yml` (10.6; between this task and 10.6 a branch push starts no run, which only delays the build of a push made in that window); the `check-docs.py` step (added by 11.12, when the repository passes it)
@@ -1027,7 +1027,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `actionlint .github/workflows/verify.yml` on the first draft (red until the file parses and every `needs` and `uses` resolves). `actionlint` cannot see a job missing from `verified`, so `verified` checks the four results by name in one shell line that fails on any value other than `success`, and the task reads that line against the job list
   - **Done when:** `actionlint` is clean; no file names `ci.yml` except the documents 10.8 rewrites; the first pull-request run (10.9) is the real proof
 
-- [ ] 10.6 Add `build.yml`, so a branch push compiles the application and the test sources unless a pull request already covers the commit: a push to `master` that came from a merged pull request, and a push to a branch that has an open pull request, start no build. Nothing verifies a direct commit to `master` otherwise, and a pull request already builds and verifies its own commits. → repository (.github)
+- [x] 10.6 Add `build.yml`, so a branch push compiles the application and the test sources unless a pull request already covers the commit: a push to `master` that came from a merged pull request, and a push to a branch that has an open pull request, start no build. Nothing verifies a direct commit to `master` otherwise, and a pull request already builds and verifies its own commits. → repository (.github)
   - **Satisfies:** design D33 "A push builds only when no pull request already covers the commit"; design D31 "The gate after the split: three job commands that together are the gate command" (the `build` command)
   - **Depends on:** 10.5
   - **Read:** `research/ci-and-release.md#a3-push-to-master-nothing-after-a-merged-pr-a-build-after-a-direct-commit`, `research/ci-and-release.md#open-decisions-for-the-owner` (decision 13); design D33
@@ -1035,7 +1035,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** run the two lookups locally with `gh` and record the output: for the commits `8d507357` → 1, `79ffede6` → 1, the tip of `feature/finish-app-for-release` → 0; for the branch `feature/finish-app-for-release` before its pull request exists → 0; and the same step with `GH_TOKEN` unset → the step prints `covered=false`
   - **Done when:** `actionlint` is clean; a push of the feature branch before its pull request exists starts one `build` run that is green and runs no `test` task (its log holds no `:test` line that executed tests); after the pull request of task 10.9 is opened, the next push shows a `build` run whose `build` job is skipped while `verify.yml` runs
 
-- [ ] 10.7 Add `release.yml`, so a tag of one of the four forms on `master` builds the five archives and publishes them with `SHA256SUMS`, running no test and starting no image; and so the same workflow can run as a dry run that publishes nothing. → repository (.github)
+- [x] 10.7 Add `release.yml`, so a tag of one of the four forms on `master` builds the five archives and publishes them with `SHA256SUMS`, running no test and starting no image; and so the same workflow can run as a dry run that publishes nothing. → repository (.github)
   - **Satisfies:** design D34 "Release: a tag on master builds five archives and publishes them; no tests and no launch check"
   - **Depends on:** 10.4, 10.5
   - **Excludes:** pushing any tag (owner action); a launch check on any leg (owner decision: `package.yml` is called with `smoke: false`); a script for the tag check (one step of the workflow)

@@ -1622,7 +1622,7 @@ under `.temporary_context/ui-audit-2026-11-14/after/` with the audit's shot numb
   - `verify.yml`: `on: pull_request: branches: [master]`. Jobs `static`, `test-core`, `test-ui`, `package`
     (`uses: ./.github/workflows/package.yml`, version `dev`, retention 14 days) and `verified`
     (`needs` all four, `if: always()`, fails unless every needed result is `success`). All four start together;
-    nothing waits for `static`. Timeouts 20 / 30 / 30 / 30 min.
+    nothing waits for `static`. Timeouts 20 / 30 / 30 min, and 45 min per packaging leg (each leg compiles cold and starts the image twice; the old 45 min ceiling of `ci.yml` stays).
   - `static` steps: strict lock check (both builds, without `--no-daemon`), the `static` command of D31,
     `python3 scripts/sync-agent-files.py --check`,
     `python3 -m unittest discover -s scripts/tests`, `python3 scripts/check-docs.py` (D40), `./gradlew checkLicense`.

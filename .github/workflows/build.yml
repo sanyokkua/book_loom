@@ -1,0 +1,79 @@
+# Build: compile the application and the test sources on a branch push, unless a pull request already covers the
+# commit (a merged one for `master`, an open one for any other branch). `verify.yml` builds and verifies those.
+# Nothing here runs a test; a direct commit to `master` is compiled, not tested.
+
+name: Build
+
+on:
+  # A branch filter alone never matches a tag push.
+  push:
+    branches: ['**']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Detect a covering pull request
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      covered: ${{ steps.lookup.outputs.covered }}
+    steps:
+      # A failed lookup means "not covered": building twice is safer than not building.
+      - name: Look up the pull request
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/master ]; then
+            count="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+              --jq 'map(select(.merged_at != null)) | length')" || count=0
+          else
+            count="$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base=master \
+              -f head="$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME" --jq length)" || count=0
+          fi
+          case "$count" in
+            ''|*[!0-9]*) count=0 ;;
+          esac
+          if [ "$count" -gt 0 ]; then covered=true; else covered=false; fi
+          echo "pull requests found: $count, covered=$covered"
+          echo "covered=$covered" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build
+    needs: detect
+    if: needs.detect.outputs.covered != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 25 (Temurin)
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+
+      - name: Restore the build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .gradle/build-cache
+          key: build-cache-${{ github.sha }}-${{ github.job }}
+          restore-keys: build-cache-
+
+      - name: Build
+        run: ./gradlew assemble testClasses :app:archTestClasses --build-cache
