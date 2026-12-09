@@ -18,7 +18,7 @@ the markup itself.
 A segment with nothing to translate — only numbers, symbols or a single letter, such as "IV" or "* * *" — is copied as
 it is, with no model call.
 
-## The four stages
+## The stages of a run
 
 A run goes through three stages, and export is a separate step after it.
 
@@ -48,8 +48,9 @@ boundary. Each request carries context, so the model does not translate a paragr
   it passes the same checks as a fresh draft.
 
 Each answer then goes through code repairs (quotes, apostrophes, spacing in the target language's style) and the
-checks described below. A segment that fails a check gets at most **one repair call** that names every problem. The
-repaired text is kept only if it is no worse than the draft; otherwise the draft stays.
+checks described below. Balanced and Max ask for one correction when a check finds a problem serious enough to fix;
+that call names every problem. Fast only asks for another draft when formatting marks are still missing. The
+corrected text is kept only if it is no worse than the draft; otherwise the draft stays.
 
 Progress is saved after every group of segments. A stop, a crash or a restart loses at most the group in flight.
 
@@ -58,8 +59,8 @@ Progress is saved after every group of segments. A stop, a crash or a restart lo
 When the last chapter is drafted, BookLoom looks at the book as a whole.
 
 First, with no model call: names the book agrees on are fixed in place, an old spelling of a name is replaced
-everywhere, and dialogue gets one style (dashes or quotation marks, not both). Then a last check runs over every
-segment, and the doubtful ones are listed.
+everywhere, and dialogue gets one style (dashes or quotation marks, not both). Then BookLoom checks accepted passages
+again if you have not already reviewed them, and the doubtful ones are listed.
 
 Then, depending on the quality level, the model rereads **windows**: a few doubtful paragraphs with a neighbour on
 each side. It answers with small edits ("replace *пішов* with *пішла*"), not a new translation. An edit is applied
@@ -67,9 +68,9 @@ only if the text it names occurs exactly once, and only if the checks find the r
 
 ### 4. Export
 
-Export writes the book in its original format and opens it again to check that structure, IDs and fonts survived.
-It makes **no model call**. You can export at any time; segments not translated yet are written in the source
-language.
+Export writes the book in its original format. BookLoom reopens the saved book and checks the number of passages and
+the formatting inside them. It makes **no model call**. You can export an unfinished book after pausing or stopping
+the run; segments not translated yet are written in the source language.
 
 ## Quality levels
 
@@ -79,14 +80,15 @@ You choose the level per book in the Book Brief.
 |---|---|---|
 | **Fast** | none, except one re-draft when formatting marks were lost | no model calls; doubtful segments are marked for your review |
 | **Balanced** | one repair per segment that fails a check | one call per window of marked and doubtful paragraphs |
-| **Max quality** | as Balanced | as Balanced, then a second round over the whole book |
+| **Max quality** | as Balanced | as Balanced, then a second round over the story text |
 
-Max is the slowest. On one test book with a small local model it made about a fifth fewer errors than Balanced and
-took about 1.8 times as long.
+Max is the slowest, because it rereads more of the book. The figures from the test books are in the
+[evaluation](../evaluation/results-finish-release.md).
 
-**By the AI model** is the default for new books. When the translation starts, BookLoom picks **Fast** for a small
-model (under 14 billion parameters, or one it does not recognise) and **Balanced** for a larger one. On a small model
-the proofread costs about a quarter of the run and changes about 1 % of the text, so it is not worth the wait.
+**By the AI model** is the default for new books. When the translation starts, BookLoom picks **Fast** for models with
+fewer than 14 billion internal values (parameters, the numbers a model learned), or for models it does not recognise.
+It picks **Balanced** for a larger one. On a small model the proofread costs about a quarter of the run and changes
+about 1 % of the text, so it is not worth the wait.
 
 ## The checks every answer passes
 
@@ -123,8 +125,9 @@ a flagged segment is written with its machine translation if it has one, or in t
 ## Where your text goes
 
 BookLoom sends book text only to the provider you set in Settings. **Your book stays private when you use a local
-model**, such as Ollama or LM Studio on this computer. With a provider outside this computer, the text you translate
-is sent to that provider's host; that is your choice, and BookLoom does not ask for extra consent.
+model**, such as Ollama or LM Studio on this computer. With a provider outside this computer, including a cloud model
+you select through a program installed here, the text you translate is sent to that provider's host; that is your
+choice, and BookLoom does not ask for extra consent.
 
 What BookLoom never does:
 

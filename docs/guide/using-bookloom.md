@@ -60,7 +60,7 @@ Other verdicts you may meet:
 **About this book** opens a fold with the file, format, title, author and language, the chapter tree and every
 segment as BookLoom split it. A **segment** is one paragraph, heading, caption or similar piece of text. The fold
 also shows a **round-trip check**: BookLoom writes the book back untranslated and compares it with the original, so
-you know before translating that nothing will be lost.
+you see before translating whether BookLoom can save a copy of the book.
 
 Then choose one of two buttons:
 
@@ -73,7 +73,7 @@ Then choose one of two buttons:
 
 ## Book Brief
 
-![The Book Brief with languages, tone, translation choices and the quality card](../screens/03-book-brief.png)
+![The Book Brief with the languages, the translation choices and the tone filled in from the book](../screens/03-book-brief.png)
 
 The brief tells the model what kind of book this is. Most fields are filled from the file; you mainly review them.
 
@@ -94,12 +94,12 @@ The brief tells the model what kind of book this is. Most fields are filled from
 - **Quality and speed.** Fast, Balanced or Max quality, with an estimate of the time for this book on this computer.
   [How translation works](how-translation-works.md#quality-levels) explains each level.
 
-While a translation runs, the brief is read-only; **Pause** lets you change it, and the change applies to segments
-not translated yet.
+While a translation runs, the brief is read-only. Pause to edit it; the change applies to segments not translated
+yet. Once BookLoom has processed a segment, the project's languages stay fixed.
 
 ## Names & style
 
-![The Names & style table with suggested, pinned and locked names](../screens/04-names-and-style.png)
+![The Names & style table after Prepare names automatically, with the suggested translations](../screens/04-names-and-style.png)
 
 This step is optional. If you skip it, BookLoom prepares the names when the translation starts.
 
@@ -120,7 +120,7 @@ The buttons above the table:
   them.
 - **Scan**, **Review** and **Translate** do the same work in separate steps.
 - **Accept all** checks every suggested translation against the target language's rules and accepts those that
-  pass. **Confirm suggested genders** makes every "likely" gender your own.
+  pass. **Confirm suggested genders** accepts every gender the model marked as "likely".
 - **+ Add**, **Import...** and **Export...** (a CSV file, handy for the next book of a series).
 
 **Start translation** starts the run and opens Translating. If some rows have no translation, a dialog asks first:
@@ -165,8 +165,8 @@ gender** and **All segments**. For the chosen segment the desk shows the source,
 **What may be wrong** (for example "a name may not match the glossary"), **What the model saw**, and **Suggestion**.
 
 - **✓ Accept & next** keeps the model's translation.
-- Edit the text and press **✓ Save my edit & next** to keep yours. Formatting marks appear as small chips; keep them
-  in place.
+- Edit the text and press **✓ Save my edit & next** to keep yours. Leave the small formatting labels in the text;
+  they keep features such as italics and links.
 - **More ▾** holds **Leave for later**, **Try again**, **Try again with a note...** (for example "Keep it more
   formal."), **Undo my edit** and **Undo proofread**.
 
@@ -176,9 +176,9 @@ The desk is read-only while the run translates; **Pause** makes it editable.
 
 ![The Export screen with the file name, side files and the title card](../screens/08-export.png)
 
-Export writes the translated book in its original format. You can export at any time, even with segments still
-untranslated: those are written in the source language, and the screen says how many. While a run is translating,
-pause or stop it first.
+Export writes the translated book in its original format. Pause or stop a running translation before exporting. You
+can save the book before translation is complete: segments still untranslated are written in the source language, and
+the screen says how many.
 
 - **Save as** and **Change...** choose the file. **✦ Suggest a name** asks the model for a file name built from the
   translated title and author.
@@ -188,8 +188,8 @@ pause or stop it first.
   A name opens Names & style.
 - **Also save:** the glossary as CSV, a bilingual HTML page (original and translation side by side), and a quality
   report of what needed review.
-- **⬇ Export book** writes the file, opens it again and checks that structure, IDs and fonts survived. If the file
-  exists, BookLoom asks before replacing it. Exporting makes no call to the AI model.
+- **⬇ Export book** writes the file, opens it again and checks the number of passages and the formatting inside them.
+  If the file exists, BookLoom asks before replacing it. Exporting makes no call to the AI model.
 
 When it is done, **Open book**, **Open folder** and **Copy path** are offered.
 

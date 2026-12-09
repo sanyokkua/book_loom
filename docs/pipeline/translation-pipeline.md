@@ -12,7 +12,7 @@ The shape is "three stages, one repair, never worse" (ADR-0046). Classes named h
 |---|---|---|
 | Import | The book is read into a fixed skeleton and an ordered list of paragraphs (segments). Inline markup such as italics is hidden behind tokens like `⟦g0⟧`. A book already stored is recognised and not imported twice. | none |
 | Book Brief, Names & style | Optional, by hand: languages, narrator, name policy, quality, and the glossary of names. | only when the person asks |
-| Prepare | Whatever the person left undone: a code scan for names, the brief suggestion, the names pass. | brief and names calls, each once per project |
+| Prepare | Whatever the person left undone: a code scan for names, the brief suggestion, the names pass. | the brief and names steps each run to completion once per project; either can make several model requests |
 | Translate | Paragraphs go to the model in small batches; code checks every reply; at most one repair call per paragraph. Saved chunk by chunk. | drafts and repairs |
 | Proofread | A consistency pass by code, then, at Balanced and Max, the model re-reads the paragraphs that were marked. | proofread calls (Balanced, Max) |
 | Export | The book is put back together in its own format. | none |
@@ -56,7 +56,8 @@ An invented English paragraph, translated into Ukrainian:
    repair call. Had the model written `Мара открыла`, the alphabet check would have found `ы` and the paragraph would
    get its one repair.
 5. **Consistency pass.** If one other paragraph wrote `Марра`, it is changed to `Мара` by code.
-6. **Proofread.** Nothing is marked on this paragraph, so no model reads it again.
+6. **Proofread.** Nothing is marked on this paragraph. Balanced skips this unmarked passage; Max can reread it in the
+   second round.
 7. **Export.** The tokens become italics again; the EPUB is written.
 
 ## Prepare
@@ -70,7 +71,7 @@ The Prepare stage settles what the run needs before the first draft. The code pa
   shown; it never changes the brief.
 
 Then, in a run from the window or the command line, `run/PrepModelSteps` does the two model steps the person has not
-done yet, each once per project:
+done yet. Each step runs to completion once per project and can make several model requests:
 
 - **Brief suggestion.** On a brief nobody filled, the model reads a few passages and suggests genre, voice and
   audience. They are applied by the same rule the Book Brief's Apply button uses. A brief the person filled is left
@@ -97,10 +98,17 @@ The job (`TranslationJobImpl`, one job thread) walks the pending paragraphs in r
   model's budget for the current part (`context/WindowBudgets`) and at every chapter boundary, so no batch spans two
   chapters. A paragraph larger than the budget alone is split (`chunk/OversizedSplit`). Token counts are estimates
   from character counts (`chunk/TokenEstimator`).
-- **Batches.** Drafts go out as one JSON batch, `{"items":[{"id","target"}]}` (`batch/BatchDrafter`,
-  `batch/BatchReplyParser`). The batch size comes from the model's profile; an unknown model gets 2.
-  `chunk/BatchSizeController` halves the batch after a wrong, missing or merged id and grows it back one item after a
-  clean streak, never above the start size. Why small batches: a model that loses an item then loses little.
+- **Batches.** Drafts go out as one JSON batch (`batch/BatchDrafter`, `batch/BatchReplyParser`). The batch size comes
+  from the model's profile; an unknown model gets 2. `chunk/BatchSizeController` halves the batch after a wrong,
+  missing or merged id and grows it back one item after a clean streak, never above the start size. Why small
+  batches: a model that loses an item then loses little. A reply looks like this:
+
+  ```json
+  {"items":[{"id":"1","target":"Мара відчинила двері."}]}
+  ```
+
+  The `id` ties each translated item back to its source paragraph, so a reply with a lost or swapped item is
+  detected.
 - **Missing items.** Two or more missing ids get one format re-ask; an id still missing gets a batch of one. These do
   not count as the repair.
 - **Cut replies.** A single draft cut off by the length cap is sent once more with another seed and twice the cap,
@@ -192,10 +200,12 @@ exported in the source language, even when the model can translate it.
 
 - The draft uses the context that paragraph would see now and its own seed, and gets no repair call.
 - If the checks accept it, the paragraph becomes ACCEPTED.
-- If they refuse it, the text is still kept as the paragraph's translation when it is a real translation: it
-  restored, and none of `language-identity`, `refusal`, `locked-term`, `kept-run`, `protocol-leak`, `echo`, `script` and
-  `repetition` failed (`heal/MachineTarget`). A lost sentence or a length finding leaves text a reader can read; it
-  stays FLAGGED and listed on the review desk.
+- If they refuse it, the text is still kept as the paragraph's translation when it is a real translation
+  (`heal/MachineTarget`): BookLoom can keep a draft for review if it restored the formatting and the checks found none
+  of these problems: the wrong language (`language-identity`), a refusal (`refusal`), a changed locked name
+  (`locked-term`, `kept-run`), copied instructions (`protocol-leak`), the source copied back (`echo`), letters of the
+  wrong alphabet (`script`) or a repeated passage (`repetition`). A lost sentence or a length finding leaves text a
+  reader can read; it stays FLAGGED and listed on the review desk.
 - A paragraph the person edited, reviewed or skipped while the call was out keeps what the person made of it.
 - The last drafts are saved in one transaction. A stop between two of them keeps what was decided, and the next run
   drafts only what still waits.
@@ -334,14 +344,17 @@ requests; the method and figures are in [docs/evaluation](../evaluation/README.m
 - **No list of recurring common words is kept.** Its model calls were a tenth of the run (204 s), and 58 of 60 reading
   calls answered nothing. Instead: names only, learned and pinned by code ([Proofread](#proofread)).
 - **No earlier-chapters block, recently-present card or dialogue reminder is sent.** In a replay of real requests
-  with and without them, readers saw no difference (+0.14 on the large model, −0.01 on the small one, noise band 0.3);
-  the dialogue reminder was relevant to 0 of 405 paragraphs. Instead: the glossary rows, the only block with a proven
-  effect ([context-glossary-memory.md](context-glossary-memory.md#what-a-draft-call-sees)).
+  with and without them, readers found no clear improvement when these reminders were included; the dialogue reminder
+  was relevant to 0 of 405 paragraphs. The scores and their scale are in
+  [results-finish-release.md](../evaluation/results-finish-release.md). Instead: the glossary rows, the only block
+  with a proven effect ([context-glossary-memory.md](context-glossary-memory.md#what-a-draft-call-sees)).
 - **No gender comes from a pronoun tally, a declension guess or a first-name list.** A pronoun after a name is often a
   neighbour's, and a first name proves no gender. Instead: the person's choice, the model's reading of cited passages,
   or past-tense verbs right after the name ([context-glossary-memory.md](context-glossary-memory.md#narrator-and-gender)).
-- **The model name scan is not part of a run.** The code scan over the whole book already finds the names, and the
-  model never decides which names exist. Instead: the code scan, then the names pass ([Prepare](#prepare)).
+- **The model's own name scan is not part of a run.** It is a separate action on the Names & style screen. In a run,
+  BookLoom scans the whole book by code for possible names; during Prepare the model then reviews those candidates and
+  says which are names, and suggests their renderings. Instead of a model scan: the code scan, then the names pass
+  ([Prepare](#prepare)).
 - **No model gets a prompt or reply format of its own.** The app's fixed rules and reply format are not what makes a
   text bad (4.54 against 4.54 on the strong model), and the format changed reliability and speed, not quality.
   Instead: one prompt for every model; a model's profile only sets how requests are switched and sized

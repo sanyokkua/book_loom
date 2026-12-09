@@ -433,4 +433,44 @@ a run and on Names & style, and read the `scroll:` lines of `ua.bookloom.ui.cont
 
 ## Screenshots
 
-<!-- filled when the screenshots are retaken -->
+The pictures in `docs/screens/` come from the packaged app, run on an empty data folder with the invented sample book.
+Retake them when a screen changes. Each file stays under 4 MB.
+
+1. Build and package the app, then copy it out of `build/` (a later `clean` would delete it under the running app):
+
+   ```bash
+   ./gradlew :app:collectDist && scripts/package-macos.sh
+   mkdir -p .temporary_context/shots/data && cp -R build/package/BookLoom.app .temporary_context/shots/
+   ```
+
+2. Start it with its own data folder and a fixed window size, so every shot has the same size:
+
+   ```bash
+   open -n .temporary_context/shots/BookLoom.app --env BOOKLOOM_DATA_DIR=$PWD/.temporary_context/shots/data --env "BOOKLOOM_WINDOW=80 60 1280 840 false"
+   ```
+
+3. Pick the model `gemma4:e4b-nvfp4` in the first-start dialog and switch to the light theme.
+4. Walk the workflow with `modules/app/src/test/resources/fixtures/earth-gravity/earth-gravity.epub`, English into
+   Ukrainian, and take each shot of the window alone: run the command, press Space, then click the BookLoom window
+   (`-o` leaves out the window shadow).
+
+   ```bash
+   screencapture -o -i docs/screens/01-projects-empty.png
+   ```
+
+| File | What is on screen |
+|---|---|
+| `01-projects-empty.png` | Projects on first launch, after the model is picked |
+| `02-import.png` | Import with the sample book opened |
+| `03-book-brief.png` | Book Brief: Ukrainian chosen, then **Fill in from the book** applied |
+| `04-names-and-style.png` | Names & style after **Prepare names automatically** |
+| `05-translating.png` | Translating, a minute into the run |
+| `06-finished.png` | Translating after the run (close the review desk first) |
+| `07-review-desk.png` | The review desk that opens when the run finishes |
+| `08-export.png` | Export, before **Export book** |
+| `09-settings-providers.png` | Settings › Providers with **Connection details** open |
+| `10-settings-models.png` | Settings › Models |
+| `11-settings-automation.png` | Settings › Automation |
+| `12-dark-theme.png` | Names & style in the dark theme |
+
+Export writes beside the source book by default; move the exported files out of the fixture folder afterwards.

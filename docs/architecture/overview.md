@@ -25,7 +25,7 @@ run continues where it stopped. Export is a separate action and never calls the 
 | Private when used with local models | With a local model the book stays on this computer. With a provider on another computer, the text being translated goes to that provider's host; that is the person's choice, and there is no consent step for it. |
 | The book keeps its structure | The parsed book is never rebuilt; only text and a short list of attribute values change. |
 | One model call at a time | A local model serves one request well; all calls wait in one queue (`InferenceGate`). |
-| Failures are values | Every call between modules returns a `Result`; no exception crosses a module edge. |
+| Failures are values | Operations between modules return a `Result`; no exception crosses a module edge. |
 | No stored secrets | A provider's key is stored as the *name* of an environment variable, never as the key itself. |
 
 ## Module layering
@@ -55,8 +55,9 @@ flowchart TD
     util --> api
 ```
 
-The picture leaves out some arrows to stay readable: every module may also use `:api` and `:util`, and `:app` may use
-every module. The exact list of allowed edges is `ModuleGraph.ALLOWED_EDGES` in
+The picture leaves out some arrows to stay readable: all other modules can use `:api`, the modules above `:util` can
+use `:util`, and `:app` may use every module. The `:api` module depends on no other BookLoom module. The exact list of
+allowed edges is `ModuleGraph.ALLOWED_EDGES` in
 `modules/app/src/archTest/java/ua/bookloom/archtest/ModuleGraph.java`, and a test fails the build on any other edge.
 Only `:ui` and `:app` may use JavaFX.
 
@@ -167,9 +168,9 @@ window's place for a restart and closes the database (`AppLifecycle.close`). The
 so the new copy never meets files that are still held. The window's size and place go with it.
 
 **Safe file writes.** A file BookLoom writes, such as a glossary CSV or an exported book, is first written to a new
-hidden file beside the target, then moved onto the target in one step (`ATOMIC_MOVE` with replace). A reader never sees
-a half-written file, and a crash leaves the old file intact. `FileWrites` does this for text files and `Publication`
-for exported books.
+hidden file beside the target. BookLoom then replaces the target in one operation where the file system supports it
+(`ATOMIC_MOVE` with replace), so a reader never sees a half-written file. If the file system has no atomic move, it
+falls back to an ordinary replacement. `FileWrites` does this for text files and `Publication` for exported books.
 
 ## Data flow: import to export
 
@@ -211,8 +212,9 @@ flowchart TD
 
 ## Error envelope
 
-Every interface method in `:api` returns a `Result<T>`: a small box that holds either the answer or an error, never
-both. The caller asks `isOk()` or `isErr()` and does not need a `try`/`catch`.
+Operations such as opening a book or running a translation return `Result<T>`: a small box that holds either the
+answer or an error, never both. Job controls such as `TranslationJob.pause()` return `void`. The caller asks `isOk()`
+or `isErr()` and does not need a `try`/`catch`.
 
 ```java
 Result<Document> opened = documents.open(Path.of("book.epub"));
@@ -233,8 +235,8 @@ per-module error type, so the window can show any failure the same way.
 - `details` can only be built through `SafeDetails`, which accepts a short list of harmless facts (HTTP status,
   endpoint host, model name, timeout, attempt count, check names). An exception message, a request body or a secret
   cannot get in. `cause` goes to the log and is never shown.
-- Every public interface method catches any unexpected `Exception` at its edge and returns it as `internal`. An
-  `Error` (such as out of memory) is never swallowed.
+- Every public interface method that returns a `Result` catches any unexpected `Exception` at its edge and returns it
+  as `internal`. An `Error` (such as out of memory) is never swallowed.
 - A failure is logged once, where the `AppError` is made.
 - Long work returns what it finished. A run that loses its provider halfway still keeps every translated segment, and
   export stays available. A normal Stop is not an error: the run returns `Result.ok` with a report whose end is
@@ -248,7 +250,7 @@ per-module error type, so the window can show any failure the same way.
 | Background work runs on two injected pools | `@BackgroundExecutor`: a fixed pool of daemon threads for runs and similar work. `@IoExecutor`: one virtual thread per task, for many small waits such as checking providers. Both are made in `AppModule`. Model calls never use virtual threads. |
 | One model call at a time | `InferenceGate` is a semaphore with one permit; every client call passes through it (`GatedChatModel`). A caller waits its turn; the gate never refuses (ADR-0008). |
 | Pause and Stop act at once | `JobControl` interrupts the job's thread inside `CancellableChatModel`; the client returns `cancelled` and the permit is freed. |
-| A stuck call ends | Each call has an output limit, a timeout and one retry. `StallWatchdog` ends a call held 1.5 times its timeout, and a run with no decision for 20 minutes. |
+| A stuck call ends | Each call has an output limit and a timeout. A retryable failure allows up to three attempts in total, with at most two attempts ending in a timeout (`RetryPolicy`). `StallWatchdog` ends a call held 1.5 times its timeout, and a run with no decision for 20 minutes. |
 | No `synchronized` in new code | Immutable data, one owning thread, `java.util.concurrent`, or the gate instead. |
 | Resume | A chunk's decisions are saved in one transaction, so after a pause or a crash the run continues at the first open segment without redoing accepted work. |
 
@@ -264,8 +266,9 @@ Storage has two sets of classes behind the same `:api` interfaces:
 
 How the SQLite file is used:
 
-- WAL mode through `sqlite-jdbc` and JDBI, with plain SQL and no ORM. Every connection sets `journal_mode=WAL`,
-  `foreign_keys=ON`, `synchronous=NORMAL` and a busy timeout.
+- SQLite keeps recent writes in a separate log (WAL mode), so reads can continue while a save is in progress. The code
+  uses `sqlite-jdbc` and JDBI with plain SQL and no ORM. Every connection sets `journal_mode=WAL`, `foreign_keys=ON`,
+  `synchronous=NORMAL` and a busy timeout.
 - Reads use their own connections. Every write goes through one writer thread (`WriteExecutor`). A caller that is
   interrupted while waiting keeps waiting until the write has committed or rolled back, so a saved write is never
   reported as lost.
@@ -303,14 +306,15 @@ How to find and share them: [running](../development/running.md).
 
 ## Offline and privacy
 
-- BookLoom makes no network call by itself: no update check, no statistics, no crash reports.
+- Apart from the first-launch check below, BookLoom makes no network call by itself: no update check, no statistics, no
+  crash reports.
 - The expected calls go to the provider the person configured, and only when they act: a translation, a model list, a
   check, or engine detection on Save, Test or Detect again (ADR-0010, ADR-0047).
-- **One exception (ADR-0044).** On the very first launch only, after the window appears, BookLoom asks
-  `http://127.0.0.1:11434` (Ollama, `/api/tags`) and `http://127.0.0.1:1234/v1` (LM Studio, `/models`) for their model
-  lists, to offer a model. Both addresses are on this computer; no text is sent; no answer is not an error; it never
-  repeats by itself. The code is `LocalModelProbe` in `:ui`, and the stored setting `firstLaunch.probed` records that
-  it ran.
+- **One exception (ADR-0044).** On the very first launch only, after the window appears, BookLoom checks this computer
+  for Ollama and LM Studio. It asks `http://127.0.0.1:11434` (Ollama, `/api/tags`) and `http://127.0.0.1:1234/v1`
+  (LM Studio, `/models`) for their model lists, to offer a model. Both addresses are on this computer; no book text is
+  sent; no answer is not an error; it never repeats by itself. The code is `LocalModelProbe` in `:ui`, and the stored
+  setting `firstLaunch.probed` records that it ran.
 - Opening a book never fetches anything: an XML DOCTYPE is answered from a bundled list. Fonts, icons and styles are
   packaged.
 - Model advice comes from the computer's memory size, read locally. A suggested `ollama pull` command is shown as
@@ -343,20 +347,18 @@ JavaFX thread, logging at every level) are checked in review; see `AGENTS.md`.
 
 ## What is built
 
-The app as it stands after the `redesign-translation-pipeline` change (archived 2026-11-12). `AGENTS.md` names the
-change in progress.
+What each part does today. Accepted limits are in [known limits](../known-limits.md).
 
 | Part | What it does today |
 |---|---|
-| Document engine (`:document`) | The four formats in and out, markup hidden behind `⟦gN⟧` placeholders, the placeholder check, book inspection, sentence splitting, the extra unit for titles, tables of contents and image text. Checked on the owner's own collection of books (235 at the last sweep). |
-| Model layer (`:llm`) | Ollama-native and OpenAI-compatible clients, engine detection, per-model settings, bundled knowledge about model sizes and languages, provider checks and model lists. Every call has an output limit, a timeout and one retry, and passes the one-at-a-time gate. |
+| Document engine (`:document`) | The four formats in and out, markup hidden behind `⟦gN⟧` placeholders, the placeholder check, book inspection, sentence splitting, the extra unit for titles, tables of contents and image text. |
+| Model layer (`:llm`) | Ollama-native and OpenAI-compatible clients, engine detection, per-model settings, bundled knowledge about model sizes and languages, provider checks and model lists. Every call has an output limit and a timeout. A retryable failure allows up to three attempts in total, with at most two attempts ending in a timeout (`RetryPolicy`). Every call passes the one-at-a-time gate. |
 | Pipeline (`:pipeline`) | Three stages: Prepare, Translate (chunks, checks, one repair kept only if not worse, translation memory), Proofread. A run is complete only after Proofread. Export is separate and calls no model. |
 | Window (`:ui`, `:app`) | Five steps (Import, Book Brief, Names & style, Translating, Export), Settings, a Projects screen, English and Ukrainian, light and dark themes, a tooltip on every control. |
 | Command line | `:app:translate` and `scripts/e2e-fixture.sh` run a whole book without a window. |
 | Storage | Projects in `bookloom.db`; each chunk saved in one transaction; an outdated file set aside until the first release (ADR-0043). |
 
-Accepted limits are in [known limits](../known-limits.md). Figures from the closing run of the redesign:
-[closing run](../evaluation/results-redesign-closing-run.md).
+Figures from the closing run of the redesign: [closing run](../evaluation/results-redesign-closing-run.md).
 
 ## See also
 

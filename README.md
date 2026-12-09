@@ -1,13 +1,17 @@
 # BookLoom
 
+*Download BookLoom, choose a translation model, or build the app from source.*
+
 BookLoom is a desktop app that translates whole books. It reads EPUB, FB2, Markdown and TXT files.
 
-The translation is done by a model on your own computer, through Ollama or LM Studio. Any server that speaks the
-OpenAI API also works. BookLoom changes only the text. The structure, images and fonts of the book stay as they were.
+The translation is done by a language model. It can run on your own computer, through Ollama or LM Studio. Any server
+that speaks the OpenAI API also works. BookLoom preserves the book's layout and media: structure, images and fonts
+stay as they were. It also updates the language and sorting information in EPUB files.
 
-BookLoom is private when used with local models: the book stays on this computer. If you choose a provider outside
-this computer, the text being translated is sent to that provider's host. That is your own choice. Opening a book
-never needs the network, and BookLoom has no account, no telemetry and no update check.
+BookLoom is private when used with local models: the book stays on this computer. A cloud model receives the text
+being translated, even when you select it through a program installed on this computer. If you choose a provider
+outside this computer, the text being translated is sent to that provider's host. That is your own choice. Opening a
+book never needs the network, and BookLoom has no account, no telemetry and no update check.
 
 ![The Translating screen shows progress, the current chapter and the translated text as it arrives.](docs/screens/05-translating.png)
 
@@ -23,7 +27,8 @@ Each release has five archives and a checksum file:
 | Linux, 64-bit Intel or AMD | `BookLoom-<version>-linux-x86_64.tar.gz` |
 | Linux, ARM | `BookLoom-<version>-linux-aarch64.tar.gz` |
 
-`SHA256SUMS` lists the checksum of each archive. To check a download, put it next to `SHA256SUMS` and run:
+Use `SHA256SUMS` to check that your downloaded file matches the release file. Put the download next to `SHA256SUMS`
+and run:
 
 ```bash
 shasum -a 256 -c SHA256SUMS --ignore-missing     # macOS and Linux
@@ -58,7 +63,7 @@ The screens show invented sample books.
 
 ## Choosing a model
 
-A larger model translates better. Which one is best also depends on the language pair. BookLoom reads how much
+A larger model can translate better. Results depend on the model and the languages. BookLoom reads how much
 memory the computer has and shows advice under the model field. It reads the memory locally, with no network call.
 The advice says:
 
@@ -73,8 +78,9 @@ suggestions, not requirements: any model your server offers can be chosen.
 ## Provider keys
 
 A key is never stored by BookLoom. A provider that needs one (LM Studio with a key, OpenAI, a company gateway) takes
-only the name of an environment variable. In Settings, Providers, the field is called "Key variable". BookLoom reads
-the key from that variable each time it makes a call.
+only a name, never the key itself. In Settings, Providers, the field is called "Key variable". In **Key variable**,
+enter a name such as `LMS_KEY`. BookLoom uses that name to look up the key in your computer's settings (an
+environment variable) each time it makes a call.
 
 Type the bare name, for example `LMS_KEY`, not `$LMS_KEY`. An app opened from the Dock, the Start menu or a file
 manager does not see `export` lines in a shell profile, so set the variable for your user account:

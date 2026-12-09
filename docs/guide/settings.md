@@ -48,7 +48,7 @@ llama-server, OpenRouter, Unsloth, or a generic OpenAI-compatible server. It sha
 **Detect again** asks once more and never reaches the model, so it also works during a translation. **Treat this
 server as...** names the program yourself when detection is wrong, for example behind a proxy; detection never
 overwrites that choice. When an OpenAI-compatible address turns out to be Ollama, the form offers Ollama's own
-connection, which keeps the window and sampling controls.
+connection. With it you can set how much text the model can read and how varied its wording can be (see Models).
 
 **Checks.** They use the values in the form, saved or not, and change nothing.
 
@@ -57,7 +57,7 @@ connection, which keeps the window and sampling controls.
 | Test connection | The server answers at the address. No book text is sent |
 | Test models | The server lists its models, and the chosen one is in the list |
 | Test inference | One short request to the chosen model, timed. Needs a model |
-| Test advanced features | A few short calls with invented text: does the server honour a fixed answer shape, turning reasoning off, `top_k`/`min_p`, and an answer-length cap? A translation then sends only what works. Cannot run during a translation |
+| Test advanced features | A few short calls with invented text. Tests whether the server follows a requested reply format, turns thinking off, accepts word-choice settings (`top_k`, `min_p`), and limits reply length. A translation then sends only what works. Cannot run during a translation |
 
 **Test with details** opens a window with the request as sent and the reply as it arrives, with time and speed.
 **Copy as curl** copies the request with the key replaced by `••••`.
@@ -97,23 +97,23 @@ in the Book Brief.
 | | Fast | Balanced | Max quality |
 |---|---|---|---|
 | Fixing calls | none, marks for review (lost formatting marks retried once) | one repair per piece | one repair per piece |
-| Proofread | marks for review, no model calls | marked and doubtful windows | marked and doubtful windows, then the whole book re-read |
-| Extra model calls | none | about one call per marked passage | the same, plus one call per few paragraphs of the whole book |
+| Proofread | marks for review, no model calls | marked and doubtful windows | marked and doubtful windows, then Max also rereads eligible story passages in small groups |
+| Extra model calls | none | about one call per marked passage | the same, plus one call per few story paragraphs |
 
 The time limits are fixed:
 
 | Limit | Value |
 |---|---|
 | Names, brief, file name | 120 s (longer for a model that always thinks) |
-| Other calls | 0.5 s per expected token, at least the provider's request timeout, at most 600 s |
-| Silence while streaming | 60 s |
+| Other calls | Half a second per expected token, up to 10 minutes. The provider's request timeout is used if it is longer |
+| Silence while streaming | For Ollama, stop waiting after 60 s without new text, or sooner if the provider's request timeout is shorter |
 | Tries | up to 3; a slow answer is asked again once, shorter |
 
 ## Automation
 
 | Setting | Default | What it changes |
 |---|---|---|
-| When to stop and ask you | Never — translate unattended | **Never** translates the whole book and leaves review for the end. **When something needs review** pauses at each segment that needs a look. **After every segment** pauses after each one. Reaches the next translation that starts |
+| When to stop and ask you | Never — translate unattended | **Never** translates the whole book and leaves review for the end. **When something needs review** pauses at each segment that needs a look. **After every segment** pauses after each one. This setting applies when you start the next translation |
 | Default quality for new books | By the AI model | **By the AI model** picks Fast on a small model and Balanced otherwise, when the translation starts. Or Fast, Balanced, Max quality. A book takes this when first opened; then it keeps its own in the Book Brief |
 | Open the review desk when a translation finishes with segments to review | on | Shows the segments to review as soon as a run ends |
 | Keep the computer awake while translating | on | Asks the system not to sleep while BookLoom waits on the model. A closed lid still sleeps |
