@@ -9,6 +9,7 @@ import java.util.stream.LongStream;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
+import javafx.scene.input.MouseButton;
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.pipeline.CallItem;
@@ -107,6 +108,27 @@ class LiveAllCallsTest extends LiveCardTestBase {
         awaitFx(() -> sayAndOutput().contains("Translate is done."));
 
         assertThat(waiting).containsExactly("Working on Translate.", "Nothing yet.");
+        assertThat(sayAndOutput()).containsExactly("Translate is done.", "Джерело 1");
+    }
+
+    // IF a row chosen on the release of a press (a touch screen, or a press the window handled a turn earlier) were not
+    // taken as the person's choice, THEN the list would mark that row while the detail still showed the call before.
+    @Test
+    void allCalls_rowPressedAndReleasedInTwoTurns_showsTheChosenCall() {
+        final CallSnapshot first = draft(1).answered("{\"1\":\"Джерело 1\"}", null, Duration.ofSeconds(3))
+                .withItems(List.of(new CallItem("1", "s-1", "Джерело 1", CallItemStatus.OK, List.of())));
+        final CallSnapshot second = draft(2).answered("{\"1\":\"Джерело 2\"}", null, Duration.ofSeconds(3))
+                .withItems(List.of(new CallItem("1", "s-2", "Джерело 2", CallItemStatus.OK, List.of())));
+        showLive(LiveRowFixtures.calls(LiveRowFixtures.rows(2, Stage.IN_CALL), List.of(first, second)));
+        onFx(() -> button("translating-live-all-calls").fire());
+        WaitForAsyncUtils.waitForFxEvents();
+
+        moveTo(required("progress-step-1"));
+        press(MouseButton.PRIMARY);
+        WaitForAsyncUtils.waitForFxEvents();
+        release(MouseButton.PRIMARY);
+        WaitForAsyncUtils.waitForFxEvents();
+
         assertThat(sayAndOutput()).containsExactly("Translate is done.", "Джерело 1");
     }
 

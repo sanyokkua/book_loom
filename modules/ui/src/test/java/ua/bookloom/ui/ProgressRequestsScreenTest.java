@@ -12,9 +12,11 @@ import java.util.concurrent.TimeoutException;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TitledPane;
+import javafx.scene.input.MouseButton;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.pipeline.CallItem;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.CallSnapshot;
@@ -37,7 +39,7 @@ class ProgressRequestsScreenTest extends ProgressWorkTestBase {
     private static final String STAGE = "names-knowledge";
     private static final String WIRE = "{\"model\":\"m\",\"messages\":[]}";
     private static final String RAW = "{\"done\":true}";
-    private static final List<String> NAMES = List.of("Faquarl", "Ramuthra");
+    private static final List<String> NAMES = List.of("Orvel", "Tamsin Hale");
 
     private static CallSnapshot waiting() {
         return CallSnapshot.waiting(
@@ -57,7 +59,7 @@ class ProgressRequestsScreenTest extends ProgressWorkTestBase {
     private static CallSnapshot answered() {
         return waiting()
                 .answered("{\"items\":[]}", null, Duration.ofSeconds(4))
-                .withItems(List.of(CallItem.answered("Faquarl", "male, character"), CallItem.asked("Ramuthra")));
+                .withItems(List.of(CallItem.answered("Orvel", "male, character"), CallItem.asked("Tamsin Hale")));
     }
 
     private static LiveCalls panel(final CallSnapshot call) {
@@ -94,9 +96,9 @@ class ProgressRequestsScreenTest extends ProgressWorkTestBase {
     void simple_requestWaiting_showsWhatWasAskedAndNoAnswerYet() throws TimeoutException {
         sentRequest();
 
-        await(() -> text("progress-input").contains("Faquarl"));
+        await(() -> text("progress-input").contains("Orvel"));
 
-        assertThat(text("progress-input")).isEqualTo("Faquarl\nRamuthra");
+        assertThat(text("progress-input")).isEqualTo("Orvel\nTamsin Hale");
         assertThat(text("progress-output")).isEqualTo("Nothing yet.");
         assertThat(requestLines()).anyMatch(line -> line.startsWith("Request 1 · waiting"));
     }
@@ -107,8 +109,8 @@ class ProgressRequestsScreenTest extends ProgressWorkTestBase {
 
         onFx(() -> pass.calls(panel(answered())));
 
-        await(() -> text("progress-output").contains("Faquarl → male, character"));
-        assertThat(text("progress-output")).isEqualTo("Faquarl → male, character\nRamuthra → no answer");
+        await(() -> text("progress-output").contains("Orvel → male, character"));
+        assertThat(text("progress-output")).isEqualTo("Orvel → male, character\nTamsin Hale → no answer");
         assertThat(requestLines()).anyMatch(line -> line.startsWith("Request 1 · answered · 0:04"));
     }
 
@@ -131,7 +133,7 @@ class ProgressRequestsScreenTest extends ProgressWorkTestBase {
     void simple_namesRequest_headingsNameWhatWasAskedAndWhatTheModelRead() throws TimeoutException {
         sentRequest();
 
-        await(() -> text("progress-input").contains("Faquarl"));
+        await(() -> text("progress-input").contains("Orvel"));
 
         assertThat(((Labeled) required("progress-input-heading")).getText()).isEqualTo("Names asked about");
         assertThat(((Labeled) required("progress-output-heading")).getText()).isEqualTo("Model's reading");
@@ -143,7 +145,7 @@ class ProgressRequestsScreenTest extends ProgressWorkTestBase {
         final ActivityTracker.Handle pass = sentRequest();
 
         onFx(() -> pass.calls(panel(answered().withRequestBody(WIRE))));
-        await(() -> text("progress-output").contains("Faquarl"));
+        await(() -> text("progress-output").contains("Orvel"));
 
         assertThat(required("progress-wire").isVisible()).isFalse();
     }
@@ -192,6 +194,61 @@ class ProgressRequestsScreenTest extends ProgressWorkTestBase {
 
         await(() -> requestLines().stream().anyMatch(line -> line.startsWith("Request 1 of 1")));
         assertThat(requestLines()).anyMatch(line -> line.startsWith("Request 1 of 1 ·"));
+    }
+
+    // IF a request chosen on the release of a press (a tap, or a press handled a turn earlier) were lost to the clock
+    // rebuilding the rows, not taken as the person's choice, or shown only once more work arrived, THEN the list would
+    // mark that request while the detail still showed the newest one.
+    @Test
+    void requestList_rowPressedAndReleasedInTwoTurns_showsTheChosenRequest() throws TimeoutException {
+        final ActivityTracker.Handle pass = sentRequest();
+        feed(pass, List.of(new StepChanged(StepKind.REQUEST, STAGE, 1, StepState.STARTED, null, null)));
+        onFx(() -> pass.calls(twoRequests("Orvel", "Tamsin Hale")));
+        await(() -> text("progress-input").equals("Tamsin Hale"));
+
+        pressAndReleaseInTwoTurns("Request 1");
+
+        assertThat(text("progress-input")).isEqualTo("Orvel");
+    }
+
+    // Two names requests of the stage, the second one followed and still waiting.
+    private static LiveCalls twoRequests(final String firstAsks, final String secondAsks) {
+        final CallSnapshot first = waiting().withItems(List.of(CallItem.asked(firstAsks)));
+        final CallSnapshot second = CallSnapshot.waiting(
+                        2,
+                        CallKind.NAME_KNOWLEDGE,
+                        STAGE,
+                        null,
+                        List.of(),
+                        List.of(),
+                        SENT,
+                        1,
+                        1,
+                        Duration.ofMinutes(2))
+                .withItems(List.of(CallItem.asked(secondAsks)));
+        return new LiveCalls(
+                second,
+                null,
+                Map.of(),
+                null,
+                List.of(),
+                List.of(first, second),
+                Map.of(1L, "REQUEST:0", 2L, "REQUEST:1"));
+    }
+
+    // Press and release each handled in a turn of their own, as a tap or a slow click reaches the list.
+    private void pressAndReleaseInTwoTurns(final String linePrefix) {
+        moveTo(ThemeTestSupport.onFx(() -> required("progress-requests").lookupAll(".list-cell").stream()
+                .filter(cell -> cell instanceof Labeled labeled
+                        && labeled.getText() != null
+                        && labeled.getText().startsWith(linePrefix))
+                .findFirst()
+                .orElseThrow()));
+        WaitForAsyncUtils.waitForFxEvents();
+        press(MouseButton.PRIMARY);
+        WaitForAsyncUtils.waitForFxEvents();
+        release(MouseButton.PRIMARY);
+        WaitForAsyncUtils.waitForFxEvents();
     }
 
     // IF a request line or the heading above it were cut at a standard size in either language, THEN the person could

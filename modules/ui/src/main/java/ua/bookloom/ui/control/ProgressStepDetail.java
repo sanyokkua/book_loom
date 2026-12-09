@@ -79,6 +79,8 @@ final class ProgressStepDetail extends VBox {
         wireMode(mode);
         model.selected().addListener((observed, was, now) -> refresh());
         model.activity().addListener((observed, was, now) -> refresh());
+        // A request chosen after its stage went quiet brings no activity update, so the choice alone redraws.
+        model.focusedRequest().addListener((observed, was, now) -> refresh());
         refresh();
     }
 

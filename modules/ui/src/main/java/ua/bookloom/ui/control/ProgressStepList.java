@@ -130,6 +130,7 @@ final class ProgressStepList extends VBox {
 
     private void wireSelection() {
         list.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> personChoosing());
+        list.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> personChoosing());
         list.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (CHOOSING_KEYS.contains(event.getCode())) {
                 personChoosing();
@@ -146,7 +147,8 @@ final class ProgressStepList extends VBox {
         show(model.selected().get());
     }
 
-    // The flag spans the dispatch of the press, during which the list's own handlers select the row.
+    // The flag spans the dispatch of the press, or of the release: a cell selects on the release when the press was
+    // synthesized (touch) or hit the row already chosen, and by then the press's flag has been cleared.
     private void personChoosing() {
         personGesture = true;
         Platform.runLater(() -> personGesture = false);
