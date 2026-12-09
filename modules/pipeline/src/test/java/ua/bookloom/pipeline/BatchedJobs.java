@@ -11,7 +11,6 @@ import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
 import ua.bookloom.pipeline.batch.BatchDrafter;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
 import ua.bookloom.pipeline.run.PrepPorts;
 
@@ -81,8 +80,7 @@ final class BatchedJobs {
                 new RunChecks(
                         TranslationJobTestSupport.qualityLoop(),
                         TranslationJobTestSupport.SPLITTER,
-                        ProofreadFixture.over(project),
-                        WordValidator.none()),
+                        ProofreadFixture.over(project)),
                 new RunPacing(
                         Clock.systemUTC(), new UuidIdSource(), RecoveryTimer.REAL, RunTicks.DAEMON, firstBatchSize),
                 new RunLogFacts(CallLedger.none(), "unknown"),

@@ -9,7 +9,6 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.ForeignPassagePolicy;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.pipeline.SourceLanguage;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.index.BookIndex;
 
 /**
@@ -26,8 +25,6 @@ import ua.bookloom.pipeline.index.BookIndex;
  * @param bookLanguage the language the book's own metadata declares, or null when it declares none or is not known
  *     here; a block declaring this language is never a foreign passage, even when the brief's source differs
  * @param narrator the Book Brief's narrator, read by the gender check; the style sheet already tells the model
- * @param wordValidator the run's word validator, which the quality checks ask about doubtful words; the no-op one
- *     unless a run is given another
  * @param bookScript the script most of the book's story is written in, counted by code; with no source language it
  *     decides which marked runs are foreign. Null when unknown, then the segment's own text decides
  * @param analysisLanguage the language the code reads the book in, from {@link SourceLanguage#forAnalysis}: the chosen
@@ -40,7 +37,6 @@ public record CallFrame(
         ForeignPassagePolicy foreignPassagePolicy,
         @Nullable String bookLanguage,
         Narrator narrator,
-        WordValidator wordValidator,
         @Nullable UnicodeScript bookScript,
         @Nullable String analysisLanguage) {
 
@@ -50,11 +46,10 @@ public record CallFrame(
         Objects.requireNonNull(styleSheet, "styleSheet");
         Objects.requireNonNull(foreignPassagePolicy, "foreignPassagePolicy");
         Objects.requireNonNull(narrator, "narrator");
-        Objects.requireNonNull(wordValidator, "wordValidator");
     }
 
     /**
-     * A frame whose run has no word validator, book script or opened book; the analysis language is the chosen source,
+     * A frame whose run has no book script or opened book; the analysis language is the chosen source,
      * as no book is at hand to read a declaration from.
      */
     public CallFrame(
@@ -71,7 +66,6 @@ public record CallFrame(
                 foreignPassagePolicy,
                 bookLanguage,
                 narrator,
-                WordValidator.none(),
                 null,
                 sourceLanguage);
     }
@@ -102,15 +96,13 @@ public record CallFrame(
      * @param styleSheet the run's derived style sheet
      * @param document the book being translated
      * @param bookScript the script most of the story is written in, or null when unknown
-     * @param words the run's word validator
      * @return the frame every call of the run carries
      */
     public static CallFrame forRun(
             final BookBrief brief,
             final StyleSheet styleSheet,
             final Document document,
-            final @Nullable UnicodeScript bookScript,
-            final WordValidator words) {
+            final @Nullable UnicodeScript bookScript) {
         Objects.requireNonNull(brief, "brief");
         Objects.requireNonNull(document, "document");
         return new CallFrame(
@@ -120,14 +112,13 @@ public record CallFrame(
                 brief.foreignPassages(),
                 bookLanguageOf(document),
                 brief.narrator(),
-                words,
                 bookScript,
                 SourceLanguage.forAnalysis(brief, document));
     }
 
     /**
      * The frame of a call made on an opened book outside a translation run — the setup assistant, a glossary scan —
-     * with the brief's own style sheet and no word validator.
+     * with the brief's own style sheet.
      *
      * @param brief the project's brief, whose target language the caller has already checked
      * @param document the opened book
@@ -135,7 +126,7 @@ public record CallFrame(
      * @return the frame the call carries
      */
     public static CallFrame forBook(final BookBrief brief, final Document document, final @Nullable BookIndex index) {
-        return forRun(brief, StyleSheet.from(brief), document, scriptOf(index), WordValidator.none());
+        return forRun(brief, StyleSheet.from(brief), document, scriptOf(index));
     }
 
     /**

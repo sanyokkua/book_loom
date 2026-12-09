@@ -1,7 +1,6 @@
 package ua.bookloom.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.tuple;
 import static ua.bookloom.pipeline.BatchedJobs.batchedJob;
 import static ua.bookloom.pipeline.ChunkRunFixtures.userMessage;
@@ -39,10 +38,8 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
 import ua.bookloom.pipeline.audit.AuditFindings;
 import ua.bookloom.pipeline.audit.AuditRecorder;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.review.ReviewCounting;
 import ua.bookloom.pipeline.review.ReviewQueries;
-import ua.bookloom.pipeline.run.RunAudit;
 import ua.bookloom.pipeline.run.RunStores;
 
 /**
@@ -121,14 +118,10 @@ class FinalAuditJobTest {
 
     private static List<SuspiciousSegment> audited(final TestProject book) {
         final RunStores stores = book.stores();
-        return Objects.requireNonNull(new AuditRecorder(
-                        stores.projects(),
-                        stores.segments(),
-                        stores.glossary(),
-                        stores.openProjects(),
-                        WordValidator.none())
-                .run(book.id())
-                .data());
+        return Objects.requireNonNull(
+                new AuditRecorder(stores.projects(), stores.segments(), stores.glossary(), stores.openProjects())
+                        .run(book.id())
+                        .data());
     }
 
     private static List<SegmentRecord> stored(final TestProject book) {
@@ -230,17 +223,5 @@ class FinalAuditJobTest {
                         run.stores().segments().find(run.id(), segmentId).data())
                 .orElseThrow()
                 .findings();
-    }
-
-    @Test
-    void run_checkThatThrows_leavesTheRunAndItsRecordsAlone() {
-        final TestProject run = finished(Map.of());
-        final List<SegmentRecord> before = stored(run);
-        final WordValidator broken = (target, language) -> {
-            throw new IllegalStateException("the dictionary is gone");
-        };
-
-        assertThatCode(() -> RunAudit.run(run.stores(), broken, run.id())).doesNotThrowAnyException();
-        assertThat(stored(run)).isEqualTo(before);
     }
 }

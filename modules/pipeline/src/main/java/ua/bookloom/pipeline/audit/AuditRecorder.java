@@ -19,7 +19,6 @@ import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentRecord;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.project.OpenProjects;
 
 /**
@@ -37,7 +36,6 @@ public final class AuditRecorder {
     private final SegmentRepository segments;
     private final GlossaryRepository glossary;
     private final OpenProjects openProjects;
-    private final WordValidator words;
 
     /**
      * Audits a project and stores the result.
@@ -60,10 +58,7 @@ public final class AuditRecorder {
             return Result.err(Objects.requireNonNull(records.isErr() ? records.error() : entries.error()));
         }
         final FinalAudit.Book book = new FinalAudit.Book(
-                Objects.requireNonNull(project.data()).brief(),
-                document,
-                Objects.requireNonNull(entries.data()),
-                words);
+                Objects.requireNonNull(project.data()).brief(), document, Objects.requireNonNull(entries.data()));
         final Map<String, List<QaFinding>> doubted = FinalAudit.scan(book, Objects.requireNonNull(records.data()));
         return store(projectId, Objects.requireNonNull(records.data()), doubted).map(written -> {
             final List<SuspiciousSegment> named = FinalAudit.named(doubted, document);

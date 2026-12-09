@@ -12,7 +12,6 @@ import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
 import ua.bookloom.pipeline.batch.BatchDrafter;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
 
 /** Jobs whose recovery waits and watchdog cadence a test scripts. */
@@ -37,8 +36,7 @@ final class TimedJobs {
                 new RunChecks(
                         TranslationJobTestSupport.qualityLoop(),
                         TranslationJobTestSupport.SPLITTER,
-                        ProofreadFixture.over(project),
-                        WordValidator.none()),
+                        ProofreadFixture.over(project)),
                 new RunPacing(clock, new UuidIdSource(), timer, ticks, BatchDrafter.NO_BATCHING),
                 new RunLogFacts(CallLedger.none(), "unknown"));
         job.pauseAt(Set.of(PausePoint.ON_ERROR));

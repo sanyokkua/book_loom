@@ -48,7 +48,6 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.batch.BatchDrafter;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.heal.QualityLoop;
 import ua.bookloom.pipeline.project.OpenProjects;
 import ua.bookloom.pipeline.project.ProjectServiceImpl;
@@ -215,7 +214,7 @@ final class TranslationJobTestSupport {
                 new RunRequest(projectId, mode, null, MODEL_NAME, new ModelSelection("scripted-provider", MODEL_NAME)),
                 new JobTools(project.documents(), model, new ObjectMapper(), new PromptTemplates()),
                 project.stores(),
-                new RunChecks(qualityLoop(), SPLITTER, ProofreadFixture.over(project), WordValidator.none()),
+                new RunChecks(qualityLoop(), SPLITTER, ProofreadFixture.over(project)),
                 new RunPacing(
                         Clock.systemUTC(),
                         new UuidIdSource(),

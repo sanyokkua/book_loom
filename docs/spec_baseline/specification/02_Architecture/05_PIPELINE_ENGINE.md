@@ -216,7 +216,7 @@ The levels of the checks (a check that differs by case raises the lower ones at 
 |-------|---------------------|
 | `BLOCK` | `refusal`, `placeholder`, `locked-term`, `kept-run`, `script`, `echo`, `repetition`, `length`, `glossary`, `script-purity`, `quote-balance`, `language-identity`, `sentence-count`, `vocative`, `protocol-leak`, `name-swap`, `identifier`, `latin-run`, `alphabet`; `number` when a leading number was replaced; `name-spelling` for a pinned name |
 | `REPAIR` | `function-word-residue`, `terminal-mark`, `address-parity`, `address-mix`, `gender`, `name-gender`, `name-missing`; `number` for a lost number of two or more digits; `name-spelling` for a name that is not pinned |
-| `NOTE` | `duplicate-word`, `spacing`, `unknown-word`, `normalised` (the typography pass changed the text), an extra `number`, and every audit finding |
+| `NOTE` | `duplicate-word`, `spacing`, `normalised` (the typography pass changed the text), an extra `number`, and every audit finding |
 
 The text checks added in redesign group 10, each generic for any language pair:
 

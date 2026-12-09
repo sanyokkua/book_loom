@@ -40,7 +40,6 @@ import ua.bookloom.document.DocumentModule;
 import ua.bookloom.llm.LlmModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.batch.BatchDrafter;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.heal.QualityLoop;
 import ua.bookloom.pipeline.project.OpenProjects;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
@@ -170,8 +169,7 @@ final class SoakRun {
                 new RunChecks(
                         injector.getInstance(QualityLoop.class),
                         injector.getInstance(SentenceSplitter.class),
-                        injector.getInstance(ProofreadTools.class),
-                        WordValidator.none()),
+                        injector.getInstance(ProofreadTools.class)),
                 new RunPacing(
                         clock,
                         new UuidIdSource(),

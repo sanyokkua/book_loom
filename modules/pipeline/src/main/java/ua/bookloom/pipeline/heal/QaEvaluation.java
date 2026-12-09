@@ -62,6 +62,6 @@ public final class QaEvaluation {
                 context.characters(),
                 context.unitRole(),
                 context.pinnedTargets());
-        return QaEvaluator.evaluate(givenHardGates, input, frame.wordValidator());
+        return QaEvaluator.evaluate(givenHardGates, input);
     }
 }

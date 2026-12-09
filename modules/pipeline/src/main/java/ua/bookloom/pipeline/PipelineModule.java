@@ -16,7 +16,6 @@ import ua.bookloom.api.pipeline.ReviewDesk;
 import ua.bookloom.api.pipeline.SetupAssistant;
 import ua.bookloom.api.pipeline.TranslationEngine;
 import ua.bookloom.api.project.IdSource;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.context.BookRules;
 import ua.bookloom.pipeline.context.ContextBuilder;
 import ua.bookloom.pipeline.context.RunFrames;
@@ -73,7 +72,6 @@ public final class PipelineModule extends AbstractModule {
         bind(ReviewDesk.class).to(ReviewDeskImpl.class);
         bind(SetupAssistant.class).to(SetupAssistantImpl.class);
         // No dictionary of words is bundled or planned, so a run's word check has no opinion.
-        bind(WordValidator.class).toInstance(WordValidator.none());
     }
 
     @Provides

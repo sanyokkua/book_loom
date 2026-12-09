@@ -20,7 +20,6 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.pipeline.TestBooks;
 import ua.bookloom.pipeline.audit.FinalAudit;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.eval.ExportedBooks;
 import ua.bookloom.pipeline.qa.CheckName;
 
@@ -150,8 +149,8 @@ class MarkListTest {
 
     // What the Proofread stage stores before it lists: the audit's findings on each record.
     private static List<SegmentRecord> audited(final Book book) {
-        final Map<String, List<QaFinding>> doubted = FinalAudit.scan(
-                new FinalAudit.Book(BRIEF, book.document(), List.of(), WordValidator.none()), book.records());
+        final Map<String, List<QaFinding>> doubted =
+                FinalAudit.scan(new FinalAudit.Book(BRIEF, book.document(), List.of()), book.records());
         return book.records().stream()
                 .map(record -> record.withFindings(doubted.getOrDefault(record.segmentId(), List.of())))
                 .toList();

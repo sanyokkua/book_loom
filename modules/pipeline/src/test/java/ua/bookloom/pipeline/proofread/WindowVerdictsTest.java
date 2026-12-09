@@ -35,7 +35,6 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.TestBooks;
 import ua.bookloom.pipeline.TestDocuments;
 import ua.bookloom.pipeline.audit.FinalAudit;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.typography.TypographyGate;
 
@@ -384,7 +383,7 @@ class WindowVerdictsTest {
                 ProofreadFixtures.frame(BRIEF),
                 NamePolicy.TRANSLITERATE,
                 glossary,
-                new FinalAudit.Book(BRIEF, document, glossary, WordValidator.none()),
+                new FinalAudit.Book(BRIEF, document, glossary),
                 gate));
         return new WindowVerdicts(
                 judge, new WindowVerdicts.Facts(PROJECT, "uk", MarkList.byTerm(glossary), BRIEF.narrator(), open));

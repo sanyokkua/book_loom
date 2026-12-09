@@ -23,7 +23,6 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentRecord;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.context.TranslatePlanner;
 import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.run.NarratorStage;
@@ -61,16 +60,14 @@ public final class ProofreadStage {
      *
      * @param stores the run's stores, read for the brief, the records and the map
      * @param tools the code sweep and the deferral store
-     * @param words the word validator the audit reads the text with
      * @param narrator the narrator count over the decided targets
      */
-    public record Parts(RunStores stores, ProofreadTools tools, WordValidator words, NarratorStage narrator) {
+    public record Parts(RunStores stores, ProofreadTools tools, NarratorStage narrator) {
 
         /** Rejects a missing part. */
         public Parts {
             Objects.requireNonNull(stores, "stores");
             Objects.requireNonNull(tools, "tools");
-            Objects.requireNonNull(words, "words");
             Objects.requireNonNull(narrator, "narrator");
         }
     }
@@ -82,10 +79,8 @@ public final class ProofreadStage {
      * @param gate the document's placeholder gate, around the run's typography, every rewrite is restored through
      * @param routed the router that answers a call a pause, a stop or a provider error interrupted
      * @param planner the run's planner, whose model profile sizes a window and whose map a window reads
-     * @param words the word validator the audit reads a rewrite with
      */
-    public record Windows(
-            ProofreadCall call, GateFunction gate, RoutedCalls routed, TranslatePlanner planner, WordValidator words) {
+    public record Windows(ProofreadCall call, GateFunction gate, RoutedCalls routed, TranslatePlanner planner) {
 
         /** Rejects a missing part. */
         public Windows {
@@ -93,7 +88,6 @@ public final class ProofreadStage {
             Objects.requireNonNull(gate, "gate");
             Objects.requireNonNull(routed, "routed");
             Objects.requireNonNull(planner, "planner");
-            Objects.requireNonNull(words, "words");
         }
     }
 
@@ -155,7 +149,7 @@ public final class ProofreadStage {
         if (settled.isErr()) {
             return failed(Objects.requireNonNull(settled.error(), ERROR));
         }
-        RunAudit.run(parts.stores(), parts.words(), projectId);
+        RunAudit.run(parts.stores(), projectId);
         log.debug("Translation job stage change stage={} project={}", JobStage.PROOFREAD, projectId);
         sinks.emit().accept(new StageStarted(JobStage.PROOFREAD, progress.get()));
         log.info(

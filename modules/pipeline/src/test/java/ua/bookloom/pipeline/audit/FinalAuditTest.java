@@ -14,7 +14,6 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.pipeline.TestBooks;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.eval.ExportedBooks;
 
 /** The audit-only checks: a lost pair of negations and the odd translation of a repeated line. */
@@ -49,8 +48,7 @@ class FinalAuditTest {
                 defaults.alsoTranslate(),
                 defaults.dial());
         return FinalAudit.scan(
-                new FinalAudit.Book(brief, original, List.of(), WordValidator.none()),
-                ExportedBooks.recordsOf(original, written));
+                new FinalAudit.Book(brief, original, List.of()), ExportedBooks.recordsOf(original, written));
     }
 
     @Test

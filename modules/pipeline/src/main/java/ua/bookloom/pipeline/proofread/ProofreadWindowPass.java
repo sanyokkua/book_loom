@@ -208,7 +208,7 @@ final class ProofreadWindowPass {
                 settings.frame(),
                 settings.names(),
                 state.book().glossary(),
-                new FinalAudit.Book(brief, state.book().document(), state.book().glossary(), tools.words()),
+                new FinalAudit.Book(brief, state.book().document(), state.book().glossary()),
                 tools.gate()));
         return new WindowVerdicts(
                 judge,

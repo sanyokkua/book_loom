@@ -39,7 +39,6 @@ import ua.bookloom.pipeline.SegmentTranslator;
 import ua.bookloom.pipeline.batch.BatchDrafter;
 import ua.bookloom.pipeline.batch.BatchPromptBuilder;
 import ua.bookloom.pipeline.batch.BatchReplyParser;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.chunk.Chunk;
 import ua.bookloom.pipeline.context.BookRules;
 import ua.bookloom.pipeline.context.ContextBuilder;
@@ -212,8 +211,8 @@ public final class RetryDraft {
             return refuse(ErrorCode.validation, record.segmentId(), "The brief names no language to translate into.");
         }
         final BookIndex index = Objects.requireNonNull(openProjects.index(record.projectId()), "index of an open book");
-        final CallFrame callFrame = CallFrame.forRun(
-                brief, StyleSheet.from(brief), document, CallFrame.scriptOf(index), WordValidator.none());
+        final CallFrame callFrame =
+                CallFrame.forRun(brief, StyleSheet.from(brief), document, CallFrame.scriptOf(index));
         return runFrameOf(record.projectId(), brief, document, index, target.profile())
                 .map(runFrame -> new RetryPlan(record, brief, document, segment.get(), callFrame, runFrame, target));
     }

@@ -47,7 +47,6 @@ class RaiserWordsTest {
             "name-spelling",
             "function-word-residue",
             "address-mix",
-            "unknown-word",
             "alphabet",
             "normalised",
             "terminal-mark",

@@ -21,9 +21,6 @@ public enum FindingKind {
     /** A past-tense word of the narrator's whose gender is not the narrator's. */
     GENDER,
 
-    /** A word that is not a real word of the target language: garbled or coined, written in the right script. */
-    UNKNOWN_WORD,
-
     /** A word with a letter the target language's alphabet does not have. */
     ALPHABET,
 
