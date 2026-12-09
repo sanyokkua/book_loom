@@ -1062,7 +1062,7 @@ code. A check of every task against `dba0327` found these differences, settled h
 
 ## 11. docs-and-cleanup — fold the old specification tree into the documents, delete it, simplify the existing code and clean the repository (after group 10)
 
-- [ ] 11.1 Write `scripts/check-docs.py` with its tests and record what it finds on today's tree, so the cleanup has one mechanical acceptance test and the documents stay true afterwards. 265 tracked files cite `docs/spec_baseline` today. → repository (scripts)
+- [x] 11.1 Write `scripts/check-docs.py` with its tests and record what it finds on today's tree, so the cleanup has one mechanical acceptance test and the documents stay true afterwards. 265 tracked files cite `docs/spec_baseline` today. → repository (scripts)
   - **Satisfies:** design D40 "A document check script is the acceptance test of the cleanup and a step of the `static` job"
   - **Depends on:** none
   - **Excludes:** wiring the script into a workflow (task 11.12 adds it to the `static` job when the repository passes it, so no job carries a check that is allowed to fail)
