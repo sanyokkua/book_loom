@@ -10,23 +10,30 @@ A local-first, offline desktop app that translates whole books (EPUB, FB2, Markd
 canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUnit 5 + AssertJ + TestFX; SQLite/JDBI
 (Flyway from the first release, ADR-0043). Full inventory: `gradle/libs.versions.toml`.
 
-## Engineering principles — binding
+## How to implement — binding
 
-- **The smallest complete change.** Take the first option that fully works: (1) not needed — skip it and name it in one
-  line; (2) already in this codebase — use it the way the surrounding code does; (3) in the JDK or JavaFX; (4) in an
-  installed dependency (never add one for a few lines); (5) one plain line; (6) otherwise the minimum code. List the
-  scope first — every caller, test, fixture, config, doc and what it could break for users — and finish all of it.
-- **KISS, YAGNI, DRY.** No speculative abstraction, option, wrapper, fallback or compatibility path; deletion beats
-  addition; a known shortcut says so: `// shortcut: <limit>, <when to upgrade>`. Search before writing a class, widget,
-  helper or fixture; one implementation per job, one home per rule — link to it, never copy it.
-- **SOLID, pragmatically.** Small cohesive types, narrow ports in `:api`, constructor injection. No god objects or
-  wrappers that only forward. Methods ≤ 30 lines, classes ≤ ~400 (Checkstyle enforces).
-- **Never cut:** validation at trust boundaries, error handling that prevents data loss, security, accessibility,
-  model calibration real hardware needs, anything the owner asked for. Code you move keeps its checks.
+DRY, KISS, YAGNI and SOLID hold for every task; each rule below is written once, here.
+
+- **Smallest complete change.** Before writing code ask, in this order: does this need to exist (if not, skip it and
+  say so in one line); is it already in this code base (use it the way the surrounding code does); does the JDK,
+  JavaFX or an installed library do it; can it be one line. Only then write the minimum that works. No new dependency
+  for a few lines.
+- **Lazy about the solution, never about the change.** A task finishes every caller, test, fixture, message key,
+  config and document its change touches; `grep` the callers before editing.
+- **No speculative abstraction:** no interface, wrapper, option, setting, flag, fallback or "for later" code without a
+  caller in this change. Deleting beats adding. Extend or replace the class a task names; never add a second class
+  beside it for the same job. Small cohesive types, narrow interfaces in `:api`, constructor injection.
+- **One implementation for each job.** DRY is about knowledge, not lines that look alike; one home per rule — link to
+  it, never copy it. Code that is moved or merged keeps its validation and its error handling.
+- **Never cut:** validation at a boundary, error handling that prevents data loss, security, accessibility, model
+  calibration real hardware needs, anything the owner asked for.
+- **Tests:** one focused test for each non-trivial piece of new logic; no test of trivial code, of a mock, or of what
+  an external program does.
+- **A shortcut with a known limit** gets a one-line comment: `// shortcut: <limit>, <when to upgrade>`. A comment says
+  why, in one line. Dead code is deleted by the task that makes it dead.
 - **Evidence over assumption.** Read the code, its callers, tests and spec before designing; fix a root cause once, in
-  the shared code. State as fact only what a file or command showed; mark unknowns "TODO: confirm". Never test what an
-  external server does, only our code. Book-neutral sources: no names or text of a tested book in code, tests, prompts
-  or fixtures.
+  the shared code. State as fact only what a file or command showed; mark unknowns "TODO: confirm". Book-neutral
+  sources: no names or text of a tested book in code, tests, prompts or fixtures.
 - **Which source wins:** the owner's instruction in chat, then `openspec/config.yaml` and `.claude/rules/`, then the
   active change under `openspec/changes/`, then this file. Running code and passing tests show what is true now; a
   spec that disagrees is reported, and fixed in the same change when the code is right.
@@ -35,24 +42,22 @@ canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUni
 
 ## Where it stands — keep this section current
 
-- In progress: `finish-app-for-release` (`openspec/changes/finish-app-for-release/`), work list `tasks.md`. Groups
-  1–8 are built. Group 5's consistency pass was measured on three whole books, and its thresholds stay
-  (`docs/evaluation/results-finish-release.md#consistency-whole-books`). The proofread edit-size target of task 5.9
-  was missed: 66.9 and 36.4 tokens per item against ≤ 19.7 and ≤ 7.7 (`#lean-run-step2-edits`). That result is
-  reported to the owner. Group 6: every run does the Prepare steps the person left undone (brief suggestion and
-  names pass inside the run), Start asks nothing, Import offers Translate automatically; the panel of that path is in
-  `#autonomous-path`. Group 7 (merge at Max) was built, measured on a replayed fork and reverted: no gain on the blind panel
-  (`#merge-at-max`), so Max keeps the proofread windows alone. Group 8 answers the owner's five points
-  (`OwnerPointsAcceptanceTest`): the searchable choice box works as a standard combo box, the Import "About this book"
-  fold opens with each book, the Book Brief has the same rows for every target language, and the model facts stand under
-  the provider form's model picker with Settings › Models editing only the current model. All five points were walked in the
-  packaged app on 2026-12-07 with `gemma4:e4b-nvfp4`. Group 9 (UI polish from the screenshot audit) is built and
-  was walked in the packaged app on 2026-12-08; the walk's five fixes are in task 9.16's note. Group 10 is built:
-  the four workflows `build.yml`, `verify.yml`, `package.yml` and `release.yml` replace the old single workflow; on pull
-  request 5 a run takes 15–18 min against 41 min before (`docs/project/ci-and-hooks.md#timings`). Next: group 11.
-- Built and accepted: `redesign-translation-pipeline`, archived 2026-11-12. What each module does today, the accepted
-  known limits and the closing-run figures: `docs/architecture/overview.md#what-is-built`.
-- The whole workflow runs from the window and the command line on a stored project (SQLite `bookloom.db`).
+- **The app.** A desktop window and a command line translate a whole book (EPUB, FB2, Markdown, TXT) on a stored
+  project (SQLite `bookloom.db`): Import, Book Brief, Names & style, Translate, the review desk, Export. A run does
+  the Prepare steps the person left undone, so Start asks nothing; Import can start a run at once (Translate
+  automatically). A run has three stages — Prepare, Translate, Proofread — at one of three quality levels (Fast,
+  Balanced, Max); Export makes no model call.
+- **The modules today:** `docs/architecture/overview.md#what-is-built`; the pipeline: `docs/pipeline/`; what users
+  see: `docs/guide/`; measured results: `docs/evaluation/results-finish-release.md`; open limits:
+  `docs/known-limits.md`.
+- **Open measurements:** the proofread edit-size target was missed (66.9 and 36.4 tokens per item against ≤ 19.7 and
+  ≤ 7.7, `docs/evaluation/results-finish-release.md#task-59--the-edit-asks-for-only-the-changed-words`); the owner has the figures. Merging
+  windows at Max was built, measured and reverted (no gain on the blind panel).
+- **CI:** four workflows (`build.yml`, `verify.yml`, `package.yml`, `release.yml`); their pull-request jobs are the
+  gate command split in three (`docs/project/ci-and-hooks.md`).
+- **In progress:** `finish-app-for-release` (`openspec/changes/finish-app-for-release/`, work list `tasks.md`). Next:
+  its final group — the gate, Sonar, the hand run from an empty folder and the release dry run. The pull request
+  stays open until then.
 
 ## Local environment (owner's Mac, 2026-11-16)
 
