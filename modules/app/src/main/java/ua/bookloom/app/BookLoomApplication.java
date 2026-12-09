@@ -188,6 +188,14 @@ public final class BookLoomApplication extends Application {
         return Guice.createInjector(com.google.inject.Stage.PRODUCTION, windowCore(startup), ui);
     }
 
+    /** Title, icon, size limits and the remembered place: everything the window needs before it is shown. */
+    private void dressWindow(final Stage stage, final AppShellView shell) {
+        stage.setTitle(TITLE);
+        WindowIcons.apply(stage);
+        shell.applyWindowLimits(stage);
+        placeWindow(stage);
+    }
+
     @Override
     public void start(Stage stage) {
         Objects.requireNonNull(stage, "stage");
@@ -203,10 +211,7 @@ public final class BookLoomApplication extends Application {
 
         final Optional<ViewNames> initial = initialView();
         initial.ifPresent(shell::activate);
-
-        stage.setTitle(TITLE);
-        shell.applyWindowLimits(stage);
-        placeWindow(stage);
+        dressWindow(stage, shell);
         // Closing with work under way asks first; stage.close() is not a close request, so confirming does not loop.
         final ExitGuard exitGuard = injector().getInstance(ExitGuard.class);
         stage.setOnCloseRequest(event -> {

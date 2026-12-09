@@ -1080,7 +1080,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `scripts/package-macos.sh` fails with a missing icon right after the `git mv` and before the script edit (red)
   - **Done when:** `./gradlew :app:collectDist && scripts/package-macos.sh && scripts/launch-smoke.sh` pass; `python3 modules/app/src/packaging/icon/generate_platform_icons.py modules/app/src/packaging/icon/appicon.png` rewrites the committed files with no `git diff` in the PNG set; `git ls-files | grep -i 'bookloom.*\.png$'` shows each size once; `fold-manifest.txt` holds every path the tree held before this task (the icon files included); `scripts/package-macos.sh --print-icon` prints `modules/app/src/packaging/icon/BookLoom.icns` and that file exists; the packaging legs of the next pull-request run are green, the macOS icon check included
 
-- [ ] 11.3 Give the main window and the start-failure window the BookLoom icon, so the task bar and title bar on Linux and Windows stop showing the default Java picture. → :app
+- [x] 11.3 Give the main window and the start-failure window the BookLoom icon, so the task bar and title bar on Linux and Windows stop showing the default Java picture. → :app
   - **Satisfies:** `specs/app-shell/spec.md` "Show the application's icon on its windows"
   - **Depends on:** 11.2
   - **Read:** `modules/app/src/main/java/ua/bookloom/app/BookLoomApplication.java:192-210`; `modules/app/src/main/java/ua/bookloom/app/bootstrap/StartupFailureDialog.java:116-120`; `.claude/rules/logging.md` (the bootstrap package holds no static logger)

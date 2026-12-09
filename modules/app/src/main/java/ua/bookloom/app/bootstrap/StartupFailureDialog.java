@@ -17,6 +17,7 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import org.slf4j.LoggerFactory;
 import ua.bookloom.api.AppError;
+import ua.bookloom.app.WindowIcons;
 
 /**
  * The one surface for every failure that happens before logging exists.
@@ -115,6 +116,7 @@ public final class StartupFailureDialog {
     private static void show(AppError error, CountDownLatch dismissed) {
         final Stage stage = new Stage();
         stage.setTitle(error.title());
+        WindowIcons.apply(stage);
         stage.setScene(new Scene(content(error, stage)));
         stage.setResizable(false);
         // Dismissing via the window's close button must count as dismissal too, or a user who closes it that
