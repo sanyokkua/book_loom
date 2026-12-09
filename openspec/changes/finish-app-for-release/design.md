@@ -1681,7 +1681,9 @@ under `.temporary_context/ui-audit-2026-11-14/after/` with the audit's shot numb
 
 ### D32 — Caching: dependencies through setup-gradle `basic`, the build cache in its own entry, tests never cached
 
-- **Decision.** Every job uses `gradle/actions/setup-gradle` with `cache-provider: basic` and drops setup-java's
+- **Decision.** Every job uses `gradle/actions/setup-gradle` with `cache-provider: basic` and `cache-read-only: false`
+  (its default is read-only off the default branch, which left every pull-request job without a dependency cache and
+  drew `429` answers from Maven Central in task 10.9) and drops setup-java's
   `cache: gradle`. The Gradle build cache is switched on only by `--build-cache` on the CI command lines (no
   `gradle.properties`), lives in `.gradle/build-cache` (set in `settings.gradle.kts`, so it stays out of the
   dependency entry), and is saved and restored by an `actions/cache` step with key

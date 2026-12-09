@@ -168,7 +168,9 @@ names, writes `SHA256SUMS`, uploads the six files as the workflow artifact `rele
 
 ### Caching
 
-Every job uses `gradle/actions/setup-gradle` with `cache-provider: basic` for the dependencies and the wrapper. That
+Every job uses `gradle/actions/setup-gradle` with `cache-provider: basic` and `cache-read-only: false` for the
+dependencies and the wrapper (the action only reads the cache off the default branch unless told otherwise; with
+nothing written, every job downloaded the whole graph and Maven Central answered `429 Too Many Requests`). That
 entry is written once per state of the build files and never updated, so compile outputs live in a second entry.
 
 - The Gradle build cache is on in CI only, through `--build-cache` on the four commands above (there is no
@@ -290,7 +292,7 @@ slowest tasks (seconds):
 Three test forks on the 4-CPU runner (`-Pbookloom.forks=3` in the `test-ui` line) were tried on three runs: all green,
 `:ui:test` 17 min 12 s, 17 min 12 s and 14 min 23 s against 24 min 51 s with the default two, so they stay. The first
 window-test attempt of the fix-up push failed in 48 s on a `429 Too Many Requests` from Maven Central while resolving
-the build-logic plugins, and passed when rerun. A `build.yml` run that builds took 4 min 50 s; one skipped because a
+the build-logic plugins, and passed when rerun. The next push hit the same answer on a release packaging leg: setup-gradle had saved no dependency cache, because it only reads the cache off the default branch unless `cache-read-only: false` is set, so every job downloaded the whole graph. Every job now sets it. A `build.yml` run that builds took 4 min 50 s; one skipped because a
 pull request covered the commit took about 10 s. The `release.yml` dry run took 8 min 35 s.
 
 **What the cache did.**

@@ -80,6 +80,9 @@ jobs:
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-provider: basic
+          # Off the default branch the action only reads by default; nothing here runs on master often, so every job would
+          # download the whole graph from Maven Central on each run (seen as 429 Too Many Requests in task 10.9).
+          cache-read-only: false
 
       # Gradle stages the app jar and this platform's runtime classpath; `appVersion` becomes the version of the
       # build (root build.gradle.kts) and so of the image's version file.
