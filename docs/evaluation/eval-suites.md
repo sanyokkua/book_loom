@@ -23,7 +23,7 @@ two paths is held by `PromptRequestsEquivalenceTest`. Not covered by this path y
 review, which build their own frame (deferred from 15e.2 to 15e.13, which tunes those
 prompts).
 
-## The fast loop {#fast-loop}
+## The fast loop
 
 Whole suites cost hours, so a prompt change is iterated in minutes and confirmed once. The loop, narrowest first:
 

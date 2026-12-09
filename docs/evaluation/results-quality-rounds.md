@@ -2,7 +2,7 @@
 
 *Measurements of the quality rounds before the redesign.*
 
-## Where the time goes {#where-the-time-goes}
+## Where the time goes
 
 Measured by task 15d.0 (2026-10-04): the first 300 decided segments of Bartimaeus 1 (EPUB, en→uk) through the command
 line — `--provider ollama --quality balanced --names transliterate --stop-after 300`, Ollama native endpoint, one
@@ -41,7 +41,7 @@ Reading both together: 27 % of Bartimaeus blocks have at most 10 words yet carry
 segment spends most of its calls on very little text, and the 1,020-token prompt is mostly fixed instructions. That is what
 batching (15d.8) and a lean reviewer (15d.6) have to win back; generation of the translation itself is the floor.
 
-## Group 15d: before and after {#15d-results}
+## Group 15d: before and after
 
 Measured 2026-10-05 on Bartimaeus 1 (EPUB, en→uk, Ollama native endpoint, **Balanced**, Unattended, names transliterate,
 one inference at a time) with the `--report` JSON; "before" is the 15d.0 measurement on the same first 300 segments and,
@@ -72,7 +72,7 @@ segment, 70 flagged = 1.85 %): 12 terms learned, 90.3 % of their occurrences car
 Where e4b's 13,017 s of model time went over the book: draft 8,648 s (674 calls, 1.00 M prompt tokens, 290 k output),
 reviewer 3,718 s (484 calls, 1.03 M prompt, 106 k output), directed fix 612 s (198 calls), placeholder repair 39 s.
 
-## Quality round 2: the "before" table (15e.4) {#15e-before}
+## Quality round 2: the "before" table (15e.4)
 
 Measured 2026-10-06/07 on the commit that holds 15e.1–15e.3, Ollama native endpoint, one inference at a time, through the
 production request factory (`PromptRequests`, window 8192, Balanced). These are the numbers every 15e task has to move.
@@ -129,7 +129,7 @@ target, round-0 hard-gate failures, magician/pentacle/sir/boy splits, name spell
 slips that appear only on 26b with the narrator unset (16 against 0 with it set). It does not reproduce leaked protocol
 text or truncated reviewer replies at this size; the realrun corpus carries those shapes.
 
-## Quality round 2: after the Phase 2 fixes (15e.5–15e.12) {#15e-after2}
+## Quality round 2: after the Phase 2 fixes (15e.5–15e.12)
 
 Same eval, models and window as the "before" table above; each cell is before → **after**. The fixes: keep the usable
 draft and repair quotes instead of exporting English (15e.5), leaked protocol text (15e.6), reviewer truncation (15e.7),
@@ -165,7 +165,7 @@ split (dominant share 0.89–0.91, 1.6–2.1 renderings per term): the next task
 | `reviewer-long/review-batch` | 92 % (11/12) | 92 % (11/12) |
 | `repair/repair-placeholder` | 50 % (2/4) | 100 % (4/4) |
 
-## Quality round 3: prompting for consistency (15e.13) {#15e-after3}
+## Quality round 3: prompting for consistency (15e.13)
 
 Same eval, window and dial as the tables above. Each lever was one change, one e4b sequence run (narrator unset, 20 min);
 the e4b realrun is deterministic (the same 17 groups, reviewer batches ±1 case) so one run decides it. The sequence eval
@@ -215,7 +215,7 @@ the `short-line` "good" lines are compact translations that leave words out, so 
 `russian-letters`/`mixed-script` good twins draw `gender` edits that swap a noun (`Стара брама → Старий замок`), which
 a model of e4b's size makes whatever the prompt says.
 
-## Quality round 2: final numbers {#15e-final}
+## Quality round 2: final numbers
 
 Same eval, models and window as the tables above (Ollama native, Balanced, 328-paragraph sequence fixture). Each cell is
 the "before" table → after Phase 2 → final (after prompting rounds, the narrator question and the review fixes, commit
@@ -242,7 +242,7 @@ from the first occurrence; the reviewer edits clean short lines (short-line/revi
 words on e4b (0 %), and 26b batches still fall back on missing ids (10 %). Speed work (a larger window and
 re-asking only missing ids, task 15e.15) is not started.
 
-## Quality round 3: the Burning Chrome review (15f) {#15f-results}
+## Quality round 3: the Burning Chrome review (15f)
 
 The owner's 26b run of *Burning Chrome* (Balanced, 21 min, 229 segments) showed a dropped last sentence, a lost vocative name, 10 false "suspicious" audits of 11 and a consistency pass that changed nothing. After 15f.A0–A9, the same book on `gemma4:e4b-mlx` (Ollama, 16k window), measured by `build/…/run1` and `run2` of one session:
 
@@ -258,7 +258,7 @@ The owner's 26b run of *Burning Chrome* (Balanced, 21 min, 229 segments) showed 
 
 The models differ, so the time column compares nothing about speed; it shows the new run costs no more than the old one. What the Max run's 35 corrections were, read from the TRACE log: narrator gender (шукала, знайшла, щасливий), a wrong ending (дивитеся → дивишся), a lower-case sentence start, a doubled full stop after a closing quote — and one doubtful swap (база даних → вежа даних). Not measured: the 26b with the new checks, the Russian→Ukrainian book, and the speed effect of the 16k window alone (15e.15 asks for a first-300 A/B).
 
-## Time to first token {#time-to-first-token}
+## Time to first token
 
 The time before a call's first token (the provider's prompt evaluation, "prefill") is read from the provider's own
 timings: Ollama's `prompt_eval_duration`, LM Studio's `stats.time_to_first_token`. A provider that sends neither leaves

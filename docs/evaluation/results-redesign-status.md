@@ -2,7 +2,7 @@
 
 *Final audit, language data, live checks and the group 10 and 13 status notes.*
 
-## Final audit (15d.12) {#final-audit}
+## Final audit (15d.12)
 
 After a run completes, the app checks every accepted segment again with the cheap deterministic checks and lists the
 doubtful ones as "suspicious" (outcome card, the review panel's filter chip, `<name>.report.md`, and the `audit` object
@@ -17,7 +17,7 @@ BOOKLOOM_AUDIT_SOURCE=<source book> BOOKLOOM_AUDIT_EXPORT=<exported book> [BOOKL
 It prints `AUDIT <segment id> <locator> [checks]` lines, and `AUDIT-NAME` lines naming the glossary words a segment
 lost. It treats every written segment as accepted, so segments the run had flagged are listed too.
 
-## Redesign language data {#redesign-language-data}
+## Redesign language data
 
 Records of group 4 (`language-data`) of the `redesign-translation-pipeline` change.
 
@@ -47,7 +47,7 @@ the target alphabet, foreign text kept as is), and Names & style opened and Scan
 `Мирослава`; none of the three sentence starters was proposed. The gate (`./gradlew clean build check spotlessCheck`)
 was green; it took 15 min 36 s, against the roughly 4 min the manual cites, because `:ui:test` ran long (it completed).
 
-## Redesign live checks {#redesign-live-checks}
+## Redesign live checks
 
 Task 5.9: the detection matrix and each engine's wire rules, checked against real servers (the falsifier of ADR-0047).
 Run with `./gradlew :llm:liveLocal`; every case is tagged `liveLocal`, reads its address from a variable and is skipped
@@ -75,7 +75,7 @@ Zero wrong detections. LM Studio: a listed id answers, `no-such-model-zzz` is re
 Skipped (not installed): llama-server (5 cases, among them the gpt-oss-style `low`), Unsloth (3).
 29 cases ran: 20 passed, 8 skipped, 1 failed. The one failure was an Ollama cached-token test that asserted the server's own behaviour; it was removed (BookLoom does not test what it does not control).
 
-## Redesign group 10 status {#redesign-group-10}
+## Redesign group 10 status
 
 Group 10 (`quality-gates` of `redesign-translation-pipeline`) is built in code: every finding has a level (`BLOCK`,
 `REPAIR`, `NOTE`; `CheckLevels.of`), `AcceptanceRule.decide` accepts by those levels, a text that holds a BLOCK or REPAIR
@@ -98,7 +98,7 @@ pair of the chunk in one reviewer call, so the reviewer prompt (and its output c
 per-batch commit belong to groups 11 and 14. Recommended first: measure, at Max on `mini`, the reviewer prompt's tokens
 and replies cut by length, and the decided segments a kill in mid-chunk loses.
 
-## Redesign group 13 status {#redesign-group-13}
+## Redesign group 13 status
 
 Group 13 (the Proofread stage of `redesign-translation-pipeline`) is built: a run is Prepare · Translate · Proofread at
 every dial and is Completed only after Proofread (`01_Product/05_TRANSLATION_ALGORITHM.md#proofread-stage`,

@@ -4,7 +4,7 @@
 is measured against the baseline below with the same tools; each panel is compared with its own baseline commit
 (en-uk: `d4b2234`; ru-uk: `0d4a5af`, see Method).*
 
-## Baseline {#baseline}
+## Baseline
 
 **Harness preparation** (design D1, "Preparation path"): the `app` arm prepares each book as `BookRunner` does before
 task 6.4 — it asks for the brief, accepts it, runs the names pass and rechecks the narrator, then starts the job.
@@ -42,9 +42,9 @@ task 6.4 — it asks for the brief, accepts it, runs the names pass and rechecks
   `.temporary_context/eval-artifacts/runs/finish-baseline-<e4b|26b>-0d4a5af/` for the ru-uk re-take. Sheets and keys:
   `.temporary_context/eval-artifacts/panel/sheets/`.
 
-### Book runs {#baseline-book-runs}
+### Book runs
 
-The ru-uk rows are history (`d4b2234`); the figures at `0d4a5af` are in [the ru-uk baseline](#baseline-ru-uk).
+The ru-uk rows are history (`d4b2234`); the figures at `0d4a5af` are in [the ru-uk baseline](#ru-uk-baseline-at-0d4a5af).
 
 | Run | Minutes | Calls | Call seconds | Segments | Flagged | Written in the source language |
 |---|---|---|---|---|---|---|
@@ -90,7 +90,7 @@ Prompt and output tokens per kind are in each `book-run.json`.
 | proofread mark | — | — | 1 | — |
 | spacing | 1 | — | — | — |
 
-### Panel {#baseline-panel}
+### Panel
 
 Each sheet was made with `eval-score.py blind --complete` over the 100 ids of the panel's `sample.json` (seed
 `20261114`) and scored with `eval-score.py panel`. A is the first run, B the second; the difference is B − A; every
@@ -134,7 +134,7 @@ English slice (+0.48); on the Russian slice with e4b (at `d4b2234`) and on both 
 the noise band (+0.04 to +0.11). The OpenAI reader scores lower throughout (its share scored 2 or less is about three
 times the Claude reader's), so shares compare only within one reader; the readers agree on the order (τ 0.49–0.63).
 
-### ru-uk baseline at 0d4a5af {#baseline-ru-uk}
+### ru-uk baseline at 0d4a5af
 
 The ru-uk baseline every later ru-uk measurement compares with. Runs of 2026-12-01 at `0d4a5af`, same method, settings
 and sample as above; history runs `20261201-222045-*` (e4b) and `20261201-230001-*` (26b).
@@ -169,7 +169,7 @@ and sample as above; history runs `20261201-222045-*` (e4b) and `20261201-230001
 | echo | 4 | 4 |
 | audit negation | 2 | 1 |
 
-**Panel** (same sample, seed and scoring as [the panel above](#baseline-panel)):
+**Panel** (same sample, seed and scoring as [the panel above](#panel)):
 
 | Sheet (A vs B) | n (read, ties) | Reader | Better / same / worse | Mean B − A [95 %] | Kendall τ |
 |---|---|---|---|---|---|
@@ -192,7 +192,7 @@ for both models (e4b +0.17, 26b +0.07, mean of readers); only the Claude reader'
 in the source language counts match the history runs (3 and 2; the same ids `index_split_000.xhtml:7` and `:11`, plus
 `:197` for e4b).
 
-## Last draft {#last-draft}
+## Last draft
 
 Task 2.2, design D4: does one more single draft with the seed 16381 recover the paragraphs a run ends with no machine
 target? Replayed 2026-12-02 at `d5e5656` with `scripts/eval-matrix.sh --suite last-draft` (the `LastDraftReplayEvalTest` arm, removed once the step was built),
@@ -230,7 +230,7 @@ replay sent the logged batch request cut down to that one item, renumbered `1` �
 with the batch's own system part, window and name rows. The project the replay rebuilds from a log has no glossary, so
 the locked-term and name checks cannot refuse a reply; "kept" may be a little generous. One run, one seed per case.
 
-## Prepare rules {#prepare-rules}
+## Prepare rules
 
 Task 3.10 measures group 3 (design D6, the gender rule; design D8, the removal of the letter rule) on the names gate.
 
@@ -304,11 +304,11 @@ below. Mini names calls: 6 (e4b) and 6 (26b), before 6 and 5.
 - `prescan.user.prompt` and `review-terms.user.prompt` gain "a month or a day of the week used as a date ("in June", "on
   Monday")" in their not-a-name lists (worded so a person named June is still proposed); `12_PROMPT_CATALOG.md` matches.
 
-## Lean run {#lean-run}
+## Lean run
 
 Group 4 removes model calls that change nothing in the exported book; design D15 measures it in two steps.
 
-### Step 1 — mark list {#lean-run-step1}
+### Step 1 — mark list
 
 **Method.** Code at commit `a31543f` (tasks 4.1 and 4.2, plus the eval figures of task 4.3), run 2026-12-02. Same slice,
 machine, dial and command as the baseline: `scripts/eval-matrix.sh --suite panel --models "ollama:<model>"` for
@@ -348,7 +348,7 @@ shortened; they are not a step-1 effect alone.
 **Done-when check.** 0 items listed for `normalised`, an auto-restored placeholder or a recurring term, in all four
 runs: **met**. Proofread calls fell from 43–69 to 5–7 per book.
 
-### Step 2 — whole lean run {#lean-run-step2}
+### Step 2 — whole lean run
 
 **Method.** Code at commit `5991105` (task 4.8; `gitDirty false`), run 2026-12-03. Same slice, machine, dial
 (Balanced), window 16,384 and command as the baseline and step 1: `scripts/eval-matrix.sh --suite panel` per model and
@@ -425,7 +425,7 @@ Model seconds per model, both slices summed: e4b 2,950.2 → 2,027.0 s (−31.3 
 
 The step-1 26b en-uk window lost at the cap is left out.
 
-**Panel** (same sample, seed and scoring as [the baseline panel](#baseline-panel); better / same / worse use the 0.25
+**Panel** (same sample, seed and scoring as [the baseline panel](#panel); better / same / worse use the 0.25
 margin):
 
 | Sheet (A vs B) | n (read, ties) | Reader | Better / same / worse | Mean B − A [95 %] | Kendall τ |
@@ -544,7 +544,7 @@ output size, and the 26b ru-uk model seconds.
 no-change edit; measured again on the panel). The en-uk e4b panel miss is fixed by the name checks
 (`#name-survey`, −0.05).
 
-### Task 5.9 — the edit asks for only the changed words {#lean-run-step2-edits}
+### Task 5.9 — the edit asks for only the changed words
 
 **Method.** Code at `b966a6b` (task 5.9: the proofread prompt's edit line asks for the shortest run of words that
 changes and says an edit whose `replace` equals `find` is never sent). Run 2026-12-04 with the same slices, dial,
@@ -573,7 +573,7 @@ lines.
 with no edit still costs the empty list. At about one edit per item, that floor alone is above the ru-uk target of
 7.7 tokens. Reported to the owner with these values.
 
-### Why en-uk e4b fell — the removed blocks are cleared {#lean-run-en-uk-e4b-cause}
+### Why en-uk e4b fell — the removed blocks are cleared
 
 **Method.** No new model run. Two more blind sheets over the same 100 ids and seed `20261114`, read by the same two
 readers: `bisect-en-uk-e4b-baseline-vs-step1` (app arm at `d4b2234` against `a31543f`; 81 read, 19 ties) and
@@ -600,7 +600,7 @@ catches a target that shares no sound with its name. 26b gave the correct form i
 **Verdict.** The recently-present card, the dialogue reminder and the chapter summaries cost no measurable quality on
 en-uk e4b (−0.01, inside the noise); they stay removed. The miss is a names regression from group 3, not from group 4.
 
-## Name survey — real name shapes and how the local models spell them {#name-survey}
+## Name survey — real name shapes and how the local models spell them
 
 Why: the en-uk e4b miss came from a copied prompt example (`#lean-run-en-uk-e4b-cause`). Before changing the name
 checks (design D47), the owner's library was surveyed so the rules rest on real names, not guesses. Raw lists stay in
@@ -666,7 +666,7 @@ mostly translated ordinary words, which the check skips.
 The model still answered `Гард` first; the sound check refused it twice, the row was left empty and the drafts'
 agreement wrote `Пуаро` into the glossary. The step-2 miss of −0.32 is gone: −0.05 is within D15's 0.15.
 
-## Consistency pass on whole books {#consistency-whole-books}
+## Consistency pass on whole books
 
 Task 5.8. Two whole local books on `gemma4:e4b-nvfp4`, one English and one Russian source, and the English book again
 on `gemma4:26b-mlx`. All three translate into Ukrainian with `--quality balanced --names transliterate --review-names`
@@ -728,7 +728,7 @@ None of these would be fixed by a different constant. The pass is a no-op on a b
 consistently (the Russian run). The "quotes" count of a dash book includes narration that quotes a word, so it is an
 upper bound on quoted speech, not a count of dialogue lines.
 
-## Autonomous path — the run's own Prepare stage on the panel {#autonomous-path}
+## Autonomous path — the run's own Prepare stage on the panel
 
 Task 6.12 (design D1, "Preparation path"). Every figure before this section was taken with **harness preparation**:
 the harness asked for the brief, accepted it, ran the names pass and rechecked the narrator before it started the job.
@@ -835,7 +835,7 @@ Every figure is over 100 paragraphs, ties included; better / same / worse use th
 files read `preparation: run`; each sheet was read by both reader families; no `app` arm is more than 0.15 below the
 lean run's. Not done: `panel-ru-uk`.
 
-## Merge at Max — tried and rejected {#merge-at-max}
+## Merge at Max — tried and rejected
 
 Task 7.1 (design D22). The question: at Max on a large model, do two more drafts of a marked paragraph plus one merge
 call beat today's proofread windows? **Result: FAIL by rule (b), no gain.** The pass was built (tasks 7.2, 7.3),

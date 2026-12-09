@@ -1122,13 +1122,14 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none; the ledger is the checklist — tick each `folded` row in the ledger file as it is written
   - **Done when:** every `folded` row is ticked; each sentence added names a class, file, task or setting that exists (`check-docs.py` path check on `docs/project/*.md`; a hand check with `git grep` for the others)
 
-- [ ] 11.8 Move the open defect rows and the corpus notes out of the tree, so the known limits are in one page and three Javadoc comments keep a real target. → repository (docs)
+- [x] 11.8 Move the open defect rows and the corpus notes out of the tree, so the known limits are in one page and three Javadoc comments keep a real target. → repository (docs)
   - **Satisfies:** design D38 "`docs/spec_baseline` is folded by a ledger, and ids stay as labels with one place to resolve them"
   - **Depends on:** 11.5
   - **Read:** `docs/spec_baseline/implementation_plan/CHANGE_BACKLOG.md:255-282` (rows D4, D6, D9, D11, D13, D15, D16, D18, D20–D25); `docs/known-limits.md`; `notes-corpus-verification.md`
   - **Change:** `docs/known-limits.md` (new section "Document engine" with the eight rows in plain words: what happens, where, what would fix it; the line that points to the backlog is removed; D20–D25 stay as the page words them); `git mv docs/spec_baseline/implementation_plan/notes-corpus-verification.md docs/evaluation/corpus-verification.md`; `docs/evaluation/README.md` (one index row)
   - **Test first:** none: a move of document text; the checks in **Done when** and `scripts/check-docs.py` (hard from task 11.12) are the evidence
   - **Done when:** each of the eight ids appears once in `docs/known-limits.md`; the moved page has no link into the old tree
+  - **Note (done 2026-12-09):** D6, D11 and D13 turned out fixed in the code (`SecureXml` expands entities, `Fb2Writer` keeps the source's line endings, `RestoredContent` holds `List<FragmentRange>` copied with `List.copyOf`), so `docs/known-limits.md` lists the five open rows D4, D9, D15, D16, D18. The corpus notes were made book-neutral when moved (books A–F).
 
 - [ ] 11.9 Repoint the references in build files, hooks, scripts, comments and Javadoc, so no code file cites a path that is about to disappear. → every module (comments only)
   - **Satisfies:** design D38 "`docs/spec_baseline` is folded by a ledger, and ids stay as labels with one place to resolve them"

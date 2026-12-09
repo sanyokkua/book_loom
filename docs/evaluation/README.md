@@ -51,7 +51,7 @@ The suites most used for the pipeline are:
 Other suites (`realrun`, `batch`, `prescan`, `terms`, `setup`, `retry`, `replay`, `recall`, `stability`, `gold`,
 `names`, `coref`, `article`, `cal`, `bare-names`, `proofread-judge`, `panel`) are listed in the header of `scripts/eval-matrix.sh` and described in
 [eval-suites.md](eval-suites.md). The recommended loop is probe, then `--quick`, then `--suite mini`, then one full run
-per suite on e4b, and the larger model once at the end of a change ([eval-suites.md](eval-suites.md#fast-loop)).
+per suite on e4b, and the larger model once at the end of a change ([eval-suites.md](eval-suites.md#the-fast-loop)).
 Script usage in general: [../project/scripts.md](../project/scripts.md).
 
 ## Baseline and statistics
@@ -109,6 +109,7 @@ dataset, with owner data, or without `baselineOf`.
 |---|---|
 | [eval-suites.md](eval-suites.md) | how each suite is run and read: procedures, environment variables, the fast loop |
 | [panel.md](panel.md) | the fixed real-book blind panel: data, the reader's rubric, the reading procedure, what is counted and the commands |
+| [corpus-verification.md](corpus-verification.md) | the round-trip sweep over the owner's private book collection: probes, findings, fixes and how to rerun it (no book is named) |
 | [results-quality-rounds.md](results-quality-rounds.md) | quality rounds 15d–15f before the redesign: where the time went, before/after tables, time to first token |
 | [results-prompt-rounds.md](results-prompt-rounds.md) | prompt rounds 15h–15j: baselines, brief prediction, translation rounds, experiments not adopted |
 | [results-redesign-arms.md](results-redesign-arms.md) | the redesign's measured arms (paired experiments that gated each design choice) and the `79ffede6` baselines |

@@ -2,7 +2,7 @@
 
 *The arms measured while the redesign was built.*
 
-## Redesign arms {#redesign-arms}
+## Redesign arms
 
 The paired evals of the `redesign-translation-pipeline` change (design D24). Each arm's result is recorded here and in the
 `Result` cell of its row in the change's `design.md`.
