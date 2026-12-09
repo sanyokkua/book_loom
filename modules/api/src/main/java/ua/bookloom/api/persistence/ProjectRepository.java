@@ -3,7 +3,6 @@ package ua.bookloom.api.persistence;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.project.ExportRecord;
 import ua.bookloom.api.project.Project;
@@ -44,26 +43,6 @@ public interface ProjectRepository {
      * @return all projects in no guaranteed order; empty when none are stored
      */
     Result<List<Project>> all();
-
-    /**
-     * Finds the project of a book for one language pair.
-     *
-     * @param contentHash the non-null content hash of the book
-     * @param sourceLanguage the source tag of the pair, or null for an Auto source
-     * @param targetLanguage the target tag of the pair, or null when not yet chosen
-     * @return a project of that book whose brief holds exactly that pair, or empty when none does
-     */
-    Result<Optional<Project>> findByPair(
-            String contentHash, @Nullable String sourceLanguage, @Nullable String targetLanguage);
-
-    /**
-     * Finds the project of a book by its folded name.
-     *
-     * @param contentHash the non-null content hash of the book
-     * @param nameKey the non-null key from {@link Project#keyOf(String)}
-     * @return the book's project of that name, or empty; another book may hold the same name
-     */
-    Result<Optional<Project>> findByNameKey(String contentHash, String nameKey);
 
     /**
      * Points every project of a book at a new source file, for "Find the book…".

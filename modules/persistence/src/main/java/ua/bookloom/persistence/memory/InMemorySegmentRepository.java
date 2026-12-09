@@ -66,27 +66,6 @@ public final class InMemorySegmentRepository implements SegmentRepository {
     }
 
     @Override
-    public Result<Optional<SegmentRecord>> firstPending(
-            final String projectId, final Set<SegmentKind> keptAuxiliaryKinds) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        Objects.requireNonNull(keptAuxiliaryKinds, KEPT_AUXILIARY_KINDS);
-        final Lock readLock = store.lock().readLock();
-        readLock.lock();
-        try {
-            for (final SegmentRecord record : orderedRecords(projectId)) {
-                if (record.status() == SegmentStatus.PENDING && !record.isKeptAsSource(keptAuxiliaryKinds)) {
-                    return Result.ok(Optional.of(record));
-                }
-            }
-            return Result.ok(Optional.empty());
-        } catch (Exception cause) {
-            return Result.err(internalError(cause));
-        } finally {
-            readLock.unlock();
-        }
-    }
-
-    @Override
     public Result<SegmentCounts> countsByStatus(final String projectId, final Set<SegmentKind> keptAuxiliaryKinds) {
         Objects.requireNonNull(projectId, PROJECT_ID);
         Objects.requireNonNull(keptAuxiliaryKinds, KEPT_AUXILIARY_KINDS);
@@ -128,27 +107,6 @@ public final class InMemorySegmentRepository implements SegmentRepository {
             final List<SegmentRecord> result = new ArrayList<>();
             for (final SegmentRecord record : orderedRecords(projectId)) {
                 if (record.status() == SegmentStatus.FLAGGED && !record.isKeptAsSource(keptAuxiliaryKinds)) {
-                    result.add(record);
-                }
-            }
-            return Result.ok(List.copyOf(result));
-        } catch (Exception cause) {
-            return Result.err(internalError(cause));
-        } finally {
-            readLock.unlock();
-        }
-    }
-
-    @Override
-    public Result<List<SegmentRecord>> byUnit(final String projectId, final String unitId) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        Objects.requireNonNull(unitId, "unitId");
-        final Lock readLock = store.lock().readLock();
-        readLock.lock();
-        try {
-            final List<SegmentRecord> result = new ArrayList<>();
-            for (final SegmentRecord record : orderedRecords(projectId)) {
-                if (record.unitId().equals(unitId)) {
                     result.add(record);
                 }
             }

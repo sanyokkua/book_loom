@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.concurrent.locks.Lock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
@@ -107,44 +106,6 @@ public final class InMemoryProjectRepository implements ProjectRepository {
     public Result<List<Project>> all() {
         try {
             return Result.ok(List.copyOf(store.projects().values()));
-        } catch (Exception cause) {
-            return Result.err(internalError(cause));
-        }
-    }
-
-    @Override
-    public Result<Optional<Project>> findByPair(
-            final String contentHash, @Nullable final String sourceLanguage, @Nullable final String targetLanguage) {
-        Objects.requireNonNull(contentHash, CONTENT_HASH);
-        try {
-            final Optional<Project> found = store.projects().values().stream()
-                    .filter(p -> p.contentHash().equals(contentHash))
-                    .filter(p -> Objects.equals(p.brief().sourceLanguage(), sourceLanguage)
-                            && Objects.equals(p.brief().targetLanguage(), targetLanguage))
-                    .findFirst();
-            log.debug(
-                    "Project findByPair hash={} source={} target={} found={}",
-                    contentHash,
-                    sourceLanguage,
-                    targetLanguage,
-                    found.isPresent());
-            return Result.ok(found);
-        } catch (Exception cause) {
-            return Result.err(internalError(cause));
-        }
-    }
-
-    @Override
-    public Result<Optional<Project>> findByNameKey(final String contentHash, final String nameKey) {
-        Objects.requireNonNull(contentHash, CONTENT_HASH);
-        Objects.requireNonNull(nameKey, "nameKey");
-        try {
-            final Optional<Project> found = store.projects().values().stream()
-                    .filter(p ->
-                            p.contentHash().equals(contentHash) && p.nameKey().equals(nameKey))
-                    .findFirst();
-            log.debug("Project findByNameKey hash={} nameKey={} found={}", contentHash, nameKey, found.isPresent());
-            return Result.ok(found);
         } catch (Exception cause) {
             return Result.err(internalError(cause));
         }

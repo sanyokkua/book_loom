@@ -88,17 +88,6 @@ public final class RecordingProjectRepository implements ProjectRepository {
     }
 
     @Override
-    public Result<Optional<Project>> findByPair(
-            final String contentHash, @Nullable final String sourceLanguage, @Nullable final String targetLanguage) {
-        return Result.ok(Optional.empty());
-    }
-
-    @Override
-    public Result<Optional<Project>> findByNameKey(final String contentHash, final String nameKey) {
-        return Result.ok(Optional.empty());
-    }
-
-    @Override
     public Result<List<Project>> relocateBook(final String contentHash, final Path newPath) {
         return Result.ok(List.of());
     }

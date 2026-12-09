@@ -257,7 +257,7 @@ public abstract class ProjectStorageContractTest extends GlossaryIndexTest {
 
         repository.delete("a");
 
-        assertThat(repository.findByPair("h1", "en", "uk").data()).isEmpty();
+        assertThat(repository.find("a").data()).isEmpty();
         assertThat(repository.relocateBook("h1", Path.of("moved.epub")).data()).isEmpty();
     }
 

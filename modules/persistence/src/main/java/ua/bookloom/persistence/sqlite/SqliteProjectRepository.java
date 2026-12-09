@@ -194,35 +194,6 @@ public final class SqliteProjectRepository implements ProjectRepository {
     }
 
     @Override
-    public Result<Optional<Project>> findByPair(
-            final String contentHash, @Nullable final String sourceLanguage, @Nullable final String targetLanguage) {
-        Objects.requireNonNull(contentHash, CONTENT_HASH);
-        log.debug("Project findByPair hash={} source={} target={}", contentHash, sourceLanguage, targetLanguage);
-        return db.read(
-                "project findByPair",
-                h -> projects(h, "WHERE p.content_hash = :hash AND p.source_lang = :source AND p.target_lang = :target")
-                        .bind("hash", contentHash)
-                        .bind("source", language(sourceLanguage))
-                        .bind("target", language(targetLanguage))
-                        .map((rs, ctx) -> toProject(rs))
-                        .findFirst());
-    }
-
-    @Override
-    public Result<Optional<Project>> findByNameKey(final String contentHash, final String nameKey) {
-        Objects.requireNonNull(contentHash, CONTENT_HASH);
-        Objects.requireNonNull(nameKey, NAME_KEY);
-        log.debug("Project findByNameKey hash={} nameKey={}", contentHash, nameKey);
-        return db.read(
-                "project findByNameKey",
-                h -> projects(h, "WHERE p.content_hash = :hash AND p.name_key = :nameKey")
-                        .bind("hash", contentHash)
-                        .bind(NAME_KEY, nameKey)
-                        .map((rs, ctx) -> toProject(rs))
-                        .findFirst());
-    }
-
-    @Override
     public Result<List<Project>> relocateBook(final String contentHash, final Path newPath) {
         Objects.requireNonNull(contentHash, CONTENT_HASH);
         Objects.requireNonNull(newPath, "newPath");

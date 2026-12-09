@@ -13,8 +13,7 @@ import ua.bookloom.api.project.ExportRecord;
 import ua.bookloom.api.project.Project;
 
 /**
- * The {@link ProjectRepository} finders of the contract — listing, the language pair, the folded name and the book's
- * new location — in their own file by the project's class-length limit.
+ * The {@link ProjectRepository} finders of the contract — listing and the book's new location — in their own file by the project's class-length limit.
  */
 public abstract class ProjectFindersContractTest extends RepositoryContractTest {
 
@@ -26,29 +25,6 @@ public abstract class ProjectFindersContractTest extends RepositoryContractTest 
         repository.save(project("c", "h2", "One", "en", "uk"));
 
         assertThat(repository.all().data()).extracting(Project::id).containsExactlyInAnyOrder("a", "b", "c");
-    }
-
-    @Test
-    void findByPair_sameBookTwoPairs_returnsOnlyTheMatchingPair() {
-        final ProjectRepository repository = projectRepository();
-        repository.save(project("a", "h1", "One", "en", "uk"));
-        repository.save(project("b", "h1", "Two", "en", "de"));
-        repository.save(project("c", "h2", "One", "en", "uk"));
-
-        assertThat(repository.findByPair("h1", "en", "de").data())
-                .hasValueSatisfying(p -> assertThat(p.id()).isEqualTo("b"));
-        assertThat(repository.findByPair("h1", "fr", "de").data()).isEmpty();
-    }
-
-    @Test
-    void findByNameKey_caseDiffers_findsTheProjectOfThatBookOnly() {
-        final ProjectRepository repository = projectRepository();
-        repository.save(project("a", "h1", "Земля", "en", "uk"));
-        repository.save(project("c", "h2", "земля", "en", "uk"));
-
-        assertThat(repository.findByNameKey("h1", "земля").data())
-                .hasValueSatisfying(p -> assertThat(p.id()).isEqualTo("a"));
-        assertThat(repository.findByNameKey("h3", "земля").data()).isEmpty();
     }
 
     @Test

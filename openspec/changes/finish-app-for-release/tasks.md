@@ -1218,7 +1218,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none new: a deletion, proved by the compiler and the existing tests
   - **Done when:** `git grep -nE "\.sharing\(|LongParagraph\b|long-paragraphs" -- modules` prints nothing; `./gradlew :pipeline:check` is green
 
-- [ ] 11.19 Remove from the storage ports the four methods that only their own contract tests call, so a port holds what the app uses. → :api, :persistence
+- [x] 11.19 Remove from the storage ports the four methods that only their own contract tests call, so a port holds what the app uses. → :api, :persistence
   - **Satisfies:** design D45 "Simplification of the existing code: a verdict for each inventory item"
   - **Depends on:** 11.18
   - **Excludes:** `TmRepository.put` and `PromptFrameRepository.all` (kept, design D45: tests prove real behaviour through them); any change of `db/schema.sql`
