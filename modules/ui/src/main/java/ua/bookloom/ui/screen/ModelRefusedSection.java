@@ -4,8 +4,6 @@ import static ua.bookloom.ui.theme.StyleClasses.BTN_GHOST;
 import static ua.bookloom.ui.theme.StyleClasses.CARD_TITLE;
 import static ua.bookloom.ui.theme.StyleClasses.MUTED;
 
-import java.time.ZoneId;
-import java.util.Date;
 import java.util.Objects;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -113,10 +111,7 @@ final class ModelRefusedSection {
     }
 
     private String why(final RefusedSetting refused) {
-        // The ICU date argument is a java.util.Date, formatted in the JVM's zone, so the day is handed over as that
-        // zone's midnight (as LastOpened does).
-        final Date day =
-                Date.from(refused.at().atStartOfDay(ZoneId.systemDefault()).toInstant());
+        final var day = Messages.icuDay(refused.at());
         if (SCHEMA.equals(refused.name())) {
             return messages.get(MessageKey.SETTINGS_MODELS_REFUSED_PROMPT_ONLY, day);
         }

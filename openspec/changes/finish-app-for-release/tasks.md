@@ -1183,14 +1183,14 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `python3 scripts/check-docs.py` after the `git rm` reports the dangling links (red)
   - **Done when:** `check-docs.py` exits 0; `python3 -m unittest discover -s scripts/tests` passes; every file in `scripts/` has a row in `docs/project/scripts.md` and every row names a file that exists
 
-- [ ] 11.15 Clear the static-analysis leftovers, so the suppression list and the code hold no known stale item. → :ui, repository (config)
+- [x] 11.15 Clear the static-analysis leftovers, so the suppression list and the code hold no known stale item. → :ui, repository (config)
   - **Satisfies:** design D43 "Static-analysis leftovers: a verdict for each"
   - **Depends on:** none
   - **Excludes:** renaming `QualityLoop`; splitting the 31 files at the length cap
   - **Read:** `config/checkstyle/suppressions.xml:45-49`; `modules/ui/src/main/java/ua/bookloom/ui/state/LastOpened.java:28-45`; `modules/ui/src/main/java/ua/bookloom/ui/screen/ModelRefusedSection.java:112-120`; `modules/ui/src/main/java/ua/bookloom/ui/i18n/Messages.java`
   - **Change:** `suppressions.xml` (remove the `BookLoomApplication` entry and its comment); `Messages.java` (new `static Date icuDay(LocalDate day)` with the reason in its Javadoc); `LastOpened.java`, `ModelRefusedSection.java` (call it; drop their `java.util.Date` import); new test method in the existing `Messages` test class
   - **Test first:** `icuDay_localDate_isStartOfThatDayInTheSystemZone` (2026-11-14 → an instant whose local date in `ZoneId.systemDefault()` is 2026-11-14 and whose local time is 00:00); red: the method does not exist
-  - **Done when:** the test passes; `git grep -l 'java.util.Date' -- modules/*/src/main` prints only `Messages.java`; `./gradlew :ui:check :app:check` is green with the suppression gone
+  - **Done when:** the test passes; `git grep -l 'java.util.Date' -- 'modules/*/src/main/*'` prints only `Messages.java`; `./gradlew :ui:check :app:check` is green with the suppression gone
 
 - [ ] 11.16 Delete the classes, methods and enum constants that nothing calls, so the code holds nothing a reader must first prove unused. The inventory found 9 such classes, 45 methods and 9 constants; a port method with an implementation and no caller is among them. → :api, :document, :llm, :pipeline, :ui
   - **Satisfies:** design D45 "Simplification of the existing code: a verdict for each inventory item"; `specs/review-queue/spec.md` REMOVED "Run the audit again on demand" (the port method `ReviewDesk.audit` goes with its requirement)
@@ -1240,7 +1240,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Depends on:** 11.20; 8.9 (the model facts block is in its final place)
   - **Excludes:** any component read by main code outside the parser — the model facts block, the model settings, the quant sentence, the recommendation; the knowledge tables' CSV files
   - **Read:** `research/simplification-inventory.md` (section 3.2 and the `NameFacts`, `NameOrigin` rows of Appendix C); `L/profile/NameFacts.java` (the 25 components `ctx`, `date`, `dateEight`, `dwq`, `dynamic`, `expertB`, `experts`, `finetune`, `finetuner`, `format`, `imatrix`, `impliedFormat`, `instance`, `monthDay`, `namespace`, `qat`, `quant`, `quantExtra`, `quantType`, `release`, `shard`, `sidecar`, `spec`, `unquantized`, `unspecified`), `L/profile/NameOrigin.java` (the 8 components `alias`, `file`, `inputForm`, `quantizer`, `revision`, `routerVariants`, `serverAlias`, `subfolder`), `L/profile/ModelIdentityParser.java` and its helpers that fill them, `L/profile/ParsedName.java`; `modules/llm/src/test/java/ua/bookloom/llm/profile/NameCaseAssertions.java` and the name-case tables it reads
-  - **Change:** for each listed component: when `git grep -nw <component> -- modules/*/src/main` shows no reader outside the record and the code that fills it, the component, the parser code that only fills it and its assertions in `NameCaseAssertions` are deleted; a component with a reader in main is kept; the commit message gives the two counts
+  - **Change:** for each listed component: when `git grep -nw <component> -- 'modules/*/src/main/*'` shows no reader outside the record and the code that fills it, the component, the parser code that only fills it and its assertions in `NameCaseAssertions` are deleted; a component with a reader in main is kept; the commit message gives the two counts
   - **Test first:** none new: a removal of unread data; the parser tests that assert the kept facts are the proof
   - **Done when:** no component of `NameFacts` or `NameOrigin` is left that only tests read (the `grep` above, per component, is in the commit message); `./gradlew :llm:check :ui:check :app:check` is green
 

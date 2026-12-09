@@ -4,6 +4,9 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import com.ibm.icu.text.MessageFormat;
 import com.ibm.icu.util.ULocale;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.Locale;
 import java.util.MissingResourceException;
 import java.util.Objects;
@@ -47,6 +50,18 @@ public final class Messages {
     @Inject
     public Messages(final LocaleProvider localeProvider) {
         this.localeProvider = Objects.requireNonNull(localeProvider, "localeProvider");
+    }
+
+    /**
+     * Turns a calendar day into the argument ICU's {@code {0,date}} accepts. ICU formats a {@link Date} in the JVM's
+     * zone, so the day is handed over as that zone's midnight; this is the one place {@code java.util.Date} is used.
+     *
+     * @param day the day to show
+     * @return the start of {@code day} in the system zone
+     */
+    public static Date icuDay(final LocalDate day) {
+        Objects.requireNonNull(day, "day");
+        return Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 
     /** The language and the two catalogues, decided together once and then never changed. */

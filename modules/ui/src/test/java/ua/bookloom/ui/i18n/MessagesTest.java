@@ -2,6 +2,8 @@ package ua.bookloom.ui.i18n;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -23,6 +25,16 @@ class MessagesTest {
 
     private static Messages messagesFor(final Locale locale) {
         return new Messages(new FixedLocaleProvider(locale));
+    }
+
+    // IF the day were converted in another zone, THEN its local date or midnight would differ.
+    @Test
+    void icuDay_localDate_isStartOfThatDayInTheSystemZone() {
+        final var instant = Messages.icuDay(LocalDate.of(2026, 11, 14)).toInstant();
+
+        final var local = instant.atZone(ZoneId.systemDefault());
+        assertThat(local.toLocalDate()).isEqualTo(LocalDate.of(2026, 11, 14));
+        assertThat(local.toLocalTime()).isEqualTo(java.time.LocalTime.MIDNIGHT);
     }
 
     // IF the English plural chose the wrong form or the number grouping were wrong, THEN the text would differ.

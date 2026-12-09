@@ -42,11 +42,6 @@
     <suppress files="[\\/]ua[\\/]bookloom[\\/]app[\\/]bootstrap[\\/]" id="BannedLoggerFactoryCall"/>
     <suppress files="[\\/]ua[\\/]bookloom[\\/]util[\\/]paths[\\/]" id="BannedLoggerFactoryCall"/>
 
-    <!-- Known debt, not fixed by this rule's introduction: BookLoomApplication hand-writes a manual logger field
-         instead of Lombok @Slf4j (java-coding-style.md, logging.md). This gate is added without retroactively
-         fixing pre-existing violations in application code — a deliberate scope line, not an oversight. Tracked
-         for cleanup in a follow-up task; remove this suppression when that task fixes the class. -->
-    <suppress files="BookLoomApplication\.java" id="BannedLoggerFactoryCall"/>
     <!-- `MessageKey` holds ~200 catalogue keys, and the mandatory documented form (a Javadoc line plus the constant)
          takes two lines each, so the registry cannot fit under the 400-line cap; it was already at 398 lines before
          the export screen's keys. Follow-up: split the registry, for instance a sealed `MessageKey` interface with one
