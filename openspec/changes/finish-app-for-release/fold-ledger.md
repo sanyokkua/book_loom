@@ -67,7 +67,7 @@ Facts listed under "Headings to fold" were checked against the code on 2026-12-0
 | `docs/spec_baseline/specification/00_Foundation/05_SPEC_INDEX.md` | dropped | Index of the retired tree. | |
 | `docs/spec_baseline/specification/00_Foundation/06_IMPLEMENTATION_STAGES.md` | dropped | Delivery history. | |
 | `docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md` | covered | `openspec/specs/` (the capability specs carry each requirement and its `Source` line). | |
-| `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md` | covered | `docs/pipeline/translation-pipeline.md#the-flow-at-a-glance` and `openspec/specs/translation-pipeline/spec.md`. | |
+| `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md` | covered | `docs/pipeline/translation-pipeline.md#the-run-at-a-glance` and `openspec/specs/translation-pipeline/spec.md`. | |
 | `docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md` | covered | `docs/architecture/document-engine.md#formats` (per-format table, what may change, masking, charset) and `openspec/specs/document-round-trip/spec.md`. | |
 | `docs/spec_baseline/specification/01_Product/04_LLM_PROVIDERS_AND_MODELS.md` | covered | `docs/pipeline/llm-providers.md` (clients and engines, model profiles, discovery, credentials, network rules) and `openspec/specs/llm-provider/spec.md`. | |
 | `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md` | covered | `docs/pipeline/translation-pipeline.md`, `docs/pipeline/quality-gates.md`, `docs/pipeline/context-glossary-memory.md`. | |

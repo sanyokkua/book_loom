@@ -456,13 +456,13 @@ Smaller settled choices, each with the page that describes it today. A row marke
 | DD-29 | One master app icon, every platform icon derived from it by script. | [ADR-0011](#adr-0011--one-app-icon-derived-per-os) |
 | DD-30 | Export writes the original format only and is its own action, possible at any time. | [Export](../pipeline/translation-pipeline.md#export) |
 | DD-31 | A translation continues on the model it started with unless the person chooses otherwise. | [ADR-0012](#adr-0012--a-translation-continues-on-the-model-it-started-with) |
-| DD-32 | `ChatModel` and `ChatModelFactory` hide the two clients, so callers never branch on the vendor. | [The port](../pipeline/llm-providers.md#the-port) |
+| DD-32 | `ChatModel` and `ChatModelFactory` hide the two clients, so callers never branch on the vendor. | [The port](../pipeline/llm-providers.md#the-interface) |
 | DD-33 | Replies are handled tolerantly: structure asked for, reasoning removed, lenient parse, one re-ask, text fallback. | [Reply pipeline](../pipeline/llm-providers.md#reply-pipeline) |
 | DD-34 | The window speaks English (default) and Ukrainian, chosen in Settings and applied after a restart. | [Internationalisation](ui.md#internationalisation) |
 | DD-35 | Tests cover units, storage, both provider dialects on a fake server, golden round trips, the pipeline and the UI headless; live tests against real local servers run only by hand. | [Testing](../development/testing.md) |
 | DD-36 | A low temperature by default, set per call kind; a person can change or drop it per model. | [Model profiles](../pipeline/llm-providers.md#model-profiles) |
 | DD-37 | Chunking is fixed in code, and each model call's prompt is a template file under `modules/pipeline/src/main/resources/ua/bookloom/pipeline/prompt`. | [Translation pipeline](../pipeline/translation-pipeline.md) |
-| DD-38 | A model id can always be typed by hand when a server does not list its models. | [Discovery and verification](../pipeline/llm-providers.md#discovery-and-verification) |
+| DD-38 | A model id can always be typed by hand when a server does not list its models. | [Discovery and verification](../pipeline/llm-providers.md#testing-a-provider) |
 | DD-39 | Per-OS data and log folders resolved first, with a separate development folder. | [ADR-0015](#adr-0015--per-os-paths-resolved-first), [Startup and the composition root](overview.md#startup-and-the-composition-root) |
 | DD-40 | Each prompt has a local-only evaluation run as a JUnit test (tag `promptEval`), never in CI. | [Evaluation suites](../evaluation/eval-suites.md) |
 | DD-41 | The rendered UI is checked by token and layout assertions headless; screenshot checks are tagged `visual` and run only by hand. | [How UI tests work](ui.md#how-ui-tests-work) |
