@@ -1096,7 +1096,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `./gradlew :ui:test --tests 'ua.bookloom.ui.ThemeTokenCatalogueTest'` fails after the `git mv` and before the build-file edit (red: file not found)
   - **Done when:** that test passes; `scripts/test-focused.sh --full-module` is green for `:ui`; `python3 scripts/sync-agent-files.py --check` passes
 
-- [ ] 11.5 Write the fold ledger: one verdict for each file of the frozen manifest of `docs/spec_baseline`, so the deletion can be reviewed file by file and nothing valid is lost by accident. → repository (openspec)
+- [x] 11.5 Write the fold ledger: one verdict for each file of the frozen manifest of `docs/spec_baseline`, so the deletion can be reviewed file by file and nothing valid is lost by accident. → repository (openspec)
   - **Satisfies:** design D38 "`docs/spec_baseline` is folded by a ledger, and ids stay as labels with one place to resolve them"
   - **Depends on:** 11.2, 11.4
   - **Excludes:** carrying the verdicts out (11.6–11.8)
