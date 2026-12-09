@@ -188,7 +188,7 @@ jobs:
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
       - name: Window tests
-        run: ./gradlew :ui:test --build-cache
+        run: ./gradlew :ui:test --build-cache -Pbookloom.forks=3
 
       - name: Upload test reports
         if: failure()
