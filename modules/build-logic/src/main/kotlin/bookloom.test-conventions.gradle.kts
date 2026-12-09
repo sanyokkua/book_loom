@@ -87,6 +87,11 @@ dependencies {
 // today that is `:app`'s `archTest`, which must be subject to exactly the same tag exclusions as `test`. A rule
 // that only ever configured the default task would leave a second, unfiltered execution path open.
 tasks.withType<Test>().configureEach {
+    // A test result is never stored in or loaded from the build cache: the platform font the fit tests measure with is
+    // an undeclared input, so a cached green could hide a red on a new runner image. Gradle's ordinary up-to-date
+    // check is untouched, so a second local run with unchanged inputs still reports UP-TO-DATE.
+    outputs.doNotCacheIf("tests always run") { true }
+
     // The local-only tagged tasks are registered below and configure `includeTags` for their own tag. They must NOT
     // also receive the exclusions: both actions mutate the same `JUnitPlatformOptions`, exclusion beats inclusion
     // in JUnit's filter algebra, and `liveLocal` would then match nothing — forever, and silently.

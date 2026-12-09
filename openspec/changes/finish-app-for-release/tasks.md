@@ -991,7 +991,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none; a measurement
   - **Done when:** the section holds the run id, the job times, the profile's ten slowest tasks with seconds, and the date; `build/reports/profile/` is not committed
 
-- [ ] 10.2 Make every `Test` task never cacheable, give the build cache its own folder, and prove once that the three pull-request commands run exactly the tasks of the gate command. A build cache must never serve a test result — the font the fit tests measure with is an undeclared input — and a split that dropped a task would make a green pull request weaker than a green push. → :build-logic, repository (settings)
+- [x] 10.2 Make every `Test` task never cacheable, give the build cache its own folder, and prove once that the three pull-request commands run exactly the tasks of the gate command. A build cache must never serve a test result — the font the fit tests measure with is an undeclared input — and a split that dropped a task would make a green pull request weaker than a green push. → :build-logic, repository (settings)
   - **Satisfies:** design D31 "The gate after the split: three job commands that together are the gate command"; design D32 "Caching: dependencies through setup-gradle `basic`, the build cache in its own entry, tests never cached"
   - **Depends on:** 10.1
   - **Excludes:** the workflows (10.4–10.7); the hook (`.lefthook/pre-push/quality-gate.sh` stays as it is); any change of local up-to-date behaviour; a script that holds the job commands or repeats the comparison (design D31, "Rejected")

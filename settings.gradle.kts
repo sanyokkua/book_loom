@@ -25,6 +25,14 @@ dependencyResolutionManagement {
     }
 }
 
+// The build cache is switched on only by `--build-cache` on the CI command lines. Its own folder keeps it out of the
+// dependency cache that setup-gradle saves, so CI saves and restores it as a separate entry keyed by commit.
+buildCache {
+    local {
+        directory = file(".gradle/build-cache")
+    }
+}
+
 rootProject.name = "bookloom"
 
 include(
