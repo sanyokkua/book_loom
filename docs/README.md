@@ -67,6 +67,19 @@ contributors and agents is [`AGENTS.md`](../AGENTS.md) at the repository root; t
 | [project/release-and-packaging.md](project/release-and-packaging.md) | jpackage scripts, the five archives, releasing, launch smoke tests |
 | [project/ai-agent-setup.md](project/ai-agent-setup.md) | AGENTS.md, `.claude`, `.agents`, `.codex`, OpenSpec |
 
+## Retired specification ids
+
+The app was first written against a long specification. That specification is retired: what is still true of it now
+lives in these pages and in the capability specs under [`openspec/specs/`](../openspec/specs/).
+
+Its ids still appear as small labels in the specs and in code comments, so a reader can follow an old thread:
+
+- `ADR-0012` or `DD-30` names a decision. Each one has a heading or a row in
+  [architecture/decisions.md](architecture/decisions.md).
+- `FR-EXPORT-04`, `NFR-PRIV-04` or `EC-MD-3` named a requirement, a non-functional rule or an edge case of the old
+  specification. The label has no page of its own any more. To see what it covers today, search
+  `openspec/specs/` for the id: the requirement that carries it says the rule in plain words.
+
 ## Spec baseline
 
 [`spec_baseline/`](spec_baseline/) is the original specification, the architecture decision records and the

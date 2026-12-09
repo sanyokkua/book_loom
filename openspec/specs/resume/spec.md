@@ -13,7 +13,7 @@ are otherwise made again.
 
 WHEN a pause is requested while a model request is in flight, the system SHALL abort that request without waiting for the provider to answer, send no further request (not a retry, a repair or a proofread call), and pause with the reason "requested", reporting no error; a reply that had already arrived before the request was made is still decided normally.
 
-**Source**: FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, `docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`, ADR-0035, ADR-0038, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: pausing does not wait for a slow model. The request that is waiting is aborted at once and nothing more is sent, so the Pause button acts within seconds even when a local model takes minutes.
+**Source**: FR-RESUME-03, ADR-0035, ADR-0038, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: pausing does not wait for a slow model. The request that is waiting is aborted at once and nothing more is sent, so the Pause button acts within seconds even when a local model takes minutes.
 
 #### Scenario: Pause during a slow request
 
@@ -28,7 +28,7 @@ WHEN a pause is requested while a model request is in flight, the system SHALL a
 
 WHILE a job is paused, the system SHALL make no model call; on resume it SHALL make the aborted call again from its first request, whether a segment's draft or repair, a chapter summary or a Proofread window, and then continue where the run stood.
 
-**Source**: FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, `docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`, ADR-0035, ADR-0038, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the call that was aborted has no answer yet, so resuming makes it again rather than skipping it; a segment already decided is never redone, and a draft already made for the chunk is not made twice (the translation-pipeline capability's "Keep a chunk's drafts across a pause and drop them on stop").
+**Source**: FR-RESUME-03, ADR-0035, ADR-0038, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the call that was aborted has no answer yet, so resuming makes it again rather than skipping it; a segment already decided is never redone, and a draft already made for the chunk is not made twice (the translation-pipeline capability's "Keep a chunk's drafts across a pause and drop them on stop").
 
 #### Scenario: A pause during a Proofread call
 
@@ -44,7 +44,7 @@ WHILE a job is paused, the system SHALL make no model call; on resume it SHALL m
 
 WHEN a pause is requested while no model request is in flight, the system SHALL pause at the next boundary, which is before the next model call or before the job ends, with the reason "requested"; a pause requested before the job runs SHALL take effect at the first boundary, before the first model call.
 
-**Source**: FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, `docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`, ADR-0035, ADR-0038, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a screen may ask for a pause before it starts the job, and that request must not be lost. The run no longer writes the book, so its last boundary is the end of the job.
+**Source**: FR-RESUME-03, ADR-0035, ADR-0038, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: a screen may ask for a pause before it starts the job, and that request must not be lost. The run no longer writes the book, so its last boundary is the end of the job.
 
 #### Scenario: Pause after the first of three segments
 
@@ -66,7 +66,7 @@ WHEN a pause is requested while no model request is in flight, the system SHALL 
 
 The export, which is a separate action, SHALL never be paused by a pause request on the run.
 
-**Source**: FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, `docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`, ADR-0035, ADR-0038, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the export makes no model call and takes seconds, so there is nothing to wait for, and a half-written book would be worse than a finished one.
+**Source**: FR-RESUME-03, ADR-0035, ADR-0038, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the export makes no model call and takes seconds, so there is nothing to wait for, and a half-written book would be worse than a finished one.
 
 #### Scenario: A pause during export is ignored
 
@@ -78,7 +78,7 @@ The export, which is a separate action, SHALL never be paused by a pause request
 
 WHERE the caller enables pause points, the system SHALL pause at each enabled point: after-segment (after each decided segment), on-flagged (after each segment decided FLAGGED), after-section (after the last segment of each section) and between-stages (after the last segment of the Translate stage, before the Proofread stage or the end of the job). A pause at after-segment or on-flagged SHALL name the segment just decided.
 
-**Source**: FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/02_Architecture/03_DOCUMENT_MODEL.md#data-model`, ADR-0036, ADR-0041, `design.md#d2--the-runs-three-stages-and-the-quality-dial`. In plain words: a screen can let the person look at each flagged segment, each segment, each section, or the whole translation before it is proofread. With nothing enabled a job never waits, which is how the command line runs.
+**Source**: FR-RESUME-03, ADR-0036, ADR-0041, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: a screen can let the person look at each flagged segment, each segment, each section, or the whole translation before it is proofread. With nothing enabled a job never waits, which is how the command line runs.
 
 #### Scenario: Pause on a flagged segment
 
@@ -105,7 +105,7 @@ WHERE the caller enables pause points, the system SHALL pause at each enabled po
 
 A section SHALL be one EPUB spine document, one FB2 body, or a whole Markdown or TXT file; the book's auxiliary text, its title, navigation labels, page titles and image descriptions, is not a section, and a section with no segments SHALL cause no pause.
 
-**Source**: FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/02_Architecture/03_DOCUMENT_MODEL.md#data-model`, ADR-0036, ADR-0041, `design.md#d2--the-runs-three-stages-and-the-quality-dial`. In plain words: the book's title and labels are translated after its body; they are not a chapter the person reads through, so finishing them is no section's end.
+**Source**: FR-RESUME-03, ADR-0036, ADR-0041, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: the book's title and labels are translated after its body; they are not a chapter the person reads through, so finishing them is no section's end.
 
 #### Scenario: Pause after each section of an EPUB
 
@@ -134,7 +134,7 @@ the widest point that applies: between-stages, then after-section, then after-se
 WHEN the enabled pause points change while a job runs or is paused, the system SHALL apply the new set from the next
 boundary.
 
-**Source**: FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), ADR-0036. In plain words: the last segment of a book ends a segment, a section and a stage at once, and the person should see one pause. A flagged segment is named as flagged even when another point applies too, because that is what the person has to act on. "Resume and stop pausing" means clearing the pause points, then resuming.
+**Source**: FR-RESUME-03, ADR-0036, `docs/README.md#retired-specification-ids`. In plain words: the last segment of a book ends a segment, a section and a stage at once, and the person should see one pause. A flagged segment is named as flagged even when another point applies too, because that is what the person has to act on. "Resume and stop pausing" means clearing the pause points, then resuming.
 
 #### Scenario: Coinciding pause points pause once
 
@@ -156,7 +156,7 @@ boundary.
 
 WHERE pause on error is enabled, IF a model call, after the retry policy, answers `ErrorCode.unreachable`, `timeout`, `auth`, `rateLimited`, `upstream`, `modelNotFound`, `modelUnavailable`, `missingCredential` or `validation`, or a step throws and so answers `ErrorCode.internal`, THEN the system SHALL pause with that error, keep every count as it stood, and on resume make the interrupted call again from its first request.
 
-**Source**: `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/implementation_plan/CHANGE_BACKLOG.md` (the backlog item that made a run pause instead of fail), `design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`. In plain words: a stopped local server or an unloaded model is often fixed in a minute, and a step that threw may well succeed when tried again, so the run waits instead of failing. The window always enables this pause; the command line enables it too and stops at a pause only a person can end. Only the failed call is made again. The errors that end a run Failed instead, and the replies that flag one segment at once, are the translation-pipeline capability's.
+**Source**: FR-RESUME-03 (the backlog item that made a run pause instead of fail), `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`, `docs/README.md#retired-specification-ids`. In plain words: a stopped local server or an unloaded model is often fixed in a minute, and a step that threw may well succeed when tried again, so the run waits instead of failing. The window always enables this pause; the command line enables it too and stops at a pause only a person can end. Only the failed call is made again. The errors that end a run Failed instead, and the replies that flag one segment at once, are the translation-pipeline capability's.
 
 #### Scenario: The model is unreachable once
 
@@ -236,7 +236,7 @@ WHERE pause on error is enabled, IF a model call, after the retry policy, answer
 
 WHEN the provider's answer to a call that stops the job gives a reason, the system SHALL carry that reason on the pause, and the reason SHALL decide whether the pause ends by itself ("Recover from a provider error by itself").
 
-**Source**: `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`. In plain words: a reason is a word such as out-of-memory, model-loading or no-model-loaded that the provider's answer carries; a model still loading recovers by itself, while too little memory waits for the person to free some.
+**Source**: FR-RESUME-03, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`, `docs/README.md#retired-specification-ids`. In plain words: a reason is a word such as out-of-memory, model-loading or no-model-loaded that the provider's answer carries; a model still loading recovers by itself, while too little memory waits for the person to free some.
 
 #### Scenario: Too little memory pauses and waits for the person
 
@@ -252,7 +252,7 @@ WHEN the provider's answer to a call that stops the job gives a reason, the syst
 
 WHEN cancellation is requested, the system SHALL end the job Cancelled without waiting for the segment in progress or for the provider, and SHALL keep every decided segment stored, so a new run for the same project in the same session starts at the first PENDING segment. If a model request is in flight, the system SHALL abort it and SHALL NOT send any further request. If the job is paused it SHALL end at once.
 
-**Source**: FR-RESUME-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`, ADR-0034. In plain words: stopping is safe and is not an error. What was decided before the stop is kept for the rest of the session, which is what lets a stopped run be resumed; drafts of the current chunk that were not yet decided are dropped, and those segments stay PENDING and are drafted again by the next run (the translation-pipeline capability's "Decide a chunk's segments in document order").
+**Source**: FR-RESUME-05, ADR-0034, `docs/README.md#retired-specification-ids`. In plain words: stopping is safe and is not an error. What was decided before the stop is kept for the rest of the session, which is what lets a stopped run be resumed; drafts of the current chunk that were not yet decided are dropped, and those segments stay PENDING and are drafted again by the next run (the translation-pipeline capability's "Decide a chunk's segments in document order").
 
 #### Scenario: Cancel while paused
 
@@ -275,7 +275,7 @@ WHEN cancellation is requested, the system SHALL end the job Cancelled without w
 
 IF the thread running a paused job is interrupted, THEN the system SHALL treat it as a cancellation.
 
-**Source**: FR-RESUME-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`. In plain words: an interrupt is how the host stops a thread, and it must end the job cleanly instead of leaving it paused forever.
+**Source**: FR-RESUME-05, `docs/README.md#retired-specification-ids`. In plain words: an interrupt is how the host stops a thread, and it must end the job cleanly instead of leaving it paused forever.
 
 #### Scenario: Interrupt while paused
 
@@ -286,7 +286,7 @@ IF the thread running a paused job is interrupted, THEN the system SHALL treat i
 
 IF cancellation is requested before the job runs, THEN running it SHALL end the job Cancelled at once, without reading the opened book the project holds or calling the model.
 
-**Source**: FR-RESUME-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), ADR-0034. In plain words: a job cancelled before it starts does no work at all.
+**Source**: FR-RESUME-05, ADR-0034, `docs/README.md#retired-specification-ids`. In plain words: a job cancelled before it starts does no work at all.
 
 #### Scenario: Cancel before the job runs
 
@@ -297,7 +297,7 @@ IF cancellation is requested before the job runs, THEN running it SHALL end the 
 
 WHEN a pause or a stop is requested, the application SHALL immediately make that control unavailable and report the run as pausing or as stopping, and SHALL leave the run in that reported state until the engine reports the run paused or the run returns. WHILE a run is pausing or stopping, the screen SHALL keep reporting the counts as they continue to advance, and SHALL NOT report the run as paused or stopped.
 
-**Source**: FR-RESUME-03, FR-RESUME-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`. In plain words: a pause or a stop is not instant. The engine aborts the model request in flight (see "Pause and stop act without waiting for the provider" in the `translation-pipeline` capability) and then reaches a safe point, so there is a short visible gap in which the run is still winding down. The reported state makes that gap legible instead of looking like a dead button: without it the screen would claim the run is paused while it still calls the model, or leave the button live so it can be pressed four more times.
+**Source**: FR-RESUME-03, FR-RESUME-05, `docs/README.md#retired-specification-ids`. In plain words: a pause or a stop is not instant. The engine aborts the model request in flight (see "Pause and stop act without waiting for the provider" in the `translation-pipeline` capability) and then reaches a safe point, so there is a short visible gap in which the run is still winding down. The reported state makes that gap legible instead of looking like a dead button: without it the screen would claim the run is paused while it still calls the model, or leave the button live so it can be pressed four more times.
 
 #### Scenario: A requested pause reads as pausing, not paused
 
@@ -328,7 +328,7 @@ WHEN a pause or a stop is requested, the application SHALL immediately make that
 
 The system SHALL pause a run started from the window on a model-call error in every review mode, and SHALL add the mode's own pause points: none for Never, each flagged segment for When something needs review, every decided segment for After every segment. The mode is read when each run starts, as the translation-pipeline capability's "Read the review mode at the start of each run" says.
 
-**Source**: FR-REVIEW-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#review-modes`, `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, ADR-0036, ADR-0045, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: the default runs to the end and leaves review for afterwards; a careful translator can have it stop on every problem or every segment. A stopped server pauses the run in every mode. The command line always runs Unattended with the same pause on errors and the same recovery from an outage, and stops the run at a pause only a person can end.
+**Source**: FR-REVIEW-01, ADR-0036, ADR-0045, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: the default runs to the end and leaves review for afterwards; a careful translator can have it stop on every problem or every segment. A stopped server pauses the run in every mode. The command line always runs Unattended with the same pause on errors and the same recovery from an outage, and stops the run at a pause only a person can end.
 
 #### Scenario: Unattended runs past a flagged segment
 
@@ -349,7 +349,7 @@ The system SHALL pause a run started from the window on a model-call error in ev
 
 A pause on a flagged segment or after a segment SHALL name the segment just decided and SHALL come before any further model call.
 
-**Source**: FR-REVIEW-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#review-modes`, `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, ADR-0036, ADR-0045, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: a batch is drafted in one call and its segments are then decided one at a time, each with its one repair where the dial spends one, so a pause on a segment comes after the batch call and the repairs of the segments up to it, never after a call for a later segment. Naming the segment lets the review desk open on the right one.
+**Source**: FR-REVIEW-01, ADR-0036, ADR-0045, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: a batch is drafted in one call and its segments are then decided one at a time, each with its one repair where the dial spends one, so a pause on a segment comes after the batch call and the repairs of the segments up to it, never after a call for a later segment. Naming the segment lets the review desk open on the right one.
 
 #### Scenario: Assisted on Fast stops on the flagged segment
 
@@ -373,7 +373,7 @@ WHEN a run paused for review is resumed, the system SHALL continue with the unde
 SHALL make no further model call for the paused segment, and SHALL keep the paused segment's stored decision — the
 person's edit, when they made one — as it stands.
 
-**Source**: FR-REVIEW-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), ADR-0036, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: what the person decided during the pause is final for the run — the segment is not drafted or repaired again — and the sentences translated after it follow the corrected one, not the model's rejected draft. Which sentences those are is the translation-pipeline capability's "Decide a batch's segments one at a time in document order" and "Keep a chunk's drafts across a pause and drop them on stop": the rest of the paused batch was already drafted in the batch call and is decided from those drafts, so the edit reaches the next batch.
+**Source**: FR-REVIEW-05, FR-RESUME-03, ADR-0036, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: what the person decided during the pause is final for the run — the segment is not drafted or repaired again — and the sentences translated after it follow the corrected one, not the model's rejected draft. Which sentences those are is the translation-pipeline capability's "Decide a batch's segments one at a time in document order" and "Keep a chunk's drafts across a pause and drop them on stop": the rest of the paused batch was already drafted in the batch call and is decided from those drafts, so the edit reaches the next batch.
 
 #### Scenario: An edit feeds the next draft
 
@@ -393,7 +393,7 @@ person's edit, when they made one — as it stands.
 
 The system SHALL store, for each run of a project, its current state — running from its start, paused at each pause, running again at each resume, and completed, stopped or failed when it ends — and SHALL let the rest of the application read the state of a project's latest run, also after a restart.
 
-**Source**: FR-RESUME-03, FR-RESUME-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11". In plain words: a review retry needs the model, which a running run is using and a paused or finished one is not, so the current state is kept on every pause and resume (see the review-queue capability's "Allow a retry whenever no run of the project is running"). Because it is stored, a run that was in flight when the application closed is recognised as interrupted ("Treat a run stored as running or paused as interrupted").
+**Source**: FR-RESUME-03, FR-RESUME-05, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/README.md#retired-specification-ids`. In plain words: a review retry needs the model, which a running run is using and a paused or finished one is not, so the current state is kept on every pause and resume (see the review-queue capability's "Allow a retry whenever no run of the project is running"). Because it is stored, a run that was in flight when the application closed is recognised as interrupted ("Treat a run stored as running or paused as interrupted").
 
 #### Scenario: The state follows pauses and resumes
 
@@ -414,7 +414,7 @@ The system SHALL store, for each run of a project, its current state — running
 
 WHILE a run is in progress, the translating screen SHALL offer to pause it and to stop it. WHILE a run is paused, it SHALL offer to resume it and to stop it and, unless the pause is on a model-call error, SHALL show the paused line saying the segments in flight are translated again on resume. The title bar's single Pause or Resume control SHALL do what the screen's control of the same name does.
 
-**Source**: FR-RESUME-03, FR-RESUME-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/01_Product/11_NOTIFICATIONS_AND_ERRORS.md#typed-error-surface`, `docs/spec_baseline/specification/mockups/README.md#run-states-a`. In plain words: Pause is a short break inside this translation; Stop ends translating for now. Everything decided is saved either way, so the old promise "kept until the application closes" is gone, and the paused line tells the person what resume will redo.
+**Source**: FR-RESUME-03, FR-RESUME-05, `docs/README.md#retired-specification-ids`. In plain words: Pause is a short break inside this translation; Stop ends translating for now. Everything decided is saved either way, so the old promise "kept until the application closes" is gone, and the paused line tells the person what resume will redo.
 
 #### Scenario: Resuming continues the same run
 
@@ -436,7 +436,7 @@ WHILE a run is in progress, the translating screen SHALL offer to pause it and t
 
 WHEN a run is stopped, the screen SHALL report a neutral outcome, not a failure, and SHALL NOT show an error dialog or a message of error severity. WHILE a run is stopped, the screen SHALL offer Continue translation, which continues the translation with a new run at the stage that has work ("Continue the stage that has work"), SHALL keep the flagged segments in the review desk, and SHALL show the stopped line saying where it continues.
 
-**Source**: FR-RESUME-03, FR-RESUME-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/01_Product/11_NOTIFICATIONS_AND_ERRORS.md#typed-error-surface`, `docs/spec_baseline/specification/mockups/README.md#run-states-a`, `design.md#d2--the-runs-three-stages-and-the-quality-dial`. In plain words: stopping is something a person chose, so telling them it went wrong is both untrue and unpleasant. Decisions and proofread verdicts are saved, so a stopped run starts a new run at the stage where the work stands, today or after a restart.
+**Source**: FR-RESUME-03, FR-RESUME-05, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: stopping is something a person chose, so telling them it went wrong is both untrue and unpleasant. Decisions and proofread verdicts are saved, so a stopped run starts a new run at the stage where the work stands, today or after a restart.
 
 #### Scenario: Stopping is not an error
 
@@ -463,7 +463,7 @@ WHEN a run is stopped, the screen SHALL report a neutral outcome, not a failure,
 
 WHILE a run is paused on an error whose recovery is automatic (an outage, a timeout, an error a step threw, or a model not loaded or still loading) and the step has pauses of that kind left, the system SHALL wait and resume by itself, in every review mode, as soon as a probe of the provider passes. A pause for review, a pause the person asked for and a pause on an error only a person can fix (such as a wrong key or too little memory) SHALL NOT resume by itself.
 
-**Source**: `docs/spec_baseline/specification/mockups/README.md#run-states-a`, `docs/spec_baseline/specification/mockups/README.md#words-w--user-facing-vocabulary`, `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, `design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`. In plain words: a run left all night is finished in the morning or visibly retrying with a clear reason, never silently stuck. The run waits, checks the server now and then without asking the model anything, and goes on by itself; a wrong key or a missing model still waits for the person. A server that unloaded an idle model usually loads it again on the next request, so the run wakes at most six times for one such outage — about nineteen minutes — and then asks the person to load it ("Stop waking after a twelve-hour outage or six wakes of an unloaded model"); its budget of ten pauses before the step is flagged is a separate count.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`, `docs/README.md#retired-specification-ids`. In plain words: a run left all night is finished in the morning or visibly retrying with a clear reason, never silently stuck. The run waits, checks the server now and then without asking the model anything, and goes on by itself; a wrong key or a missing model still waits for the person. A server that unloaded an idle model usually loads it again on the next request, so the run wakes at most six times for one such outage — about nineteen minutes — and then asks the person to load it ("Stop waking after a twelve-hour outage or six wakes of an unloaded model"); its budget of ten pauses before the step is flagged is a separate count.
 
 #### Scenario: Retry now keeps the outage clock and the segment's budget
 
@@ -541,7 +541,7 @@ WHILE a run is paused on an error whose recovery is automatic (an outage, a time
 
 An outage SHALL last from its first failure until a model call answers again; once it has lasted 12 hours (`RecoverySchedule.MAX_OUTAGE`) the system SHALL stop waking and wait for the person. An unloaded model SHALL wake at most six times in one outage (`PauseDecider.UNLOADED_MODEL_WAKES`), counted across its pauses until a model call answers again, after which the system SHALL announce that it gave up and wait for the person.
 
-**Source**: `docs/spec_baseline/implementation_plan` overnight plan step 11 (owner intent: a run left all night is finished in the morning or visibly retrying with a clear reason, never silently stuck). In plain words: a local server that restarts, a laptop that loses its network for a while, or a provider that rate limits are common over a night. The run waits, checks the server now and then without asking the model anything, and goes on by itself; a wrong key or a missing model is not fixed by waiting, so those still wait for the person. A local server that unloaded an idle model usually loads it again on the next request, so the run tries six times — about nineteen minutes — and then asks the person to load it, instead of probing a model nobody loads all night.
+**Source**: overnight plan step 11 (owner intent: a run left all night is finished in the morning or visibly retrying with a clear reason, never silently stuck), `docs/README.md#retired-specification-ids`. In plain words: a local server that restarts, a laptop that loses its network for a while, or a provider that rate limits are common over a night. The run waits, checks the server now and then without asking the model anything, and goes on by itself; a wrong key or a missing model is not fixed by waiting, so those still wait for the person. A local server that unloaded an idle model usually loads it again on the next request, so the run tries six times — about nineteen minutes — and then asks the person to load it, instead of probing a model nobody loads all night.
 
 #### Scenario: An outage longer than twelve hours waits for the person
 
@@ -565,7 +565,7 @@ An outage SHALL last from its first failure until a model call answers again; on
 
 WHEN a project that has at least one decided segment and at least one pending segment is opened after a restart, the system SHALL show it as ready to continue: the title bar reading the share of its steps done, the banner "Welcome back — 74 of 142 segments are done." with that project's figures, the live line naming where it continues, and Continue translation in the toolbar. A project with no pending segment SHALL NOT be shown as ready to continue.
 
-**Source**: FR-RESUME-02 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/spec_baseline/specification/mockups/README.md#run-states-a`. In plain words: after closing the application a person sees at once how far an unfinished translation got and what the button will do; a finished one has nothing to continue.
+**Source**: FR-RESUME-02, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/README.md#retired-specification-ids`. In plain words: after closing the application a person sees at once how far an unfinished translation got and what the button will do; a finished one has nothing to continue.
 
 #### Scenario: A project reopens ready to continue
 
@@ -582,7 +582,7 @@ WHEN a project that has at least one decided segment and at least one pending se
 
 WHEN a project is opened, the system SHALL NOT start or resume a run until the person chooses Continue translation, whatever state the project was stored in.
 
-**Source**: `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/spec_baseline/specification/mockups/README.md#run-states-a`. In plain words: a model call can take a computer's whole attention, so opening a project to look at it must never begin using the AI model without being asked.
+**Source**: `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/README.md#retired-specification-ids`. In plain words: a model call can take a computer's whole attention, so opening a project to look at it must never begin using the AI model without being asked.
 
 #### Scenario: Opening does not call the model
 
@@ -593,7 +593,7 @@ WHEN a project is opened, the system SHALL NOT start or resume a run until the p
 
 WHEN the person chooses Continue translation on a reopened project, the system SHALL announce where the new run ("Continue the stage that has work") picks up, before its first model call, as a live line: "Continues at Chapter 2, segment 5." for Translate, "Continues with Proofread at window 41 of 120." for Proofread, "Continues with Prepare." for Prepare.
 
-**Source**: FR-RESUME-02 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/mockups/README.md#run-states-a`, `design.md#d2--the-runs-three-stages-and-the-quality-dial`. In plain words: decided segments are never translated twice and windows already read are not read again, and the person sees where the work picks up.
+**Source**: FR-RESUME-02, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: decided segments are never translated twice and windows already read are not read again, and the person sees where the work picks up.
 
 #### Scenario: Continue picks up at Chapter 2, segment 5
 
@@ -614,7 +614,7 @@ WHEN the person chooses Continue translation on a reopened project, the system S
 
 WHEN a project whose last run was stored as running or paused is opened, the system SHALL treat that run as interrupted and show the project as ready to continue, whether the application was closed cleanly or ended by a crash.
 
-**Source**: `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", FR-PERSIST-02 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-persist`). In plain words: a run that was in flight when the window closed or the process died is not "still running" on the next launch; it simply stopped, and the decided segments are all kept.
+**Source**: `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", FR-PERSIST-02, `docs/README.md#retired-specification-ids`. In plain words: a run that was in flight when the window closed or the process died is not "still running" on the next launch; it simply stopped, and the decided segments are all kept.
 
 #### Scenario: A crash during a run
 
@@ -630,7 +630,7 @@ WHEN a project whose last run was stored as running or paused is opened, the sys
 
 WHEN a project is opened after a restart, the system SHALL plan the run's steps again from the book, the brief and the stored decisions (a step per chapter summary the book asks for, per window planned from the stored proofread marks and, at Max, per window of the whole-book reading), count as done every decided draft, stored summary and window whose focus segments hold verdicts with its current fingerprint, and show no time left until the new run has timed its steps.
 
-**Source**: `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D3", `docs/spec_baseline/specification/mockups/README.md#g10--progress-and-time-left-count-all-the-work-pr`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the steps are not stored, but the decisions are, so the bar after a restart starts where the work really stands; the speed of the earlier run is not measured in this one, so no time left is guessed.
+**Source**: `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D3", `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the steps are not stored, but the decisions are, so the bar after a restart starts where the work really stands; the speed of the earlier run is not measured in this one, so no time left is guessed.
 
 #### Scenario: The bar starts from the stored decisions
 
@@ -656,7 +656,7 @@ WHEN a project is opened after a restart, the system SHALL plan the run's steps 
 
 WHEN the person chooses Continue translation and the AI model the project's stored run used does not answer, the system SHALL show the dialog "AI model not answering" with Try again, Use another AI model… and Not now, and SHALL start no run until the person has chosen; Escape counts as Not now.
 
-**Source**: FR-PROV-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-prov`), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/spec_baseline/specification/mockups/README.md#other-dialogs`. In plain words: instead of failing on the first call, the person is told right away that Ollama is not open and can fix that, pick another model, or leave.
+**Source**: FR-PROV-09, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/README.md#retired-specification-ids`. In plain words: instead of failing on the first call, the person is told right away that Ollama is not open and can fix that, pick another model, or leave.
 
 #### Scenario: Ollama is not open
 
@@ -673,7 +673,7 @@ WHEN the person chooses Continue translation and the AI model the project's stor
 
 A stored model SHALL count as not answering when its program fails to list its models, or lists some and not this one (a listing, never a model call), a program that lists none SHALL count as answering, and the stored model SHALL be read from the project's latest run each time Continue is chosen.
 
-**Source**: FR-PROV-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-prov`), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/spec_baseline/specification/mockups/README.md#other-dialogs`. In plain words: a listing is free and never loads a model, so asking costs nothing; a program that lists no models may still serve the stored one by its name.
+**Source**: FR-PROV-09, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/README.md#retired-specification-ids`. In plain words: a listing is free and never loads a model, so asking costs nothing; a program that lists no models may still serve the stored one by its name.
 
 #### Scenario: A program that lists no models counts as answering
 
@@ -684,7 +684,7 @@ A stored model SHALL count as not answering when its program fails to list its m
 
 Try again in that dialog SHALL ask only that one model again: it SHALL NOT look for programs and SHALL save nothing, and it is not the Projects screen's Try again.
 
-**Source**: FR-PROV-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-prov`), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/spec_baseline/specification/mockups/README.md#other-dialogs`. In plain words: the person who just opened Ollama wants the same run to continue, not a new search or a changed setting.
+**Source**: FR-PROV-09, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/README.md#retired-specification-ids`. In plain words: the person who just opened Ollama wants the same run to continue, not a new search or a changed setting.
 
 #### Scenario: Try again continues once the model answers
 
@@ -695,7 +695,7 @@ Try again in that dialog SHALL ask only that one model again: it SHALL NOT look 
 
 WHEN the person chooses Continue translation and the current AI model differs from the one the project's stored run used, the system SHALL show the dialog "A different model is chosen" with Use the earlier model and Continue with the new one, and SHALL start the run only on one of them. This question comes first; the answer test of the model that was chosen follows it. Escape starts nothing. Use the earlier model leaves the current model unchanged.
 
-**Source**: FR-PROV-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-prov`), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/spec_baseline/specification/mockups/README.md#other-dialogs`. In plain words: continuing a half-translated book with another model can change its voice, so the person decides whether to keep the earlier model or accept the change.
+**Source**: FR-PROV-09, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D11", `docs/README.md#retired-specification-ids`. In plain words: continuing a half-translated book with another model can change its voice, so the person decides whether to keep the earlier model or accept the change.
 
 #### Scenario: The earlier model is kept
 
@@ -716,7 +716,7 @@ WHEN the person chooses Continue translation and the current AI model differs fr
 
 The system SHALL count the pauses of each step — a segment's draft, a segment's decision, or a Proofread window call — by the kind of its error and, on the failure past that kind's budget, flag the step's segment with the error and go on (a Proofread window is left unread instead): two pauses for a timeout and for the errors only a person can fix, three for an error the step threw, and ten for an outage and for an unloaded model.
 
-**Source**: `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/mockups/README.md#run-states-a`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: one bad segment must not end a night's run, while an outage, not the segment's fault, has its own larger budget. The errors only a person can fix are `auth`, `modelNotFound`, `missingCredential`, `validation` and `modelUnavailable` with the reason out-of-memory; an outage is `unreachable`, `upstream` or `rateLimited`; an unloaded model is `modelUnavailable`; a step that throws answers `ErrorCode.internal`. For a Proofread window call, going past the budget leaves the window as it was: its texts and marks stay for the review desk, no fingerprint is stored for it so the next Continue reads it again, and the stage goes on (this is the simplest safe handling, not fixed by the research). A call not tied to one segment has no step to flag, so past its budget it waits for the person.
+**Source**: FR-RESUME-03, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: one bad segment must not end a night's run, while an outage, not the segment's fault, has its own larger budget. The errors only a person can fix are `auth`, `modelNotFound`, `missingCredential`, `validation` and `modelUnavailable` with the reason out-of-memory; an outage is `unreachable`, `upstream` or `rateLimited`; an unloaded model is `modelUnavailable`; a step that throws answers `ErrorCode.internal`. For a Proofread window call, going past the budget leaves the window as it was: its texts and marks stay for the review desk, no fingerprint is stored for it so the next Continue reads it again, and the stage goes on (this is the simplest safe handling, not fixed by the research). A call not tied to one segment has no step to flag, so past its budget it waits for the person.
 
 #### Scenario: An error only a person can fix is flagged after two
 
@@ -737,7 +737,7 @@ The system SHALL count the pauses of each step — a segment's draft, a segment'
 
 WHILE the run is paused on a model-call error, the job SHALL offer to skip the step: the run resumes, the step's segments are flagged with the error without their call being sent again, and the run goes on.
 
-**Source**: `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/mockups/README.md#words-w--user-facing-vocabulary`. In plain words: the person can give up on segments that keep failing and let the book continue, instead of being stuck.
+**Source**: FR-RESUME-03, `docs/README.md#retired-specification-ids`. In plain words: the person can give up on segments that keep failing and let the book continue, instead of being stuck.
 
 #### Scenario: Skipping four segments
 
@@ -748,7 +748,7 @@ WHILE the run is paused on a model-call error, the job SHALL offer to skip the s
 
 WHILE a run from the window is paused on a model-call error, the translating screen SHALL show the provider-error state naming the error, with Try again now (which resumes the run), Open settings, and Skip these N segments, N being the count in flight.
 
-**Source**: `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, FR-RESUME-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/mockups/README.md#words-w--user-facing-vocabulary`, `docs/spec_baseline/specification/mockups/README.md#run-states-a`. In plain words: the screen says what went wrong and offers the three things a person can do; leaving the run paused needs no button, because the toolbar's Pause already does it. The banner's wording per state is the notifications capability's.
+**Source**: FR-RESUME-03, `docs/README.md#retired-specification-ids`. In plain words: the screen says what went wrong and offers the three things a person can do; leaving the run paused needs no button, because the toolbar's Pause already does it. The banner's wording per state is the notifications capability's.
 
 #### Scenario: The three actions are shown
 
@@ -759,7 +759,7 @@ WHILE a run from the window is paused on a model-call error, the translating scr
 
 WHEN the person chooses Continue translation, the system SHALL start a new run at the first stage that has work left: Prepare while the last run stopped before its Prepare stage finished, Translate while any segment is pending, Proofread while an open deferral (a changed rendering or a fact that has arrived) exists or any planned window's focus segments do not all hold a proofread verdict with its current fingerprint.
 
-**Source**: `docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`, `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, `design.md#d2--the-runs-three-stages-and-the-quality-dial`. In plain words: a run has three stages and may be stopped in any of them, today or before a restart. Continue goes to the stage where the work stands instead of always looking for an untranslated segment, and does no model work when nothing is left. Prepare inside a run is short code work (the style sheet and, on an empty glossary, the code name scan); the brief suggestion and "Prepare names automatically" are actions the person starts and Continue never starts them. At Fast the Proofread stage is code only, so a gender set or a rendering changed after a finished Fast run is still settled by Continue, with no model call.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: a run has three stages and may be stopped in any of them, today or before a restart. Continue goes to the stage where the work stands instead of always looking for an untranslated segment, and does no model work when nothing is left. Prepare inside a run is short code work (the style sheet and, on an empty glossary, the code name scan); the brief suggestion and "Prepare names automatically" are actions the person starts and Continue never starts them. At Fast the Proofread stage is code only, so a gender set or a rendering changed after a finished Fast run is still settled by Continue, with no model call.
 
 #### Scenario: A stopped translation continues at Translate
 
@@ -800,7 +800,7 @@ WHEN the person chooses Continue translation, the system SHALL start a new run a
 
 WHEN the Proofread stage plans its windows, the system SHALL skip, with no model call, each window whose focus segments all hold a proofread verdict with the fingerprint the window has now, and SHALL read every other window.
 
-**Source**: `docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`, `docs/spec_baseline/specification/02_Architecture/06_DATA_MODEL_SQLITE.md#resume-support`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the fingerprint is a hash of everything a window's reading depended on: the source and current texts of its paragraphs and the marks they were read for, the neighbouring texts it was shown, the book-map lines its texts name, the narrator's person and gender, the prompt version and whether it was the first or the whole-book reading. If none of those changed, reading it again would give the same answer, so a restart or a Continue pays only for what is new or changed. Only the focus segments count: a neighbour shown read-only gets no verdict from that window.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the fingerprint is a hash of everything a window's reading depended on: the source and current texts of its paragraphs and the marks they were read for, the neighbouring texts it was shown, the book-map lines its texts name, the narrator's person and gender, the prompt version and whether it was the first or the whole-book reading. If none of those changed, reading it again would give the same answer, so a restart or a Continue pays only for what is new or changed. Only the focus segments count: a neighbour shown read-only gets no verdict from that window.
 
 #### Scenario: A stopped stage resumes with the unread windows only
 
@@ -836,7 +836,7 @@ WHEN the Proofread stage plans its windows, the system SHALL skip, with no model
 
 WHEN Continue starts a run with chapter summaries on, the system SHALL write the summary of every finished chapter that has none, or whose stored summary was written from other source text, before the next draft that needs it, and SHALL write none for a chapter that is not finished nor for the book's last chapter.
 
-**Source**: `docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`, `docs/spec_baseline/specification/02_Architecture/06_DATA_MODEL_SQLITE.md#resume-support`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: a chapter summary is what later chapters learn the story from, so a restart that lost one would leave every later window without it; Continue first fills the gap. A chapter that is still being translated is not summarised until it is done.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: a chapter summary is what later chapters learn the story from, so a restart that lost one would leave every later window without it; Continue first fills the gap. A chapter that is still being translated is not summarised until it is done.
 
 #### Scenario: A finished chapter without a summary gets one before the next draft
 
@@ -872,7 +872,7 @@ WHEN Continue starts a run with chapter summaries on, the system SHALL write the
 
 WHEN a pause aborts a segment's repair call, or the call is answered with an error that pauses the run, the system SHALL on resume make the repair call again from its first request for the draft kept in memory, make no new draft call for the segment, and count that call as the segment's one repair.
 
-**Source**: `docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: there are no repair rounds to continue any more, only one repair. If it is cut off while the application is still running, it is simply made again for the same draft and costs one call. If the run is stopped or the application is closed, the undecided draft is gone, the segment stays pending, and the next run drafts it again. This is the simplest safe behaviour.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: there are no repair rounds to continue any more, only one repair. If it is cut off while the application is still running, it is simply made again for the same draft and costs one call. If the run is stopped or the application is closed, the undecided draft is gone, the segment stays pending, and the next run drafts it again. This is the simplest safe behaviour.
 
 #### Scenario: A pause during the repair
 

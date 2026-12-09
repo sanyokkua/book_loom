@@ -17,7 +17,7 @@ paired placeholder comes back closing-before-opening or improperly nested with a
 pair rule the document round trip checks — THEN the application SHALL fail its placeholder hard gate, record a high
 `markup` finding, and SHALL NOT accept the segment, whatever its confidence.
 
-**Source**: FR-QA-04, FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, ADR-0040, ADR-0038. In plain words: the placeholder check the document round trip performs before restoring markup (see the document-round-trip capability, which also owns the two pair rules: a pair that held text must still hold text, and a line break stays inside the same pair) is the first quality gate; a pair that comes back crossed would restore broken markup and fail the whole export at the very end, so it is caught here for one segment instead. An atomic placeholder — an image, a line break, a locked term — may move, because word order legitimately changes. A draft that fails this gate first gets its marks put back by code (the translation-pipeline capability's "Put lost formatting marks back by code before any model call"); only a segment still failing after it earns the one repair at Balanced and Max, or is marked at Fast.
+**Source**: FR-QA-04, FR-QA-01, ADR-0040, ADR-0038, `docs/README.md#retired-specification-ids`. In plain words: the placeholder check the document round trip performs before restoring markup (see the document-round-trip capability, which also owns the two pair rules: a pair that held text must still hold text, and a line break stays inside the same pair) is the first quality gate; a pair that comes back crossed would restore broken markup and fail the whole export at the very end, so it is caught here for one segment instead. An atomic placeholder — an image, a line break, a locked term — may move, because word order legitimately changes. A draft that fails this gate first gets its marks put back by code (the translation-pipeline capability's "Put lost formatting marks back by code before any model call"); only a segment still failing after it earns the one repair at Balanced and Max, or is marked at Fast.
 
 #### Scenario: A crossed pair fails the hard gate
 
@@ -44,7 +44,7 @@ IF a translated segment does not return, exactly once each, the placeholders tha
 locked glossary terms and, under the `Keep as-is` foreign-passage policy, its kept foreign runs — THEN the application
 SHALL fail that segment's protected-span hard gate, record a high finding, and SHALL NOT accept it.
 
-**Source**: FR-GLOSS-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-gloss`), EC-FOREIGN-3 (`docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#name-term-dictionary`, `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#self-heal`, ADR-0037. In plain words: a locked name (see the glossary capability's "Render a locked term exactly as entered") and a foreign phrase the book keeps verbatim (see "Keep an inline foreign run verbatim under the Keep as-is policy") both reach the model as one placeholder, so the model can neither misspell the name nor translate the phrase. A reply that drops or duplicates such a placeholder would lose or double the name or the phrase, so it can never pass. Like any placeholder, a protected one may move.
+**Source**: FR-GLOSS-03, EC-FOREIGN-3, ADR-0037, `docs/README.md#retired-specification-ids`. In plain words: a locked name (see the glossary capability's "Render a locked term exactly as entered") and a foreign phrase the book keeps verbatim (see "Keep an inline foreign run verbatim under the Keep as-is policy") both reach the model as one placeholder, so the model can neither misspell the name nor translate the phrase. A reply that drops or duplicates such a placeholder would lose or double the name or the phrase, so it can never pass. Like any placeholder, a protected one may move.
 
 #### Scenario: A dropped locked term fails
 
@@ -69,7 +69,7 @@ SHALL fail that segment's protected-span hard gate, record a high finding, and S
 WHERE locked terms overlap in a segment, the application SHALL hide the longest match first, so a shorter locked term
 inside a longer one is not hidden separately.
 
-**Source**: FR-GLOSS-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-gloss`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#name-term-dictionary`, ADR-0037. In plain words: when one locked term contains another, the longer wins, so `Baker Street` is never split into a placeholder for `Baker` followed by the word `Street`.
+**Source**: FR-GLOSS-03, ADR-0037, `docs/README.md#retired-specification-ids`. In plain words: when one locked term contains another, the longer wins, so `Baker Street` is never split into a placeholder for `Baker` followed by the word `Street`.
 
 #### Scenario: The longest locked term is hidden first
 
@@ -83,7 +83,7 @@ WHILE the Book Brief's foreign-passage policy is `Keep as-is`, the application S
 placeholder before the segment reaches the model, SHALL restore it verbatim, and SHALL decide which runs are foreign
 from those declarations alone, for any language the application recognizes.
 
-**Source**: EC-FOREIGN-3 (`docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), DD-26 (`docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-26-foreign-passage-policy`), FR-QA-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), ADR-0037. In plain words: a French farewell inside an English sentence must stay French when the person chose to keep foreign passages, and the surest way is to never show it to the model. Only a run the book itself marks with another language is kept: the application does not detect languages from text (ADR-0037), and a region variant of the source language is not foreign.
+**Source**: EC-FOREIGN-3, DD-26, FR-QA-03, ADR-0037, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a French farewell inside an English sentence must stay French when the person chose to keep foreign passages, and the surest way is to never show it to the model. Only a run the book itself marks with another language is kept: the application does not detect languages from text (ADR-0037), and a region variant of the source language is not foreign.
 
 #### Scenario: A marked French run reaches the model as one placeholder
 
@@ -123,7 +123,7 @@ ancestor's below the document root — differs, after normalizing all three tags
 and the book's declared language, behind one placeholder, SHALL make no model call for it, and SHALL keep it as it is
 (counted as kept as is, path verbatim).
 
-**Source**: EC-FOREIGN-3 (`docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), DD-26 (`docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-26-foreign-passage-policy`), FR-QA-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), ADR-0037. In plain words: the fixture book's `<p xml:lang="la">Gravitas omnia trahit, sed nemo videt.</p>` was sent to the model under Keep as-is, translated and reviewed with nothing to edit, because only inline runs were hidden and the prompt's "keep it verbatim" line was not enough for a small model. A marked block is now never sent at all. Comparing with the book's own declared language too keeps a brief whose source was set to another language from leaving every paragraph under a `<body xml:lang="en">` untranslated; a block declaring the book's own language is never foreign.
+**Source**: EC-FOREIGN-3, DD-26, FR-QA-03, ADR-0037, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the fixture book's `<p xml:lang="la">Gravitas omnia trahit, sed nemo videt.</p>` was sent to the model under Keep as-is, translated and reviewed with nothing to edit, because only inline runs were hidden and the prompt's "keep it verbatim" line was not enough for a small model. A marked block is now never sent at all. Comparing with the book's own declared language too keeps a brief whose source was set to another language from leaving every paragraph under a `<body xml:lang="en">` untranslated; a block declaring the book's own language is never foreign.
 
 #### Scenario: A marked Latin paragraph is kept without a model call
 
@@ -143,7 +143,7 @@ WHERE the foreign-passage policy is `Translate` or `Translate with a note`, the 
 foreign run or block like any other text, and under `Translate with a note` SHALL tell the model to add the original
 wording in parentheses after the translation.
 
-**Source**: EC-FOREIGN-3 (`docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), DD-26 (`docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-26-foreign-passage-policy`), FR-QA-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), ADR-0037. In plain words: under the other two policies the foreign run is translated like the rest of the sentence; the second adds the original in parentheses so the reader can see what was there.
+**Source**: EC-FOREIGN-3, DD-26, FR-QA-03, ADR-0037, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: under the other two policies the foreign run is translated like the rest of the sentence; the second adds the original in parentheses so the reader can see what was there.
 
 #### Scenario: Translate drafts a marked paragraph
 
@@ -168,7 +168,7 @@ while its source's is not, or the target begins with a phrase that talks about t
 the source's display text does not begin with such a phrase, THEN the application SHALL fail that segment's refusal
 hard gate, record a high `meaning` finding, and SHALL NOT accept it.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`. In plain words: a model that declines, apologises or talks about the text instead of translating it has produced nothing a reader can use; letting it through would put the apology into the book. Only phrases about the task or the model count — the full list per language is in `05_PIPELINE_ENGINE.md#qa-thresholds` — so a character's own apology is translated, not refused, and a book whose own line begins `Translation:` keeps its translated `Переклад:`. A reply that holds only its placeholders would silently delete the paragraph's words. A reply with no text at all, or a blank `target`, is not this gate's case: the translation-pipeline capability flags or repairs it before any check. A segment with nothing to translate — no letter, a Roman numeral or a single character — never reaches this gate: it is kept as it is with no model call (`translation-pipeline` "Keep a segment with nothing to translate as it is"), so an empty reply to the chapter number `2` can no longer flag it.
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: a model that declines, apologises or talks about the text instead of translating it has produced nothing a reader can use; letting it through would put the apology into the book. Only phrases about the task or the model count — the full list per language is in — so a character's own apology is translated, not refused, and a book whose own line begins `Translation:` keeps its translated `Переклад:`. A reply that holds only its placeholders would silently delete the paragraph's words. A reply with no text at all, or a blank `target`, is not this gate's case: the translation-pipeline capability flags or repairs it before any check. A segment with nothing to translate — no letter, a Roman numeral or a single character — never reaches this gate: it is kept as it is with no model call (`translation-pipeline` "Keep a segment with nothing to translate as it is"), so an empty reply to the chapter number `2` can no longer flag it.
 
 #### Scenario: An English refusal fails
 
@@ -214,7 +214,7 @@ The application SHALL compare the target's start with the refusal phrases trimme
 typographic apostrophe read as `'`, in English, the source language and the target language, and SHALL count a phrase
 only when it is followed by the end of the text or by a character that is neither a letter nor a digit.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`. In plain words: a phrase must end where a word ends, so `Як ШІ` never catches `Як шість`, and a refusal written with a curly apostrophe is still a refusal.
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: a phrase must end where a word ends, so `Як ШІ` never catches `Як шість`, and a refusal written with a curly apostrophe is still a refusal.
 
 #### Scenario: A typographic apostrophe does not hide a refusal
 
@@ -233,7 +233,7 @@ and the target has letters, the application SHALL fail the target-script check w
 letters are written in the target language's script, and otherwise SHALL pass it with a margin of
 (share − 0.60) / 0.20, at most 1.0.
 
-**Source**: FR-QA-01, FR-QA-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`, ADR-0037. In plain words: with no language detector, the only reliable signal is the alphabet — a Ukrainian translation written in Latin letters is plainly wrong. Serbian is catalogued as Cyrillic, so Latin-script Serbian output fails.
+**Source**: FR-QA-01, FR-QA-03, ADR-0037, `docs/README.md#retired-specification-ids`. In plain words: with no language detector, the only reliable signal is the alphabet — a Ukrainian translation written in Latin letters is plainly wrong. Serbian is catalogued as Cyrillic, so Latin-script Serbian output fails.
 
 #### Scenario: A Cyrillic target for English source passes
 
@@ -254,7 +254,7 @@ the two languages share a script, when the target has no letter, or when the tar
 SHALL never count protected spans toward the share, nor, under the `Keep original` name policy, any
 whole-word occurrence of a glossary term.
 
-**Source**: FR-QA-01, FR-QA-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`, ADR-0037. In plain words: the check cannot tell Polish from Czech, so a same-script pair skips it and a wrong language in the same script is left to the source-only function-word check and to the Proofread stage; short fragments skip it so a name or an exclamation is not misjudged. Names the person chose to keep in their original spelling are Latin by design, so they are not held against a Cyrillic line.
+**Source**: FR-QA-01, FR-QA-03, ADR-0037, `docs/README.md#retired-specification-ids`. In plain words: the check cannot tell Polish from Czech, so a same-script pair skips it and a wrong language in the same script is left to the source-only function-word check and to the Proofread stage; short fragments skip it so a name or an exclamation is not misjudged. Names the person chose to keep in their original spelling are Latin by design, so they are not held against a Cyrillic line.
 
 #### Scenario: A same-script pair skips the check
 
@@ -297,7 +297,7 @@ longer text's length, over both display texts after Unicode normalization and lo
 untranslated-echo check when the similarity is 0.90 or more, and SHALL otherwise pass it with a margin of
 (0.90 − similarity) / 0.10, at most 1.0.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`. In plain words: a model that copies the source back has translated nothing; comparing lower-cased text stops a copy in capitals from slipping past. Whether a failed echo blocks the segment depends on the source's length (see "Block acceptance when a soft check fails outright").
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: a model that copies the source back has translated nothing; comparing lower-cased text stops a copy in capitals from slipping past. Whether a failed echo blocks the segment depends on the source's length (see "Block acceptance when a soft check fails outright").
 
 #### Scenario: A verbatim copy fails
 
@@ -321,7 +321,7 @@ both texts before comparing them. IF the source's display text has fewer than 20
 whole-word occurrence of a glossary term removed under any name policy, holds no letter, THEN the application SHALL
 skip the echo check: the glossary explains the echo.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`. In plain words: a line made only of names the person chose to keep is meant to read like its source, so the names are taken out before the comparison. A short line that is only glossary names, such as `Brindle!`, is explained by the glossary whatever the policy — how a name is rendered is the glossary check's question, not the echo's.
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: a line made only of names the person chose to keep is meant to read like its source, so the names are taken out before the comparison. A short line that is only glossary names, such as `Brindle!`, is explained by the glossary whatever the policy — how a name is rendered is the glossary check's question, not the echo's.
 
 #### Scenario: A names-only line kept by policy is not an echo
 
@@ -346,7 +346,7 @@ IF any sequence of 3 consecutive words repeats 3 or more times in a row in a tar
 the repetition check for that segment; otherwise it SHALL pass it with a margin of 0.5 when a sequence of 3 words
 repeats exactly twice in a row, and 1.0 when none does.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`. In plain words: small local models sometimes get stuck repeating a phrase until the output limit; this catches that decode loop without punishing ordinary repetition in prose, while a phrase said twice over lowers confidence a little.
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: small local models sometimes get stuck repeating a phrase until the output limit; this catches that decode loop without punishing ordinary repetition in prose, while a phrase said twice over lowers confidence a little.
 
 #### Scenario: Three repeats in a row fail
 
@@ -364,7 +364,7 @@ The application SHALL fail the length-ratio check when target length divided by 
 characters, falls outside the band of the pair's script class, and otherwise SHALL pass it with a margin of the
 distance to the nearer bound divided by one tenth of the band's width, at most 1.0.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`. In plain words: a translation far shorter than its source has usually dropped content, and one far longer has usually added some; the band differs by writing system because Chinese is naturally much shorter than English. A ratio just inside the band passes, but with less confidence than one comfortably inside it.
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: a translation far shorter than its source has usually dropped content, and one far longer has usually added some; the band differs by writing system because Chinese is naturally much shorter than English. A ratio just inside the band passes, but with less confidence than one comfortably inside it.
 
 #### Scenario: Each script class has its band
 
@@ -400,7 +400,7 @@ WHEN the source is shorter than 25 characters, the application SHALL halve the b
 bound; otherwise, WHEN it is shorter than 60 characters, it SHALL set the lower bound at 0.85 times and the upper
 bound at 1.25 times the band's.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`. In plain words: very short segments get a wider band because one word more or less changes their ratio a lot; a verse line Ukrainian says in half the words keeps its length (`it has been falling night and day` → `вона падає ніч і день`, 0.64, is no omission).
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: very short segments get a wider band because one word more or less changes their ratio a lot; a verse line Ukrainian says in half the words keeps its length (`it has been falling night and day` → `вона падає ніч і день`, 0.64, is no omission).
 
 #### Scenario: A short source uses the widened band
 
@@ -420,7 +420,7 @@ letter-word-followed-by-space-then-full-stop-or-comma spots (`помогою .`)
 least 8 words, neither text in a script written without spaces — when the target has fewer than 0.55 words per source
 word while its character ratio is under 0.85, and its finding SHALL name which of the two it saw.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`. In plain words: a dropped name or phrase can leave the character count inside the band, so the space left before a full stop and a word count far below the source's are read as well; 0.55 sits well below any real pair's word ratio (English to Ukrainian runs about 0.8), and a verse line Ukrainian says in half the words keeps its length (`A stone let go will find the ground,` → `Камінь, відпущений, знайде землю,`), so a faithful translation is not caught by it.
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: a dropped name or phrase can leave the character count inside the band, so the space left before a full stop and a word count far below the source's are read as well; 0.55 sits well below any real pair's word ratio (English to Ukrainian runs about 0.8), and a verse line Ukrainian says in half the words keeps its length (`A stone let go will find the ground,` → `Камінь, відпущений, знайде землю,`), so a faithful translation is not caught by it.
 
 #### Scenario: A space left before a full stop fails
 
@@ -436,7 +436,7 @@ application SHALL NOT fail the length-ratio check for a ratio below the band's l
 40 characters or 8 words, for the word-count omission rule; a ratio above the upper bound, and a space left before a
 full stop, SHALL still fail.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`. In plain words: a compact line such as `Unfortunately, nothing happened.` → `На жаль, нічого.` (0.50) is complete in half the characters because Ukrainian needs fewer function words; one real run flagged 14 such lines as omissions, so below the lower bound a compact line is trusted as long as it keeps half its words.
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: a compact line such as `Unfortunately, nothing happened.` → `На жаль, нічого.` (0.50) is complete in half the characters because Ukrainian needs fewer function words; one real run flagged 14 such lines as omissions, so below the lower bound a compact line is trusted as long as it keeps half its words.
 
 #### Scenario: A compact line is complete in half the characters
 
@@ -459,7 +459,7 @@ WHEN a source line has 40 characters or more, or more than 8 words, the applicat
 while its target keeps at least 0.40 of the source's characters and either half of its words or three words and 0.30
 of its words.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`. In plain words: below the lower bound a compact line is trusted as long as it keeps half its words (or, past 40 characters, three words and a ratio of 0.40). Known tradeoff (2026-10-07 review): the extended range also passes a real omission, and the six short-line cases of the real run (10 words to 3 or 4) were the reason for it; on the Fast dial no later call reads such a line.
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: below the lower bound a compact line is trusted as long as it keeps half its words (or, past 40 characters, three words and a ratio of 0.40). Known tradeoff (2026-10-07 review): the extended range also passes a real omission, and the six short-line cases of the real run (10 words to 3 or 4) were the reason for it; on the Fast dial no later call reads such a line.
 
 #### Scenario: A longer line kept in three words is complete
 
@@ -479,7 +479,7 @@ The application SHALL pass glossary compliance, with a margin of 1.0, when every
 source segment appears in the target as its entered rendering, SHALL fail it otherwise, and SHALL skip it, counting
 1.0, when the segment contains no locked term.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), FR-GLOSS-03 (`#fr-gloss`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds`. In plain words: a name the person locked must read exactly as they entered it; unlocked entries are only guidance for the model and do not lower the score. Because every locked term travels as a placeholder and comes back as its rendering, this check passes whenever the protected-span hard gate did; it stays in the blend because the reference weights include it.
+**Source**: FR-QA-01, FR-GLOSS-03, `docs/README.md#retired-specification-ids`. In plain words: a name the person locked must read exactly as they entered it; unlocked entries are only guidance for the model and do not lower the score. Because every locked term travels as a placeholder and comes back as its rendering, this check passes whenever the protected-span hard gate did; it stays in the blend because the reference weights include it.
 
 #### Scenario: Every locked term rendered
 
@@ -502,7 +502,7 @@ WHILE the Book Brief's foreign-passage policy is `Keep as-is`, the application S
 target-script checks, each counting 1.0, for a segment marked foreign, and SHALL apply both checks to every unmarked
 segment.
 
-**Source**: FR-QA-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds` (foreign-keep vs echo), ADR-0037. In plain words: a French line the author left untranslated in an English novel must stay French when the person chose to keep foreign passages, and that is not a failure; but only a passage the book itself marks, or one in another alphabet, earns that pass — a segment that merely echoes its source is still caught.
+**Source**: FR-QA-03 (foreign-keep vs echo), ADR-0037, `docs/README.md#retired-specification-ids`. In plain words: a French line the author left untranslated in an English novel must stay French when the person chose to keep foreign passages, and that is not a failure; but only a passage the book itself marks, or one in another alphabet, earns that pass — a segment that merely echoes its source is still caught.
 
 #### Scenario: A marked French block is kept without failing
 
@@ -526,7 +526,7 @@ The application SHALL mark a segment foreign when the block it belongs to declar
 from the brief's source language after both tags are normalized, or when its dominant script differs from the source
 language's; the comparison SHALL apply to any language the application recognizes, not only a listed one.
 
-**Source**: FR-QA-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-thresholds` (foreign-keep vs echo), ADR-0037. In plain words: the comparison is with the source language the person confirmed on the brief, not with what the book's package claims, so a book whose package declares the wrong language does not have every paragraph marked foreign.
+**Source**: FR-QA-03 (foreign-keep vs echo), ADR-0037, `docs/README.md#retired-specification-ids`. In plain words: the comparison is with the source language the person confirmed on the brief, not with what the book's package claims, so a book whose package declares the wrong language does not have every paragraph marked foreign.
 
 #### Scenario: A Latin block in an English book is marked foreign
 
@@ -552,7 +552,7 @@ The application SHALL compute each segment's confidence as 0.30 × glossary + 0.
 script + 0.15 × untranslated echo + 0.10 × repetition, each term the check's margin between 0 and 1, a failed check
 counting 0.0 and a skipped check 1.0, and SHALL NOT fold the hard gates into it; the confidence only orders segments for review and never decides acceptance.
 
-**Source**: FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#confidence`. In plain words: one number says how comfortably a segment clears the deterministic checks; hard gates stay pass/fail because no score can excuse broken markup; the number is a sort key for the review list, not a bar; the Proofread stage reads its windows in reading order. Each check's margin is stated in its own requirement above.
+**Source**: FR-QA-01, `docs/README.md#retired-specification-ids`. In plain words: one number says how comfortably a segment clears the deterministic checks; hard gates stay pass/fail because no score can excuse broken markup; the number is a sort key for the review list, not a bar; the Proofread stage reads its windows in reading order. Each check's margin is stated in its own requirement above.
 
 #### Scenario: A worked confidence
 
@@ -581,7 +581,7 @@ counting 0.0 and a skipped check 1.0, and SHALL NOT fold the hard gates into it;
 
 IF one of the five confidence checks (glossary, length ratio, target script, untranslated echo, repetition) fails outright, THEN the application SHALL NOT accept the segment, whatever its confidence, SHALL record a medium finding of the check's kind at BLOCK level, and SHALL give it the one repair at Balanced and Max and none at Fast, a segment still blocked after that being FLAGGED, except as "Let a short echo lower confidence without blocking" says.
 
-**Source**: FR-QA-07, FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#tiered-loop`, `#qa-thresholds`, `design.md#d12--checks-levels-and-code-repairs-before-checks`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: a check that fails is a concrete defect — a copied source, the wrong alphabet, half a sentence missing — and a high score on the other checks must not carry it into the book; confidence only orders segments for review. A blocked segment no longer goes through rounds of directed fixes: it gets one repair, and at Fast it is FLAGGED for the desk at once.
+**Source**: FR-QA-07, FR-QA-01, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: a check that fails is a concrete defect — a copied source, the wrong alphabet, half a sentence missing — and a high score on the other checks must not carry it into the book; confidence only orders segments for review. A blocked segment no longer goes through rounds of directed fixes: it gets one repair, and at Fast it is FLAGGED for the desk at once.
 
 #### Scenario: A copied source is repaired, then flagged, whatever its confidence
 
@@ -621,7 +621,7 @@ IF the failed check is the untranslated echo and the source's display text, afte
 has fewer than 20 code points, THEN the application SHALL NOT block the segment: the failure SHALL only add its 0.0
 margin to confidence and record a low `language` finding.
 
-**Source**: FR-QA-07, FR-QA-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#tiered-loop`, `#qa-thresholds`, ADR-0038. In plain words: short lines are the exception for the echo check alone: a name, a Roman numeral or `OK` legitimately reads the same in both languages, so below 20 code points an echo lowers confidence instead of blocking.
+**Source**: FR-QA-07, FR-QA-01, ADR-0038, `docs/README.md#retired-specification-ids`. In plain words: short lines are the exception for the echo check alone: a name, a Roman numeral or `OK` legitimately reads the same in both languages, so below 20 code points an echo lowers confidence instead of blocking.
 
 #### Scenario: A short echo lowers confidence without blocking
 
@@ -641,7 +641,7 @@ margin to confidence and record a low `language` finding.
 The application SHALL accept or flag a segment by the acceptance rule alone — hard gates and the checks — and SHALL NOT let the review mode, the quality dial or any confidence threshold move that decision;
 the review mode SHALL decide only when the run pauses for the person.
 
-**Source**: FR-REVIEW-02, FR-QA-07 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`, `#fr-qa`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#review-modes`, ADR-0036. In plain words: the earlier rule asked a segment to reach a confidence of 0.60, 0.75 or 0.85 by review mode, and a judge score besides. A score cannot tell a coined word from a rare one, so on a real book it flagged 170 decisions that a person found correct. What a person wants to check is one choice — the review mode — and it now alone decides when the run stops; whether a segment is accepted depends on facts the code can verify, and there is no reviewer whose opinion could add a blocker.
+**Source**: FR-REVIEW-02, FR-QA-07, ADR-0036, `docs/README.md#retired-specification-ids`. In plain words: the earlier rule asked a segment to reach a confidence of 0.60, 0.75 or 0.85 by review mode, and a judge score besides. A score cannot tell a coined word from a rare one, so on a real book it flagged 170 decisions that a person found correct. What a person wants to check is one choice — the review mode — and it now alone decides when the run stops; whether a segment is accepted depends on facts the code can verify, and there is no reviewer whose opinion could add a blocker.
 
 #### Scenario: A low confidence alone does not flag a segment
 
@@ -658,7 +658,7 @@ the review mode SHALL decide only when the run pauses for the person.
 
 The application SHALL run the deterministic text checks on every restored candidate, after the refusal gate and the code repairs and before the one repair or any mark, and SHALL treat a BLOCK-level finding as a failed hard gate.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2. In plain words: a mixed-alphabet word, a quote left open and a whole English paragraph accepted as Ukrainian are facts code can see, so the segment is repaired or flagged on those facts, and the repair is told exactly what they are.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2, `docs/README.md#retired-specification-ids`. In plain words: a mixed-alphabet word, a quote left open and a whole English paragraph accepted as Ukrainian are facts code can see, so the segment is repaired or flagged on those facts, and the repair is told exactly what they are.
 
 #### Scenario: A text check runs before the one repair
 
@@ -670,7 +670,7 @@ The application SHALL run the deterministic text checks on every restored candid
 A word that holds a letter of the target's script beside a letter of another script or a digit (`навчg3вся`,
 `імпoву`) SHALL raise a medium-or-higher `language` finding from `script-purity`.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2. In plain words: a word wholly in another script (a name) and a number's suffix (`90х`) are not mixed words, and a coined word in the right alphabet (`розлізяв`) cannot be seen by code and stays with the Proofread stage.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2, `docs/README.md#retired-specification-ids`. In plain words: a word wholly in another script (a name) and a number's suffix (`90х`) are not mixed words, and a coined word in the right alphabet (`розлізяв`) cannot be seen by code and stays with the Proofread stage.
 
 #### Scenario: A mixed-script word blocks acceptance
 
@@ -683,7 +683,7 @@ A word that holds a letter of the target's script beside a letter of another scr
 A quote pair of the target language's convention table that the target leaves open, closes without opening or closes
 with the wrong mark, while the source's own pairs balance, SHALL raise a `fluency` finding from `quote-balance`.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2. In plain words: a target balanced with English curly quotes (`“…”`) only adds a low `quote-balance` note, because the typography pass leaves typographic marks alone; a mark that is also an apostrophe (`’`) is never a quote mark of any language's table.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2, `docs/README.md#retired-specification-ids`. In plain words: a target balanced with English curly quotes (`“…”`) only adds a low `quote-balance` note, because the typography pass leaves typographic marks alone; a mark that is also an apostrophe (`’`) is never a quote mark of any language's table.
 
 #### Scenario: A quote left open blocks acceptance
 
@@ -708,7 +708,7 @@ A paragraph of at least 12 words whose letters are under 60% in the target scrip
 share of source-only function words (the source language's function words minus the target language's) is at least 30%,
 SHALL raise a BLOCK-level `language` finding from `language-identity`.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2. In plain words: a whole English paragraph accepted as Ukrainian is a fact code can see; a short English line is left to the echo check, because a name or an exclamation can read the same in both languages. A few source-only words in an otherwise translated paragraph are not this finding: they are the function-word residue finding, which earns a repair and keeps the draft.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2, `docs/README.md#retired-specification-ids`. In plain words: a whole English paragraph accepted as Ukrainian is a fact code can see; a short English line is left to the echo check, because a name or an exclamation can read the same in both languages. A few source-only words in an otherwise translated paragraph are not this finding: they are the function-word residue finding, which earns a repair and keeps the draft.
 
 #### Scenario: An English paragraph is a hard failure
 
@@ -725,7 +725,7 @@ SHALL raise a BLOCK-level `language` finding from `language-identity`.
 A doubled word and a spacing artefact the source does not have SHALL only add a low `fluency` finding
 (`duplicate-word`, `spacing`).
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2. In plain words: these are cosmetic, so they are notes for the person and never block a segment.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2, `docs/README.md#retired-specification-ids`. In plain words: these are cosmetic, so they are notes for the person and never block a segment.
 
 #### Scenario: A doubled word is only a note
 
@@ -739,7 +739,7 @@ list. The checks SHALL be skipped for a kept foreign passage, SHALL read only qu
 stops, which differ by language), and SHALL leave a text of only digits, URLs, e-mail addresses and ISBN labels alone, as
 the script and echo checks do.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2. In plain words: the one repair can only fix what it is told exactly, and a check must not fire on text that is not prose.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15d.2, `docs/README.md#retired-specification-ids`. In plain words: the one repair can only fix what it is told exactly, and a check must not fire on text that is not prose.
 
 #### Scenario: The repair repeats the finding's span
 
@@ -761,7 +761,7 @@ the script and echo checks do.
 
 The application SHALL, with no setting, put every candidate target — a draft, a repair's rewrite, a retry, a reused memory entry, a proofread rewrite — through the deterministic code repairs of this capability before the placeholder gates restore it and before any check counts, so the checks, the edits applied to the candidate and the stored masked target all read the normalised text, and SHALL never run them on a source text.
 
-**Source**: FR-QA-01, ADR-0038; tasks 15d.3, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: the model writes `п'ять...` and `"Іди геть"` about nine times in ten, so code puts `п’ять…` and `«Іди геть»` in, instead of asking a model to fix what code can see, and a person's later edit gets the same finish when the book is written. The code repairs now also strip stress marks, restore a lost dialogue dash and heading number, and write dashes in one form; each is its own requirement. A draft's masked reply is the normalised one.
+**Source**: FR-QA-01, ADR-0038; tasks 15d.3, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: the model writes `п'ять...` and `"Іди геть"` about nine times in ten, so code puts `п’ять…` and `«Іди геть»` in, instead of asking a model to fix what code can see, and a person's later edit gets the same finish when the book is written. The code repairs now also strip stress marks, restore a lost dialogue dash and heading number, and write dashes in one form; each is its own requirement. A draft's masked reply is the normalised one.
 
 #### Scenario: A memory reuse is normalised too
 
@@ -784,7 +784,7 @@ The pass SHALL turn a straight apostrophe between two letters into the apostroph
 `,` `.` `;` `!` `?` or `…` (French keeps the space before `?` `!` `;`); a language with no line in the quote tables
 gets these fixes only.
 
-**Source**: FR-QA-01, ADR-0038; tasks 15d.3. In plain words: code writes the apostrophe the person chose for the book, and the typographic ellipsis, that models almost never do.
+**Source**: FR-QA-01, ADR-0038; tasks 15d.3, `docs/README.md#retired-specification-ids`. In plain words: code writes the apostrophe the person chose for the book, and the typographic ellipsis, that models almost never do.
 
 #### Scenario: The person chose the straight apostrophe
 
@@ -801,7 +801,7 @@ gets these fixes only.
 For a target language that has a line in the quote table, the pass SHALL turn a straight `"` into the primary pair of the brief's quote-style choice (by default the language's own convention) at the top level and its nested pair inside it (`«…„…“…»` in Ukrainian by default), SHALL keep a dash dialogue a dash
 dialogue, and SHALL leave a quote whose side cannot be told, a stray closing mark and an inch sign as they are.
 
-**Source**: FR-QA-01, ADR-0038; tasks 15d.3. In plain words: the model writes `"Іди геть"`, and code writes `«Іди геть»` where the side of every mark is certain and touches nothing it would have to guess.
+**Source**: FR-QA-01, ADR-0038; tasks 15d.3, `docs/README.md#retired-specification-ids`. In plain words: the model writes `"Іди геть"`, and code writes `«Іди геть»` where the side of every mark is certain and touches nothing it would have to guess.
 
 #### Scenario: Straight quotes become the language's pair
 
@@ -824,7 +824,7 @@ The pass SHALL read only the text between `⟦gN⟧` tokens, so markup, code spa
 tokens at that point) and the characters touching a token are never changed, and SHALL give the same text when run
 twice.
 
-**Source**: FR-QA-01, ADR-0038; tasks 15d.3. In plain words: the pass can never damage markup or a locked name, and running it again changes nothing. The space before a footnote marker is not handled, because a marker is a token like any other and the text cannot say which one it is.
+**Source**: FR-QA-01, ADR-0038; tasks 15d.3, `docs/README.md#retired-specification-ids`. In plain words: the pass can never damage markup or a locked name, and running it again changes nothing. The space before a footnote marker is not handled, because a marker is a token like any other and the text cannot say which one it is.
 
 #### Scenario: Tokens are never touched
 
@@ -847,7 +847,7 @@ twice.
 WHEN the typography normaliser changes a candidate, the application SHALL add a low `fluency` finding from `normalised`
 naming how many of each kind were changed, and SHALL never change the verdict of a gate.
 
-**Source**: FR-QA-01, ADR-0038; tasks 15d.3. In plain words: the person can see what code changed, and a typography fix never decides whether a segment is accepted.
+**Source**: FR-QA-01, ADR-0038; tasks 15d.3, `docs/README.md#retired-specification-ids`. In plain words: the person can see what code changed, and a typography fix never decides whether a segment is accepted.
 
 #### Scenario: A change is recorded as a low finding
 
@@ -860,7 +860,7 @@ When the only blocker of a restored candidate is `quote-balance`, the applicatio
 model call before the one repair or any mark reads it, SHALL change quote marks only, never a word, a protected span or a
 `⟦gN⟧` token, and SHALL repeat to the same text.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5. In plain words: a usable Ukrainian paragraph with one stray quote mark is mended by code, or at worst exported as the model wrote it and flagged for a look; an English leftover is never exported as if it were a translation.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5, `docs/README.md#retired-specification-ids`. In plain words: a usable Ukrainian paragraph with one stray quote mark is mended by code, or at worst exported as the model wrote it and flagged for a look; an English leftover is never exported as if it were a translation.
 
 #### Scenario: An unclosed quote is repaired and the segment accepted
 
@@ -872,7 +872,7 @@ model call before the one repair or any mark reads it, SHALL change quote marks 
 The repaired candidate SHALL go through the gate and the checks again and replace the original only when the quote
 blocker is gone, and the change SHALL be recorded as a low `normalised` finding.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5. In plain words: a repair that did not clear the blocker is dropped and the original candidate stays.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5, `docs/README.md#retired-specification-ids`. In plain words: a repair that did not clear the blocker is dropped and the original candidate stays.
 
 #### Scenario: A repair that leaves the blocker is dropped
 
@@ -886,7 +886,7 @@ that crosses the open mark with the open mark's own closer, and open a paragraph
 the source opens with a quote (also when the closer ends the paragraph; otherwise it SHALL drop a stray closer at a
 paragraph edge).
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5. In plain words: these are the repairs where the side of every mark is certain.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5, `docs/README.md#retired-specification-ids`. In plain words: these are the repairs where the side of every mark is certain.
 
 #### Scenario: A doubled closer is collapsed
 
@@ -898,7 +898,7 @@ paragraph edge).
 The quote repair SHALL close one unclosed opener before the dash clause that follows it, only when the source's own
 quote closes before its dash, or else at the paragraph's end, before a single final full stop.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5. In plain words: the one place a closing mark can be put with certainty is where the source puts it.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5, `docs/README.md#retired-specification-ids`. In plain words: the one place a closing mark can be put with certainty is where the source puts it.
 
 #### Scenario: An opener is closed before a final full stop
 
@@ -911,7 +911,7 @@ English curly quotes `“…”` inside a target whose language writes `“` as 
 SHALL be a pair of their own, never a closer of the open mark, and a text balanced with English quotes alone SHALL be
 left as it is.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5. In plain words: in those languages `“` closes a quotation, so an English curly pair inside a Ukrainian quotation must not be mistaken for the end of the outer one.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5, `docs/README.md#retired-specification-ids`. In plain words: in those languages `“` closes a quotation, so an English curly pair inside a Ukrainian quotation must not be mistaken for the end of the outer one.
 
 #### Scenario: An English curly pair inside an open quotation is its own pair
 
@@ -928,7 +928,7 @@ left as it is.
 The quote repair SHALL return the text unchanged when the source's own quotes are open, a placeholder token sits inside
 a word, a language has no quote line of its own, or any step would be a guess.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5. In plain words: code mends only what it can decide with certainty, and otherwise leaves the text for the one repair.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5, `docs/README.md#retired-specification-ids`. In plain words: code mends only what it can decide with certainty, and otherwise leaves the text for the one repair.
 
 #### Scenario: A source that is itself open is left alone
 
@@ -941,7 +941,7 @@ A segment that ends FLAGGED SHALL keep as its machine target the last candidate 
 gate, except a paragraph in the wrong language, which keeps none; export SHALL write that machine target only when every
 failed hard gate left on it is `quote-balance` or `script-purity`, and the source otherwise.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5. In plain words: a usable Ukrainian paragraph with one stray quote mark is at worst exported as the model wrote it and flagged for a look. Every other flagged text is kept for the review desk to show, but the book gets the source there; a whole paragraph left in the wrong language keeps no machine text at all, so it can never be written as a translation. This is the one rule every other requirement about a flagged segment's text follows.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5, `docs/README.md#retired-specification-ids`. In plain words: a usable Ukrainian paragraph with one stray quote mark is at worst exported as the model wrote it and flagged for a look. Every other flagged text is kept for the review desk to show, but the book gets the source there; a whole paragraph left in the wrong language keeps no machine text at all, so it can never be written as a translation. This is the one rule every other requirement about a flagged segment's text follows.
 
 #### Scenario: A quote the repair cannot clear keeps the draft
 
@@ -953,7 +953,7 @@ failed hard gate left on it is `quote-balance` or `script-purity`, and the sourc
 A segment whose failed gate is `language-identity`, `refusal`, `placeholder`, `locked-term` or `kept-run` SHALL keep no
 machine target.
 
-**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5. In plain words: an English leftover is never exported as if it were a translation.
+**Source**: FR-QA-01, FR-QA-07, ADR-0038; tasks 15e.5, `docs/README.md#retired-specification-ids`. In plain words: an English leftover is never exported as if it were a translation.
 
 #### Scenario: An English leftover keeps no draft
 
@@ -964,7 +964,7 @@ machine target.
 
 The application SHALL accept a drafted, edited or repaired segment only when its hard gates pass, no soft check failed outright and no BLOCK-level finding is left; REPAIR-level and NOTE-level findings left on it SHALL NOT stop acceptance and SHALL become its marks, and the confidence the checks derive SHALL NOT be compared with any threshold.
 
-**Source**: FR-QA-07, FR-QA-02 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#tiered-loop`, `design.md#d12--checks-levels-and-code-repairs-before-checks`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: a segment is accepted unless the code can point at something blocking in it. A repaired target is decided by the hard gates and the never-worse gate ("Keep a repair only when it passes the hard gates and the never-worse gate keeps it"), then read by the same rule; what stays wrong at repair or note level is accepted with a mark for the Proofread stage. A soft check that fails outright is the one in "Block acceptance when a soft check fails outright". A reuse from memory follows the same rule with no model call (see "Accept a context-matched memory reuse when its checks pass").
+**Source**: FR-QA-07, FR-QA-02, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: a segment is accepted unless the code can point at something blocking in it. A repaired target is decided by the hard gates and the never-worse gate ("Keep a repair only when it passes the hard gates and the never-worse gate keeps it"), then read by the same rule; what stays wrong at repair or note level is accepted with a mark for the Proofread stage. A soft check that fails outright is the one in "Block acceptance when a soft check fails outright". A reuse from memory follows the same rule with no model call (see "Accept a context-matched memory reuse when its checks pass").
 
 #### Scenario: A low-confidence segment whose checks all pass is accepted
 
@@ -1012,7 +1012,7 @@ WHEN a segment's target is reused from memory because its source and both neighb
 accept that target only when its hard gates pass and no soft check failed outright, and SHALL make no model call for
 it.
 
-**Source**: FR-ALGO-06 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#context-aware-tm`, `#tiered-loop`, ADR-0038. In plain words: a sentence already accepted in the very same surroundings needs no new model call, but it must still clear every deterministic check, so a memory entry can never put a broken or since-forbidden target into the book. When the memory is looked up, and that a reuse which is not accepted is discarded and the segment drafted instead, is the translation-pipeline capability's "Reuse the translation memory only where its context matches"; a segment is recorded as reused from memory only when its reuse is accepted.
+**Source**: FR-ALGO-06, ADR-0038, `docs/README.md#retired-specification-ids`. In plain words: a sentence already accepted in the very same surroundings needs no new model call, but it must still clear every deterministic check, so a memory entry can never put a broken or since-forbidden target into the book. When the memory is looked up, and that a reuse which is not accepted is discarded and the segment drafted instead, is the translation-pipeline capability's "Reuse the translation memory only where its context matches"; a segment is recorded as reused from memory only when its reuse is accepted.
 
 #### Scenario: A context match is accepted without a model call
 
@@ -1032,7 +1032,7 @@ it.
 
 The application SHALL record for every decided segment its confidence and each finding with the check that raised it, its type, its severity, its level (BLOCK, REPAIR or NOTE) and a short note, SHALL keep the findings of a FLAGGED segment for the review desk and for any later retry, and SHALL keep the REPAIR-level findings left on an ACCEPTED segment as its proofread mark and its NOTE-level findings as its audit mark.
 
-**Source**: FR-QA-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-qa`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#flagged-queue`, `design.md#d12--checks-levels-and-code-repairs-before-checks`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: the one repair needs to know exactly what was wrong, and so does the Proofread stage and the person reviewing a flagged segment; a flag with no reason would leave them guessing, and a mark with no named defect would give the proofread nothing to look at.
+**Source**: FR-QA-05, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: the one repair needs to know exactly what was wrong, and so does the Proofread stage and the person reviewing a flagged segment; a flag with no reason would leave them guessing, and a mark with no named defect would give the proofread nothing to look at.
 
 #### Scenario: A flagged segment keeps its reasons
 
@@ -1061,7 +1061,7 @@ inferred from the narrator's own forms, and the target language's file names a g
 the application SHALL run it on every candidate and raise a medium `gender` finding at REPAIR level (`raisedBy` `gender`) naming each
 word that disagrees; a gender shown as "likely" SHALL be held against no text.
 
-**Source**: FR-QA-01, ADR-0038; tasks 15d.10. In plain words: when the person says the narrator is a man and the draft says «я зачинила», code can see the wrong ending, so one repair call is made for it; because a suffix rule is sometimes wrong, the check can only note and repair, never reject.
+**Source**: FR-QA-01, ADR-0038; tasks 15d.10, `docs/README.md#retired-specification-ids`. In plain words: when the person says the narrator is a man and the draft says «я зачинила», code can see the wrong ending, so one repair call is made for it; because a suffix rule is sometimes wrong, the check can only note and repair, never reject.
 
 #### Scenario: A suggested narrator gender is not enforced
 
@@ -1073,7 +1073,7 @@ word that disagrees; a gender shown as "likely" SHALL be held against no text.
 
 A gender check SHALL be a repair-level check: it never fails a hard gate, never blocks acceptance and never flags a segment by itself; its REPAIR-level finding earns the one repair at Balanced and Max, and a leftover SHALL be accepted with a proofread mark. A language whose file names no `genderCheck` SHALL have no gender check and raise no gender finding.
 
-**Source**: FR-QA-01, ADR-0038; tasks 15d.10, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a suffix rule is sometimes wrong, so the check can only note and repair; a language whose file names no check is never checked.
+**Source**: FR-QA-01, ADR-0038; tasks 15d.10, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a suffix rule is sometimes wrong, so the check can only note and repair; a language whose file names no check is never checked.
 
 #### Scenario: Third-person text is left alone
 
@@ -1097,7 +1097,7 @@ particles and adverbs and never behind a comma, a full stop, a colon, a bracket 
 ending `-в`/`-вся` as masculine, `-ла`/`-лась`/`-лася` as feminine and `-ло`/`-лось` as neuter (which fits no narrator),
 except for a list of words that end so and are not past-tense verbs.
 
-**Source**: FR-QA-01, ADR-0038; tasks 15d.10. In plain words: the ending of the verb after «я» tells the narrator's gender, and a few words that merely end alike are excepted.
+**Source**: FR-QA-01, ADR-0038; tasks 15d.10, `docs/README.md#retired-specification-ids`. In plain words: the ending of the verb after «я» tells the narrator's gender, and a few words that merely end alike are excepted.
 
 #### Scenario: A male narrator with a feminine verb is flagged
 
@@ -1115,7 +1115,7 @@ The Ukrainian check SHALL read only the narrator's own words, so a passage insid
 convention table (nested pairs and an unclosed one included) and the speech lines of a dash dialogue are left out, as
 are third-person sentences.
 
-**Source**: FR-QA-01, ADR-0038; tasks 15d.10. In plain words: a woman speaking inside quotes is not the narrator, so her verbs are never held against a male narrator.
+**Source**: FR-QA-01, ADR-0038; tasks 15d.10, `docs/README.md#retired-specification-ids`. In plain words: a woman speaking inside quotes is not the narrator, so her verbs are never held against a male narrator.
 
 #### Scenario: A woman speaking in quotes is not flagged
 
@@ -1126,7 +1126,7 @@ are third-person sentences.
 
 WHEN the Translate stage of a run ends, before the Proofread stage builds its mark list, and again whenever the review desk is asked, the application SHALL check every ACCEPTED segment no person has reviewed (not kept as source, not kept verbatim) with the checks a run applies before acceptance — the deterministic text checks, the gender check, the number and terminal-mark checks, a placeholder token written into the stored plain target — and the book-wide `name-variants` check.
 
-**Source**: FR-QA-01, task 15d.12, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. See also "Doubt a segment that lost two or more negations" and "Doubt the minority target of a repeated source paragraph". In plain words: the run's checks only see a candidate while it is being decided, so a leak that gets through (a paragraph left in English, a stray quote, a name spelled two ways) used to be found only by reading the book. The audit asks the same checks again over the finished book and lists what is still doubtful, with the check that fired, as advice that never blocks anything; its list is the audit marks the Proofread stage reads, so it runs once before that stage builds its list and not again after it (the never-worse gate guards every change the stage makes). There is no word validator any more. A lost glossary name is no audit doubt, it is a repair-level finding at draft time (see "Catch a lost glossary name"); spacing is not audited.
+**Source**: FR-QA-01, task 15d.12, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. See also "Doubt a segment that lost two or more negations" and "Doubt the minority target of a repeated source paragraph". In plain words: the run's checks only see a candidate while it is being decided, so a leak that gets through (a paragraph left in English, a stray quote, a name spelled two ways) used to be found only by reading the book. The audit asks the same checks again over the finished book and lists what is still doubtful, with the check that fired, as advice that never blocks anything; its list is the audit marks the Proofread stage reads, so it runs once before that stage builds its list and not again after it (the never-worse gate guards every change the stage makes). There is no word validator any more. A lost glossary name is no audit doubt, it is a repair-level finding at draft time (see "Catch a lost glossary name"); spacing is not audited.
 
 #### Scenario: A leftover and a stray quote are listed
 
@@ -1151,7 +1151,7 @@ Each audit finding SHALL be stored on the record as an ordinary finding whose `r
 name (such as `audit:language-identity` or `audit:negation`; every audited check has one), replacing the findings of an earlier audit so that a
 segment fixed since loses its mark.
 
-**Source**: FR-QA-01, task 15d.12. In plain words: the person sees which check fired, and a segment fixed since the last audit is no longer listed.
+**Source**: FR-QA-01, task 15d.12, `docs/README.md#retired-specification-ids`. In plain words: the person sees which check fired, and a segment fixed since the last audit is no longer listed.
 
 #### Scenario: A fixed segment leaves the list
 
@@ -1169,7 +1169,7 @@ The audit SHALL change no status, target or count of accepted segments, SHALL NO
 throws is logged once and the run stays completed — and SHALL persist nothing beyond those findings. A segment is
 "suspicious" while it is ACCEPTED, not reviewed, and holds an audit finding.
 
-**Source**: FR-QA-01, task 15d.12. In plain words: the audit is advice that never blocks anything, so a clean run stays clean.
+**Source**: FR-QA-01, task 15d.12, `docs/README.md#retired-specification-ids`. In plain words: the audit is advice that never blocks anything, so a clean run stays clean.
 
 #### Scenario: The fixture book is not doubted
 
@@ -1183,7 +1183,7 @@ unlocked glossary name (a capitalised term with a rendering) that the source nam
 target holds by the lexicon's stem rule, at REPAIR level, reporting its rendering; two entries one vowel or one doubled letter apart are
 one name.
 
-**Source**: task 15h.A5 of the archived translation-workflow change, which added the lost-name check. In plain words: the Oct 9 runs lost a place name; this check catches it. A lost name is a repair-level finding at draft time, fixable by the one repair. A copied Latin phrase is the separate requirement "Block a copied Latin phrase".
+**Source**: task 15h.A5 of the archived translation-workflow change, which added the lost-name check, `docs/README.md#retired-specification-ids`. In plain words: the Oct 9 runs lost a place name; this check catches it. A lost name is a repair-level finding at draft time, fixable by the one repair. A copied Latin phrase is the separate requirement "Block a copied Latin phrase".
 
 #### Scenario: A lost place name earns a fix
 
@@ -1195,7 +1195,7 @@ one name.
 
 WHEN exactly one capitalised word of the target is a name's rendering written another way (equal once doubled letters are collapsed and the language's `voicingPairs` are folded, and not one of the forms the book map lists for the name) and is no pronoun, stop word or word the target also writes in lower case, the checks SHALL raise a `name-spelling` finding naming that word and its replacement instead of `name-missing`, at BLOCK level for a pinned name and at NOTE level for a suggested one.
 
-**Source**: task 15h.A5 of the archived translation-workflow change (the lost-name check), `design.md#d4--name-forms-stress-marks-and-target-validation`. See also the glossary capability for pinned names and their forms. In plain words: a name spelled one letter differently is named with its exact replacement, so the one repair can put it right. A pinned name inflects freely, so a declined form the book map lists is correct; only a word that is none of its forms is a spelling error, and for a pinned name that is a defect the book may not carry. A suggested target is only a hint, so a different spelling of it earns no model call, only a note.
+**Source**: task 15h.A5 of the archived translation-workflow change (the lost-name check), `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d4--name-forms-stress-marks-and-target-validation`. See also the glossary capability for pinned names and their forms. In plain words: a name spelled one letter differently is named with its exact replacement, so the one repair can put it right. A pinned name inflects freely, so a declined form the book map lists is correct; only a word that is none of its forms is a spelling error, and for a pinned name that is a defect the book may not carry. A suggested target is only a hint, so a different spelling of it earns no model call, only a note.
 
 #### Scenario: A misspelt name names its replacement
 
@@ -1216,7 +1216,7 @@ WHEN exactly one capitalised word of the target is a name's rendering written an
 
 The deterministic text checks SHALL raise a blocking `latin-run` finding for two or more Latin words in a row that the source also holds, left in a target written in Cyrillic or Greek that has more letters of its own script than the run has characters, except a locked term whose rendering is its own spelling and a glossary rendering the target holds, which are kept originals and not a run (15i.T4).
 
-**Source**: task 15h.A5. In plain words: the Oct 9 runs left an English phrase in a Ukrainian sentence; this stops it.
+**Source**: task 15h.A5, `docs/README.md#retired-specification-ids`. In plain words: the Oct 9 runs left an English phrase in a Ukrainian sentence; this stops it.
 
 #### Scenario: A copied phrase blocks
 
@@ -1233,7 +1233,7 @@ The deterministic text checks SHALL raise a blocking `latin-run` finding for two
 
 The deterministic text checks SHALL raise no `latin-run` finding in a target the `language-identity` check has already reported, nor for a segment of a front-matter or back-matter unit or of the auxiliary unit (a copyright page, a title), where Latin is legitimate.
 
-**Source**: task 15h.A5. In plain words: a mostly Latin target is the echo, script and language-identity checks' case, and a paragraph already reported as source language is not reported twice.
+**Source**: task 15h.A5, `docs/README.md#retired-specification-ids`. In plain words: a mostly Latin target is the echo, script and language-identity checks' case, and a paragraph already reported as source language is not reported twice.
 
 #### Scenario: Front matter holds Latin
 
@@ -1251,7 +1251,7 @@ The whole-book `name-variants` audit SHALL count a spelling only in a segment wh
 the word is a pronoun, a stop word or written in lower case in the targets. The final audit does not repeat
 `name-missing` or `latin-run`.
 
-**Source**: task 15h.A5. In plain words: the Oct 9 runs let "Він" count as a misspelling of "Фінн"; counting only where the source names the term stops that.
+**Source**: task 15h.A5, `docs/README.md#retired-specification-ids`. In plain words: the Oct 9 runs let "Він" count as a misspelling of "Фінн"; counting only where the source names the term stops that.
 
 #### Scenario: A pronoun is no spelling of a name
 
@@ -1262,7 +1262,7 @@ the word is a pronoun, a stop word or written in lower case in the targets. The 
 
 The deterministic text checks SHALL raise a BLOCK-level `alphabet` finding, naming the word and the letter, for every target word that holds a letter listed under `forbiddenLetters` in the target language's file (Ukrainian: `ыъэё`), except a word the source text holds as well when the source and target scripts differ, a glossary rendering and a kept foreign run; a language with no such key is never checked.
 
-**Source**: task 15j.J5 of the archived translation-workflow change (the alphabet check), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d12--checks-levels-and-code-repairs-before-checks`, `design.md#d7--language-data-function-word-files-and-rule-keys-for-every-language`. In plain words: on Russian → Ukrainian the source and the target share an alphabet, so the old rule — forgive any word that also stands in the source — let every Russian word through; the exemption now applies only where the scripts differ (a Cyrillic title quoted in an English source). A finding blocks acceptance and earns the one repair.
+**Source**: task 15j.J5 of the archived translation-workflow change (the alphabet check), `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d7--language-data-function-word-files-and-rule-keys-for-every-language`, `docs/README.md#retired-specification-ids`. In plain words: on Russian → Ukrainian the source and the target share an alphabet, so the old rule — forgive any word that also stands in the source — let every Russian word through; the exemption now applies only where the scripts differ (a Cyrillic title quoted in an English source). A finding blocks acceptance and earns the one repair.
 
 #### Scenario: A Russian letter in a Ukrainian word is repaired or flagged
 
@@ -1292,7 +1292,7 @@ The deterministic text checks SHALL include an address-mix check (15i.T6): a tar
 `address-mix` finding, naming both forms, for each quoted speech (a quoted passage, or dash dialogue up to the dash that
 opens the author's remark) that holds a form of each list; a language whose file lists no such keys is never checked.
 
-**Source**: task 15i.T6. In plain words: a model sometimes writes "ти" and "Ви" to the same listener in one line; the check names both forms so the one fix can pick a single way of address.
+**Source**: task 15i.T6, `docs/README.md#retired-specification-ids`. In plain words: a model sometimes writes "ти" and "Ви" to the same listener in one line; the check names both forms so the one fix can pick a single way of address.
 
 #### Scenario: A speech that mixes the forms is named
 
@@ -1305,7 +1305,7 @@ The informal forms SHALL count in any case; a formal form SHALL count only when 
 word of a sentence, because a sentence start is capitalised whatever the word is. Only the speech SHALL be read, each
 speech on its own, never the narrator's words.
 
-**Source**: task 15i.T6. In plain words: the check must not mistake a capitalised sentence start for the polite "Ви", and must not mix the forms of two different listeners.
+**Source**: task 15i.T6, `docs/README.md#retired-specification-ids`. In plain words: the check must not mistake a capitalised sentence start for the polite "Ви", and must not mix the forms of two different listeners.
 
 #### Scenario: Two speeches addressed differently are left alone
 
@@ -1321,7 +1321,7 @@ speech on its own, never the narrator's words.
 
 The `address-mix` finding SHALL be REPAIR level: it SHALL NOT block acceptance or flag a segment, it earns the one repair at Balanced and Max, and a leftover SHALL be accepted with a proofread mark. A language whose file lists no `informalAddress` and `formalAddress` SHALL NOT be checked.
 
-**Source**: task 15i.T6, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: the mix is advice, not a reason to reject; one repair asks for a single way of address and what stays is marked for the Proofread stage.
+**Source**: task 15i.T6, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: the mix is advice, not a reason to reject; one repair asks for a single way of address and what stays is marked for the Proofread stage.
 
 #### Scenario: The fix is asked once
 
@@ -1338,7 +1338,7 @@ The `address-mix` finding SHALL be REPAIR level: it SHALL NOT block acceptance o
 
 The application SHALL give every finding one level: BLOCK (the segment cannot be accepted and is FLAGGED if the finding stays), REPAIR (the segment can be accepted, earns the one repair at Balanced and Max, and is accepted with a proofread mark if the finding stays) or NOTE (the segment is accepted with an audit mark and earns no call).
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: the same word, a copied source, a stray letter, a lost question mark, does not deserve the same treatment; the level says whether a segment may be accepted, whether it earns the one model call to fix it, and which mark it carries to the Proofread stage. A level is separate from a finding's severity, which only orders what the person sees.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `docs/README.md#retired-specification-ids`. In plain words: the same word, a copied source, a stray letter, a lost question mark, does not deserve the same treatment; the level says whether a segment may be accepted, whether it earns the one model call to fix it, and which mark it carries to the Proofread stage. A level is separate from a finding's severity, which only orders what the person sees.
 
 #### Scenario: A blocking finding that survives the repair flags the segment
 
@@ -1364,7 +1364,7 @@ The application SHALL give every finding one level: BLOCK (the segment cannot be
 
 WHERE the target language sets `stripStressMarks`, the application SHALL, before any check counts, remove from every candidate target the acute and grave accent marks (decomposing the text first and recomposing it after, so that `й` and `ї` stay), the soft hyphen, and an acute sign right after a Cyrillic vowel, and SHALL log how many it removed.
 
-**Source**: `design.md#d12--checks-levels-and-code-repairs-before-checks`, `design.md#d4--name-forms-stress-marks-and-target-validation`. In plain words: models sometimes write stress marks (`мі́сяць`), which no reader of a book wants and which break the exact-text checks; code takes them out of every candidate, and a language that writes accents as part of its letters (Bulgarian `ѝ`) simply does not set the key. Nothing in the code stripped stress marks before this change.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d4--name-forms-stress-marks-and-target-validation`. In plain words: models sometimes write stress marks (`мі́сяць`), which no reader of a book wants and which break the exact-text checks; code takes them out of every candidate, and a language that writes accents as part of its letters (Bulgarian `ѝ`) simply does not set the key. Nothing in the code stripped stress marks before this change.
 
 #### Scenario: Accents are removed and the letters stay
 
@@ -1390,7 +1390,7 @@ WHERE the target language sets `stripStressMarks`, the application SHALL, before
 
 WHERE the target language sets `dialogue-dash`, WHEN a source paragraph starts with a dash (`-`, `–`, `―`, `‒` or `—`) and its target starts with a letter, the application SHALL put `— ` before the target; WHEN the target starts with a quote mark instead, it SHALL record a NOTE and change nothing.
 
-**Source**: `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a speech line that lost its dash reads as narration; code restores it where the book's own source shows the dash, and only for a target language whose speech is written with dashes, so an English target never gets one.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a speech line that lost its dash reads as narration; code restores it where the book's own source shows the dash, and only for a target language whose speech is written with dashes, so an English target never gets one.
 
 #### Scenario: A lost dash is put back
 
@@ -1416,7 +1416,7 @@ WHERE the target language sets `dialogue-dash`, WHEN a source paragraph starts w
 
 WHERE the target language sets `dialogue-dash`, the application SHALL write a dash at the start of a line as `— ` followed by the text, and a dash that follows `,`, `?`, `!`, `…` or `»` and precedes a letter as ` — `, and SHALL NOT change a hyphen inside a word or between digits.
 
-**Source**: `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: models glue the dash to the next word or to the comma (`—Іди,-сказав він`); code writes it the way the book's dialogue is typeset, and never touches `будь-хто` or `10-20`.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: models glue the dash to the next word or to the comma (`—Іди,-сказав він`); code writes it the way the book's dialogue is typeset, and never touches `будь-хто` or `10-20`.
 
 #### Scenario: A glued dash at the start and after a comma are spaced
 
@@ -1437,7 +1437,7 @@ WHERE the target language sets `dialogue-dash`, the application SHALL write a da
 
 WHEN a source paragraph starts with digits or a Roman numeral followed by `.`, `)` or `:` and its target starts with no number, the application SHALL put the source's number and its mark before the target; a bare `I` followed by a space SHALL NOT count as a numeral, and a Roman numeral SHALL count only when it has two letters or more and no sentence follows it in the source, so a person's initial (`M. Poirot smiled.`) is never put before a target.
 
-**Source**: `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a chapter heading `4. Ночной перевал` must keep its `4.` whatever the model did with it; code puts it back, so the segment never needs a model call for it. A lost number is not a different number: a target that starts with another number is the separate blocking case.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a chapter heading `4. Ночной перевал` must keep its `4.` whatever the model did with it; code puts it back, so the segment never needs a model call for it. A lost number is not a different number: a target that starts with another number is the separate blocking case.
 
 #### Scenario: A lost digit number is restored with no model call
 
@@ -1468,7 +1468,7 @@ WHEN a source paragraph starts with digits or a Roman numeral followed by `.`, `
 
 The application SHALL raise a BLOCK-level `script-purity` finding for a target word written wholly in a script that is neither the target language's, nor Latin, nor common, and for CJK punctuation (U+3000–303F) or fullwidth forms (U+FF00–FFEF), when the source segment does not hold the same word or sign.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: small models sometimes drop a Chinese or Arabic word into a Ukrainian sentence; the mixed-script check sees only a word that mixes alphabets, so this check sees the word that is wholly foreign. A Latin name is fine, and a word the source itself holds is the book's own.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `docs/README.md#retired-specification-ids`. In plain words: small models sometimes drop a Chinese or Arabic word into a Ukrainian sentence; the mixed-script check sees only a word that mixes alphabets, so this check sees the word that is wholly foreign. A Latin name is fine, and a word the source itself holds is the book's own.
 
 #### Scenario: A Chinese word in a Ukrainian sentence blocks
 
@@ -1494,7 +1494,7 @@ The application SHALL raise a BLOCK-level `script-purity` finding for a target w
 
 The application SHALL compute, for each language pair at the start of a run, the source-only set (the source language's function words minus the target language's), SHALL count the whole-word, lower-case hits of that set in each target, with no source exemption, and SHALL raise one `function-word-residue` finding naming the words, at REPAIR level, or at NOTE level for a pair whose language data marks residue as note-level (set when the language-data replay measured a precision below 0.9).
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d7--language-data-function-word-files-and-rule-keys-for-every-language`, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: on Russian → Ukrainian a line left half in Russian shares its alphabet with the target, so no letter check sees it; the Russian words that Ukrainian does not also use (`что`, `это`) betray it. The set is computed from each language's own function-word file, never from a list of one pair, so a word both languages use (`просто`, `тебе`) never counts. A hit is a marked segment to repair, not a wrong-language paragraph, so the segment keeps its draft; it is its own finding, separate from the `language` finding of a paragraph in the wrong language. REPAIR is the shipped default, and a pair is made note-level only by its measured data, so a pair nobody measured stays REPAIR.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d7--language-data-function-word-files-and-rule-keys-for-every-language`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `docs/README.md#retired-specification-ids`. In plain words: on Russian → Ukrainian a line left half in Russian shares its alphabet with the target, so no letter check sees it; the Russian words that Ukrainian does not also use (`что`, `это`) betray it. The set is computed from each language's own function-word file, never from a list of one pair, so a word both languages use (`просто`, `тебе`) never counts. A hit is a marked segment to repair, not a wrong-language paragraph, so the segment keeps its draft; it is its own finding, separate from the `language` finding of a paragraph in the wrong language. REPAIR is the shipped default, and a pair is made note-level only by its measured data, so a pair nobody measured stays REPAIR.
 
 #### Scenario: A Russian word in a Ukrainian draft earns one repair
 
@@ -1530,7 +1530,7 @@ The application SHALL compute, for each language pair at the start of a run, the
 
 IF a target starts with a number that differs in value from the number its source starts with, THEN the application SHALL raise a BLOCK-level `number` finding naming both numbers.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a heading `4. Ночной перевал` that comes back as `5. Нічний перевал` has silently renumbered the book; a number that was merely lost is restored by code first, so only a replaced number reaches this check.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `docs/README.md#retired-specification-ids`. In plain words: a heading `4. Ночной перевал` that comes back as `5. Нічний перевал` has silently renumbered the book; a number that was merely lost is restored by code first, so only a replaced number reaches this check.
 
 #### Scenario: A replaced heading number blocks
 
@@ -1546,7 +1546,7 @@ IF a target starts with a number that differs in value from the number its sourc
 
 The application SHALL compare the numbers of a source and its target by value (`1,200` equals `1 200`, `3.5` equals `3,5`), SHALL raise a REPAIR-level `number` finding for a number of two or more digits that the target lacks with no replacement, SHALL raise a NOTE-level one for an extra number when none is missing, and SHALL NOT compare spelled-out numbers.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a lost `40` is a fact lost from the story and earns the one repair; an extra number may be a legitimate rewording, so it only marks the segment for the audit. Words such as `forty` are not compared, because their forms differ by language.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `docs/README.md#retired-specification-ids`. In plain words: a lost `40` is a fact lost from the story and earns the one repair; an extra number may be a legitimate rewording, so it only marks the segment for the audit. Words such as `forty` are not compared, because their forms differ by language.
 
 #### Scenario: A missing two-digit number earns the one repair
 
@@ -1572,7 +1572,7 @@ The application SHALL compare the numbers of a source and its target by value (`
 
 WHEN the class of a target paragraph's last mark (`?`, `!`, `.` or `…`, with quotes and closing brackets ignored) differs from its source's, the application SHALL raise a REPAIR-level `terminal-mark` finding; an ellipsis against a full stop counts as a difference.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: most of the times a model drops the end of a paragraph, it also drops its question mark; comparing the last mark finds those omissions cheaply. Quotes are ignored so that a different quotation style is not a defect.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `docs/README.md#retired-specification-ids`. In plain words: most of the times a model drops the end of a paragraph, it also drops its question mark; comparing the last mark finds those omissions cheaply. Quotes are ignored so that a different quotation style is not a defect.
 
 #### Scenario: A lost question mark is a finding
 
@@ -1593,7 +1593,7 @@ WHEN the class of a target paragraph's last mark (`?`, `!`, `.` or `…`, with q
 
 WHERE the source and the target language files both list informal and formal address forms, WHEN a source speech uses only informal forms (or only formal ones) and its target speech uses forms of the other kind, the application SHALL raise a REPAIR-level `address-parity` finding; a source speech that mixes both kinds is not judged.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a Russian `— Ты придёшь?` that becomes a polite `— Ви прийдете?` changes how two characters stand to each other; the check compares with the source, which the address-mix check (target only) cannot. It is off for any pair where either language lists no address forms.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `docs/README.md#retired-specification-ids`. In plain words: a Russian `— Ты придёшь?` that becomes a polite `— Ви прийдете?` changes how two characters stand to each other; the check compares with the source, which the address-mix check (target only) cannot. It is off for any pair where either language lists no address forms.
 
 #### Scenario: A switch from informal to formal is a finding
 
@@ -1619,7 +1619,7 @@ WHERE the source and the target language files both list informal and formal add
 
 WHERE the pair declares that negations are counted and both language files list negation words, WHEN a source paragraph holds at least two more negation words than its target, the audit SHALL doubt the segment with a NOTE-level `negation` finding, and the draft stage SHALL make no call for it.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a lost `не` turns a sentence into its opposite, but counting negations across two languages is right only for a close pair and wrong as a finding on its own (about one hit in six was a real loss), so it is advice for the Proofread stage, never a repair. It is off for English → Ukrainian, where double negation differs.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `docs/README.md#retired-specification-ids`. In plain words: a lost `не` turns a sentence into its opposite, but counting negations across two languages is right only for a close pair and wrong as a finding on its own (about one hit in six was a real loss), so it is advice for the Proofread stage, never a repair. It is off for English → Ukrainian, where double negation differs.
 
 #### Scenario: Two lost negations are doubted
 
@@ -1640,7 +1640,7 @@ WHERE the pair declares that negations are counted and both language files list 
 
 WHEN two or more paragraphs have the same normalised source text of at least six words but different normalised targets, the audit SHALL doubt each paragraph that holds the less used target.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a refrain, a sign or a repeated line should read the same each time; when it was translated two ways, the odd one out is the one worth a second look.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`, `docs/README.md#retired-specification-ids`. In plain words: a refrain, a sign or a repeated line should read the same each time; when it was translated two ways, the odd one out is the one worth a second look.
 
 #### Scenario: The odd translation of a repeated line is doubted
 
@@ -1661,7 +1661,7 @@ WHEN two or more paragraphs have the same normalised source text of at least six
 
 WHEN a drafted segment holds a BLOCK or REPAIR finding, the application SHALL at Balanced and Max send one repair call, the segment's own draft prompt and window plus its previous attempt and its defects, asking for it to be translated again at a low temperature, and SHALL make no further content-changing call for it; at Fast it SHALL make none.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#tiered-loop`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: the earlier flow could spend up to eight calls on one stubborn segment; the research found that a second and third round rarely bring a better text, so a segment gets one well-informed second try with the same context as its draft, and what stays wrong is marked for the Proofread stage. The dial never depends on the model: Max repairs exactly as Balanced does.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: the earlier flow could spend up to eight calls on one stubborn segment; the research found that a second and third round rarely bring a better text, so a segment gets one well-informed second try with the same context as its draft, and what stays wrong is marked for the Proofread stage. The dial never depends on the model: Max repairs exactly as Balanced does.
 
 #### Scenario: One repair fixes a draft
 
@@ -1697,7 +1697,7 @@ WHEN a drafted segment holds a BLOCK or REPAIR finding, the application SHALL at
 
 The application SHALL NOT count as the one repair a code repair, the one format re-ask for an unreadable reply or for ids a batch reply missed, a transport retry, or the first draft of an id a batch reply missed; it SHALL count a placeholder repair and the re-draft of a batch item that came back but failed its gate as the one repair.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#tiered-loop`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: the repair budget is about changing the text because a check failed; fixing the envelope around a reply, or asking again after a network hiccup, does not use it up. A placeholder repair is a content change, so it is the one repair rather than an extra call beside it.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: the repair budget is about changing the text because a check failed; fixing the envelope around a reply, or asking again after a network hiccup, does not use it up. A placeholder repair is a content change, so it is the one repair rather than an extra call beside it.
 
 #### Scenario: A format re-ask does not use the repair
 
@@ -1723,7 +1723,7 @@ The application SHALL NOT count as the one repair a code repair, the one format 
 
 The repair call SHALL list every BLOCK and REPAIR finding of the segment with its plain explanation and the exact span it quotes, and, when formatting marks failed, the marks the segment must hold.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#qa-checks`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: a model told only that its text was wrong improves little; told which word and why, and which marks are missing, it can fix just that.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: a model told only that its text was wrong improves little; told which word and why, and which marks are missing, it can fix just that.
 
 #### Scenario: Two defects are listed with their spans
 
@@ -1739,7 +1739,7 @@ The repair call SHALL list every BLOCK and REPAIR finding of the segment with it
 
 The application SHALL replace a segment's draft by its repair only when the repair passes the hard gates (placeholder, protected span, typography) and the never-worse gate keeps it, SHALL otherwise keep the draft, and SHALL NOT let the acceptance rule alone decide it.
 
-**Source**: `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `design.md#d14--the-never-worse-gate`. In plain words: a draft with only repair-level findings already passes the acceptance rule, so 'accepted' would let a worse repair in; one rule for every repair keeps the best text the segment has had, and there are no further rounds to try.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d14--the-never-worse-gate`. In plain words: a draft with only repair-level findings already passes the acceptance rule, so 'accepted' would let a worse repair in; one rule for every repair keeps the best text the segment has had, and there are no further rounds to try.
 
 #### Scenario: A repair that clears the defect replaces the draft
 
@@ -1765,7 +1765,7 @@ The application SHALL replace a segment's draft by its repair only when the repa
 
 WHEN the text a repair would replace stands on no machine translation — a refusal, an echo of the source, a reply in the wrong language or one whose formatting marks were lost — the application SHALL keep a repair that passes the hard gates, differs from that text and holds no more blocking checks, without the never-worse gate's text vetoes.
 
-**Source**: `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `design.md#d14--the-never-worse-gate`. In plain words: the never-worse vetoes protect a translation's quotes, clauses, numbers and names; a refusal or an untranslated echo has none worth protecting, so comparing them would throw away a good repair because the refusal held a comma.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d14--the-never-worse-gate`. In plain words: the never-worse vetoes protect a translation's quotes, clauses, numbers and names; a refusal or an untranslated echo has none worth protecting, so comparing them would throw away a good repair because the refusal held a comma.
 
 #### Scenario: A refusal is replaced by its repair
 
@@ -1781,7 +1781,7 @@ WHEN the text a repair would replace stands on no machine translation — a refu
 
 After the one repair, or on the draft at Fast, the application SHALL read the findings left on the text that stays: a BLOCK finding means FLAGGED; only REPAIR-level findings mean ACCEPTED with a proofread mark; only NOTE-level findings mean ACCEPTED with an audit mark; none means ACCEPTED with no mark.
 
-**Source**: `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the table is the one place that says what a leftover finding does, so the review desk, the Proofread stage and the export all agree on what is marked.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the table is the one place that says what a leftover finding does, so the review desk, the Proofread stage and the export all agree on what is marked.
 
 #### Scenario: A blocking finding left flags the segment
 
@@ -1807,7 +1807,7 @@ After the one repair, or on the draft at Fast, the application SHALL read the fi
 
 At the Fast dial the application SHALL make no repair call, SHALL read the outcome table on the draft and leave its marks for the review desk, and SHALL send one re-draft only for a piece whose formatting marks are still lost after the code restore, keeping that re-draft only by the same keep rule.
 
-**Source**: `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: Fast is a draft plus free checks: no hidden extra calls. Today Fast spends a repair round; this change removes it. A lost formatting mark would break the export, so it alone earns one retry.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: Fast is a draft plus free checks: no hidden extra calls. Today Fast spends a repair round; this change removes it. A lost formatting mark would break the export, so it alone earns one retry.
 
 #### Scenario: A failing draft is marked, not repaired
 
@@ -1823,7 +1823,7 @@ At the Fast dial the application SHALL make no repair call, SHALL read the outco
 
 IF the re-draft of a segment still loses formatting marks, or the keep rule rejects it, THEN the application SHALL, at every dial, keep no machine target for it, store the last reply as its rejected target, FLAG the segment with its placeholder BLOCK for the review desk, and try nothing else.
 
-**Source**: `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: a book can still be written: export fails the segment's own validation and writes its source text there, says so in a banner, and the person fixes it on the desk.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: a book can still be written: export fails the segment's own validation and writes its source text there, says so in a banner, and the person fixes it on the desk.
 
 #### Scenario: Fast gives up after one re-draft
 
@@ -1839,7 +1839,7 @@ IF the re-draft of a segment still loses formatting marks, or the keep rule reje
 
 The never-worse gate SHALL reject a candidate text, keeping the current one, when the candidate fails a hard gate, adds a BLOCK finding, adds a source-language word, writes a name in a form the book map does not list for it, drops a map name, adds a Latin run or a stress mark, or has fewer sentences, negation words, numbers, quotes, dashes or clauses than both the current text and the source.
 
-**Source**: `design.md#d14--the-never-worse-gate`. In plain words: every edit the program makes after a draft (the one repair, a proofread rewrite) must pass this one test, so a fix can never cost the book something it had. The earlier reviewer edits were checked by three different 'no new blocker' rules; this is the single replacement. A count is compared with the current text and the source, so a veto fires only when the candidate loses what the source holds: a repair that replaces a wrong number with the source's, removes a stray quote or drops a doubled sentence is kept.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d14--the-never-worse-gate`. In plain words: every edit the program makes after a draft (the one repair, a proofread rewrite) must pass this one test, so a fix can never cost the book something it had. The earlier reviewer edits were checked by three different 'no new blocker' rules; this is the single replacement. A count is compared with the current text and the source, so a veto fires only when the candidate loses what the source holds: a repair that replaces a wrong number with the source's, removes a stray quote or drops a doubled sentence is kept.
 
 #### Scenario: A hard-gate failure is rejected
 
@@ -1900,7 +1900,7 @@ The never-worse gate SHALL reject a candidate text, keeping the current one, whe
 
 WHEN no veto applies, the application SHALL keep a candidate only when its score (BLOCK findings weigh most, then REPAIR findings, then notes and audit doubts) is not higher than the current text's and either the marking finding is cleared or the score is strictly lower; in the whole-book re-read it SHALL also keep, at an equal score, a candidate for an unmarked paragraph that changes no more words than the rewrite cap allows; otherwise the current text and its marks stay.
 
-**Source**: `design.md#d14--the-never-worse-gate`. In plain words: a change that fixes the flagged problem without making anything else worse is kept, and a change that only moves words around is not; the score is a code count, because no judge model is available at run time.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d14--the-never-worse-gate`. In plain words: a change that fixes the flagged problem without making anything else worse is kept, and a change that only moves words around is not; the score is a code count, because no judge model is available at run time.
 
 #### Scenario: A candidate that clears the marked finding is kept
 
@@ -1931,7 +1931,7 @@ WHEN no veto applies, the application SHALL keep a candidate only when its score
 
 The never-worse gate SHALL reject a candidate when the number of findings of any one of the checks alphabet, language-identity, function-word residue, script-purity, number, terminal-mark, address-parity and sentence-count is higher than in the current text, even when the candidate clears the finding that marked the segment.
 
-**Source**: `design.md#d14--the-never-worse-gate`, `design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a repair that cures one defect by adding another of a kind the checks count, a new number finding for a fixed Russian word, is no improvement, so it is not kept.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d14--the-never-worse-gate`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d12--checks-levels-and-code-repairs-before-checks`. In plain words: a repair that cures one defect by adding another of a kind the checks count, a new number finding for a fixed Russian word, is no improvement, so it is not kept.
 
 #### Scenario: A repair that cures one finding and adds a number finding is rejected
 
