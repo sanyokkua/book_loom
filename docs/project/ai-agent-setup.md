@@ -17,7 +17,7 @@ with OpenSpec.
 | `.codex/agents/*.toml` | generated Codex versions of those agents |
 
 `scripts/sync-agent-files.py` keeps the entry points consistent and `--check` fails on drift. It is run by the
-pre-push hook and by the CI quality job.
+pre-push hook and by the `static` job of CI.
 
 ### What the sync script does
 
@@ -90,8 +90,9 @@ non-negotiable invariants, authoring rules that steer generated artifacts), `spe
 | `openspec/changes/<name>/` | the unit of work: `proposal.md`, `design.md` when warranted, `specs/` (delta requirements), `tasks.md` |
 | `openspec/changes/archive/<date>-<name>/` | finished changes (13 archived) |
 
-Current state: `finish-app-for-release` is open (proposed, not applied); the last archived change,
-`redesign-translation-pipeline`, was archived on 2026-11-12 (its `owner-checklist.md` is kept in the archive folder).
+Current state: `finish-app-for-release` is in progress (`AGENTS.md`, "Where it stands", says how far); the last
+archived change, `redesign-translation-pipeline`, was archived on 2026-11-12 (its `owner-checklist.md` is kept in the
+archive folder).
 
 The loop is propose, validate, apply, archive:
 

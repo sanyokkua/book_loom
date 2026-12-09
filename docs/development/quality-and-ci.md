@@ -1,6 +1,6 @@
 # Quality gate, coverage and CI
 
-*What `check` enforces, coverage, the opt-in SonarQube scan, git hooks and the CI workflow.*
+*What `check` enforces, coverage, the opt-in SonarQube scan, git hooks and the CI workflows.*
 
 ## Coverage {#coverage}
 
@@ -81,8 +81,10 @@ lefthook validate                   # optional: does lefthook.yml parse
 | `commit-msg` | Conventional Commits check |
 | `pre-push` | `.lefthook/pre-push/quality-gate.sh` = the full gate, and `agent-config-sync.sh` = `scripts/sync-agent-files.py --check` |
 
-Pre-push runs **exactly** the CI quality command, so a green push implies a green CI quality job. Escape hatches
-(`git push --no-verify`, `LEFTHOOK=0`) exist and are a decision, not a habit; agents may not use them.
+Pre-push runs the gate command `./gradlew clean build check spotlessCheck`. CI's pull-request jobs together run exactly
+its tasks, split across parallel jobs, so a green push implies green pull-request jobs, apart from what only CI can run
+(the licence gate, the Linux runner's fonts, the packaging legs). Escape hatches (`git push --no-verify`, `LEFTHOOK=0`)
+exist and are a decision, not a habit; agents may not use them.
 
 **OpenSpec agent files** are the `openspec-*` skills in `.agents/skills/` and the `/opsx:*` commands in
 `.claude/commands/opsx/`. The OpenSpec CLI generates them; never edit them by hand. Claude and Codex share one copy of
@@ -95,12 +97,18 @@ OPENSPEC_TELEMETRY=0 openspec update                        # after upgrading th
 OPENSPEC_TELEMETRY=0 openspec init --tools claude,codex     # first set-up; codex comes last so its rendering is the one kept
 ```
 
-**CI** (`.github/workflows/ci.yml`, on pull requests to `master` and on pushes to every other branch): a *quality* job
-(Xvfb, strict lock verification, the gate `./gradlew clean build check spotlessCheck`, the agent-file sync check, the
-licence gate; it takes 15–27 minutes on the runner, with a 45-minute ceiling) and, after it, a five-leg *packaging*
-matrix (macOS x86_64 and aarch64, Linux x86_64 and aarch64, Windows) that stages `:app:collectDist`, builds each image
-and, on POSIX, launch-smokes it (see [Packaging](getting-started.md#packaging)). Test reports are uploaded only on
-failure. The packaging legs are written from the spec and have not yet been observed running in CI; the scripts
-themselves were verified locally.
+**CI** has four workflow files in `.github/workflows/`; the full description, with the commands and timings, is in
+[project/ci-and-hooks.md](../project/ci-and-hooks.md).
+
+| Workflow | Starts on | What it does |
+|---|---|---|
+| `build.yml` | a push to any branch | compiles the application and the test sources, unless a pull request already covers the commit; runs no test |
+| `verify.yml` | a pull request to `master` | four parallel jobs: `static` (the gate minus the tests and the coverage check, the agent-file sync check, the script tests, the licence gate), `test-core`, `test-ui` and `package` (the five-leg packaging matrix with the launch smoke); the job `verified` is the required check |
+| `package.yml` | called by `verify.yml` and `release.yml` | the five packaging legs, written once |
+| `release.yml` | a tag `vX.Y.Z`, `vX.Y.Z-alpha<n>`, `-beta<n>` or `-RC<n>` on `master` | builds the five archives and publishes them with `SHA256SUMS`; runs no test and starts no image |
+
+A direct commit to `master` is compiled, not tested. The Gradle build cache is on in CI only, through `--build-cache`;
+tests are never cached ([testing.md](testing.md#parallelism-and-caches)). See [Packaging](getting-started.md#packaging)
+and [project/release-and-packaging.md](../project/release-and-packaging.md).
 
 ---

@@ -23,8 +23,8 @@ sent to that server. There is no account, telemetry or update check.
 - **Resumable.** Everything is stored in a local SQLite database; a stopped or crashed run continues where it
   stopped, and a partial book can be exported.
 - **Interface** in English and Ukrainian (chosen from the operating system), light and dark themes.
-- **Platforms.** Java 25 and JavaFX 26. Unsigned packages for macOS, Linux and Windows are built by the scripts in
-  `scripts/`; see [release and packaging](docs/project/release-and-packaging.md).
+- **Platforms.** Java 25 and JavaFX 26. Unsigned portable archives for macOS, Linux and Windows are built by the
+  scripts in `scripts/`; see [release and packaging](docs/project/release-and-packaging.md).
 
 ## How it works
 
@@ -70,7 +70,7 @@ JDK 25 is required and is not downloaded for you. Gradle comes from the committe
 ```bash
 ./gradlew :app:run                          # the desktop app
 ./gradlew build                             # compile, lint and test
-./gradlew clean build check spotlessCheck   # the full gate (about 20 minutes); what CI and pre-push run
+./gradlew clean build check spotlessCheck   # the full gate (about 20 minutes); pre-push runs it, CI's pull-request jobs run exactly its tasks
 ```
 
 Headless, with the same pipeline (quote a path that contains spaces):

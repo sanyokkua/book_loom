@@ -10,14 +10,14 @@ CLAUDE.md              imports AGENTS.md, holds no rules of its own
 README.md              project overview and local setup
 LICENSE                MIT
 build.gradle.kts       thin root build: Sonar properties, version, licence-report task (no allprojects block)
-settings.gradle.kts    the eight subprojects, repointed to modules/<name>; build-logic included build
+settings.gradle.kts    the eight subprojects, repointed to modules/<name>; build-logic included build; the build cache folder
 gradle/                version catalog, Sonar coverage script, dependency verification, wrapper
 gradle.lockfile, settings-gradle.lockfile   dependency lock state (also one per module)
 lombok.config          Lombok settings
 lefthook.yml           git hooks (see ci-and-hooks.md)
 .lefthook/pre-push/    the pre-push gate scripts
 tooling/hooks/         helpers the hooks call (commit-message check, file-size guard)
-.github/workflows/     ci.yml, the only workflow
+.github/workflows/     build.yml, verify.yml, package.yml, release.yml (see ci-and-hooks.md); .github/release-notes.md
 config/                checkstyle/, spotbugs/, license/ (allowed-licenses.json)
 scripts/               build, packaging, eval, fixture and agent-config scripts (see scripts.md)
 modules/               all the code (ADR-0021): eight application modules plus build-logic
@@ -89,13 +89,13 @@ From `.gitignore`:
 
 | Pattern | Why |
 |---|---|
-| `build/`, `out/`, `bin/`, `dist/`, `.gradle/`, `.kotlin/` | build output (the icon `dist/` folder under the spec assets is re-included) |
+| `build/`, `out/`, `bin/`, `dist/`, `.gradle/`, `.kotlin/` | build output, including the CI build cache `.gradle/build-cache` (the icon `dist/` folder under the spec assets is re-included) |
 | `.temporary_context/` | the owner's local-only data: sample books, the corpus, eval inputs, outputs and history. Never committed, never kept in the home folder. It has its own `README.md` describing the kept folders |
 | `.sonar-reports/`, `.scannerwork/` | local SonarQube output |
 | `.worktrees/`, `.serena/` | local agent worktrees and tooling state |
 | `.idea/`, `*.iml`, `.vscode/`, `.settings/`, `.classpath`, `.project` | IDE files |
 | `*.log`, `logs/`, `hs_err_pid*`, `replay_pid*`, `__pycache__/` | logs, crash dumps, Python caches |
-| `*.dmg`, `*.msi`, `*.deb`, `*.rpm`, `*.pkg`, `jpackage/` | packaged artifacts |
+| installer and package file types (the list is in `.gitignore`), `jpackage/` | packaged artifacts |
 
 Tests and docs never depend on `.temporary_context/`: the corpus sweep (`BOOKLOOM_CORPUS_DIR`) and the prompt evals
 read it only when you point them at it, and skip otherwise.

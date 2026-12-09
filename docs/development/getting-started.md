@@ -36,11 +36,11 @@ Optional:
 
 | Tool | Needed for | Install |
 |---|---|---|
-| `fakeroot` | the Linux `.deb`; without it `package-linux.sh` warns and skips it | `apt install fakeroot` |
 | Liberica 25 "Full" (`jdk+fx`) | packaging on **Windows** only — a plain JDK there lacks the JavaFX jmods `jpackage` needs; never on macOS or Linux, whose module-path image refuses a JavaFX-linked `java.base` | <https://bell-sw.com/pages/downloads/> |
 
-There is no `gradle.properties`; one you add is not ignored by git. `org.gradle.parallel` and the build cache stay off on
-purpose ([focused loop](testing.md#test-speed)).
+There is no `gradle.properties`; one you add is not ignored by git. `org.gradle.parallel` and the configuration cache
+stay off on purpose, and the build cache is on in CI only, through `--build-cache`; tests are never cached
+([parallelism and caches](testing.md#parallelism-and-caches)).
 
 ---
 
@@ -52,7 +52,7 @@ git clone <repo-url> && cd book_loom
 ./gradlew :app:run       # opens the BookLoom window (1024x700, minimum 960x640)
 ```
 
-The full gate — what pre-push and CI run — is:
+The full gate — what pre-push runs, and what CI's pull-request jobs together run task for task — is:
 
 ```bash
 ./gradlew clean build check spotlessCheck
@@ -164,7 +164,7 @@ compile/runtime classpaths because a lock entry cannot record which per-OS JavaF
 |---|---|---|
 | `bookloom.java-conventions` | all 8 | JDK 25 toolchain, `--release 25`, `-Werror` + `-Xlint:all` (minus a few carve-outs), Lombok as the only annotation processor, Error Prone + NullAway, Checkstyle, SpotBugs + FindSecBugs, dependency locking, version constraints, `resolveAndLockAll`/`verifyLocks` |
 | `bookloom.spotless-conventions` | all 8 | Palantir Java Format, 120 columns |
-| `bookloom.test-conventions` | all 8 | JUnit 5 + AssertJ + WireMock + TestFX on the test classpath, headless system properties, parallel test forks, `fastTest` (everything but `slow`), the five local-only tasks `liveLocal` `promptEval` `visual` `corpus` `soak` |
+| `bookloom.test-conventions` | all 8 | JUnit 5 + AssertJ + WireMock + TestFX on the test classpath, headless system properties, parallel test forks, `fastTest` (everything but `slow`), the five local-only tasks `liveLocal` `promptEval` `visual` `corpus` `soak`; every `Test` task is never build-cached |
 | `bookloom.coverage-conventions` | the six FX-free modules | JaCoCo branch coverage ≥ 0.80 ([Coverage](quality-and-ci.md#coverage)) |
 | `bookloom.javafx-conventions` | `:ui`, `:app` | JavaFX 26 with per-OS classifiers, `--enable-native-access` on test tasks, the lock carve-out |
 
@@ -188,7 +188,6 @@ Distribution) — switch it back to the Gradle Wrapper.
 
 ---
 
-
 ## Packaging {#packaging}
 
 Stage the input first, on every OS:
@@ -202,13 +201,14 @@ module-path launch (`--module-path` / `--module ua.bookloom.app/…Launcher`, se
 `--java-options "-Dbookloom.env=prod"` and a stripped jlink runtime of the JDK modules (built by the script: automatic modules
 cannot be jlinked, the jars stay on the module path). The Windows `.bat` still launches on the classpath.
 `APP_VERSION` overrides the Gradle version (default `dev`; jpackage's own `--app-version` is coerced to a numeric
-placeholder). There is no cross-compilation: each image is built on its own OS.
+placeholder, and a version whose first number is `0` is refused). There is no cross-compilation: each image is built on
+its own OS. Each script ends with one portable archive; there is no installer type.
 
 | OS | Command | Needs | Produces under `build/package/` |
 |---|---|---|---|
-| macOS | `./scripts/package-macos.sh` | a JDK 25 with `jpackage` | `BookLoom.app`, `BookLoom-<version>-macos-<arch>.tar.gz`, `.dmg` |
-| Linux | `./scripts/package-linux.sh` | a plain JDK 25 (Temurin) with `jpackage`; `fakeroot` for the `.deb` | `BookLoom/`, `…-linux-<arch>.tar.gz`, `.deb` |
-| Windows | `scripts\package-windows.bat` | Liberica 25 Full (`jdk+fx`) | `BookLoom\BookLoom.exe` (app-image only, no zip) |
+| macOS | `./scripts/package-macos.sh` | a JDK 25 with `jpackage` | `BookLoom.app`, `BookLoom-<version>-macos-<aarch64\|x86_64>.tar.gz` |
+| Linux | `./scripts/package-linux.sh` | a plain JDK 25 (Temurin) with `jpackage` | `BookLoom/`, `BookLoom-<version>-linux-<aarch64\|x86_64>.tar.gz` |
+| Windows | `scripts\package-windows.bat` | Liberica 25 Full (`jdk+fx`) | `BookLoom\BookLoom.exe` and `BookLoom-<version>-windows-x86_64.zip` |
 
 **Launch smoke** (POSIX only):
 

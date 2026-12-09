@@ -40,5 +40,10 @@ Measured in the closing run of `redesign-translation-pipeline` (archived 2026-11
 - **Book Brief labels.** Long Ukrainian option labels may truncate at a 1024 px window width (cosmetic).
 - **Windows.** The reveal-in-folder action handles the odd `explorer.exe` exit code, but the quoting of its
   `/select,<path>` argument has not been checked on a real Windows machine. Packages are unsigned on every platform.
+- **Release archives are built, not started.** The release run (`release.yml`) builds the five archives and publishes
+  them; it runs no test and starts no image. The launch smoke runs on the pull request (`verify.yml`), on the four
+  POSIX images only, so the archives of a tagged build were never started by the run that built them. The Windows
+  image is only built and its zip listed for `BookLoom\BookLoom.exe`; it is never started on CI. A downloaded archive of
+  the first pre-release is started by hand. See [ci-and-hooks.md](project/ci-and-hooks.md#releaseyml).
 - **Database before release.** Until the first release the schema is one file; a database with a different schema or
   record shape is renamed `bookloom.db.old-<time>` and a fresh one is created (ADR-0043).

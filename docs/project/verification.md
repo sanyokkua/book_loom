@@ -23,7 +23,7 @@ tests. A test proves our code, not Ollama or LM Studio.
 | i18n | English and Ukrainian bundles have identical keys, valid ICU patterns, Ukrainian plural forms, every registered key defined, first-launch locale choice, persisted language switch | `modules/ui/src/test/java/ua/bookloom/ui/i18n/` | yes |
 | Architecture (ArchUnit) | module edges, FX-free core, ports not concretes, no HTTP outside `:llm`, no SQL outside `:persistence`, `:api` framework-free, records first, no static logger on the bootstrap path, no inline style in `:ui`, export makes no model call | `modules/app/src/archTest/`, task `:app:archTest` | yes (`check` depends on it) |
 | Smoke | the app boots (injector and two-phase init against a temp SQLite file) | `modules/app/src/test/java/ua/bookloom/app/AppBootSmokeTest.java` | yes |
-| Packaged-image smoke | the jpackage image starts on the module path | `scripts/launch-smoke.sh` | in the CI packaging job, not in `check` |
+| Packaged-image smoke | the jpackage image starts on the module path | `scripts/launch-smoke.sh` | in the `package` job of `verify.yml` (pull requests, POSIX legs), not in `check` and not in a release |
 | `slow` | heavy end-to-end classes (38 classes carry the tag today) | everywhere | in `test`, `check` and CI; left out of `fastTest` |
 
 ### Tagged local-only sets
@@ -43,8 +43,9 @@ and a task with no matching test is green. Counts of classes carrying the tag co
 
 Set in `bookloom.test-conventions`: `test` and `fastTest` fork over `min(4, cores / 2)` JVMs (`-Pbookloom.forks=N`
 overrides); headless JavaFX with the software renderer (`prism.order=sw`); `bookloom.reduceMotion=true`; storage access
-on the FX thread throws in tests (`bookloom.storage.failOnFxThread`). A test shares no file, port or log with another
-class outside its own `@TempDir`.
+on the FX thread throws in tests (`bookloom.storage.failOnFxThread`); every `Test` task is marked never cacheable, so
+the CI build cache never serves a test result. A test shares no file, port or log with another class outside its own
+`@TempDir`.
 
 ## Coverage
 
@@ -60,8 +61,8 @@ From [`AGENTS.md`](../../AGENTS.md#definition-of-done):
 1. The gate is green **and** the change was exercised in the running app, or by the one test that reproduces the
    user-visible behaviour. Evidence is the tail of the gate output, not "it passed".
 2. Cadence: while coding run `scripts/test-focused.sh`; once before each commit run `scripts/test-focused.sh --full-module`;
-   at the end of a feature or step group run `./gradlew clean build check spotlessCheck`. Pre-push and CI run the full
-   gate on every push.
+   at the end of a feature or step group run `./gradlew clean build check spotlessCheck`. Pre-push runs the full gate on
+   every push; CI's pull-request jobs together run exactly its tasks.
 3. A red check anywhere is fixed before the work is called done.
 4. After the gate at the end of a change group, `./gradlew sonar -PsonarLocal` must show 0 open issues and the quality
    gate OK (opt-in, needs the local server).
@@ -89,7 +90,7 @@ Run the failing module on its own first: `./gradlew :<module>:check`, or `script
 | Spotless failure | `./gradlew spotlessApply`, then re-run |
 | Checkstyle, SpotBugs | `modules/<m>/build/reports/checkstyle/` and `.../spotbugs/` (HTML and XML) |
 | Compile error from Error Prone, NullAway or `-Xlint ... -Werror` | the javac output names the check; every package is `@NullMarked` |
-| Test failure | `modules/<m>/build/reports/tests/test/index.html` and `build/test-results/`; the console shows the full stack trace for failures only. In CI the same folders are uploaded as `test-reports-<run id>` on failure |
+| Test failure | `modules/<m>/build/reports/tests/test/index.html` and `build/test-results/`; the console shows the full stack trace for failures only. In CI the same folders are uploaded as `test-core-reports-<run id>` or `test-ui-reports-<run id>` on failure |
 | Branch coverage below 0.80 | `./gradlew :<m>:jacocoTestReport`, open the module HTML report |
 | ArchUnit failure | `./gradlew :app:archTest`; the message names the rule and the class; rules live in `ArchitectureRules.java` |
 | UI fit test fails only on CI | `scripts/ci-linux-ui.sh`; fix with `Wrapped.wholeLines`, `USE_PREF_SIZE` or `FlowPane` |

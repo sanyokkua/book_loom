@@ -8,8 +8,8 @@
 #     lefthook install
 #
 # Hooks are never bypassed (AGENTS.md, "Git"): no `--no-verify`, no `LEFTHOOK=0`. A hook that is wrong is fixed in
-# this file and the fix is reported. A skipped hook only moves the failure to the CI quality job on the pull request —
-# later, more publicly, and after a CI slot is spent.
+# this file and the fix is reported. A skipped hook only moves the failure to the pull-request jobs of
+# .github/workflows/verify.yml — later, more publicly, and after a CI slot is spent.
 
 # ---------------------------------------------------------------------------------------------------------
 # pre-commit — budget < 10 s, auto-fixing, and runs NO tests.
@@ -55,8 +55,9 @@ pre-commit:
 # ---------------------------------------------------------------------------------------------------------
 # commit-msg — Conventional Commits.
 #
-# The release tooling arriving in change 27 derives the changelog and version bump from the commit type and
-# the breaking-change marker, so an unparseable message is a release note that goes missing.
+# A parseable message keeps the history readable and searchable by type and scope. The release notes are not
+# built from it: .github/workflows/release.yml asks GitHub to generate them from the merged pull requests, and
+# the version comes from the tag.
 # ---------------------------------------------------------------------------------------------------------
 commit-msg:
   jobs:
@@ -66,10 +67,13 @@ commit-msg:
 # ---------------------------------------------------------------------------------------------------------
 # pre-push — the full mechanical gate.
 #
-# This runs EXACTLY the command the CI quality job runs: `./gradlew clean build check spotlessCheck`
-# (.github/workflows/ci.yml). Identical, not a faster subset — that identity is the whole point (design D8).
-# A green push therefore implies a green CI quality job for the same tree, and the only way to be surprised by
-# CI is for CI to run an *additional* gate (the license and SCA gates, which need network and are CI-only).
+# This runs the one gate command: `./gradlew clean build check spotlessCheck` (.lefthook/pre-push/quality-gate.sh).
+# It is the whole gate in one Gradle start, not a faster subset. In CI the pull-request jobs of
+# .github/workflows/verify.yml run the same tasks split across parallel jobs: `static` is the gate command minus
+# `test` and `jacocoTestCoverageVerification`, and `test-core` plus `test-ui` are exactly those two tasks. Together
+# they run exactly the tasks of the gate command (the table is in docs/project/ci-and-hooks.md). A green push
+# therefore implies green pull-request jobs for the same tree, and the only way to be surprised by CI is a check
+# that needs the network or the Linux runner (the licence report, the Linux fonts, the packaging legs).
 #
 # The tempting optimisation — a hook-only "unit tests, skip TestFX" variant — is the one thing that would
 # break that implication, so it is deliberately not offered. This stage is slow; that cost buys the guarantee.

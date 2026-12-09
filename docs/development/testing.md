@@ -87,7 +87,8 @@ set-but-missing directory is a hard failure. The last recorded corpus run is in
 
 The cadence: **while coding**, `scripts/test-focused.sh`; **once before each commit**, the changed module's full
 `check` (`scripts/test-focused.sh --full-module`); **at the end of a feature or step group**, the whole gate
-`./gradlew clean build check spotlessCheck`. Pre-push and CI run the whole gate on every push, unchanged.
+`./gradlew clean build check spotlessCheck`. Pre-push runs the whole gate on every push; CI's pull-request jobs together
+run exactly its tasks ([project/ci-and-hooks.md](../project/ci-and-hooks.md#the-one-rule)).
 
 `scripts/test-focused.sh [options] [module...]` reads `git diff --name-only HEAD` plus untracked files, formats the
 changed modules (`spotlessApply`), runs in each changed module the test classes the diff points at (a changed
@@ -142,11 +143,21 @@ test log is one file per fork. Still open: two `:llm` WireMock tests (`GatedChat
 `OpenAiCompatibleClientProbeTest`) each failed once in about fifteen full runs because a reply came from something
 other than their own server — a load-only symptom seen before the forks too; rerun the class.
 
+### Parallelism and caches {#parallelism-and-caches}
+
 Two switches stay off on purpose. `org.gradle.parallel` (modules side by side) was tried: the gate then failed
 intermittently with a `NoClassDefFoundError` out of palantir-java-format in some modules' `spotlessJavaCheck` — Spotless
 shares cached formatter class loaders across modules and closes them from `clean` — and the module-level overlap saved
-seconds, not minutes, next to the forks. The build cache would let `clean build check` load test results from the cache
-instead of running the tests, so the `clean` in the gate would stop meaning "run everything again".
+seconds, not minutes, next to the forks. The configuration cache stays off for the same kind of reason (near-zero gain
+on a fresh runner).
+
+The Gradle build cache is on in CI only, through `--build-cache` on the CI command lines (there is no
+`gradle.properties`); locally it does nothing, so a local build is unchanged. Its folder is `.gradle/build-cache`
+(set in `settings.gradle.kts`). Tests are never cached: `bookloom.test-conventions` marks every `Test` task with
+`outputs.doNotCacheIf`, so a test result is never stored in or loaded from the build cache, and each pull-request
+commit runs every test on its fresh runner. This does not touch Gradle's ordinary up-to-date check: a second local
+`:ui:test` with unchanged inputs and its outputs still on disk reports `UP-TO-DATE`. Compile and analysis outputs can
+be reused; see [project/ci-and-hooks.md](../project/ci-and-hooks.md#caching).
 
 `SmoothScrollTest` stays slow on purpose: it measures a real wheel glide over animation time. A run that finds a class
 taking much longer than these is a regression worth `python3 scripts/slowest-tests.py` before anything else.

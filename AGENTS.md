@@ -47,7 +47,10 @@ canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUni
   fold opens with each book, the Book Brief has the same rows for every target language, and the model facts stand under
   the provider form's model picker with Settings › Models editing only the current model. All five points were walked in the
   packaged app on 2026-12-07 with `gemma4:e4b-nvfp4`. Group 9 (UI polish from the screenshot audit) is built and
-  was walked in the packaged app on 2026-12-08; the walk's five fixes are in task 9.16's note. Next: group 10.
+  was walked in the packaged app on 2026-12-08; the walk's five fixes are in task 9.16's note. Group 10 is built:
+  the four workflows `build.yml`, `verify.yml`, `package.yml` and `release.yml` replace the old single workflow, and the
+  first pull-request runs are measured in `docs/project/ci-and-hooks.md#timings`. Next: the first pull-request runs
+  (task 10.9), then group 11.
 - Built and accepted: `redesign-translation-pipeline`, archived 2026-11-12. What each module does today, the accepted
   known limits and the closing-run figures: `docs/architecture/overview.md#what-is-built`.
 - The whole workflow runs from the window and the command line on a stored project (SQLite `bookloom.db`).
@@ -67,7 +70,7 @@ canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUni
 scripts/test-focused.sh                           # THE INNER LOOP — format + the tests the diff points at + fastTest of dependents
 scripts/test-focused.sh --full-module             # the changed module's full check — once before each commit
 ./gradlew build                                   # compile + lint + test
-./gradlew clean build check spotlessCheck         # THE GATE — exactly what pre-push and CI run (≈20 min from clean; 17m 45s–20m 17s measured)
+./gradlew clean build check spotlessCheck         # THE GATE — the pre-push gate; CI's pull-request jobs together run exactly its tasks (≈20 min from clean; 17m 45s–20m 17s measured)
 ./gradlew :ui:fastTest                            # a module's tests minus the `slow`-tagged end-to-end classes
 python3 scripts/slowest-tests.py                  # where the last run's test time went
 ./gradlew :document:test --tests 'ua.bookloom.document.golden.*'   # one class or package
@@ -91,8 +94,8 @@ On macOS with several JDKs, set `JAVA_HOME=$(/usr/libexec/java_home -v 25)` firs
 Gate green **and** the change exercised in the running app (or by the one test that reproduces the user-visible
 behaviour). Paste the gate's tail as evidence — "it passed" is not a result, and a run that executed zero tests is not
 a pass. The cadence: while coding run `scripts/test-focused.sh`; run the changed module's full `check` once before a
-commit (`--full-module`); run the whole gate at the end of a feature or step group (pre-push and CI still run it on
-every push). A red check anywhere is fixed before the work is called done, never carried forward. At the end of each
+commit (`--full-module`); run the whole gate at the end of a feature or step group (pre-push still runs it on every
+push, and CI's pull-request jobs run its tasks). A red check anywhere is fixed before the work is called done, never carried forward. At the end of each
 change group, after the gate, also run `./gradlew sonar -PsonarLocal` (opt-in, needs the local SonarQube server;
 `docs/development/quality-and-ci.md#coverage`): the project stays at 0 open issues and the quality gate OK, so new findings are fixed in the same group, not left for a
 later sweep. A run

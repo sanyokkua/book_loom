@@ -31,7 +31,7 @@ These are called by Lefthook, not by hand. Details in [ci-and-hooks.md](ci-and-h
 
 | Script | Purpose | Runs at |
 |---|---|---|
-| `.lefthook/pre-push/quality-gate.sh` | `exec ./gradlew clean build check spotlessCheck`, character for character the CI quality command | pre-push |
+| `.lefthook/pre-push/quality-gate.sh` | `exec ./gradlew clean build check spotlessCheck`, the gate command; CI's pull-request jobs together run exactly its tasks | pre-push |
 | `.lefthook/pre-push/agent-config-sync.sh` | `exec python3 scripts/sync-agent-files.py --check` | pre-push |
 | `tooling/hooks/conventional-commit.sh <msg-file>` | rejects a commit message whose first line is not `type(scope)!: description`; allowed types `build chore ci docs feat fix perf refactor revert style test`; merge, revert, fixup, squash and amend headers pass | commit-msg |
 | `tooling/hooks/file-size-guard.sh <files...>` | rejects staged files over 4096 KB; override per commit with `BOOKLOOM_MAX_FILE_SIZE_KB` | pre-commit |
@@ -39,13 +39,15 @@ These are called by Lefthook, not by hand. Details in [ci-and-hooks.md](ci-and-h
 ## Packaging
 
 Details in [release-and-packaging.md](release-and-packaging.md). All of them need `./gradlew :app:collectDist` first.
+Each packaging script leaves exactly one archive in `build/package/` (beside the app-image folder), named
+`BookLoom-<version>-<os>-<arch>.tar.gz` or `.zip`; none builds an installer.
 
 | Script | Purpose and usage | Output |
 |---|---|---|
-| `scripts/jpackage-common.sh` | Shared settings, sourced by the macOS and Linux scripts (not run on its own): app name, main class, input and output folders, version resolution (`APP_VERSION`, else the Gradle version, else `dev`), the jlink runtime, the shared jpackage arguments | none |
-| `scripts/package-macos.sh` | app-image, a tarball of the `.app`, then a `.dmg`. `./scripts/package-macos.sh` | `build/package/` |
-| `scripts/package-linux.sh` | app-image, a tarball, and a `.deb` when `fakeroot` is installed (otherwise a warning and no `.deb`). `./scripts/package-linux.sh` | `build/package/` |
-| `scripts/package-windows.bat` | portable app-image only. `scripts\package-windows.bat` | `build\package\BookLoom\BookLoom.exe` |
+| `scripts/jpackage-common.sh` | Shared settings, sourced by the macOS and Linux scripts (not run on its own): app name, main class, input and output folders, version resolution (`APP_VERSION`, else the Gradle version, else `dev`), the numeric version for jpackage (a first number of `0` is refused with a message; `dev` keeps the placeholder `1.0.0`), `arch_word` (`arm64` becomes `aarch64`), the jlink runtime, the shared jpackage arguments | none |
+| `scripts/package-macos.sh [--print-icon]` | app-image, then a tarball of the `.app`. `--print-icon` prints the icon path and exits before any build, so a workflow holds no icon path. `./scripts/package-macos.sh` | `build/package/BookLoom-<version>-macos-<aarch64\|x86_64>.tar.gz` |
+| `scripts/package-linux.sh` | app-image, then a tarball. `./scripts/package-linux.sh` | `build/package/BookLoom-<version>-linux-<aarch64\|x86_64>.tar.gz` |
+| `scripts/package-windows.bat` | portable app-image, zipped with the `tar.exe` that ships with Windows (`%SystemRoot%\System32\tar.exe`); refuses a version whose first number is `0`. `scripts\package-windows.bat` | `build\package\BookLoom-<version>-windows-x86_64.zip` |
 | `scripts/launch-smoke.sh [image]` | starts the packaged image headless in a temporary data folder under `build/tmp/` and waits for four log lines; checks the environment is `PROD`. Timeout `SMOKE_TIMEOUT_SECONDS` (default 90) | exit status; log excerpt on failure |
 | `scripts/launch-smoke-readonly-db.sh [image]` | starts the image once, makes `bookloom.db` read-only, starts it again and expects the startup-failure message line, not a window | exit status |
 
@@ -77,10 +79,13 @@ Prompt and pipeline evaluation against a real local model. None of this runs in 
 
 | Script | Purpose and usage |
 |---|---|
-| `scripts/sync-agent-files.py` | Keeps every agent harness reading the same bytes. `python3 scripts/sync-agent-files.py` reports only; `--apply` creates links and regenerates the Codex mirrors; `--check` exits 1 on drift (pre-push and CI); `--migrate` is a one-time move of `.claude/skills` to `.agents/skills`; `--root` overrides the repo root. Options come from `.agentsync.json`. See [ai-agent-setup.md](ai-agent-setup.md) |
+| `scripts/sync-agent-files.py` | Keeps every agent harness reading the same bytes. `python3 scripts/sync-agent-files.py` reports only; `--apply` creates links and regenerates the Codex mirrors; `--check` exits 1 on drift (pre-push and the `static` CI job); `--migrate` is a one-time move of `.claude/skills` to `.agents/skills`; `--root` overrides the repo root. Options come from `.agentsync.json`. See [ai-agent-setup.md](ai-agent-setup.md) |
 
 ## Script tests
 
-`scripts/tests/` holds Python `unittest` modules for four of the scripts: `test_eval_score.py`, `test_md_to_books.py`,
-`test_segment_histogram.py`, `test_sync_agent_files.py`. They are not run by Gradle, the gate or CI. Run them by hand,
-for example `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`.
+`scripts/tests/` holds Python `unittest` modules for five of the scripts: `test_eval_score.py`, `test_md_to_books.py`,
+`test_packaging_common.py`, `test_segment_histogram.py`, `test_sync_agent_files.py`. `test_packaging_common.py` sources
+`scripts/jpackage-common.sh` in bash and checks the pre-release numeric version, the refusal of a version whose first
+number is `0`, and `arch_word`. Gradle and the local gate do not run them; the `static` job of CI runs
+`python3 -m unittest discover -s scripts/tests`. Run them by hand with that command, or with
+`python3 -m unittest discover -s scripts/tests -p 'test_*.py'`.

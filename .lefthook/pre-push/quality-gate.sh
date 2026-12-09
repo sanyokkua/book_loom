@@ -2,10 +2,11 @@
 #
 # pre-push: the full mechanical gate.
 #
-# This is EXACTLY the command the CI quality job runs (.github/workflows/ci.yml) — identical, never a faster
-# hook-only subset. That identity is the point: a green push implies a green CI quality job for the same tree
-# (design.md D8). CI may add gates it alone can run (the license report, which needs network); it never
-# runs a weaker variant of this one.
+# This is the one gate command, never a faster hook-only subset. In CI the pull-request jobs of
+# .github/workflows/verify.yml together run exactly its tasks: `static` is this command minus `test` and
+# `jacocoTestCoverageVerification`, and `test-core` plus `test-ui` are those two tasks. A green push therefore
+# implies green pull-request jobs for the same tree (design.md D8; the job table is in
+# docs/project/ci-and-hooks.md). CI adds only what needs the network (the license report) or the Linux runner.
 #
 # It lives here rather than inline in lefthook.yml because lefthook filters pre-push *jobs* against
 # `{push_files}` and skips them when that list is empty, which happens on ordinary pushes. Scripts are not

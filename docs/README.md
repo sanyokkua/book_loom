@@ -62,9 +62,9 @@ contributors and agents is [`AGENTS.md`](../AGENTS.md) at the repository root; t
 |---|---|
 | [project/repository-map.md](project/repository-map.md) | annotated tree, modules, where things live, what is git-ignored |
 | [project/scripts.md](project/scripts.md) | every script in `scripts/` and `tooling/hooks/` |
-| [project/ci-and-hooks.md](project/ci-and-hooks.md) | the CI workflow, Lefthook stages, the gate, Sonar, licence check |
+| [project/ci-and-hooks.md](project/ci-and-hooks.md) | the four CI workflows, the job commands, caching, Lefthook stages, Sonar, licence check, timings |
 | [project/verification.md](project/verification.md) | test taxonomy, coverage, Definition of Done |
-| [project/release-and-packaging.md](project/release-and-packaging.md) | jpackage scripts, outputs, launch smoke tests |
+| [project/release-and-packaging.md](project/release-and-packaging.md) | jpackage scripts, the five archives, releasing, launch smoke tests |
 | [project/ai-agent-setup.md](project/ai-agent-setup.md) | AGENTS.md, `.claude`, `.agents`, `.codex`, OpenSpec |
 
 ## Spec baseline
@@ -81,4 +81,4 @@ OpenSpec change is archived.
 | [spec_baseline/adr/](spec_baseline/adr/) | architecture decision records, ADR-0001 to ADR-0047 (see its [README](spec_baseline/adr/README.md)) |
 | [spec_baseline/implementation_plan/](spec_baseline/implementation_plan/) | [CHANGE_BACKLOG.md](spec_baseline/implementation_plan/CHANGE_BACKLOG.md), [01_MODULE_INVENTORY.md](spec_baseline/implementation_plan/01_MODULE_INVENTORY.md), roadmap |
 | [../openspec/specs/](../openspec/specs/) | the live capability specs (17 capabilities) |
-| [../openspec/changes/](../openspec/changes/) | no open change; `archive/` holds the finished ones, the latest being `redesign-translation-pipeline` (2026-11-12) |
+| [../openspec/changes/](../openspec/changes/) | the open change `finish-app-for-release`; `archive/` holds the finished ones, the latest being `redesign-translation-pipeline` (2026-11-12) |

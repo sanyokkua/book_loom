@@ -190,8 +190,8 @@ tasks.withType<Javadoc>().configureEach {
 dependencyLocking {
     lockAllConfigurations()
 
-    // STRICT lock mode, opted into with `-PstrictLocks` (the CI merge gate passes it; see
-    // `.github/workflows/ci.yml`, task 7.4). Gradle exposes NO command-line flag for the lock mode — `--write-locks`
+    // STRICT lock mode, opted into with `-PstrictLocks` (the `static` job of
+    // `.github/workflows/verify.yml` passes it, task 7.4). Gradle exposes NO command-line flag for the lock mode — `--write-locks`
     // and `--update-locks` are the only locking flags — so the switch has to live in the build script and be driven
     // by a property.
     //
