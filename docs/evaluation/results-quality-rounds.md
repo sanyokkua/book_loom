@@ -29,7 +29,7 @@ the same instructions again; a judge call sends about 1,400 tokens for about 20�
 a judge call is prompt evaluation. The 26b judge and fix calls fire far more often (135 and 56 against 83 and 8), which,
 with the larger model's slower generation, makes up the extra 3.7 s a segment over e4b.
 
-**Segment lengths** (`scripts/segment-histogram.py <book>`, words per block; a block approximates a segment, so counts
+**Segment lengths** (measured with a one-off script, `scripts/segment-histogram.py`, since removed; words per block; a block approximates a segment, so counts
 differ by a few from the app's own):
 
 | Book | Blocks | Words | Mean | Median | Blocks at 1–3 / 4–10 / 11–30 / over 30 words | Words at 1–3 / 4–10 / 11–30 / over 30 |

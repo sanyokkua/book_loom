@@ -29,7 +29,7 @@
 # (BOOKLOOM_EVAL_BOOK, mayday unless you set it), and sequence is replaced by mini (the script says so). --book-file <path>
 # builds a temporary one-file corpus directory (the book and its <name>.gold.json beside it) for BOOKLOOM_CORPUS_DIR, so
 # the names and gold suites run one owner book. The loop above it: scripts/probe.sh (one case), --quick, --suite mini, then
-# one full run per suite, and the 26b once at the end of a change (docs/DEVELOPMENT.md, "The fast loop").
+# one full run per suite, and the 26b once at the end of a change (docs/evaluation/eval-suites.md, "The fast loop").
 #   scripts/eval-matrix.sh [--only PREFIX] [--table-only] [--models "ollama:gemma4:e4b-nvfp4 lmstudio:google/gemma-4-e4b"] [--all-models] [--quick] [--book-file PATH] [--out-dir DIR]
 #                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book|panel|cal|bare-names|proofread-judge] [--batch-sizes 4,8]
 #                          [--repeats K] [--pair en-uk|ru-uk] [--baseline-of SHA] [--panel panel-en-uk|panel-ru-uk]
@@ -64,16 +64,16 @@
 # retry = the review desk's Retry.
 # One row per model and suite: share of cases right, calls, failed and repeated calls, refused answers.
 # --suite replay sends the calls of a real run's trace log again (BOOKLOOM_EVAL_REPLAY_LOG=<bookloom-trace.log[.gz]>; see
-# docs/DEVELOPMENT.md, replay): BOOKLOOM_EVAL_REPLAY_MODE=raw|fast, _MAX_BYTES, _LIMIT, _TARGET pass through the environment.
+# docs/evaluation/eval-suites.md, replay): BOOKLOOM_EVAL_REPLAY_MODE=raw|fast, _MAX_BYTES, _LIMIT, _TARGET pass through the environment.
 # --suite recall needs no model (15h.E2): it reads the owner's exported books under BOOKLOOM_RECALL_DIR (outside the
-# repository; docs/DEVELOPMENT.md, recall suite), runs every deterministic check and the final audit on each aligned
+# repository; docs/evaluation/eval-suites.md, recall suite), runs every deterministic check and the final audit on each aligned
 # segment, and prints recall and precision per detector and per defect class against each book's gold.jsonl. --models
 # is ignored; the report is build/reports/promptEval/recall.json.
 # --suite stability (15h.E3) runs the Book Brief suggestion and the glossary name review on one committed fixture book
 # (BOOKLOOM_EVAL_BOOK=<id>|all, default front-matter-converter) once per seed (BOOKLOOM_EVAL_SEEDS, default 1,2,3) for
 # every model, and prints each field's agreement across the seeds (target 80 % or more), its accuracy against the
 # book's gold, and the agreement of all models' answers pooled. --suite gold scores the same two steps on the owner's
-# books (BOOKLOOM_CORPUS_DIR holding <name>.gold.json files; docs/DEVELOPMENT.md, judgement evals).
+# books (BOOKLOOM_CORPUS_DIR holding <name>.gold.json files; docs/evaluation/eval-suites.md, judgement evals).
 # --suite names (15i.E1) runs Names & style end to end (scan, prescan, review, translate) through GlossaryService
 # on the nine committed invented books
 # (BOOKLOOM_EVAL_BOOK=<id>|all) and, when BOOKLOOM_CORPUS_DIR is set, on every <name>.gold.json there (reports end in
@@ -87,7 +87,7 @@
 # --suite mini (15j.J15) runs the invented 33-block EPUB (eval/datasets/mini-en/book.json, one block per defect seen so far) through the
 # names pass, the translation job, and scores each expectation of eval/datasets/mini-en/expectations.json
 # (reports end in -mini-<policy>.json): one row per model with the expectations met, the segments flagged, the calls and the
-# seconds, then the defects that missed. Measured: see docs/DEVELOPMENT.md. --names transliterate|translate|keep_original (default
+# seconds, then the defects that missed. Measured: see docs/evaluation/eval-suites.md. --names transliterate|translate|keep_original (default
 # transliterate, BOOKLOOM_EVAL_NAMES) is the brief's name policy and decides what the three brand expectations demand;
 # BOOKLOOM_EVAL_DIAL and BOOKLOOM_EVAL_WINDOW pass through.
 # --suite article (redesign 1.11, ArticleEvalTest) runs the English article of eval/datasets/article-gravity/ (Markdown,

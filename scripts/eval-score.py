@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare prompt-eval runs kept in .temporary_context/eval-history/ (written by the promptEval tests, see docs/DEVELOPMENT.md).
+"""Compare prompt-eval runs kept in .temporary_context/eval-history/ (written by the promptEval tests, see docs/evaluation/eval-suites.md).
 
   eval-score.py list [--history DIR]
   eval-score.py diff A B [--noise N] [--history DIR]
