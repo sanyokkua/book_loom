@@ -80,8 +80,8 @@ Measurements and how they were taken. These pages keep the history; the pages ab
 
 Decisions live in [architecture/decisions.md](architecture/decisions.md), behaviour in
 [`openspec/specs/`](../openspec/specs/) and limits in [known-limits.md](known-limits.md). The old specification tree was
-removed; it is in git history (`git log -1 -- docs/spec_baseline` finds the commit that removed it, and the commit
-before it holds the tree). To follow an old id, see [Retired specification ids](#retired-specification-ids).
+removed; it is in git history: `git log --grep "remove the retired specification tree"` finds the commit that
+removed it, and the commit before it holds the tree. To follow an old id, see [Retired specification ids](#retired-specification-ids).
 
 | Folder | Holds |
 |---|---|
