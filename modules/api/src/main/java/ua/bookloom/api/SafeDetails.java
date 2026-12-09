@@ -215,6 +215,7 @@ public record SafeDetails(
      * @param maxAttempts the attempt budget
      * @return a copy carrying the attempt pair
      */
+    // test seam: builds the attempt field of the allowlist for the render test; no production caller sets it
     public SafeDetails withAttempt(int attemptNumber, int maxAttempts) {
         return new SafeDetails(
                 reason,

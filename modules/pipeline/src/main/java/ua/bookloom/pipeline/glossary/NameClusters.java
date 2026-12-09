@@ -55,19 +55,6 @@ public final class NameClusters {
     }
 
     /**
-     * The clusters of some glossary entries, in a book whose language is not known: the titles of every bundled
-     * language are read and the first-name list is silent.
-     *
-     * @param entries every glossary entry of the project
-     * @param index the project's book index, which pools the pronouns of a cluster's spellings; null when no book is
-     *     open (membership never needs it)
-     * @return the clusters
-     */
-    public static NameClusters of(final List<GlossaryEntry> entries, @Nullable final BookIndex index) {
-        return of(entries, index, null);
-    }
-
-    /**
      * The clusters of some glossary entries.
      *
      * @param entries every glossary entry of the project

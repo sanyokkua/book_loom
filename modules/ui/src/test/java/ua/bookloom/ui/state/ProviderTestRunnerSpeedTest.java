@@ -61,10 +61,12 @@ class ProviderTestRunnerSpeedTest extends ProviderFormTestBase {
         WaitForAsyncUtils.waitFor(
                 5, TimeUnit.SECONDS, () -> onFx(() -> speeds.revision().get()) > before);
 
-        assertThat(storedFor("ollama", "qwen3:8b").speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds))
-                .hasValue(1.2);
-        assertThat(storedFor("ollama", "qwen3:8b").speedOf(CallKind.DRAFT).map(MeasuredSpeed::from))
-                .hasValue(MeasuredFrom.TEST);
+        assertThat(storedFor("ollama", "qwen3:8b").secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(1.2);
+        assertThat(storedFor("ollama", "qwen3:8b").secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::from)
+                .isEqualTo(MeasuredFrom.TEST);
     }
 
     // IF a failed inference stored a speed, THEN the estimate would be built on an answer the model never gave.

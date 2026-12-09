@@ -25,7 +25,7 @@ class TranslatingScreenWaitingTest extends TranslatingScreenTestBase {
     private void runningOnTheShell() {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
     }
 

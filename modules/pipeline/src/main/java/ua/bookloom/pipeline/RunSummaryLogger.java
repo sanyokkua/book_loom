@@ -204,6 +204,7 @@ final class RunSummaryLogger {
     }
 
     /** How many call times are held for the percentile; never more than {@link #PERCENTILE_WINDOW}. */
+    // test seam: the call times held for the next summary line stay bounded
     int heldCallTimes() {
         return recentMillis.size();
     }

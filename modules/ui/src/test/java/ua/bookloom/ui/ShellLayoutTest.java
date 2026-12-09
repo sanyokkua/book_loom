@@ -108,7 +108,7 @@ class ShellLayoutTest extends ShellTestBase {
         final double atRest = ((Region) required("shell-content")).getPadding().getTop();
         final StateMirror mirror = injector.getInstance(StateMirror.class);
         onFx(() -> {
-            mirror.publishRunStarted("Frankenstein.epub", null);
+            mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
             mirror.publishRunState(state);
         });
         openAScreen(ViewNames.TRANSLATING);
@@ -124,9 +124,12 @@ class ShellLayoutTest extends ShellTestBase {
     private void failARun() {
         final StateMirror mirror = injector.getInstance(StateMirror.class);
         onFx(() -> {
-            mirror.publishRunStarted("Frankenstein.epub", null);
+            mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
             mirror.publishOutcome(
-                    RunState.FAILED, null, AppError.of(ErrorCode.internal, "Unexpected error", "It stopped."));
+                    RunState.FAILED,
+                    null,
+                    AppError.of(ErrorCode.internal, "Unexpected error", "It stopped."),
+                    () -> {});
         });
         WaitForAsyncUtils.waitForFxEvents();
     }
@@ -160,7 +163,7 @@ class ShellLayoutTest extends ShellTestBase {
     void finishedRun_bannerShowsOnTranslatingOnly() {
         final StateMirror mirror = injector.getInstance(StateMirror.class);
         onFx(() -> {
-            mirror.publishRunStarted("Frankenstein.epub", null);
+            mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
             mirror.publishRunState(RunState.COMPLETED);
         });
         openAScreen(ViewNames.TRANSLATING);

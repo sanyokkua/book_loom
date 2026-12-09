@@ -143,7 +143,12 @@ class EvidenceLogTest {
     void configure_detailedLogOff_writesNoEvidenceLog() {
         final Path logDir = tempDir.resolve("logs");
         logDir.toFile().mkdirs();
-        LoggingBootstrap.configure(logDir, false, resolved(Level.TRACE));
+        LoggingBootstrap.configure(
+                logDir,
+                false,
+                resolved(Level.TRACE),
+                new ResolvedTraceFile(false, ResolvedTraceFile.Source.DEFAULT, null),
+                () -> "");
 
         keep("seg-flagged", LoggerFactory.getLogger("ua.bookloom.test"));
 

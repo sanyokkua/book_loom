@@ -66,7 +66,7 @@ class TranslatingObservabilityScreenTest extends TranslatingScreenTestBase {
     private void runningOnTheShell() {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
     }
 
@@ -198,7 +198,7 @@ class TranslatingObservabilityScreenTest extends TranslatingScreenTestBase {
     @Test
     void connectionChip_hovered_givesTheServerFiguresAndOpensTheSettings() {
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().live().publishConnection(new ConnectionStatus(Duration.ofSeconds(200), 2, 3, 31.0, 48.0));
         WaitForAsyncUtils.waitForFxEvents();
 

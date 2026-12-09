@@ -62,7 +62,8 @@ class BookExporterFilesystemTest {
                 .answer(Result.ok(destination));
 
         final Result<Path> result = new BookExporter(documents, moves)
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(Files.readString(destination)).isEqualTo("NEW TRANSLATION");
@@ -82,7 +83,8 @@ class BookExporterFilesystemTest {
                 new ScriptedMoveOperation().answer(Result.err(error(ErrorCode.internal, moveFailure)));
 
         final Result<Path> result = new BookExporter(documents, moves)
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(errorOf(result).code()).isEqualTo(ErrorCode.internal);
         assertThat(errorOf(result).cause()).isSameAs(moveFailure);
@@ -98,7 +100,8 @@ class BookExporterFilesystemTest {
         final Document decided = snapshot(documents, source);
 
         final Result<Path> result = new BookExporter(documents)
-                .export(request(source, destination, false), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, false), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(errorOf(result).code()).isEqualTo(ErrorCode.validation);
         assertThat(errorOf(result).cause()).isInstanceOf(FileAlreadyExistsException.class);
@@ -114,7 +117,8 @@ class BookExporterFilesystemTest {
         final Document decided = snapshot(documents, source);
 
         final Result<Path> result = new BookExporter(documents)
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(Files.readString(destination)).isEqualTo("NEW TRANSLATION");
@@ -130,7 +134,8 @@ class BookExporterFilesystemTest {
         final DestinationCreatingMoveOperation lateConflict = new DestinationCreatingMoveOperation("LATE DESTINATION");
 
         final Result<Path> result = new BookExporter(documents, lateConflict)
-                .export(request(source, destination, false), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, false), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(errorOf(result).code()).isEqualTo(ErrorCode.validation);
         assertThat(Files.readString(destination)).isEqualTo("LATE DESTINATION");
@@ -148,8 +153,9 @@ class BookExporterFilesystemTest {
         final AppError second = error(ErrorCode.internal, new IOException("second close"));
         final CloseFailurePort port = new CloseFailurePort(documents, first, second);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.error()).isSameAs(first);
         assertThat(port.closedDocuments()).hasSize(2);
@@ -167,8 +173,9 @@ class BookExporterFilesystemTest {
         final AppError closeFailure = error(ErrorCode.internal, new IOException("scripted close"));
         final SingleCloseFailurePort port = new SingleCloseFailurePort(documents, failingIndex, closeFailure);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.error()).isSameAs(closeFailure);
         assertThat(port.closedDocuments()).hasSize(2);
@@ -187,8 +194,9 @@ class BookExporterFilesystemTest {
         final Document decided = snapshot(documents, source);
         final AbsentClosePort port = new AbsentClosePort(documents);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(port.closedDocuments()).hasSize(2);
@@ -204,7 +212,8 @@ class BookExporterFilesystemTest {
         final Document decided = snapshot(documents, source);
 
         final Result<Path> result = new BookExporter(documents, new ThrowingMoveOperation(failure))
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(errorOf(result).code()).isEqualTo(ErrorCode.internal);
         assertThat(errorOf(result).cause()).isSameAs(failure);
@@ -226,8 +235,9 @@ class BookExporterFilesystemTest {
         final CloseFailurePort port =
                 new CloseFailurePort(writePort, error(ErrorCode.internal, null), error(ErrorCode.internal, null));
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.error()).isSameAs(writeFailure);
         assertThat(port.closedDocuments()).hasSize(1);
@@ -244,7 +254,8 @@ class BookExporterFilesystemTest {
         final Document decided = snapshot(documents, source);
 
         final Result<Path> result = new BookExporter(documents)
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(Files.readString(source)).isEqualTo("SOURCE BYTES");
@@ -261,7 +272,8 @@ class BookExporterFilesystemTest {
         final Document decided = snapshot(documents, source);
 
         final Result<Path> result = new BookExporter(documents)
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(Files.readString(destination)).isEqualTo("NEW TRANSLATION");
@@ -279,7 +291,8 @@ class BookExporterFilesystemTest {
                 .answer(Result.err(error(ErrorCode.internal, new AccessDeniedException(destination.toString()))));
 
         final Result<Path> result = new BookExporter(documents, moves)
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(errorOf(result).code()).isEqualTo(ErrorCode.validation);
         assertThat(FailureReason.in(errorOf(result).details())).contains(FailureReason.ACCESS_DENIED);

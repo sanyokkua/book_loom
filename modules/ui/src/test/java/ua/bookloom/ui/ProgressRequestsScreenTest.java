@@ -58,7 +58,7 @@ class ProgressRequestsScreenTest extends ProgressWorkTestBase {
 
     private static CallSnapshot answered() {
         return waiting()
-                .answered("{\"items\":[]}", null, Duration.ofSeconds(4))
+                .answered("{\"items\":[]}", null, Duration.ofSeconds(4), null)
                 .withItems(List.of(CallItem.answered("Orvel", "male, character"), CallItem.asked("Tamsin Hale")));
     }
 

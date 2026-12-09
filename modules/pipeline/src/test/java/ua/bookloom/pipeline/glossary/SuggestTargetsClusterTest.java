@@ -52,8 +52,8 @@ class SuggestTargetsClusterTest {
         final GlossaryEntry member = MEMBERS.get(term);
         final ScriptedChatModel model = new ScriptedChatModel().answer(says("Arlo Venn", "Арло Венн", term, reply));
 
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(ARLO_VENN, member), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
+        final Result<List<Suggestion>> suggested = suggest.suggest(
+                List.of(ARLO_VENN, member), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(suggested.data())
                 .extracting(s -> s.entry().term(), Suggestion::target)

@@ -63,8 +63,13 @@ class SuggestTargetsTest {
     void suggest_keepOriginal_keepsNamesAsWrittenWithoutACallAndAsksOnlyAboutTerms() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(reply(REPLY));
 
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(HALE, MILTON, AMULET), BOOK, FRAME, NamePolicy.KEEP_ORIGINAL, calls(model));
+        final Result<List<Suggestion>> suggested = suggest.suggest(
+                List.of(HALE, MILTON, AMULET),
+                BOOK,
+                FRAME,
+                NamePolicy.KEEP_ORIGINAL,
+                calls(model),
+                TargetContext.none());
 
         assertThat(suggested.data())
                 .extracting(suggestion -> suggestion.entry().term(), Suggestion::target)
@@ -83,7 +88,7 @@ class SuggestTargetsTest {
                 new ScriptedChatModel().answer(reply(REPLY)).answer(reply("{\"suggestions\":[]}"));
 
         final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(HALE, MILTON, AMULET), BOOK, FRAME, policy, calls(model));
+                suggest.suggest(List.of(HALE, MILTON, AMULET), BOOK, FRAME, policy, calls(model), TargetContext.none());
 
         assertThat(suggested.data())
                 .extracting(suggestion -> suggestion.entry().term())
@@ -101,7 +106,7 @@ class SuggestTargetsTest {
             final NamePolicy policy, final String rule, final String example) {
         final ScriptedChatModel model = new ScriptedChatModel().answer(reply("{\"suggestions\":[]}"));
 
-        suggest.suggest(List.of(AMULET), BOOK, FRAME, policy, calls(model));
+        suggest.suggest(List.of(AMULET), BOOK, FRAME, policy, calls(model), TargetContext.none());
 
         final ChatRequest request = model.requests().getFirst();
         assertThat(request.messages().getLast().content()).contains(rule, example);
@@ -117,7 +122,7 @@ class SuggestTargetsTest {
     void suggest_transliteratePolicy_putsPolicyAndExampleInTheRequest() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(reply("{\"suggestions\":[]}"));
 
-        suggest.suggest(List.of(MILTON), BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model));
+        suggest.suggest(List.of(MILTON), BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         final String task = model.requests().getFirst().messages().getLast().content();
         assertThat(task)
@@ -129,7 +134,7 @@ class SuggestTargetsTest {
     void suggest_translatePolicy_isStated() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(reply("{\"suggestions\":[]}"));
 
-        suggest.suggest(List.of(MILTON), BOOK, FRAME, NamePolicy.TRANSLATE, calls(model));
+        suggest.suggest(List.of(MILTON), BOOK, FRAME, NamePolicy.TRANSLATE, calls(model), TargetContext.none());
 
         assertThat(model.requests().getFirst().messages().getLast().content())
                 .contains("Names (translate or adapt names)", "Срібний Струмок")
@@ -144,8 +149,8 @@ class SuggestTargetsTest {
                 .answer(reply("{\"suggestions\":[{\"term\":\"Milton\",\"target\":\"мілтон\",\"meaning\":\"\"}]}"))
                 .answer(reply("{\"suggestions\":[{\"term\":\"Milton\",\"target\":\"Мілтон\",\"meaning\":\"\"}]}"));
 
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(MILTON), BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model));
+        final Result<List<Suggestion>> suggested = suggest.suggest(
+                List.of(MILTON), BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(termLines(model.requests().get(1)))
                 .containsExactly("- Milton — place — \"Hale walked to Milton.\" — refused: \"мілтон\""
@@ -209,7 +214,7 @@ class SuggestTargetsTest {
         final ScriptedChatModel model =
                 new ScriptedChatModel().answer(reply("{\"suggestions\":[]}")).answer(reply("{\"suggestions\":[]}"));
 
-        suggest.suggest(entries(25), BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model));
+        suggest.suggest(entries(25), BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(model.requests())
                 .extracting(request -> termLines(request).size())
@@ -227,7 +232,7 @@ class SuggestTargetsTest {
                 new ScriptedChatModel().answer(reply("{\"suggestions\":[]}")).answer(Result.err(failure));
 
         final Result<List<Suggestion>> suggested =
-                suggest.suggest(entries(21), BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model));
+                suggest.suggest(entries(21), BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(suggested.error()).isEqualTo(failure);
     }
@@ -252,8 +257,8 @@ class SuggestTargetsTest {
     void suggest_nothingToAsk_makesNoCall() {
         final ScriptedChatModel model = new ScriptedChatModel();
 
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(HALE), BOOK, FRAME, NamePolicy.KEEP_ORIGINAL, calls(model));
+        final Result<List<Suggestion>> suggested = suggest.suggest(
+                List.of(HALE), BOOK, FRAME, NamePolicy.KEEP_ORIGINAL, calls(model), TargetContext.none());
 
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Hale");
         assertThat(model.requests()).isEmpty();

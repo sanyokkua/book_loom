@@ -49,7 +49,9 @@ class SkeletonAnchorsTest {
         final Element body = bodyOf("<p>Hello <em>world</em>.</p>");
         final Segment segment = walk(body).get(0);
 
-        SkeletonAnchors.writeBack(JsoupTreeNode.of(body), segment.anchor(), "Привіт <em>світ</em>.");
+        SkeletonAnchors.writeBackAll(
+                JsoupTreeNode.of(body),
+                List.of(new SkeletonAnchors.PendingWrite(segment.anchor(), "Привіт <em>світ</em>.")));
 
         final String output = requireElement(body, "p").outerHtml();
         assertThat(output).isEqualTo("<p>Привіт <em>світ</em>.</p>");
@@ -64,7 +66,9 @@ class SkeletonAnchorsTest {
         final Element body = bodyOf("<div>Один<br/>Два<br/>Три</div>");
         final List<Segment> segments = walk(body);
 
-        SkeletonAnchors.writeBack(JsoupTreeNode.of(body), segments.get(1).anchor(), "Two");
+        SkeletonAnchors.writeBackAll(
+                JsoupTreeNode.of(body),
+                List.of(new SkeletonAnchors.PendingWrite(segments.get(1).anchor(), "Two")));
 
         final Element div = requireElement(body, "div");
         assertThat(div.outerHtml()).isEqualTo("<div>Один<br>Two<br>Три</div>");
@@ -78,7 +82,8 @@ class SkeletonAnchorsTest {
         final Element body = bodyOf("<p id=\"ch01-p07\" class=\"first\">Text.</p>");
         final Segment segment = walk(body).get(0);
 
-        SkeletonAnchors.writeBack(JsoupTreeNode.of(body), segment.anchor(), "Текст.");
+        SkeletonAnchors.writeBackAll(
+                JsoupTreeNode.of(body), List.of(new SkeletonAnchors.PendingWrite(segment.anchor(), "Текст.")));
 
         final Element paragraph = requireElement(body, "p");
         assertThat(paragraph.attr("id")).isEqualTo("ch01-p07");
@@ -93,9 +98,13 @@ class SkeletonAnchorsTest {
         final Element body = bodyOf("<p>Chapter One</p><p>Two.</p><p>Three.</p><p>Four.</p><p>Five.</p><p>Six.</p>");
         final List<Segment> segments = walk(body);
 
-        SkeletonAnchors.writeBack(
-                JsoupTreeNode.of(body), segments.get(0).anchor(), "Розділ перший, значно довший за оригінал");
-        SkeletonAnchors.writeBack(JsoupTreeNode.of(body), segments.get(5).anchor(), "Шість.");
+        SkeletonAnchors.writeBackAll(
+                JsoupTreeNode.of(body),
+                List.of(new SkeletonAnchors.PendingWrite(
+                        segments.get(0).anchor(), "Розділ перший, значно довший за оригінал")));
+        SkeletonAnchors.writeBackAll(
+                JsoupTreeNode.of(body),
+                List.of(new SkeletonAnchors.PendingWrite(segments.get(5).anchor(), "Шість.")));
 
         assertThat(body.select("p").get(0).text()).isEqualTo("Розділ перший, значно довший за оригінал");
         assertThat(body.select("p").get(5).text()).isEqualTo("Шість.");
@@ -108,7 +117,9 @@ class SkeletonAnchorsTest {
         final Element body = bodyOf("<p>Before.</p><!-- a comment --><p>After.</p>");
         final List<Segment> segments = walk(body);
 
-        SkeletonAnchors.writeBack(JsoupTreeNode.of(body), segments.get(1).anchor(), "Після.");
+        SkeletonAnchors.writeBackAll(
+                JsoupTreeNode.of(body),
+                List.of(new SkeletonAnchors.PendingWrite(segments.get(1).anchor(), "Після.")));
 
         assertThat(body.html()).contains("<!-- a comment -->");
         assertThat(body.select("p").get(1).text()).isEqualTo("Після.");
@@ -148,7 +159,8 @@ class SkeletonAnchorsTest {
         final TreeNode root = adapter.apply(null);
         final int before = root.childNodes().size();
 
-        SkeletonAnchors.writeBack(root, new AttributeAnchor(List.of(0), "alt"), "Рисунок 1");
+        SkeletonAnchors.writeBackAll(
+                root, List.of(new SkeletonAnchors.PendingWrite(new AttributeAnchor(List.of(0), "alt"), "Рисунок 1")));
 
         assertThat(img(root).openMarkup())
                 .isEqualTo("<img id=\"f1\" src=\"fig1.png\" alt=\"Рисунок 1\" title=\"Fig. 1\">");
@@ -161,7 +173,9 @@ class SkeletonAnchorsTest {
     void writeBack_attributeValueWithAmpersand_isEscapedOnce(Function<Void, TreeNode> adapter) {
         final TreeNode root = adapter.apply(null);
 
-        SkeletonAnchors.writeBack(root, new AttributeAnchor(List.of(0), "alt"), "Том & Джеррі");
+        SkeletonAnchors.writeBackAll(
+                root,
+                List.of(new SkeletonAnchors.PendingWrite(new AttributeAnchor(List.of(0), "alt"), "Том & Джеррі")));
 
         assertThat(img(root).openMarkup()).contains("alt=\"Том &amp; Джеррі\"").doesNotContain("&amp;amp;");
         assertThat(img(root).attribute("alt")).isEqualTo("Том & Джеррі");

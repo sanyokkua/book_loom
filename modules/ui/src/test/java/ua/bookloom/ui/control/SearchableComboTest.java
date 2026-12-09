@@ -112,6 +112,7 @@ class SearchableComboTest extends SearchableComboTestBase {
         return show(SearchableCombo.parsed(
                 List.of("English", "Polish", "Ukrainian"),
                 s -> "la".equals(s) ? "Latin" : s,
+                s -> "la".equals(s) ? "Latin" : s,
                 text -> "Latin".equals(text) || "la".equals(text) ? Optional.of("la") : Optional.empty()));
     }
 

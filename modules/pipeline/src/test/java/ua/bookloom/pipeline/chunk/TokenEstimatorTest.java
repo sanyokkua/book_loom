@@ -1,7 +1,6 @@
 package ua.bookloom.pipeline.chunk;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -41,13 +40,6 @@ class TokenEstimatorTest {
     @CsvSource({"16,0,64", "41,2,90", "100,0,166", "414,4,661", "2880,0,4336"})
     void outputCap_allowanceAndTokens_matchesTheFormula(final int allowance, final int tokenCount, final int expected) {
         assertThat(TokenEstimator.outputCap(allowance, tokenCount)).isEqualTo(expected);
-    }
-
-    @ParameterizedTest
-    @CsvSource({"en,uk,2.2363636363636363", "uk,en,2.0121951219512195", "en,en,1.7", "en,xx,3.4166666666666665"})
-    void outputRatio_languagePair_isBandUpperTimesCharsPerTokenRatio(
-            final String from, final String to, final double expected) {
-        assertThat(TokenEstimator.outputRatio(from, to)).isCloseTo(expected, within(1e-9));
     }
 
     // The spec's ru→uk system part: 990 Cyrillic characters at 3.3 per token, × 1.15, is 345 — not the Latin rate's

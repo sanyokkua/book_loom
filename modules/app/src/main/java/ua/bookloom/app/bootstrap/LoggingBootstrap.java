@@ -81,21 +81,6 @@ public final class LoggingBootstrap {
     }
 
     /**
-     * Points logging at the resolved directory with only the ordinary file; the detailed log stays off.
-     *
-     * @param logDir the resolved, already-created log directory
-     * @param devConsole whether to add a console appender as well
-     * @param resolvedLevel immutable level metadata resolved before application startup
-     * @return {@code true} when the real Logback binding was configured, {@code false} when the SLF4J provider did
-     *     not resolve at all
-     * @see #configure(Path, boolean, ResolvedLogLevel, ResolvedTraceFile, Supplier)
-     */
-    public static boolean configure(Path logDir, boolean devConsole, ResolvedLogLevel resolvedLevel) {
-        final ResolvedTraceFile off = new ResolvedTraceFile(false, ResolvedTraceFile.Source.DEFAULT, null);
-        return configure(logDir, devConsole, resolvedLevel, off, () -> "");
-    }
-
-    /**
      * Points logging at the resolved directory and starts the rolling file appenders.
      *
      * <p>Must be called before the first {@code LoggerFactory.getLogger(...)} in the process. Nothing on the

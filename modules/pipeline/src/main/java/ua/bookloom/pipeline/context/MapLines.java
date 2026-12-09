@@ -57,9 +57,4 @@ public record MapLines(List<String> glossary, List<String> locked, List<String> 
                 ? term + " (" + facts + ")"
                 : term + " → " + target + " (" + facts + ")";
     }
-
-    /** {@return whether the window names nothing on the map, so block 9 is left out} */
-    public boolean isEmpty() {
-        return glossary.isEmpty() && locked.isEmpty() && suggested.isEmpty();
-    }
 }

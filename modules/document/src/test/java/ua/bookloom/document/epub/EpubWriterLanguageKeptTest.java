@@ -59,7 +59,7 @@ class EpubWriterLanguageKeptTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "en");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "en");
 
         assertThat(textOf(output, "OEBPS/content.opf")).contains("<dc:language>en-US</dc:language>");
         assertThat(textOf(output, "OEBPS/c01.xhtml"))

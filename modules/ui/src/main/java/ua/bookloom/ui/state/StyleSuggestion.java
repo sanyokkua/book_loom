@@ -22,7 +22,6 @@ import ua.bookloom.api.pipeline.BriefSampleRead;
 import ua.bookloom.api.pipeline.BriefSuggestion;
 import ua.bookloom.api.pipeline.FieldEvidence;
 import ua.bookloom.api.project.BookBrief;
-import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.ui.i18n.MessageKey;
 
@@ -81,6 +80,7 @@ public final class StyleSuggestion {
      *
      * @return a read-only property holding {@code null} while there is none
      */
+    // test seam: the answer held before Apply, which tests wait on
     public ReadOnlyObjectProperty<@Nullable PendingSuggestion> pending() {
         return pending.getReadOnlyProperty();
     }
@@ -115,22 +115,6 @@ public final class StyleSuggestion {
             return Optional.empty();
         }
         return Optional.ofNullable(evidence.get().get(field));
-    }
-
-    /**
-     * Whether the narrator's gender shown is the model's suggestion, not the person's choice, so the screen can mark it.
-     *
-     * @param current the brief as it is now
-     * @return {@code true} if the last suggestion wrote a male or female narrator gender, backed by evidence, and the
-     *     brief still holds it; {@code false} otherwise
-     */
-    public boolean isNarratorGenderSuggested(final BookBrief current) {
-        final Gender gender =
-                Objects.requireNonNull(current, "current").narrator().gender();
-        return (gender == Gender.MALE || gender == Gender.FEMALE)
-                && evidenceFor(BriefField.NARRATOR_GENDER, current)
-                        .filter(FieldEvidence::isKept)
-                        .isPresent();
     }
 
     private static @Nullable Object valueOf(final BriefField field, final BookBrief brief) {

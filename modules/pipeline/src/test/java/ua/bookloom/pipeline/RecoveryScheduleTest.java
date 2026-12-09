@@ -12,13 +12,16 @@ class RecoveryScheduleTest {
     @ParameterizedTest
     @CsvSource({"1, PT15S", "2, PT30S", "3, PT1M", "4, PT2M", "5, PT5M", "6, PT10M", "7, PT10M", "70, PT10M"})
     void delayBefore_wakeEarlyInAnOutage_followsTheSchedule(final int wake, final Duration expected) {
-        assertThat(RecoverySchedule.delayBefore(wake, Duration.ofMinutes(1))).contains(expected);
+        assertThat(RecoverySchedule.delayBefore(wake, Duration.ofMinutes(1), RecoverySchedule.MAX_OUTAGE))
+                .contains(expected);
     }
 
     @ParameterizedTest
     @CsvSource({"PT11H59M59S, true", "PT12H, false", "PT13H, false"})
     void delayBefore_outageNearTheLimit_wakesOnlyBeforeTwelveHours(final Duration down, final boolean wakes) {
-        assertThat(RecoverySchedule.delayBefore(9, down).isPresent()).isEqualTo(wakes);
+        assertThat(RecoverySchedule.delayBefore(9, down, RecoverySchedule.MAX_OUTAGE)
+                        .isPresent())
+                .isEqualTo(wakes);
     }
 
     // The command line's --max-outage sets a shorter or longer limit than the window's twelve hours.

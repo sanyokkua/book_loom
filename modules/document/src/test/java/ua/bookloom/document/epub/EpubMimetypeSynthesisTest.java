@@ -72,7 +72,7 @@ class EpubMimetypeSynthesisTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         final List<ZipRecord> written = readZip(output);
         assertThat(written)

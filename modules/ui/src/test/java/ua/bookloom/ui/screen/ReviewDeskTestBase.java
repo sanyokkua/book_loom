@@ -84,10 +84,10 @@ abstract class ReviewDeskTestBase extends TranslatingScreenTestBase {
         readyToStart();
         script(toReview, List.of());
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
         publishFlagged(toReview.size());
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
     }
 

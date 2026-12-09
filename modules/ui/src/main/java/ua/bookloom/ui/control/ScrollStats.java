@@ -66,6 +66,7 @@ final class ScrollStats {
         report(nanos.getAsLong());
     }
 
+    // test seam: counts the gestures detached in the window, for the rescue tests
     long detachedInWindow() {
         return detached;
     }

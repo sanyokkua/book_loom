@@ -31,6 +31,7 @@ class NameVariantsTest {
         final Map<String, List<QaFinding>> found = NameVariants.find(
                 List.of(name("Miles", "Майлз", TermType.CHARACTER)),
                 targets("s1", "Майлз пішов.", "s2", "Майлс сказав.", "s3", "Майлз і Майлс."),
+                Map.of(),
                 "uk");
 
         assertThat(found).containsOnlyKeys("s2");
@@ -45,6 +46,7 @@ class NameVariantsTest {
         final Map<String, List<QaFinding>> found = NameVariants.find(
                 List.of(name("Danny", "Денні", TermType.CHARACTER)),
                 targets("s1", "Денні пішов.", "s2", "Він сказав Дені це."),
+                Map.of(),
                 "uk");
 
         assertThat(found).containsOnlyKeys("s2");
@@ -55,6 +57,7 @@ class NameVariantsTest {
         final Map<String, List<QaFinding>> found = NameVariants.find(
                 List.of(name("Miles", "Майлз", TermType.CHARACTER)),
                 targets("s1", "Майлз пішов.", "s2", "Він сказав Майлзу це.", "s3", "Майла там не було, а Майло був."),
+                Map.of(),
                 "uk");
 
         assertThat(found).isEmpty();
@@ -65,6 +68,7 @@ class NameVariantsTest {
         final Map<String, List<QaFinding>> found = NameVariants.find(
                 List.of(name("Miles", "Майлз", TermType.TERM), name("Ray", "", TermType.CHARACTER)),
                 targets("s1", "Майлз і Майлс. Рей і Рай."),
+                Map.of(),
                 "uk");
 
         assertThat(found).isEmpty();
@@ -73,7 +77,7 @@ class NameVariantsTest {
     @Test
     void find_languageWithoutVoicingData_foldsOnlyDoubledLetters() {
         final Map<String, List<QaFinding>> found = NameVariants.find(
-                List.of(name("Miles", "Майлз", TermType.CHARACTER)), targets("s1", "Майлс сказав."), "xx");
+                List.of(name("Miles", "Майлз", TermType.CHARACTER)), targets("s1", "Майлс сказав."), Map.of(), "xx");
 
         assertThat(found).isEmpty();
     }

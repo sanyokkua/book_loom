@@ -108,7 +108,7 @@ class WindowMapTest {
 
         final MapLines lines = select(window, List.of(hale), "uk", List.of(ProtectedMask.none("The door opened.")));
 
-        assertThat(lines.isEmpty()).isTrue();
+        assertThat(lines).isEqualTo(MapLines.NONE);
     }
 
     @Test
@@ -121,7 +121,7 @@ class WindowMapTest {
 
         final MapLines lines = select(window, glossary, "uk", List.of());
 
-        assertThat(lines.isEmpty()).isTrue();
+        assertThat(lines).isEqualTo(MapLines.NONE);
     }
 
     // A word the window repeats ("warden") adds no row of its own; only the glossary's term has one.

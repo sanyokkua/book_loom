@@ -25,6 +25,7 @@ import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.pipeline.heal.DraftOutcome;
 import ua.bookloom.pipeline.heal.GateFunction;
+import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.prompt.ModelCalls;
 
 /** Each call the translator makes for a segment goes through the run's seam under its own kind. */
@@ -51,7 +52,14 @@ class SegmentTranslatorCallKindTest {
                 .answer(Result.ok(
                         new ChatResponse(TranslationJobTestSupport.targetReply(ACCEPTED), FinishReason.STOP)));
 
-        translator(model).translate(segment());
+        translator(model)
+                .translateSplit(
+                        segment(),
+                        null,
+                        ProtectedMask.none(segment().masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(calls).containsExactly("DRAFT Book.md:0", "STRUCTURAL_REPAIR Book.md:0");
     }
@@ -61,7 +69,14 @@ class SegmentTranslatorCallKindTest {
     void translate_swappedPair_isPlacedAgainByCodeWithNoSecondCall() {
         final ScriptedChatModel model = TranslationJobTestSupport.replies("HE OPENED THE ⟦g1⟧OLD⟦g0⟧ DOOR.", ACCEPTED);
 
-        final Result<DraftOutcome> drafted = translator(model).translate(segment());
+        final Result<DraftOutcome> drafted = translator(model)
+                .translateSplit(
+                        segment(),
+                        null,
+                        ProtectedMask.none(segment().masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(calls).containsExactly("DRAFT Book.md:0");
         assertThat(drafted.data())
@@ -93,7 +108,13 @@ class SegmentTranslatorCallKindTest {
 
         DraftStepFixtures.segmentTranslator(
                         GateFunction.of(documents, BookFormat.MARKDOWN), seam, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment());
+                .translateSplit(
+                        segment(),
+                        null,
+                        ProtectedMask.none(segment().masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(parsedFor).containsExactly(List.of("Book.md:0"));
         assertThat(read)

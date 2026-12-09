@@ -33,14 +33,14 @@ class HiddenWorkTest {
     void screen_namesPassHidden_isNamesStyle() {
         hiddenNamesPass();
 
-        assertThat(hidden.screen().get()).isEqualTo(ViewNames.NAMES_STYLE);
+        assertThat(hidden.freezes(ViewNames.NAMES_STYLE).get()).isTrue();
     }
 
     @Test
     void screen_nothingHidden_isNull() {
         tracker.begin(ActivityKind.NAMES_PASS, () -> {});
 
-        assertThat(hidden.screen().get()).isNull();
+        assertThat(hidden.freezes(ViewNames.NAMES_STYLE).get()).isFalse();
     }
 
     // IF a second job started beside the hidden pass, THEN two requests would queue in the one model.

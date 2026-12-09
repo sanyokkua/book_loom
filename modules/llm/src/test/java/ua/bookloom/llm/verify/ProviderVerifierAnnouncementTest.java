@@ -131,7 +131,7 @@ class ProviderVerifierAnnouncementTest {
         assertThat(announced.requestBody()).contains("\"model\":\"test-model\"");
         assertThat(announced.httpStatus()).isZero();
         assertThat(announced.responseBody()).isEmpty();
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
     }
 
     // IF the OpenAI-compatible dialect announced after the reply, THEN the two dialects would differ in the card.

@@ -305,7 +305,9 @@ class ModelDraftTest {
                 saved(ModelDraft.of(DEFAULTS).withChoice(TemperatureChoice.OMIT).apply(current));
 
         assertThat(written.refused()).containsExactly(refusal);
-        assertThat(written.speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(1.5);
+        assertThat(written.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(1.5);
     }
 
     @Test

@@ -42,7 +42,8 @@ class StateMarkerTest extends FxTestBase {
     })
     void of_eachMeaning_hasItsStyleClassAndItsFeatherIcon(
             final Meaning meaning, final String styleClass, final Feather icon) {
-        final StateMarker marker = ThemeTestSupport.onFx(() -> StateMarker.of(messages("en"), meaning));
+        final StateMarker marker = ThemeTestSupport.onFx(
+                () -> StateMarker.of(meaning, messages("en").get(meaning.word())));
 
         assertThat(marker.getStyleClass()).contains("state-marker", styleClass);
         assertThat(((FontIcon) marker.getGraphic()).getIconCode()).isEqualTo(icon);
@@ -70,7 +71,8 @@ class StateMarkerTest extends FxTestBase {
     })
     void of_eachMeaning_showsItsWordInTheDisplayLanguage(
             final String language, final Meaning meaning, final String word) {
-        final StateMarker marker = ThemeTestSupport.onFx(() -> StateMarker.of(messages(language), meaning));
+        final StateMarker marker = ThemeTestSupport.onFx(
+                () -> StateMarker.of(meaning, messages(language).get(meaning.word())));
 
         assertThat(marker.getText()).isEqualTo(word);
     }
@@ -81,21 +83,24 @@ class StateMarkerTest extends FxTestBase {
     @ValueSource(strings = {"en", "uk"})
     void of_sixMeanings_haveSixDifferentWordsAndWaitingIsNotWorking(final String language) {
         final List<String> words = ThemeTestSupport.onFx(() -> Stream.of(Meaning.values())
-                .map(meaning -> StateMarker.of(messages(language), meaning).getText())
+                .map(meaning -> StateMarker.of(meaning, messages(language).get(meaning.word()))
+                        .getText())
                 .toList());
 
         assertThat(words)
                 .doesNotHaveDuplicates()
                 .allSatisfy(word -> assertThat(word).isNotBlank());
-        assertThat(ThemeTestSupport.onFx(() ->
-                        StateMarker.of(messages(language), Meaning.WAITING).getText()))
+        assertThat(ThemeTestSupport.onFx(() -> StateMarker.of(
+                                Meaning.WAITING, messages(language).get(Meaning.WAITING.word()))
+                        .getText()))
                 .doesNotContain("translating");
     }
 
     // IF a tooltip-less marker were not a Label, THEN it could not sit in a cell like the chips it replaces.
     @Test
     void of_anyMeaning_isALabelThatKeepsItsWholeWord() {
-        final StateMarker marker = ThemeTestSupport.onFx(() -> StateMarker.of(messages("en"), Meaning.KEPT));
+        final StateMarker marker = ThemeTestSupport.onFx(
+                () -> StateMarker.of(Meaning.KEPT, messages("en").get(Meaning.KEPT.word())));
 
         assertThat(marker).isInstanceOf(Label.class);
         assertThat(marker.getMinWidth()).isEqualTo(javafx.scene.layout.Region.USE_PREF_SIZE);

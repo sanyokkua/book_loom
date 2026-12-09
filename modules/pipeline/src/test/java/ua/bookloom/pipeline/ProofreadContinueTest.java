@@ -120,7 +120,7 @@ class ProofreadContinueTest {
         ok(project.stores().glossary().add(hale));
         final GlossaryEntry renamed = locked(project, "Hale", "Гейл");
         ok(project.stores().glossary().update(renamed));
-        DeferralRegister.termChanged(hale, renamed, decided(project))
+        DeferralRegister.termChanged(hale, renamed, decided(project), null)
                 .forEach(deferral -> ok(project.deferrals().add(deferral)));
 
         assertThat(ok(tallies(project).codeWorkLeft(project.id()))).isTrue();
@@ -141,7 +141,7 @@ class ProofreadContinueTest {
         ok(project.stores().glossary().add(hale));
         final GlossaryEntry renamed = locked(project, "Hale", "Гейл");
         ok(project.stores().glossary().update(renamed));
-        DeferralRegister.termChanged(hale, renamed, decided(project))
+        DeferralRegister.termChanged(hale, renamed, decided(project), null)
                 .forEach(deferral -> ok(project.deferrals().add(deferral)));
 
         assertThat(report(job(project, new ScriptedChatModel()).run()).end()).isEqualTo(JobState.COMPLETED);

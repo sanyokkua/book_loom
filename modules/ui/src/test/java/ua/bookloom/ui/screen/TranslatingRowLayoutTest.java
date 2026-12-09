@@ -34,7 +34,7 @@ class TranslatingRowLayoutTest extends LiveCardTestBase {
     void belowTheStrip_eachRunState_isTheReadyCardOrTheLiveCard(final RunState state, final boolean ready) {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
 
         publish(state);
 
@@ -80,7 +80,7 @@ class TranslatingRowLayoutTest extends LiveCardTestBase {
         showRows(LiveRowFixtures.rows(3, Stage.ACCEPTED));
         final double running = ThemeTestSupport.onFx(() -> rowList().getWidth());
 
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         publish(RunState.COMPLETED);
         final double finished = ThemeTestSupport.onFx(() -> rowList().getWidth());
 
@@ -125,7 +125,7 @@ class TranslatingRowLayoutTest extends LiveCardTestBase {
         useLocale(Locale.forLanguageTag(tag));
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
 
         final double[] edges = ThemeTestSupport.onFx(() -> {

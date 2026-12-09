@@ -56,8 +56,8 @@ class RetryDraftPiecesTest {
         withContext(desk, "Book.md:0", SNAPSHOT);
         final PieceTranslatingModel model = new PieceTranslatingModel();
 
-        final SegmentRecord record =
-                ok(desk.retryDraft(ReviewMode.ASSISTED).retry(desk.projectId(), "Book.md:0", NOTE, true, model));
+        final SegmentRecord record = ok(desk.retryDraft(ReviewMode.ASSISTED)
+                .retry(desk.projectId(), "Book.md:0", NOTE, true, model, event -> {}));
 
         assertThat(model.requests)
                 .extracting(RetryDraftTest::formatOf, ChatRequest::temperature)

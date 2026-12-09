@@ -130,15 +130,6 @@ public record LogEntry(
     }
 
     /**
-     * Without its time and count, which is what a test or a comparison of wording needs.
-     *
-     * @return a copy with no time and a count of one
-     */
-    public LogEntry wording() {
-        return new LogEntry(kind, messageKey, args, null, 1, technical);
-    }
-
-    /**
      * The status role of this entry's kind.
      *
      * @return the role the entry is drawn in

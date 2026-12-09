@@ -46,12 +46,12 @@ class TranslatingScreenErrorTest extends TranslatingScreenTestBase {
     private void onTheShell() {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         WaitForAsyncUtils.waitForFxEvents();
     }
 
     private void failRun(final AppError error) {
-        mirror().publishOutcome(RunState.FAILED, null, error);
+        mirror().publishOutcome(RunState.FAILED, null, error, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
     }
 
@@ -334,7 +334,7 @@ class TranslatingScreenErrorTest extends TranslatingScreenTestBase {
         onTheShell();
         publish(RunState.RUNNING);
 
-        mirror().publishOutcome(RunState.STOPPED, null, null);
+        mirror().publishOutcome(RunState.STOPPED, null, null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("shell-run-state")).startsWith("Stopped at");
@@ -349,7 +349,7 @@ class TranslatingScreenErrorTest extends TranslatingScreenTestBase {
         onTheShell();
         publish(RunState.RUNNING);
 
-        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null);
+        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("shell-run-state")).startsWith("Stopped at");

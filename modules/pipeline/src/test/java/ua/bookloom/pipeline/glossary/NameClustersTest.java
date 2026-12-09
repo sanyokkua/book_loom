@@ -84,7 +84,7 @@ class NameClustersTest {
             final String glossary, final String subject, final String expected) {
         final List<GlossaryEntry> entries = entries(glossary);
 
-        final NameClusters clusters = NameClusters.of(entries, null);
+        final NameClusters clusters = NameClusters.of(entries, null, null);
 
         assertThat(clusters.membersOf(named(entries, subject)))
                 .extracting(GlossaryEntry::term)
@@ -121,8 +121,10 @@ class NameClustersTest {
         final List<GlossaryEntry> entries = entries("Arlo=C, Venn=C, Arlo Venn=C, Mira Venn=C");
         final BookIndex index = BookIndex.of(IndexTestBooks.oneUnit("Arlo Venn smiled."));
 
-        final List<GlossaryEntry> withIndex = NameClusters.of(entries, index).membersOf(named(entries, "Arlo"));
-        final List<GlossaryEntry> withoutIndex = NameClusters.of(entries, null).membersOf(named(entries, "Arlo"));
+        final List<GlossaryEntry> withIndex =
+                NameClusters.of(entries, index, null).membersOf(named(entries, "Arlo"));
+        final List<GlossaryEntry> withoutIndex =
+                NameClusters.of(entries, null, null).membersOf(named(entries, "Arlo"));
 
         assertThat(withIndex).extracting(GlossaryEntry::term).containsExactly("Arlo", "Arlo Venn");
         assertThat(withoutIndex).isEqualTo(withIndex);
@@ -134,10 +136,10 @@ class NameClustersTest {
         final List<GlossaryEntry> before = entries("Venn=C, Arlo Venn=C");
         final List<GlossaryEntry> after = entries("Venn=C, Arlo Venn=C, Mira Venn=C");
 
-        assertThat(NameClusters.of(before, null).membersOf(named(before, "Venn")))
+        assertThat(NameClusters.of(before, null, null).membersOf(named(before, "Venn")))
                 .extracting(GlossaryEntry::term)
                 .containsExactly("Venn", "Arlo Venn");
-        assertThat(NameClusters.of(after, null).membersOf(named(after, "Venn")))
+        assertThat(NameClusters.of(after, null, null).membersOf(named(after, "Venn")))
                 .extracting(GlossaryEntry::term)
                 .containsExactly("Venn");
     }
@@ -149,7 +151,7 @@ class NameClustersTest {
                 entry("Venn", TermType.CHARACTER).withForms(List.of("Venns")),
                 entry("Arlo Venn", TermType.CHARACTER).withForms(List.of("Arlo Vennn")));
 
-        final NameClusters clusters = NameClusters.of(entries, null);
+        final NameClusters clusters = NameClusters.of(entries, null, null);
 
         assertThat(clusters.namesOf(entries.getFirst()))
                 .containsExactlyInAnyOrder("Venn", "Venns", "Arlo Venn", "Arlo Vennn");
@@ -164,7 +166,7 @@ class NameClustersTest {
                 entry("Venn", TermType.CHARACTER),
                 entry("Arlo Venn", TermType.CHARACTER).withForms(List.of("Mira Venn")));
 
-        assertThat(NameClusters.of(entries, null).membersOf(entries.getFirst()))
+        assertThat(NameClusters.of(entries, null, null).membersOf(entries.getFirst()))
                 .extracting(GlossaryEntry::term)
                 .containsExactly("Venn", "Arlo Venn");
     }
@@ -174,7 +176,8 @@ class NameClustersTest {
         final List<GlossaryEntry> entries =
                 List.of(entry("Venn", TermType.CHARACTER).withForms(List.of("Venns")));
 
-        assertThat(NameClusters.of(entries, null).namesOf(entries.getFirst())).containsExactly("Venn", "Venns");
+        assertThat(NameClusters.of(entries, null, null).namesOf(entries.getFirst()))
+                .containsExactly("Venn", "Venns");
     }
 
     private static List<GlossaryEntry> entries(final String glossary) {

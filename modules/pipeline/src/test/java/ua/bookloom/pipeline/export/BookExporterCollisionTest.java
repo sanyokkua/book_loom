@@ -41,8 +41,9 @@ class BookExporterCollisionTest {
         final Path hidden = Files.createLink(tempDir.resolve(".Book.uk.md"), source);
         final Document decided = snapshot(documents, source);
 
-        final Result<Path> result =
-                new BookExporter(documents).export(request(source, destination), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(documents)
+                .exportReporting(request(source, destination), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(Files.readString(source)).isEqualTo("SOURCE BYTES");
@@ -58,8 +59,9 @@ class BookExporterCollisionTest {
         final Path hidden = Files.writeString(tempDir.resolve(".Book.uk.md"), "SOMEONE'S HIDDEN FILE");
         final Document decided = snapshot(documents, source);
 
-        final Result<Path> result =
-                new BookExporter(documents).export(request(source, destination), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(documents)
+                .exportReporting(request(source, destination), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(Files.readString(destination)).isEqualTo("NEW TRANSLATION");
@@ -75,8 +77,9 @@ class BookExporterCollisionTest {
         final Document decided = snapshot(documents, source);
         final RecordingDocumentPort port = new RecordingDocumentPort(documents);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(port.writeDestinations()).containsExactly(tempDir.resolve(".bookloom-1-Book.uk.md"));
@@ -93,8 +96,9 @@ class BookExporterCollisionTest {
         Files.createSymbolicLink(destination, hop.getFileName());
         final Document decided = snapshot(documents, source);
 
-        final Result<Path> result =
-                new BookExporter(documents).export(request(source, destination), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(documents)
+                .exportReporting(request(source, destination), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(Files.readString(destination)).isEqualTo("NEW TRANSLATION");
@@ -110,8 +114,9 @@ class BookExporterCollisionTest {
         final Document decided = snapshot(documents, source);
         final RecordingDocumentPort port = new RecordingDocumentPort(documents);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(port.writeDestinations()).containsExactly(tempDir.resolve(".bookloom-0-Book.uk.fb2.zip"));

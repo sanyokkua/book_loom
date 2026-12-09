@@ -50,22 +50,6 @@ public final class EpubWriter {
     private final OpenEpubRegistry registry;
 
     /**
-     * Reassembles {@code document} and writes it to {@code destination} in EPUB, setting the target language, with
-     * no source language — the writer falls back to the package's own declared language (task 4.6).
-     *
-     * @param document the document to reassemble, in the state its segments should be written back in
-     * @param destination the file to write
-     * @param targetLanguage the language to declare in the written book (for example an ISO 639-1 code)
-     * @return {@code destination}
-     * @throws DocumentNotOpenException if {@code document}'s id was never registered by {@link EpubReader#read}
-     * @throws CorruptContainerException if the OPF has no {@code <metadata>} element to set the language in
-     */
-    public Path write(Document document, Path destination, String targetLanguage) {
-        Objects.requireNonNull(targetLanguage, "targetLanguage");
-        return write(document, destination, null, targetLanguage);
-    }
-
-    /**
      * Reassembles {@code document} and writes it to {@code destination} in EPUB, rewriting every language
      * attribute that carries {@code sourceLanguage} — or, when {@code sourceLanguage} is {@code null}, the
      * package's own first declared {@code dc:language} — to {@code targetLanguage} (task 4.6, design.md D14 §1).

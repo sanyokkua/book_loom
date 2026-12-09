@@ -129,11 +129,6 @@ public final class ActivityTracker {
         return new Handle(id, kind);
     }
 
-    /** {@return a binding that is {@code true} while blocking work runs with its dialog shown, not in the background} */
-    public BooleanBinding blocking() {
-        return bindings.blocking();
-    }
-
     /** {@return a binding holding the oldest blocking activity whose dialog is shown, or {@code null} for none} */
     public ObjectBinding<@Nullable Activity> blockingActivity() {
         return bindings.blockingActivity();

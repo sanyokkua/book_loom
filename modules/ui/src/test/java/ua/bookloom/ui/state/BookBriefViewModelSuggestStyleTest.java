@@ -19,6 +19,7 @@ import ua.bookloom.api.pipeline.BriefSuggestion;
 import ua.bookloom.api.pipeline.FieldEvidence;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
+import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Register;
 import ua.bookloom.ui.BookFixtures;
@@ -306,8 +307,8 @@ class BookBriefViewModelSuggestStyleTest extends ExportViewModelTestBase {
     }
 
     private boolean genderSuggested() {
-        return onFx(() ->
-                brief.styleSuggestion().isNarratorGenderSuggested(brief.brief().get()));
+        return onFx(() -> brief.brief().get().narrator().genderOrigin() == Narrator.GenderOrigin.VERIFIED
+                || brief.brief().get().narrator().genderOrigin() == Narrator.GenderOrigin.SUGGESTED);
     }
 
     // IF the verified gender were discarded for a first-person narrator nobody gendered, THEN the Start question would

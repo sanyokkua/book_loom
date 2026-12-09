@@ -218,26 +218,6 @@ public final class SuggestTargets {
         return Result.ok(answered);
     }
 
-    /**
-     * Suggests a target for each entry, knowing nothing of the glossary beyond the entries.
-     *
-     * @param entries the open entries, with the type and gender the verdicts gave them; never null
-     * @param story the book's body segments, where each entry's example sentences are read; never null
-     * @param frame the run's language pair and style; never null
-     * @param policy the Book Brief's name policy; never null
-     * @param calls the seam every model call goes through; never null
-     * @return the suggestions, at most one per entry and none for an entry the model left without one; or the first
-     *     failed call's error
-     */
-    Result<List<Suggestion>> suggest(
-            final List<GlossaryEntry> entries,
-            final BookSlice story,
-            final CallFrame frame,
-            final NamePolicy policy,
-            final ModelCalls calls) {
-        return suggest(entries, story, frame, policy, calls, TargetContext.none());
-    }
-
     /** What every call of one suggestion run shares. */
     private record Setting(
             BookSlice story,

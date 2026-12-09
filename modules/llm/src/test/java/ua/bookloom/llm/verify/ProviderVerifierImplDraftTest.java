@@ -106,7 +106,7 @@ class ProviderVerifierImplDraftTest {
         final VerificationReport report = report(verifier(Map.of(KEY_VARIABLE, KEY_VALUE))
                 .verify(openAiDraft("draft-remote"), MODEL_ID, VerificationPolicy.PREFLIGHT));
 
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
         assertThat(configs.find("draft-remote")).isEmpty();
     }
 
@@ -122,7 +122,7 @@ class ProviderVerifierImplDraftTest {
         final VerificationReport report =
                 report(verifier.verify(openAiDraft("remote"), MODEL_ID, VerificationPolicy.PREFLIGHT));
 
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
         assertThat(configs.find("remote")).contains(saved);
         assertThat(Objects.requireNonNull(factory, "factory").create(saved)).isSameAs(cachedBefore);
     }
@@ -157,7 +157,7 @@ class ProviderVerifierImplDraftTest {
         final VerificationReport report =
                 report(verifier(Map.of()).verify(draft, MODEL_ID, VerificationPolicy.PREFLIGHT));
 
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
         server.verify(1, getRequestedFor(urlEqualTo("/catalog/tags")));
         server.verify(0, getRequestedFor(urlEqualTo("/api/tags")));
     }

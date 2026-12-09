@@ -42,17 +42,17 @@ class OperationStateTest {
     // IF the shared observable lagged the list, THEN the footer buttons would stay enabled behind the busy card.
     @Test
     void blocking_blockingActivityBeginsAndEnds_followsIt() {
-        assertThat(tracker.blocking().get()).isFalse();
+        assertThat(tracker.blockingActivity().get() != null).isFalse();
 
         final ActivityTracker.Handle listing = tracker.begin(ActivityKind.MODEL_LISTING, null);
-        assertThat(tracker.blocking().get()).isFalse();
+        assertThat(tracker.blockingActivity().get() != null).isFalse();
         final ActivityTracker.Handle export = tracker.begin(ActivityKind.EXPORT, null);
-        assertThat(tracker.blocking().get()).isTrue();
+        assertThat(tracker.blockingActivity().get() != null).isTrue();
         assertThat(tracker.blockingActivity().get().kind()).isEqualTo(ActivityKind.EXPORT);
         export.end();
         listing.end();
 
-        assertThat(tracker.blocking().get()).isFalse();
+        assertThat(tracker.blockingActivity().get() != null).isFalse();
         assertThat(tracker.blockingActivity().get()).isNull();
     }
 

@@ -225,7 +225,7 @@ class LiveRowDetailTest extends LiveCardTestBase {
     }
 
     private void showAnsweredCall(final TokenUsage usage) {
-        final CallSnapshot call = call42().answered("{\"items\":[]}", usage, Duration.ofSeconds(7));
+        final CallSnapshot call = call42().answered("{\"items\":[]}", usage, Duration.ofSeconds(7), null);
         final LiveRow inCall =
                 new LiveRow("s-5", "ch2 · p05", "Source text 5", "Дощ.", Stage.ACCEPTED, null, List.of(), 42L);
         showLive(LiveRowFixtures.calls(call, List.of(inCall)));

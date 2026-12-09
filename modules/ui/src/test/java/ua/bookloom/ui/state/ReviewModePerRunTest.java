@@ -13,7 +13,7 @@ class ReviewModePerRunTest extends ReviewViewModelTestBase {
 
     private void publishRunStarted(final ReviewMode mode) {
         onFx(() -> {
-            mirror.publishRunStarted("Frankenstein.epub", new RunMode(QualityDial.BALANCED, mode));
+            mirror.publishRunStarted("project-1", "Frankenstein.epub", new RunMode(QualityDial.BALANCED, mode));
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();

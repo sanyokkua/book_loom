@@ -158,7 +158,7 @@ final class ScanSnapshot {
         }
 
         PronounGender.Evidence pronouns(final String term) {
-            return PronounGender.of(term, index, story, language);
+            return PronounGender.of(term, index.visibleTexts(story), language);
         }
     }
 }

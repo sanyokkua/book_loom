@@ -110,7 +110,7 @@ class ProviderVerifierImplTest {
         assertThat(report.stages())
                 .extracting(StageOutcome::status)
                 .containsExactly(StageStatus.PASSED, StageStatus.PASSED, StageStatus.PASSED);
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
         // Each route once for its stage and once for the engine detection a Test runs.
         server.verify(2, getRequestedFor(urlEqualTo(OLLAMA_VERSION_PATH)));
         server.verify(2, getRequestedFor(urlEqualTo(OLLAMA_TAGS_PATH)));

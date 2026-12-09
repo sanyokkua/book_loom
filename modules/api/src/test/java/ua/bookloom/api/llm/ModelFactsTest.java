@@ -14,17 +14,6 @@ class ModelFactsTest {
 
         assertThat(facts.contextLength()).isNull();
         assertThat(facts.capabilities()).isEmpty();
-        assertThat(facts.kind()).isEqualTo(ModelKind.LLM);
-    }
-
-    @Test
-    void kind_capabilitiesWithoutCompletion_isEmbedding() {
-        assertThat(withCapabilities(List.of("embedding")).kind()).isEqualTo(ModelKind.EMBEDDING);
-    }
-
-    @Test
-    void kind_visionAndCompletion_isStillAChatModel() {
-        assertThat(withCapabilities(List.of("completion", "vision")).kind()).isEqualTo(ModelKind.LLM);
     }
 
     @Test
@@ -33,28 +22,5 @@ class ModelFactsTest {
                         null, null, null, null, null, List.of(), List.of(), null, null, null, null, null, null, null, 0,
                         null, List.of(), null, false))
                 .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    private static ModelFacts withCapabilities(final List<String> capabilities) {
-        return new ModelFacts(
-                null,
-                null,
-                null,
-                null,
-                null,
-                capabilities,
-                List.of(),
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                List.of(),
-                null,
-                false);
     }
 }

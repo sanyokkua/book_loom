@@ -40,7 +40,8 @@ class TitleBarGiveWayTest extends ShellTestBase {
     private void translating() {
         final StateMirror mirror = injector.getInstance(StateMirror.class);
         onFx(() -> {
-            mirror.publishRunStarted("Short.epub", new RunMode(QualityDial.BALANCED, ReviewMode.UNATTENDED));
+            mirror.publishRunStarted(
+                    "project-1", "Short.epub", new RunMode(QualityDial.BALANCED, ReviewMode.UNATTENDED));
             mirror.publishProgress(ProgressFixtures.progress(7, 11, 78, 0, 22));
             mirror.live()
                     .publishThroughput(new Throughput(9.4, false, Duration.ofMinutes(70), Duration.ofMinutes(62), 9.4));

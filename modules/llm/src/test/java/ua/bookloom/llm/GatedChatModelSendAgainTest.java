@@ -78,7 +78,7 @@ class GatedChatModelSendAgainTest {
         model.chat(request());
 
         final Result<ModelSettings> sentAgain =
-                repository.update(PROVIDER, MODEL, s -> s.withoutRefusal("temperature"));
+                repository.update(PROVIDER, MODEL, s -> s.withoutRefusal("temperature", null));
         final Result<ChatResponse> next = model.chat(request());
 
         assertThat(sentAgain.isOk()).isTrue();

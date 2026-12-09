@@ -9,15 +9,29 @@ import ua.bookloom.api.AppError;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.document.DocumentPort;
+import ua.bookloom.api.document.Segment;
+import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.pipeline.heal.DraftOutcome;
 import ua.bookloom.pipeline.heal.GateFunction;
+import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.prompt.ModelCalls;
 
 /** The draft step built as a run builds it, and the outcomes it answers with, for the tests of the step alone. */
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class DraftStepFixtures {
+
+    /** For drafts that fit their budget, which never reach the splitter. */
+    static final SentenceSplitter NEVER_SPLITS = (masked, segment, languageTag) -> {
+        throw new AssertionError("a draft within its budget is not split");
+    };
+
+    /** Drafts one segment whole, as a run does when it fits its budget. */
+    static Result<DraftOutcome> draft(final SegmentTranslator translator, final Segment segment) {
+        return translator.translateSplit(
+                segment, null, ProtectedMask.none(segment.masked()), NEVER_SPLITS, Integer.MAX_VALUE, false);
+    }
 
     static SegmentTranslator segmentTranslator(
             final DocumentPort documents,

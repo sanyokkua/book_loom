@@ -139,8 +139,8 @@ class WindowAssemblerTest {
 
         final Window window = assemble(book, ModelProfile.defaults(), accepted, "ch03:1");
         final RunFrame frame = FrameFixtures.frame(FrameFixtures.book(FrameFixtures.NARRATION));
-        final PromptPlan plan = Objects.requireNonNull(FrameFixtures.BUILDER
-                .plan(CallKind.DRAFT, window, FrameFixtures.emptyMap(), frame, ModelProfile.defaults(), List.of())
+        final PromptPlan plan = Objects.requireNonNull(FrameFixtures.plan(
+                        CallKind.DRAFT, window, FrameFixtures.emptyMap(), frame, ModelProfile.defaults(), List.of())
                 .data());
 
         assertThat(window.previous()).containsExactly(new WindowPair("ch03:0", "Он сказал, что придёт.", null));

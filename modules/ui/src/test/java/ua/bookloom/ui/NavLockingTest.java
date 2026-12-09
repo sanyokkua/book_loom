@@ -150,7 +150,7 @@ class NavLockingTest extends ShellTestBase {
         final StateMirror mirror = injector.getInstance(StateMirror.class);
 
         onFx(() -> {
-            mirror.publishRunStarted("Frankenstein.epub", null);
+            mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
             mirror.publishRunState(state);
         });
         WaitForAsyncUtils.waitForFxEvents();

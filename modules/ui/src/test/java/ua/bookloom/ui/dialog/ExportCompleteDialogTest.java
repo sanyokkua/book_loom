@@ -30,7 +30,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
 
     private void show(final List<Path> sideFiles, final ProofreadSummary proofread) {
         final ExportReport report = new ExportReport(BOOK, 10, 0, 0, 0, 8, 2, sideFiles, 10, proofread, 0);
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
     }
 
     private boolean isShowing() {
@@ -133,7 +133,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
                 List.of(
                         new SourceFallback("part0009.html:1", "ch12 · p02"),
                         new SourceFallback("part0009.html:5", "ch12 · p06")));
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
 
         final Label line = (Label) scene.getRoot().lookup("#export-complete-source-fallbacks-text");
         assertThat(line.getText())
@@ -161,7 +161,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
                         new SourceFallback("part0009.html:1", "ch12 · p02", SourceFallback.Reason.NO_TARGET),
                         new SourceFallback("part0009.html:5", "ch12 · p06", SourceFallback.Reason.NO_TARGET)),
                 List.of());
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
 
         final Label line = (Label) scene.getRoot().lookup("#export-complete-no-target-text");
         assertThat(line.getText())
@@ -190,7 +190,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
                 List.of(
                         new SourceFallback("part0009.html:1", "ch12 · p02"),
                         new SourceFallback("part0009.html:5", "ch12 · p06")));
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
 
         assertThat(((Label) required("export-complete-pending-text")).getText())
                 .isEqualTo("56 segments are still untranslated and were written in the source language");
@@ -294,7 +294,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
                 ProofreadSummary.NONE,
                 0,
                 List.of(new SourceFallback("part0009.html:1", "ch12 · p02", SourceFallback.Reason.NO_TARGET)));
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
 
         final Label line = (Label) scene.getRoot().lookup("#export-complete-report");
         assertThat(line.getText())
@@ -317,7 +317,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
                 10,
                 ProofreadSummary.NONE,
                 0);
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
 
         assertThat(scene.getRoot().lookup("#export-complete-report")).isNull();
     }

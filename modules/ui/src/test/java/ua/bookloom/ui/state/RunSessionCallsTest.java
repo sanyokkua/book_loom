@@ -144,7 +144,6 @@ class RunSessionCallsTest extends LiveSessionTestBase {
 
         final PauseNotice notice = onFx(() -> mirror.review().pauseNotice().get());
         assertThat(notice).isEqualTo(new PauseNotice(ErrorCode.timeout, LOCATOR, CallKind.PROOFREAD, 2, 2));
-        assertThat(notice.isLastPause()).isTrue();
     }
 
     private static ModelCallStarted judgeAttempt(final int attempt, final int of) {

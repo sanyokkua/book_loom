@@ -72,7 +72,8 @@ final class RetryEvalRunner {
                                 planted.idByText().get(retryCase.text()),
                                 null,
                                 false,
-                                probe);
+                                probe,
+                                event -> {});
                 rows.add(retryRow(book, retryCase, result, probe.since(mark)));
             }
         }

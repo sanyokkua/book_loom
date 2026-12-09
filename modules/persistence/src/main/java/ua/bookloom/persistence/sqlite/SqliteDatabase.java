@@ -156,6 +156,7 @@ public final class SqliteDatabase implements AutoCloseable {
     }
 
     /** The connection source, every connection of which carries the pragmas. */
+    // test seam: two connections held open at once to check that each pooled connection carries the pragmas
     DataSource dataSource() {
         return dataSource;
     }

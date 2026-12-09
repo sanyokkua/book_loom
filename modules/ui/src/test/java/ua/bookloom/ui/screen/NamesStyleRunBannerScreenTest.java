@@ -39,7 +39,7 @@ class NamesStyleRunBannerScreenTest extends TranslatingScreenTestBase {
     // Brings the run into one of the states in which a translation is at work, then opens the screen.
     private void atWork(final String state) throws Exception {
         readyToStart();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
         switch (state) {
             case "PAUSING" -> publish(RunState.PAUSING);
@@ -114,7 +114,7 @@ class NamesStyleRunBannerScreenTest extends TranslatingScreenTestBase {
     @ValueSource(strings = {"PAUSED", "STOPPED", "COMPLETED"})
     void runBanner_runNotAtWork_isHidden(final String state) throws Exception {
         readyToStart();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.valueOf(state));
         glossary.willAnswer(Result.ok(List.of(VELK)));
 

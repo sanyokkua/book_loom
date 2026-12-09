@@ -59,7 +59,7 @@ final class ChunkFixtures {
     /** The batch of four whose third item the reply lacked: the engine drafts it again alone. */
     static CallSnapshot batchWithMissingThird() {
         return draft(1, CallKind.DRAFT, 1, 2, 3, 4)
-                .answered("{}", null, Duration.ofSeconds(5))
+                .answered("{}", null, Duration.ofSeconds(5), null)
                 .withItems(List.of(
                         new CallItem("1", id(1), "Перший.", CallItemStatus.OK, List.of()),
                         new CallItem("2", id(2), "Другий.", CallItemStatus.OK, List.of()),

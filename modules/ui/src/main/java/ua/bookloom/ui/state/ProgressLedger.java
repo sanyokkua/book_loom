@@ -99,6 +99,7 @@ final class ProgressLedger {
      *     stored fingerprints say it was read; {@link ProofreadState#NONE} when it has nothing left
      * @return a ledger that starts where the work stands and shows no time left until it has timed its own steps
      */
+    // test seam: reconstruction from stored counts; the reopen path is not yet covered end to end
     static ProgressLedger rebuilt(final RunClock clock, final List<ChunkState> chunks, final ProofreadState windows) {
         Objects.requireNonNull(chunks, "chunks");
         final ProgressLedger ledger = new ProgressLedger(clock);

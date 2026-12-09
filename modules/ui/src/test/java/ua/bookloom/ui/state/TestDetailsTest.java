@@ -41,6 +41,20 @@ class TestDetailsTest {
         return new StageChip(stage, StageStatus.PASSED, null, null, Duration.ofMillis(1200), 7, exchange);
     }
 
+    private static TestDetail detailOf(
+            final Messages messages, final VerificationStage stage, final List<StageChip> chips) {
+        return detailOf(messages, stage, chips, false, new TestDetails.Subject("Ollama", false, true));
+    }
+
+    private static TestDetail detailOf(
+            final Messages messages,
+            final VerificationStage stage,
+            final List<StageChip> chips,
+            final boolean running,
+            final TestDetails.Subject subject) {
+        return TestDetails.of(messages, stage, chips, running, subject, TestLive.NONE);
+    }
+
     private static List<Metric> metricsOf(final TestDetail detail) {
         return detail.metrics();
     }
@@ -48,14 +62,8 @@ class TestDetailsTest {
     // IF the inference figures were not all shown, THEN a slow model could not be told from a fast one.
     @Test
     void of_inferencePassed_isGreenWithTheSixFigures() {
-        final TestDetail detail = TestDetails.of(
-                EN,
-                VerificationStage.INFERENCE,
-                List.of(passed(VerificationStage.INFERENCE, CHAT)),
-                false,
-                "Ollama",
-                false,
-                true);
+        final TestDetail detail =
+                detailOf(EN, VerificationStage.INFERENCE, List.of(passed(VerificationStage.INFERENCE, CHAT)));
 
         assertThat(detail.severity()).isEqualTo(Severity.OK);
         assertThat(detail.verdict()).isEqualTo("The model replied correctly. Translation can start.");
@@ -73,14 +81,8 @@ class TestDetailsTest {
     // IF the request line were built from anything but the exchange, THEN it could name an address that was not used.
     @Test
     void of_inferencePassed_showsTheRequestTheCurlAndBothBodies() {
-        final TestDetail detail = TestDetails.of(
-                EN,
-                VerificationStage.INFERENCE,
-                List.of(passed(VerificationStage.INFERENCE, CHAT)),
-                false,
-                "Ollama",
-                false,
-                true);
+        final TestDetail detail =
+                detailOf(EN, VerificationStage.INFERENCE, List.of(passed(VerificationStage.INFERENCE, CHAT)));
 
         assertThat(detail.requestLine()).isEqualTo("POST http://127.0.0.1:11434/api/chat");
         assertThat(detail.curl()).contains("Authorization: Bearer ••••").doesNotContain("sk-");
@@ -93,14 +95,8 @@ class TestDetailsTest {
         final VerificationExchange tags =
                 new VerificationExchange("GET", "http://127.0.0.1:11434/api/tags", "", "", 200, null, null, false);
 
-        final TestDetail detail = TestDetails.of(
-                EN,
-                VerificationStage.CONNECTION,
-                List.of(passed(VerificationStage.CONNECTION, tags)),
-                false,
-                "Ollama",
-                false,
-                true);
+        final TestDetail detail =
+                detailOf(EN, VerificationStage.CONNECTION, List.of(passed(VerificationStage.CONNECTION, tags)));
 
         assertThat(detail.verdict()).isEqualTo("Ollama answers.");
         assertThat(detail.body()).isEqualTo("(no body)");
@@ -111,14 +107,8 @@ class TestDetailsTest {
 
     @Test
     void of_modelsPassed_showsTheCountAndThatTheChosenOneIsListed() {
-        final TestDetail detail = TestDetails.of(
-                EN,
-                VerificationStage.MODELS,
-                List.of(passed(VerificationStage.MODELS, CHAT)),
-                false,
-                "Ollama",
-                false,
-                true);
+        final TestDetail detail =
+                detailOf(EN, VerificationStage.MODELS, List.of(passed(VerificationStage.MODELS, CHAT)));
 
         assertThat(detail.verdict()).isEqualTo("The list of models was read and the chosen model is in it.");
         assertThat(metricsOf(detail))
@@ -133,14 +123,12 @@ class TestDetailsTest {
     // IF the models test claimed a chosen model when none was chosen (LAN-6), THEN it would report a check never made.
     @Test
     void of_modelsPassedWithNoModelChosen_saysOnlyThatTheListWasRead() {
-        final TestDetail detail = TestDetails.of(
+        final TestDetail detail = detailOf(
                 EN,
                 VerificationStage.MODELS,
                 List.of(passed(VerificationStage.MODELS, CHAT)),
                 false,
-                "Ollama",
-                false,
-                false);
+                new TestDetails.Subject("Ollama", false, false));
 
         assertThat(detail.verdict()).isEqualTo("The list of models was read. No model is chosen yet.");
         assertThat(metricsOf(detail)).extracting(Metric::name, Metric::value).contains(tuple("chosen", "–"));
@@ -158,8 +146,7 @@ class TestDetailsTest {
                 0,
                 null);
 
-        final TestDetail detail =
-                TestDetails.of(EN, VerificationStage.MODELS, List.of(soft), false, "Ollama", false, true);
+        final TestDetail detail = detailOf(EN, VerificationStage.MODELS, List.of(soft));
 
         assertThat(detail.severity()).isEqualTo(Severity.WARN);
         assertThat(detail.verdict()).isEqualTo("The server answers, but its list of models could not be read.");
@@ -171,8 +158,7 @@ class TestDetailsTest {
         final AppError rejected = AppError.of(ErrorCode.upstream, "Upstream", "The server failed.");
         final StageChip failed = new StageChip(VerificationStage.CONNECTION, StageStatus.FAILED, rejected, null);
 
-        final TestDetail detail =
-                TestDetails.of(EN, VerificationStage.CONNECTION, List.of(failed), false, "Ollama", false, true);
+        final TestDetail detail = detailOf(EN, VerificationStage.CONNECTION, List.of(failed));
 
         assertThat(metricsOf(detail)).extracting(Metric::name, Metric::value).contains(tuple("status", "–"));
     }
@@ -182,8 +168,7 @@ class TestDetailsTest {
         final AppError unreachable = AppError.of(ErrorCode.unreachable, "Unreachable", "The server did not answer.");
         final StageChip failed = new StageChip(VerificationStage.CONNECTION, StageStatus.FAILED, unreachable, null);
 
-        final TestDetail detail =
-                TestDetails.of(EN, VerificationStage.CONNECTION, List.of(failed), false, "Ollama", false, true);
+        final TestDetail detail = detailOf(EN, VerificationStage.CONNECTION, List.of(failed));
 
         assertThat(detail.severity()).isEqualTo(Severity.ERR);
         assertThat(detail.verdict()).isEqualTo("This test did not pass: The server did not answer.");
@@ -194,16 +179,24 @@ class TestDetailsTest {
     // IF a local program that is simply closed read "could not be reached", THEN the person would not know to open it.
     @Test
     void of_localProgramUnreachable_saysTheProgramIsNotOpen() {
-        final TestDetail detail =
-                TestDetails.of(EN, VerificationStage.CONNECTION, List.of(unreachable()), false, "Ollama", true, true);
+        final TestDetail detail = detailOf(
+                EN,
+                VerificationStage.CONNECTION,
+                List.of(unreachable()),
+                false,
+                new TestDetails.Subject("Ollama", true, true));
 
         assertThat(detail.verdict()).isEqualTo("Ollama is not open. Open the app, then test again.");
     }
 
     @Test
     void of_localProgramUnreachableInUkrainian_saysTheProgramIsNotOpenInUkrainian() {
-        final TestDetail detail =
-                TestDetails.of(UK, VerificationStage.CONNECTION, List.of(unreachable()), false, "Ollama", true, true);
+        final TestDetail detail = detailOf(
+                UK,
+                VerificationStage.CONNECTION,
+                List.of(unreachable()),
+                false,
+                new TestDetails.Subject("Ollama", true, true));
 
         assertThat(detail.verdict()).isEqualTo("Ollama не відкрито. Відкрийте застосунок і перевірте ще раз.");
     }
@@ -220,8 +213,12 @@ class TestDetailsTest {
         final AppError rejected = AppError.of(ErrorCode.upstream, "Upstream", "The server failed.");
         final StageChip failed = new StageChip(VerificationStage.CONNECTION, StageStatus.FAILED, rejected, null);
 
-        final TestDetail detail =
-                TestDetails.of(EN, VerificationStage.CONNECTION, List.of(failed), false, "Ollama", true, true);
+        final TestDetail detail = detailOf(
+                EN,
+                VerificationStage.CONNECTION,
+                List.of(failed),
+                false,
+                new TestDetails.Subject("Ollama", true, true));
 
         assertThat(detail.verdict()).isEqualTo("This test did not pass: The server failed.");
     }
@@ -232,8 +229,7 @@ class TestDetailsTest {
         final AppError unreachable = AppError.of(ErrorCode.unreachable, "Unreachable", "The server did not answer.");
         final StageChip failed = new StageChip(VerificationStage.CONNECTION, StageStatus.FAILED, unreachable, null);
 
-        final TestDetail detail =
-                TestDetails.of(UK, VerificationStage.CONNECTION, List.of(failed), false, "Ollama", false, true);
+        final TestDetail detail = detailOf(UK, VerificationStage.CONNECTION, List.of(failed));
 
         assertThat(detail.verdict())
                 .isEqualTo("Перевірка не пройшла: За адресою моделі ШІ ніщо не відповідає. Перевірте, чи відкрито її"
@@ -251,8 +247,12 @@ class TestDetailsTest {
                 null);
         final StageChip failed = new StageChip(VerificationStage.CONNECTION, StageStatus.FAILED, wrongPath, null);
 
-        final TestDetail detail =
-                TestDetails.of(UK, VerificationStage.CONNECTION, List.of(failed), false, "LM Studio", true, true);
+        final TestDetail detail = detailOf(
+                UK,
+                VerificationStage.CONNECTION,
+                List.of(failed),
+                false,
+                new TestDetails.Subject("LM Studio", true, true));
 
         assertThat(detail.verdict()).contains("/v1");
     }
@@ -263,8 +263,7 @@ class TestDetailsTest {
         final StageChip failed = new StageChip(VerificationStage.CONNECTION, StageStatus.FAILED, null, null);
         final StageChip skipped = new StageChip(VerificationStage.INFERENCE, StageStatus.SKIPPED, null, null);
 
-        final TestDetail detail =
-                TestDetails.of(EN, VerificationStage.INFERENCE, List.of(failed, skipped), false, "Ollama", false, true);
+        final TestDetail detail = detailOf(EN, VerificationStage.INFERENCE, List.of(failed, skipped));
 
         assertThat(detail.severity()).isEqualTo(Severity.WARN);
         assertThat(detail.verdict()).isEqualTo("Not attempted — the connection failed first.");
@@ -276,8 +275,7 @@ class TestDetailsTest {
     void of_notReportedAfterAFailedConnectionInUkrainian_saysItWasNotAttempted() {
         final StageChip failed = new StageChip(VerificationStage.CONNECTION, StageStatus.FAILED, null, null);
 
-        final TestDetail detail =
-                TestDetails.of(UK, VerificationStage.MODELS, List.of(failed), false, "Ollama", false, true);
+        final TestDetail detail = detailOf(UK, VerificationStage.MODELS, List.of(failed));
 
         assertThat(detail.severity()).isEqualTo(Severity.WARN);
         assertThat(detail.verdict()).isEqualTo("Не перевірялося — спершу не вдалося з’єднатися.");
@@ -286,7 +284,7 @@ class TestDetailsTest {
 
     @Test
     void of_nothingRunYet_isInfoThatSaysInferenceChecksAllThree() {
-        final TestDetail detail = TestDetails.of(EN, VerificationStage.MODELS, List.of(), false, "Ollama", false, true);
+        final TestDetail detail = detailOf(EN, VerificationStage.MODELS, List.of());
 
         assertThat(detail.severity()).isEqualTo(Severity.INFO);
         assertThat(detail.verdict()).isEqualTo("Not tested yet. Test inference checks all three.");
@@ -295,8 +293,8 @@ class TestDetailsTest {
 
     @Test
     void of_running_isInfoTesting() {
-        final TestDetail detail =
-                TestDetails.of(EN, VerificationStage.INFERENCE, List.of(), true, "Ollama", false, true);
+        final TestDetail detail = detailOf(
+                EN, VerificationStage.INFERENCE, List.of(), true, new TestDetails.Subject("Ollama", false, true));
 
         assertThat(detail.severity()).isEqualTo(Severity.INFO);
         assertThat(detail.verdict()).isEqualTo("Testing...");
@@ -326,28 +324,15 @@ class TestDetailsTest {
 
     @Test
     void of_inferencePassedInUkrainian_readsInUkrainian() {
-        final TestDetail detail = TestDetails.of(
-                UK,
-                VerificationStage.INFERENCE,
-                List.of(passed(VerificationStage.INFERENCE, CHAT)),
-                false,
-                "Ollama",
-                false,
-                true);
+        final TestDetail detail =
+                detailOf(UK, VerificationStage.INFERENCE, List.of(passed(VerificationStage.INFERENCE, CHAT)));
 
         assertThat(detail.verdict()).isEqualTo("Модель відповіла правильно. Можна починати переклад.");
         assertThat(metricsOf(detail)).extracting(Metric::label).contains("Швидкість", "Перший токен");
     }
 
     private static List<Metric> inferenceMetrics(final VerificationExchange exchange) {
-        return TestDetails.of(
-                        EN,
-                        VerificationStage.INFERENCE,
-                        List.of(passed(VerificationStage.INFERENCE, exchange)),
-                        false,
-                        "Ollama",
-                        false,
-                        true)
+        return detailOf(EN, VerificationStage.INFERENCE, List.of(passed(VerificationStage.INFERENCE, exchange)))
                 .metrics();
     }
 

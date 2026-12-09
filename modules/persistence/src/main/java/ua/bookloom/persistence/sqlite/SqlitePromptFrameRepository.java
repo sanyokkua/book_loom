@@ -49,6 +49,7 @@ public final class SqlitePromptFrameRepository implements PromptFrameRepository 
                 h -> ProjectDocs.read(h, codec, projectId, DocKind.PROMPT_FRAME, hash, PromptFrame.class));
     }
 
+    // test seam: implements the port's probe that shows a fixed prompt part is stored once
     @Override
     public Result<List<PromptFrame>> all(final String projectId) {
         Objects.requireNonNull(projectId, PROJECT_ID);

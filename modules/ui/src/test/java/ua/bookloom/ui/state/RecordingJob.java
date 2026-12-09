@@ -13,7 +13,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobListener;
 import ua.bookloom.api.pipeline.JobReport;
-import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.PausePoint;
 import ua.bookloom.api.pipeline.Subscription;
 import ua.bookloom.api.pipeline.TranslationJob;
@@ -168,11 +167,6 @@ public final class RecordingJob implements TranslationJob {
     /** The set of the last {@code pauseAt} call, or empty when none was made. */
     public Set<PausePoint> pausePoints() {
         return pausePoints;
-    }
-
-    @Override
-    public JobState state() {
-        return JobState.RUNNING;
     }
 
     /** Makes the next {@code subscribe} throw, the way a job that cannot accept a listener would. */

@@ -140,7 +140,7 @@ abstract class TranslatingScreenTestBase extends ImportScreenTestBase {
     void showLive(final LiveCalls calls) {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
         mirror().live().publishCalls(calls);
         WaitForAsyncUtils.waitForFxEvents();

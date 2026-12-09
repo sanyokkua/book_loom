@@ -26,18 +26,6 @@ public final class TypographyNormalizer {
     private static final Pattern THREE_DOTS = Pattern.compile("\\.{3}");
 
     /**
-     * Normalises one target text.
-     *
-     * @param maskedText a target with its {@code ⟦gN⟧} tokens in place
-     * @param targetLanguage the BCP 47 tag of the language the text is written in; a language with no line in the
-     *     typography and quote tables gets the neutral treatment, which leaves quote marks alone
-     * @return the text and what was changed in it; the same text with nothing counted when it was already right
-     */
-    public static Normalisation normalise(final String maskedText, final String targetLanguage) {
-        return normalise("", maskedText, targetLanguage);
-    }
-
-    /**
      * Normalises one target text, with its source at hand for the speech rewrites that compare the two.
      *
      * @param maskedSource the segment's masked source; empty when unknown, which turns off the rewrites that need it

@@ -52,23 +52,6 @@ import ua.bookloom.api.document.SkeletonAnchor;
 public final class SkeletonAnchors {
 
     /**
-     * Writes one segment's target into the run its anchor addresses, and touches nothing else in the tree.
-     *
-     * <p>A single write is a whole plan of one, so this is safe on its own. A caller with several segments to
-     * write MUST use {@link #writeBackAll} instead — writing them one call at a time is exactly the defect the
-     * class Javadoc describes.
-     *
-     * @param root the unit's walk root, the same element the walker was given
-     * @param anchor the segment's anchor; must be a {@link NodeAnchor}
-     * @param targetInner the translated inner content, parsed as markup rather than inserted as literal text
-     */
-    public static void writeBack(TreeNode root, SkeletonAnchor anchor, String targetInner) {
-        Objects.requireNonNull(anchor, "anchor");
-        Objects.requireNonNull(targetInner, "targetInner");
-        writeBackAll(root, List.of(new PendingWrite(anchor, targetInner)));
-    }
-
-    /**
      * Writes every supplied segment's target into the run its anchor addresses, resolving all of them against the
      * tree as it stands before the first write.
      *

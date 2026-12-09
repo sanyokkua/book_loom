@@ -158,8 +158,8 @@ class OversizedSegmentTest {
         final Segment segment = segments(text).getFirst();
         final UppercasingModel model = new UppercasingModel();
 
-        final Result<DraftOutcome> result =
-                translator(model).translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET);
+        final Result<DraftOutcome> result = translator(model)
+                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET, false);
 
         assertThat(segment.masked()).hasSize(10_399);
         assertThat(TokenEstimator.estimate(segment.masked(), "en")).isEqualTo(2917);
@@ -183,7 +183,7 @@ class OversizedSegmentTest {
         final Segment segment = segments(SENTENCE.repeat(400).stripTrailing()).getFirst();
 
         final DraftOutcome.Drafted drafted = DraftStepFixtures.drafted(translator(new UppercasingModel())
-                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET));
+                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET, false));
 
         assertThat(drafted.inPieces()).isTrue();
     }
@@ -193,7 +193,7 @@ class OversizedSegmentTest {
         final Segment segment = segments("The sea was calm tonight.").getFirst();
 
         final DraftOutcome.Drafted drafted = DraftStepFixtures.drafted(translator(new UppercasingModel())
-                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET));
+                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET, false));
 
         assertThat(drafted.inPieces()).isFalse();
     }
@@ -205,8 +205,8 @@ class OversizedSegmentTest {
         final Segment segment = segments(text).getFirst();
         final UppercasingModel model = new UppercasingModel();
 
-        final Result<DraftOutcome> result =
-                translator(model).translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET);
+        final Result<DraftOutcome> result = translator(model)
+                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET, false);
 
         assertThat(segment.masked()).contains("⟦g0⟧Ends here. Starts there.⟦g1⟧");
         assertThat(model.textBodies()).hasSizeGreaterThan(1);
@@ -222,7 +222,7 @@ class OversizedSegmentTest {
         final UppercasingModel model = new UppercasingModel();
 
         final Result<DraftOutcome> result = translator(model)
-                .translateSplit(huge, previousPair(huge), ProtectedMask.none(huge.masked()), splitter, BUDGET);
+                .translateSplit(huge, previousPair(huge), ProtectedMask.none(huge.masked()), splitter, BUDGET, false);
 
         assertThat(huge.id()).isEqualTo("Book.md:1");
         assertThat(model.requests()).hasSize(1);

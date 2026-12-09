@@ -12,7 +12,6 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ModelProfile;
-import ua.bookloom.api.llm.ModelWindow;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.pipeline.chunk.TokenEstimator;
 import ua.bookloom.pipeline.memory.ProtectedMask;
@@ -105,50 +104,6 @@ public final class ContextBuilder {
                 name, ChatRequests.messagesOf(Objects.requireNonNull(plan.data(), "plan")), limit, false);
     }
 
-    /**
-     * Plans one call's prompt with no window: the focus alone, no previous pair, no next source.
-     *
-     * @param kind the non-null kind of call
-     * @param focus the non-null items the call works on; at least one for a translate-family call
-     * @param map the non-null book map
-     * @param frame the non-null run frame
-     * @param profile the non-null profile of the model the call goes to
-     * @return as {@link #plan(CallKind, Window, BookMap, RunFrame, ModelProfile, List)}
-     */
-    public Result<PromptPlan> plan(
-            final CallKind kind,
-            final Focus focus,
-            final BookMap map,
-            final RunFrame frame,
-            final ModelProfile profile) {
-        Objects.requireNonNull(focus, "focus");
-        return plan(kind, Window.of(focus), map, frame, profile, List.of());
-    }
-
-    /**
-     * Plans one call's prompt.
-     *
-     * @param kind the non-null kind of call
-     * @param window the non-null window: the items the call works on, at least one for a translate-family call, with
-     *     the segments before them and the next source
-     * @param map the non-null book map, whose entries the window names reach block 9
-     * @param frame the non-null run frame
-     * @param profile the non-null profile of the model the call goes to
-     * @param masks the non-null masks of the focus items, whose tokens a locked entry is listed by; empty when nothing
-     *     is hidden
-     * @return the plan, or {@link ErrorCode#validation} for a kind the builder does not plan or a translate-family
-     *     call with no item, or {@link ErrorCode#internal} when the plan cannot be built
-     */
-    public Result<PromptPlan> plan(
-            final CallKind kind,
-            final Window window,
-            final BookMap map,
-            final RunFrame frame,
-            final ModelProfile profile,
-            final List<ProtectedMask> masks) {
-        return planFitted(kind, window, map, frame, profile, masks).map(FittedPlan::plan);
-    }
-
     /** What a call's user blocks read beside the run frame. */
     private record CallWindow(Window window, BookMap map, CallInputs inputs) {}
 
@@ -161,31 +116,6 @@ public final class ContextBuilder {
     public record FittedPlan(PromptPlan plan, int keptItems) {}
 
     /**
-     * Plans one call's prompt fitted to its budgets, as {@link #plan(CallKind, Window, BookMap, RunFrame, ModelProfile,
-     * List)} does, and says how many items it kept.
-     *
-     * @param kind the non-null kind of call
-     * @param window the non-null window
-     * @param map the non-null book map
-     * @param frame the non-null run frame
-     * @param profile the non-null profile of the model the call goes to
-     * @param masks the non-null masks of the focus items, in the items' order
-     * @return the fitted plan, or the errors {@link #plan(CallKind, Window, BookMap, RunFrame, ModelProfile, List)}
-     *     names
-     */
-    public Result<FittedPlan> planFitted(
-            final CallKind kind,
-            final Window window,
-            final BookMap map,
-            final RunFrame frame,
-            final ModelProfile profile,
-            final List<ProtectedMask> masks) {
-        Objects.requireNonNull(profile, "profile");
-        return planFitted(
-                kind, window, map, frame, profile, CallInputs.of(masks, ModelWindow.of(profile.context(), null)));
-    }
-
-    /**
      * Plans one call's prompt fitted to its budgets for the window a run latched, with what only this call adds.
      *
      * @param kind the non-null kind of call
@@ -194,8 +124,8 @@ public final class ContextBuilder {
      * @param frame the non-null run frame
      * @param profile the non-null profile of the model the call goes to
      * @param inputs the non-null masks, window size, memory lines and kind extra of the call
-     * @return the fitted plan, or the errors {@link #plan(CallKind, Window, BookMap, RunFrame, ModelProfile, List)}
-     *     names
+     * @return the fitted plan, or {@link ErrorCode#validation} for a kind the builder does not plan or a
+     *     translate-family call with no item, or {@link ErrorCode#internal} when the plan cannot be built
      */
     public Result<FittedPlan> planFitted(
             final CallKind kind,

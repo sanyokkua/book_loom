@@ -36,7 +36,7 @@ class TranslatingHelpLineTest extends TranslatingScreenTestBase {
     private void runningWithABookOpen() throws Exception {
         readyToStart();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
     }
 

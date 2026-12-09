@@ -31,17 +31,6 @@ final class RecoverySchedule {
             Duration.ofMinutes(10));
 
     /**
-     * The wait before a wake.
-     *
-     * @param wake the wake about to be waited for, counted from one
-     * @param down how long the outage has lasted so far, never negative
-     * @return the wait, or empty once the outage has lasted {@link #MAX_OUTAGE}
-     */
-    static Optional<Duration> delayBefore(final int wake, final Duration down) {
-        return delayBefore(wake, down, MAX_OUTAGE);
-    }
-
-    /**
      * The wait before a wake, for a run that waits through outages of up to {@code maxOutage}.
      *
      * @param wake the wake about to be waited for, counted from one

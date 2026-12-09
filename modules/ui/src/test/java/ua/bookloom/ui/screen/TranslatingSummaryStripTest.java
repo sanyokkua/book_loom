@@ -36,7 +36,7 @@ class TranslatingSummaryStripTest extends TranslatingScreenTestBase {
     private void running(final JobProgress progress) {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
         mirror().publishProgress(progress);
         WaitForAsyncUtils.waitForFxEvents();
@@ -55,7 +55,7 @@ class TranslatingSummaryStripTest extends TranslatingScreenTestBase {
                         .mapToObj(i -> new FlaggedRow("s-" + i, "ch7 · p" + i, List.of(), null))
                         .toList());
         mirror().live().publishSuspicious(doubted);
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
     }
 

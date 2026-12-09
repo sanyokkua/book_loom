@@ -42,7 +42,7 @@ class TaggedLogFollowTest extends TranslatingScreenTestBase {
     }
 
     private void running() {
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         WaitForAsyncUtils.waitForFxEvents();
         showTranslating();
         publish(ua.bookloom.ui.state.RunState.RUNNING);

@@ -256,7 +256,7 @@ class PromptShapeTest {
             return PlannedPrompts.filledAnalysisText(name, FRAME, MASKED, ChatRole.SYSTEM);
         }
         return name.systemSlots().isPresent()
-                ? TEMPLATES.renderSystem(name, FRAME)
+                ? TEMPLATES.renderSystem(name, FRAME, Map.of())
                 : PlannedPrompts.plan(PromptName.TRANSLATE, MASKED).systemText();
     }
 

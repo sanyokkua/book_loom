@@ -107,25 +107,12 @@ public final class SetupHelper {
     }
 
     /**
-     * The port the proposals are asked of, for the work a caller passes to {@link #run}.
+     * The port the proposals are asked of, for the work a caller passes to {@link #runShown}.
      *
      * @return the assistant; never null
      */
     public SetupAssistant assistant() {
         return assistant;
-    }
-
-    /**
-     * Starts one proposal. FX thread only.
-     *
-     * @param kind the model work it is registered as
-     * @param work asks the assistant with the model it is given
-     * @param done receives the answer on the FX thread, once
-     * @return empty when it started, else why it did not, in which case {@code done} is never called
-     */
-    public <T> Optional<Refusal> run(
-            final ActivityKind kind, final Function<ChatModel, Result<T>> work, final Consumer<Result<T>> done) {
-        return runShown(kind, (model, progress) -> work.apply(model), done);
     }
 
     /**
@@ -149,24 +136,7 @@ public final class SetupHelper {
     }
 
     /**
-     * Starts one proposal whose answer needs the person's decision: when {@code offerOf} gives an offer, the activity
-     * stays registered with it after the work has ended, so its dialog stays open until the offer's action, Cancel or
-     * Esc; with no offer (a failure, a stop) it ends as any other. FX thread only.
-     *
-     * @param kind the model work it is registered as
-     * @param work as for {@link #runShown}
-     * @param offerOf receives the answer on the FX thread, once, and gives what the person may do with it
-     * @return empty when it started, else why it did not, in which case {@code offerOf} is never called
-     */
-    public <T> Optional<Refusal> runForDecision(
-            final ActivityKind kind,
-            final BiFunction<ChatModel, Consumer<JobEvent>, Result<T>> work,
-            final Function<Result<T>, Optional<ResultOffer>> offerOf) {
-        return runForDecision(kind, work, offerOf, (answer, reads) -> List.of());
-    }
-
-    /**
-     * As {@link #runForDecision(ActivityKind, BiFunction, Function)}, and the dialog's "What it decides" rows follow
+     * Starts one proposal for the person to decide on, and the dialog's "What it decides" rows follow
      * the samples read while the work runs and become what {@code decided} says once the answer has arrived.
      *
      * @param decided the rows of the final answer, given the answer and what each sample read
@@ -189,7 +159,7 @@ public final class SetupHelper {
     }
 
     /**
-     * As {@link #runForDecision(ActivityKind, BiFunction, Function)} for work that is one step the person can read in
+     * As {@link #runForDecision(ActivityKind, BiFunction, Function, BiFunction)} for work that is one step the person can read in
      * plain words: the dialog shows that one step, what was sent to the model and what came back, instead of one step
      * per raw model call. FX thread only.
      *

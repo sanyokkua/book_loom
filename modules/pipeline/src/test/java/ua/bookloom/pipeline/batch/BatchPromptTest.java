@@ -162,11 +162,11 @@ class BatchPromptTest {
         final List<Example> examples = examplesIn(system);
 
         assertThat(examples).hasSize(1);
-        assertThat(examples)
-                .allSatisfy(example -> assertThat(parser.parse(example.reply().strip(), itemsOf(example), "en", "uk")
-                                .isClean())
-                        .as(example.reply())
-                        .isTrue());
+        assertThat(examples).allSatisfy(example -> {
+            final BatchReply parsed = parser.parse(example.reply().strip(), itemsOf(example), "en", "uk");
+            assertThat(parsed.failingIds()).as(example.reply()).isEmpty();
+            assertThat(parsed.count(ItemStatus.EXTRA)).as(example.reply()).isZero();
+        });
     }
 
     private record Example(String items, String reply) {}

@@ -159,7 +159,7 @@ class SuggestTargetsContextTest {
     void suggest_everyRenderingHolds_makesOneCall() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(says("Arlo", "Арло", "Venn", "Венн"));
 
-        suggest.suggest(List.of(ARLO, VENN), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
+        suggest.suggest(List.of(ARLO, VENN), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(model.requests()).hasSize(1);
     }
@@ -170,8 +170,8 @@ class SuggestTargetsContextTest {
         final ScriptedChatModel model =
                 new ScriptedChatModel().answer(says("Arlo", "Arlo")).answer(Result.err(failure));
 
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(ARLO), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
+        final Result<List<Suggestion>> suggested = suggest.suggest(
+                List.of(ARLO), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(suggested.error()).isEqualTo(failure);
     }
@@ -183,8 +183,8 @@ class SuggestTargetsContextTest {
         final ScriptedChatModel model =
                 new ScriptedChatModel().answer(says("Arlo", "Arlo")).answer(says("Arlo", "Арло"));
 
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(ARLO), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
+        final Result<List<Suggestion>> suggested = suggest.suggest(
+                List.of(ARLO), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Арло");
         assertThat(model.requests()).hasSize(2);
@@ -197,8 +197,8 @@ class SuggestTargetsContextTest {
                 .answer(says("KESSEL OPTIK", "KESSEL OPTIK"))
                 .answer(says("KESSEL OPTIK", "Кессел Оптік"));
 
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(KESSEL), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
+        final Result<List<Suggestion>> suggested = suggest.suggest(
+                List.of(KESSEL), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Кессел Оптік");
         assertThat(model.requests()).hasSize(2);
@@ -209,7 +209,7 @@ class SuggestTargetsContextTest {
         final ScriptedChatModel model = new ScriptedChatModel().answer(says("ZX-81", "ZX-81"));
 
         final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(ZX), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
+                suggest.suggest(List.of(ZX), BOOK, EN_UK, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("ZX-81");
         assertThat(model.requests()).hasSize(1);
@@ -219,8 +219,8 @@ class SuggestTargetsContextTest {
     void suggest_copyInTheSameScript_isAllowed() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(says("Arlo", "Arlo"));
 
-        final Result<List<Suggestion>> suggested =
-                suggest.suggest(List.of(ARLO), BOOK, EN_DE, NamePolicy.TRANSLITERATE, calls(model));
+        final Result<List<Suggestion>> suggested = suggest.suggest(
+                List.of(ARLO), BOOK, EN_DE, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Arlo");
         assertThat(model.requests()).hasSize(1);

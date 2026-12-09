@@ -283,7 +283,7 @@ class ProofreadResumeTest {
         ok(project.stores().glossary().add(hale));
         final GlossaryEntry renamed = locked(project, "Hale", "Гейл");
         ok(project.stores().glossary().update(renamed));
-        DeferralRegister.termChanged(hale, renamed, decided(project))
+        DeferralRegister.termChanged(hale, renamed, decided(project), null)
                 .forEach(deferral -> ok(project.deferrals().add(deferral)));
     }
 

@@ -104,18 +104,6 @@ public final class StepAnnouncer {
         ended(kind, key, result);
     }
 
-    /** Ends every open step of {@code kind} whose key starts with {@code keyPrefix}, in the order they started. */
-    public void endOpen(final StepKind kind, final String keyPrefix, final StepResult result) {
-        Objects.requireNonNull(keyPrefix, "keyPrefix");
-        final var matching = steps.values().stream()
-                .filter(step ->
-                        step.kind() == kind && step.key().startsWith(keyPrefix) && open.remove(kind + "|" + step.key()))
-                .toList();
-        for (final Open step : matching) {
-            end(step, result);
-        }
-    }
-
     private void end(final Open step, final StepResult result) {
         emit(new StepChanged(step.kind(), step.label(), step.index(), StepState.ENDED, step.itemRef(), result));
     }

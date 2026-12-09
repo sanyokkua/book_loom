@@ -59,7 +59,7 @@ class RetryDraftLogTest {
         final Desk desk = flagged(JobState.PAUSED);
 
         desk.reviewDesk(ReviewMode.ASSISTED)
-                .retry(desk.projectId(), FLAGGED_ID, RetryDraftTest.NOTE, true, RetryDraftTest.passing());
+                .retry(desk.projectId(), FLAGGED_ID, RetryDraftTest.NOTE, true, RetryDraftTest.passing(), event -> {});
 
         assertThat(lines(Level.INFO)).contains("retry segment=ch05.xhtml:11 status=ACCEPTED reviewed=true");
         assertThat(lines(Level.DEBUG))
@@ -79,7 +79,8 @@ class RetryDraftLogTest {
         bookloom.setLevel(Level.DEBUG);
         final Desk desk = flagged(JobState.RUNNING);
 
-        desk.reviewDesk(ReviewMode.ASSISTED).retry(desk.projectId(), FLAGGED_ID, null, false, RetryDraftTest.passing());
+        desk.reviewDesk(ReviewMode.ASSISTED)
+                .retry(desk.projectId(), FLAGGED_ID, null, false, RetryDraftTest.passing(), event -> {});
 
         assertThat(lines(Level.WARN)).contains("retry refused segment=ch05.xhtml:11 code=busy");
     }
@@ -94,7 +95,13 @@ class RetryDraftLogTest {
         withContext(desk, FLAGGED_ID, RetryDraftTest.SNAPSHOT);
 
         desk.reviewDesk(ReviewMode.ASSISTED)
-                .retry(desk.projectId(), FLAGGED_ID, null, false, RetryDraftTest.answering(RetryDraftTest.TOO_SHORT));
+                .retry(
+                        desk.projectId(),
+                        FLAGGED_ID,
+                        null,
+                        false,
+                        RetryDraftTest.answering(RetryDraftTest.TOO_SHORT),
+                        event -> {});
 
         assertThat(lines(Level.DEBUG))
                 .anyMatch(line -> line.startsWith("retry failed on an accepted segment=ch05.xhtml:11; stored record"));
@@ -108,7 +115,7 @@ class RetryDraftLogTest {
         final Desk desk = flagged(JobState.PAUSED);
 
         desk.reviewDesk(ReviewMode.ASSISTED)
-                .retry(desk.projectId(), FLAGGED_ID, RetryDraftTest.NOTE, true, RetryDraftTest.passing());
+                .retry(desk.projectId(), FLAGGED_ID, RetryDraftTest.NOTE, true, RetryDraftTest.passing(), event -> {});
 
         assertThat(lines(Level.DEBUG)).noneMatch(line -> line.contains("Чудовисько") || line.contains("formal"));
     }
@@ -120,7 +127,7 @@ class RetryDraftLogTest {
         final Desk desk = flagged(JobState.PAUSED);
 
         desk.reviewDesk(ReviewMode.ASSISTED)
-                .retry(desk.projectId(), FLAGGED_ID, RetryDraftTest.NOTE, true, RetryDraftTest.passing());
+                .retry(desk.projectId(), FLAGGED_ID, RetryDraftTest.NOTE, true, RetryDraftTest.passing(), event -> {});
 
         assertThat(appender.list)
                 .filteredOn(event -> event.getLevel() == Level.TRACE)

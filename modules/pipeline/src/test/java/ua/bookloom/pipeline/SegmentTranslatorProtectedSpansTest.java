@@ -48,11 +48,11 @@ class SegmentTranslatorProtectedSpansTest {
     @Test
     void translate_lockedNameHidden_isSentAsATokenAndAcceptedAsTheEnteredName() {
         final Segment segment = markdownSegment("Hale opened the *old* door.");
-        final ProtectedMask mask = ProtectedSpans.mask(segment, "en", ForeignPassagePolicy.KEEP, List.of(HALE));
+        final ProtectedMask mask = ProtectedSpans.mask(segment, "en", null, ForeignPassagePolicy.KEEP, List.of(HALE));
         final ScriptedChatModel model = TranslationJobTestSupport.replies("⟦g2⟧ відчинив ⟦g0⟧старі⟦g1⟧ двері.");
 
-        final Result<DraftOutcome> result =
-                translator(segment, mask, model, BookFormat.MARKDOWN).translate(segment, null, mask);
+        final Result<DraftOutcome> result = translator(segment, mask, model, BookFormat.MARKDOWN)
+                .translateSplit(segment, null, mask, DraftStepFixtures.NEVER_SPLITS, Integer.MAX_VALUE, false);
 
         assertThat(model.requests().getFirst().messages().get(1).content())
                 .contains("<s id=\"1\">⟦g2⟧ opened the ⟦g0⟧old⟦g1⟧ door.</s>")
@@ -68,12 +68,13 @@ class SegmentTranslatorProtectedSpansTest {
     @Test
     void repairCall_replyDroppedTheNamesToken_repairsWithTheSameHiddenTextAndAllowance() {
         final Segment segment = markdownSegment("Hale opened the *old* door.");
-        final ProtectedMask mask = ProtectedSpans.mask(segment, "en", ForeignPassagePolicy.KEEP, List.of(HALE));
+        final ProtectedMask mask = ProtectedSpans.mask(segment, "en", null, ForeignPassagePolicy.KEEP, List.of(HALE));
         final ScriptedChatModel model = TranslationJobTestSupport.replies(
                 "Він відчинив ⟦g0⟧старі⟦g1⟧ двері.", "⟦g2⟧ відчинив ⟦g0⟧старі⟦g1⟧ двері.");
         final SegmentTranslator translator = translator(segment, mask, model, BookFormat.MARKDOWN);
 
-        final DraftOutcome.Drafted draft = DraftStepFixtures.drafted(translator.translate(segment, null, mask));
+        final DraftOutcome.Drafted draft = DraftStepFixtures.drafted(translator.translateSplit(
+                segment, null, mask, DraftStepFixtures.NEVER_SPLITS, Integer.MAX_VALUE, false));
         final Result<RepairReply> repaired = translator
                 .repairCall(segment, null, mask)
                 .send(
@@ -95,15 +96,15 @@ class SegmentTranslatorProtectedSpansTest {
     @Test
     void translate_replyIsNotJson_structuralRepairAlsoShowsTheHiddenText() {
         final Segment segment = markdownSegment("Hale opened the *old* door.");
-        final ProtectedMask mask = ProtectedSpans.mask(segment, "en", ForeignPassagePolicy.KEEP, List.of(HALE));
+        final ProtectedMask mask = ProtectedSpans.mask(segment, "en", null, ForeignPassagePolicy.KEEP, List.of(HALE));
         final ScriptedChatModel model = new ScriptedChatModel()
                 .answer(Result.ok(new ChatResponse("not json", FinishReason.STOP)))
                 .answer(Result.ok(new ChatResponse(
                         TranslationJobTestSupport.targetReply("⟦g2⟧ відчинив ⟦g0⟧старі⟦g1⟧ двері."),
                         FinishReason.STOP)));
 
-        final Result<DraftOutcome> result =
-                translator(segment, mask, model, BookFormat.MARKDOWN).translate(segment, null, mask);
+        final Result<DraftOutcome> result = translator(segment, mask, model, BookFormat.MARKDOWN)
+                .translateSplit(segment, null, mask, DraftStepFixtures.NEVER_SPLITS, Integer.MAX_VALUE, false);
 
         assertThat(model.requests().get(1).messages().get(1).content())
                 .contains("<s id=\"1\">⟦g2⟧ opened the ⟦g0⟧old⟦g1⟧ door.</s>")
@@ -119,11 +120,11 @@ class SegmentTranslatorProtectedSpansTest {
                 "en");
         final Document document = Objects.requireNonNull(documents.open(book).data());
         final Segment segment = document.units().getFirst().segments().getFirst();
-        final ProtectedMask mask = ProtectedSpans.mask(segment, "en", ForeignPassagePolicy.KEEP, List.of());
+        final ProtectedMask mask = ProtectedSpans.mask(segment, "en", null, ForeignPassagePolicy.KEEP, List.of());
         final ScriptedChatModel model = TranslationJobTestSupport.replies("Вона прошепотіла ⟦g2⟧ і пішла.");
 
-        final Result<DraftOutcome> result =
-                translator(segment, mask, model, BookFormat.EPUB).translate(segment, null, mask);
+        final Result<DraftOutcome> result = translator(segment, mask, model, BookFormat.EPUB)
+                .translateSplit(segment, null, mask, DraftStepFixtures.NEVER_SPLITS, Integer.MAX_VALUE, false);
 
         assertThat(model.requests().getFirst().messages().get(1).content())
                 .contains("<s id=\"1\">She whispered ⟦g2⟧ and left.</s>")

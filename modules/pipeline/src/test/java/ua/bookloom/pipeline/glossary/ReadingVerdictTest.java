@@ -45,15 +45,15 @@ import ua.bookloom.pipeline.glossary.TermReading.Usage;
 class ReadingVerdictTest {
 
     private static Decision decide(final List<Answer> answers) {
-        return ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, QualityDial.BALANCED, "en"));
+        return ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, QualityDial.BALANCED, "en"), null);
     }
 
     private static Decision decide(final List<Answer> answers, final PronounGender.Evidence tally) {
-        return ReadingVerdict.decide(facts(untyped(), answers, tally, 0.0, QualityDial.BALANCED, "en"));
+        return ReadingVerdict.decide(facts(untyped(), answers, tally, 0.0, QualityDial.BALANCED, "en"), null);
     }
 
     private static Decision decideWord(final GlossaryEntry entry, final List<Answer> answers, final double share) {
-        return ReadingVerdict.decide(facts(entry, answers, NO_TALLY, share, QualityDial.BALANCED, "en"));
+        return ReadingVerdict.decide(facts(entry, answers, NO_TALLY, share, QualityDial.BALANCED, "en"), null);
     }
 
     // --- kind and type -----------------------------------------------------------------------------------------------
@@ -107,7 +107,7 @@ class ReadingVerdictTest {
             final TermType type) {
         final List<Answer> answers = answers(times(names, name(TermReading.Kind.PERSON)), times(unsure, unsure()));
 
-        final Decision decision = ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, dial, "en"));
+        final Decision decision = ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, dial, "en"), null);
 
         assertThat(decision.kind()).isEqualTo(kind);
         assertThat(decision.type()).isEqualTo(type);
@@ -145,7 +145,7 @@ class ReadingVerdictTest {
                 times(2, name(TermReading.Kind.PERSON)));
 
         final Decision decision =
-                ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, QualityDial.BALANCED, language));
+                ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, QualityDial.BALANCED, language), null);
 
         assertThat(decision.gender()).isEqualTo(gender);
         assertThat(decision.origin()).isEqualTo(origin);
@@ -166,7 +166,7 @@ class ReadingVerdictTest {
                 QualityDial.BALANCED,
                 "en");
 
-        final Decision decision = ReadingVerdict.decide(facts);
+        final Decision decision = ReadingVerdict.decide(facts, null);
 
         assertThat(decision.gender()).isEqualTo(Gender.MALE);
         assertThat(decision.origin()).isEqualTo(Origin.LIKELY);
@@ -200,7 +200,7 @@ class ReadingVerdictTest {
         final List<Answer> answers = answers(times(3, voting(Gender.MALE)), List.of(name(TermReading.Kind.PERSON)));
 
         final Decision decision =
-                ReadingVerdict.decide(facts(person, answers, tally(4, 0), 0.0, QualityDial.BALANCED, "en"));
+                ReadingVerdict.decide(facts(person, answers, tally(4, 0), 0.0, QualityDial.BALANCED, "en"), null);
 
         assertThat(decision.gender()).isEqualTo(Gender.UNKNOWN);
     }
@@ -270,8 +270,15 @@ class ReadingVerdictTest {
     void decide_personSetGender_isNotMarked() {
         final GlossaryEntry person = entry("Brann", TermType.CHARACTER).withGender(Gender.FEMALE);
 
-        final Decision decision = ReadingVerdict.decide(facts(
-                person, answers(times(3, name(TermReading.Kind.PERSON))), NO_TALLY, 0.0, QualityDial.BALANCED, "en"));
+        final Decision decision = ReadingVerdict.decide(
+                facts(
+                        person,
+                        answers(times(3, name(TermReading.Kind.PERSON))),
+                        NO_TALLY,
+                        0.0,
+                        QualityDial.BALANCED,
+                        "en"),
+                null);
 
         assertThat(decision.noEvidence()).isFalse();
     }

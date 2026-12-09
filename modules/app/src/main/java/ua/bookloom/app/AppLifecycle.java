@@ -117,6 +117,7 @@ public final class AppLifecycle {
      *
      * @return an immutable snapshot
      */
+    // test seam: lets the boot smoke assert the startup steps in order
     public List<String> completedSteps() {
         return List.copyOf(completed);
     }

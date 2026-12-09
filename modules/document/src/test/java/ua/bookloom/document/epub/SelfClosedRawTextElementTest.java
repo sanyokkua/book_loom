@@ -85,7 +85,7 @@ class SelfClosedRawTextElementTest {
         final Document document = new EpubReader(registry).read(source);
         assertThat(sourceTextsOf(document)).containsExactly("Prose.");
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "en");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "en");
 
         assertThat(chapterTextOf(output)).contains("&lt;script src=\"x.js\"/&gt;");
     }

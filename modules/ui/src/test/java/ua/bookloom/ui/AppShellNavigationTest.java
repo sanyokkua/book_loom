@@ -92,7 +92,7 @@ class AppShellNavigationTest extends ShellTestBase {
         openBook();
         final WorkflowProgress progress = injector.getInstance(WorkflowProgress.class);
         onFx(() -> progress.markDone(ViewNames.BOOK_BRIEF));
-        injector.getInstance(StateMirror.class).publishRunStarted("Frankenstein.epub", null);
+        injector.getInstance(StateMirror.class).publishRunStarted("project-1", "Frankenstein.epub", null);
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(doneEntryIds()).containsExactly("nav-import", "nav-book-brief", "nav-names-style");
@@ -103,7 +103,7 @@ class AppShellNavigationTest extends ShellTestBase {
         // IF completion did not reach the column, THEN a finished run would look unfinished.
         openBook();
         final StateMirror mirror = injector.getInstance(StateMirror.class);
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror.publishRunState(RunState.COMPLETED);
         WaitForAsyncUtils.waitForFxEvents();
 
@@ -144,7 +144,7 @@ class AppShellNavigationTest extends ShellTestBase {
         openBook();
         final StateMirror mirror = injector.getInstance(StateMirror.class);
         onFx(() -> injector.getInstance(SettingsViewModel.class).model().set("gemma4:26b"));
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror.publishRunState(RunState.PAUSED);
         mirror.review().publishProviderError(AppError.of(ErrorCode.unreachable, "Unreachable", "No answer."));
         WaitForAsyncUtils.waitForFxEvents();

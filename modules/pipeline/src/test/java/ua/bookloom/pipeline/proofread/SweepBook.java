@@ -119,7 +119,7 @@ final class SweepBook {
     /** Changes an entry as the glossary service does: stores it, then records the TERM deferrals it leaves. */
     void change(final GlossaryEntry before, final GlossaryEntry after) {
         glossaryUpdate(after);
-        DeferralRegister.termChanged(before, after, ok(desk.segments().all(desk.projectId())))
+        DeferralRegister.termChanged(before, after, ok(desk.segments().all(desk.projectId())), null)
                 .forEach(this::recordDeferral);
     }
 

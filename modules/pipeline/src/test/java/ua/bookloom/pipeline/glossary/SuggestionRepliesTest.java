@@ -6,12 +6,16 @@ import static org.assertj.core.groups.Tuple.tuple;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.TermType;
+import ua.bookloom.pipeline.glossary.SuggestionReplies.Judge;
+import ua.bookloom.pipeline.glossary.SuggestionReplies.Standing;
 import ua.bookloom.pipeline.glossary.SuggestionReplies.Suggestion;
 import ua.bookloom.util.lang.Script;
 
@@ -24,7 +28,7 @@ class SuggestionRepliesTest {
     private static final Map<String, GlossaryEntry> BATCH = Map.of("hale", HALE);
 
     private static List<Suggestion> read(final String target) {
-        return SuggestionReplies.read(
+        return readOpen(
                 MAPPER,
                 "{\"suggestions\":[{\"term\":\"Hale\",\"target\":\"" + target + "\",\"gender\":\"male\"}]}",
                 BATCH,
@@ -60,7 +64,7 @@ class SuggestionRepliesTest {
 
     @Test
     void read_anyScriptAllowed_keepsALatinRendering() {
-        final List<Suggestion> kept = SuggestionReplies.read(
+        final List<Suggestion> kept = readOpen(
                 MAPPER,
                 "{\"suggestions\":[{\"term\":\"hale\",\"target\":\"Hale\",\"gender\":\"x\"}]}",
                 BATCH,
@@ -78,11 +82,11 @@ class SuggestionRepliesTest {
                 "not json at all"
             })
     void read_termOutsideTheBatchOrNoSuggestions_keepsNothing(final String reply) {
-        assertThat(SuggestionReplies.read(MAPPER, reply, BATCH, null, null)).isEmpty();
+        assertThat(readOpen(MAPPER, reply, BATCH, null, null)).isEmpty();
     }
 
     private static List<Suggestion> readIn(final String target, final Script targetScript) {
-        return SuggestionReplies.read(
+        return readOpen(
                 MAPPER,
                 "{\"suggestions\":[{\"term\":\"Hale\",\"target\":\"" + target + "\",\"gender\":\"male\"}]}",
                 BATCH,
@@ -119,5 +123,27 @@ class SuggestionRepliesTest {
         assertThat(written.locked()).isTrue();
         assertThat(written.target()).isEqualTo("Orrel");
         assertThat(written.genderOrigin()).isEqualTo(ua.bookloom.api.project.Origin.LIKELY);
+    }
+
+    /** Reads as the glossary's suggestion step does, with a judge that leaves every rendering to the script rules. */
+    private static List<Suggestion> readOpen(
+            final ObjectMapper mapper,
+            final String reply,
+            final Map<String, GlossaryEntry> batch,
+            final @Nullable Script sourceScript,
+            final @Nullable Script targetScript) {
+        final Judge open = new Judge() {
+            @Override
+            public Standing standing(final GlossaryEntry entry, final String rendering) {
+                return Standing.OPEN;
+            }
+
+            @Override
+            public @Nullable String suggestionRefusal(final GlossaryEntry entry, final String rendering) {
+                return null;
+            }
+        };
+        return SuggestionReplies.read(mapper, reply, batch, sourceScript, targetScript, open, UnaryOperator.identity())
+                .kept();
     }
 }

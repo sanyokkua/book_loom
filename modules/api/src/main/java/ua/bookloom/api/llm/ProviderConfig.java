@@ -156,6 +156,8 @@ public record ProviderConfig(
      * @param displayName the replacement name, or null to show the id
      * @return a copy with only {@code displayName} changed
      */
+    // test seam (every with... method below): builds a provider config with one field changed, which the client, store
+    // and form tests start from
     public ProviderConfig withDisplayName(final @Nullable String displayName) {
         return new ProviderConfig(
                 id,

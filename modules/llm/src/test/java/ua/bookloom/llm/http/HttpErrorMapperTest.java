@@ -48,7 +48,8 @@ class HttpErrorMapperTest {
     @ParameterizedTest
     @MethodSource("transportFailureCases")
     void map_transportFailuresSelectD4CodeWithoutLeakingExceptionMessage(Throwable failure, ErrorCode expectedCode) {
-        final AppError error = HttpErrorMapper.map(failure, config(ProviderKind.OPENAI_COMPATIBLE), "requested-model");
+        final AppError error = HttpErrorMapper.map(
+                failure, config(ProviderKind.OPENAI_COMPATIBLE), "requested-model", "POST", "/api/chat");
 
         assertThat(error.code()).isEqualTo(expectedCode);
         assertThat(error.retryable()).isEqualTo(expectedCode.isRetryable());
@@ -58,7 +59,8 @@ class HttpErrorMapperTest {
     @ParameterizedTest
     @MethodSource("timeoutCases")
     void map_timeoutsRecordTheMatchingConfiguredTimeout(Throwable failure, Duration expectedTimeout) {
-        final AppError error = HttpErrorMapper.map(failure, config(ProviderKind.OPENAI_COMPATIBLE), null);
+        final AppError error =
+                HttpErrorMapper.map(failure, config(ProviderKind.OPENAI_COMPATIBLE), null, "POST", "/api/chat");
 
         assertThat(error.code()).isEqualTo(ErrorCode.timeout);
         assertThat(error.details()).contains("timeoutMs=" + expectedTimeout.toMillis());
@@ -67,7 +69,11 @@ class HttpErrorMapperTest {
     @Test
     void map_interruptionRestoresFlagAndReturnsCancelled() {
         final AppError error = HttpErrorMapper.map(
-                new InterruptedException("PRIVATE-EXCEPTION-MESSAGE"), config(ProviderKind.OPENAI_COMPATIBLE), null);
+                new InterruptedException("PRIVATE-EXCEPTION-MESSAGE"),
+                config(ProviderKind.OPENAI_COMPATIBLE),
+                null,
+                "POST",
+                "/api/chat");
 
         assertThat(error.code()).isEqualTo(ErrorCode.cancelled);
         assertThat(error.retryable()).isFalse();

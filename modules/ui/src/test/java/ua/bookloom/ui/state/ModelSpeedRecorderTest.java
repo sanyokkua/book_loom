@@ -71,8 +71,12 @@ class ModelSpeedRecorderTest extends FxTestBase {
     void record_testMeasurement_storesTenthsAndTheTestSource() throws TimeoutException {
         record(1234, MeasuredFrom.TEST);
 
-        assertThat(stored().speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(1.2);
-        assertThat(stored().speedOf(CallKind.DRAFT).map(MeasuredSpeed::from)).hasValue(MeasuredFrom.TEST);
+        assertThat(stored().secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(1.2);
+        assertThat(stored().secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::from)
+                .isEqualTo(MeasuredFrom.TEST);
     }
 
     // IF a zero elapsed time were stored, THEN the settings record would refuse it and the speed would be lost.
@@ -80,7 +84,9 @@ class ModelSpeedRecorderTest extends FxTestBase {
     void record_zeroElapsed_storesATenthOfASecond() throws TimeoutException {
         record(0, MeasuredFrom.TEST);
 
-        assertThat(stored().speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(0.1);
+        assertThat(stored().secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(0.1);
     }
 
     // IF the last measurement did not win, THEN an old test would outlive a translation that is more telling.
@@ -90,8 +96,12 @@ class ModelSpeedRecorderTest extends FxTestBase {
 
         record(2000, MeasuredFrom.RUN);
 
-        assertThat(stored().speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(2.0);
-        assertThat(stored().speedOf(CallKind.DRAFT).map(MeasuredSpeed::from)).hasValue(MeasuredFrom.RUN);
+        assertThat(stored().secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(2.0);
+        assertThat(stored().secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::from)
+                .isEqualTo(MeasuredFrom.RUN);
     }
 
     // IF a refusal recorded earlier were dropped, THEN the model would be sent a setting it refused.

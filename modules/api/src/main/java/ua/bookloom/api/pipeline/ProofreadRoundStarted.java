@@ -23,9 +23,4 @@ public record ProofreadRoundStarted(int round, int rounds, int windows, int toRe
             throw new IllegalArgumentException("toRead " + toRead + " of " + windows);
         }
     }
-
-    /** {@return {@code true} if this is Max's whole-book round, {@code false} for the marked windows} */
-    public boolean isWholeBook() {
-        return round == WHOLE_BOOK;
-    }
 }

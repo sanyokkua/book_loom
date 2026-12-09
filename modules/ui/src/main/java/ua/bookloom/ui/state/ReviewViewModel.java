@@ -166,7 +166,7 @@ public final class ReviewViewModel {
         return availability.acceptNote();
     }
 
-    /** Whether Accept is offered: actions are, the editor is clean, the segment is flagged or accepted, translated. */
+    // test seam: whether Accept is offered, read by the editor and end-to-end tests without the window
     public ReadOnlyBooleanProperty acceptAvailable() {
         return availability.accept();
     }
@@ -185,6 +185,7 @@ public final class ReviewViewModel {
     }
 
     /** Reads the list and the count again for the open book, keeping the selection and any typing. FX thread only. */
+    // test seam: the list reread that keeps selection and typing; no screen rereads yet, production uses openOn
     public void open() {
         final OpenedBook book = current.book().get();
         if (book == null) {

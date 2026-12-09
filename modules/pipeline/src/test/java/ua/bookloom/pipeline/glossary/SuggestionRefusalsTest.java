@@ -44,7 +44,7 @@ class SuggestionRefusalsTest {
 
     private Result<List<Suggestion>> asked(
             final GlossaryEntry entry, final NamePolicy policy, final ScriptedChatModel model) {
-        return suggest.suggest(List.of(entry), BOOK, EN_UK, policy, calls(model));
+        return suggest.suggest(List.of(entry), BOOK, EN_UK, policy, calls(model), TargetContext.none());
     }
 
     private static GlossaryEntry place(final String term) {
@@ -77,8 +77,13 @@ class SuggestionRefusalsTest {
         final BookSlice book =
                 GlossaryTestSegments.of(List.of("Nell reached Varno City at dusk.", "The city was quiet."));
 
-        final Result<List<Suggestion>> result =
-                suggest.suggest(List.of(place("Varno City")), book, EN_UK, NamePolicy.TRANSLITERATE, calls(model));
+        final Result<List<Suggestion>> result = suggest.suggest(
+                List.of(place("Varno City")),
+                book,
+                EN_UK,
+                NamePolicy.TRANSLITERATE,
+                calls(model),
+                TargetContext.none());
 
         assertThat(result.data()).extracting(Suggestion::target).containsExactly("місто Варно");
         assertThat(model.requests()).hasSize(1);

@@ -102,10 +102,14 @@ class EpubWriterSortKeyTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
         final EpubWriter writer = new EpubWriter(registry);
-        writer.write(withAuxiliaryTarget(document, "aux:title", "Ліхтар Оска"), tempDir.resolve("one.epub"), "uk");
+        writer.write(
+                withAuxiliaryTarget(document, "aux:title", "Ліхтар Оска"), tempDir.resolve("one.epub"), null, "uk");
 
         final Path second = writer.write(
-                withAuxiliaryTarget(document, "aux:title", "The Lantern of Osk"), tempDir.resolve("two.epub"), "uk");
+                withAuxiliaryTarget(document, "aux:title", "The Lantern of Osk"),
+                tempDir.resolve("two.epub"),
+                null,
+                "uk");
 
         assertThat(rawOpfTextOf(second))
                 .contains("The Lantern of Osk")
@@ -128,7 +132,7 @@ class EpubWriterSortKeyTest {
                 .writeTo(epub);
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
-        return new EpubWriter(registry).write(edit.apply(document), tempDir.resolve("out.epub"), "uk");
+        return new EpubWriter(registry).write(edit.apply(document), tempDir.resolve("out.epub"), null, "uk");
     }
 
     private static Document withAuxiliaryTarget(Document document, String segmentId, String target) {

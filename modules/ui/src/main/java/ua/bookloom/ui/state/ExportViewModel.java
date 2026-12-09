@@ -150,6 +150,7 @@ public final class ExportViewModel {
     }
 
     /** Whether a file exists at the destination, as the disk check last answered. */
+    // test seam: the disk check's last answer, which the occupancy tests read without a just-exported destination
     public ReadOnlyBooleanProperty destinationExists() {
         return destinationExists.getReadOnlyProperty();
     }

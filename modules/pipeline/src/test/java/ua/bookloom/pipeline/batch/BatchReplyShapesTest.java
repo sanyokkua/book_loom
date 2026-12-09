@@ -35,7 +35,8 @@ class BatchReplyShapesTest {
         final BatchReply result = parse(reply);
 
         assertThat(result.acceptedIds()).containsExactly("1", "2", "3", "4");
-        assertThat(result.isClean()).isTrue();
+        assertThat(result.failingIds()).isEmpty();
+        assertThat(result.count(ItemStatus.EXTRA)).isZero();
     }
 
     @Test

@@ -268,7 +268,7 @@ class ImportScreenTest extends TranslatingScreenTestBase {
         openImport();
         openBook(first);
         final StateMirror mirror = injector.getInstance(StateMirror.class);
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror.publishRunState(RunState.PAUSED);
         awaitFx(() -> mirror.runState().get() == RunState.PAUSED);
 

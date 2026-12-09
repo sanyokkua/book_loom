@@ -94,7 +94,7 @@ class TermReviewChangesTest {
                                 .data())
                 .changes();
 
-        assertThat(changes.isEmpty()).isTrue();
+        assertThat(changes.size()).isZero();
     }
 
     private static GlossaryEntry entry(

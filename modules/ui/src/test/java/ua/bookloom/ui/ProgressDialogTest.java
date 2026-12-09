@@ -187,7 +187,10 @@ class ProgressDialogTest extends ProgressWorkTestBase {
         onFx(((Button) required("progress-background"))::fire);
 
         await(() -> !isDialogShown());
-        assertThat(injector.getInstance(HiddenWork.class).screen().get()).isEqualTo(ViewNames.NAMES_STYLE);
+        assertThat(injector.getInstance(HiddenWork.class)
+                        .freezes(ViewNames.NAMES_STYLE)
+                        .get())
+                .isTrue();
         assertThat(cancelled).isEmpty();
     }
 

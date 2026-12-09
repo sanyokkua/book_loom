@@ -62,25 +62,6 @@ public interface ReviewDesk {
             Consumer<JobEvent> progress);
 
     /**
-     * Retries a segment's translation with nobody following its model calls.
-     *
-     * @param projectId the non-null project id
-     * @param segmentId the non-null segment id
-     * @param note an optional instruction added to the retry, or null for none
-     * @param lowerTemperature whether the retry should use a lower sampling temperature
-     * @param model the non-null model to call
-     * @return the segment's stored record after the action
-     */
-    default Result<SegmentRecord> retry(
-            final String projectId,
-            final String segmentId,
-            @Nullable final String note,
-            final boolean lowerTemperature,
-            final ChatModel model) {
-        return retry(projectId, segmentId, note, lowerTemperature, model, event -> {});
-    }
-
-    /**
      * Applies a pending backward-revision proposal as the person's own edit.
      *
      * @param projectId the non-null project id

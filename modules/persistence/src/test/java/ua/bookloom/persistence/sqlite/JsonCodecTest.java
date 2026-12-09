@@ -323,7 +323,7 @@ class JsonCodecTest {
         assertThat(codec.read(codec.write(glossary()), GlossaryEntry.class)).isEqualTo(glossary());
         assertThat(codec.read(codec.write(declared), BookBrief.class)).isEqualTo(declared);
         final ModelSettings back = codec.read(codec.write(measured), ModelSettings.class);
-        assertThat(back.speedOf(CallKind.DRAFT)).hasValue(new MeasuredSpeed(3.0, MeasuredFrom.TEST));
+        assertThat(back.secondsPerCall()).containsEntry(CallKind.DRAFT, new MeasuredSpeed(3.0, MeasuredFrom.TEST));
         assertThat(back).isEqualTo(measured);
     }
 

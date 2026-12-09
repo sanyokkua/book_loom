@@ -27,20 +27,6 @@ public final class GateNotes {
     private static final int MAX_PAIRS = 3;
 
     /**
-     * Describes what is wrong with {@code rejected}.
-     *
-     * @param expected the non-null text the model was shown, every token it must return in place
-     * @param rejected the non-null reply the gate refused
-     * @param pairs the non-null segment's pairs
-     * @param ruleMessage the non-null message of the gate that refused the reply, stated first
-     * @return the note, one statement per line; never blank
-     */
-    public static String describe(
-            final String expected, final String rejected, final List<PlaceholderPair> pairs, final String ruleMessage) {
-        return describe(expected, rejected, pairs, List.of(), ruleMessage);
-    }
-
-    /**
      * Describes what is wrong with {@code rejected}, saying of each missing line-break token that it ends a line.
      *
      * @param expected the non-null text the model was shown, every token it must return in place

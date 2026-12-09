@@ -143,11 +143,8 @@ class CallKindTotalsTest {
 
         assertThat(of(totals, CallKind.DRAFT).cachedTotal()).contains(400L);
         assertThat(of(totals, CallKind.DRAFT).cachedReported()).isEqualTo(2);
-        assertThat(of(totals, CallKind.DRAFT).cachedShare()).contains(0.25);
         assertThat(of(none, CallKind.DRAFT).cachedTotal()).isEmpty();
-        assertThat(of(none, CallKind.DRAFT).cachedShare()).isEmpty();
         assertThat(of(zero, CallKind.DRAFT).cachedTotal()).contains(0L);
-        assertThat(of(zero, CallKind.DRAFT).cachedShare()).contains(0.0);
     }
 
     private static CallRecord cached(final @Nullable Integer cachedPrompt) {

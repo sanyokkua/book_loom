@@ -71,11 +71,21 @@ class DetectorsRuUkTest {
         final String source = detectorCase.get("source").asText();
         final String target = detectorCase.get("target").asText();
         final Normalisation normalised = TypographyNormalizer.normalise(source, target, "uk");
-        final List<String> raised =
-                new ArrayList<>(REPAIRS.stream().filter(normalised::fired).toList());
+        final List<String> raised = new ArrayList<>(
+                REPAIRS.stream().filter(key -> fired(normalised, key)).toList());
         TextChecks.run(source, normalised.text(), "ru", "uk", List.of(), List.of()).stream()
                 .map(finding -> finding.kind().name().toLowerCase(Locale.ROOT).replace('_', '-'))
                 .forEach(raised::add);
         return raised;
+    }
+
+    private static boolean fired(final Normalisation normalised, final String key) {
+        return switch (key) {
+            case "stress-mark" -> normalised.repairs().stress() > 0;
+            case "leading-dash" -> normalised.repairs().leadingDash() > 0;
+            case "dialogue-dash" -> normalised.repairs().dialogueDash() > 0;
+            case "heading-number" -> normalised.repairs().leadingNumber() > 0;
+            default -> false;
+        };
     }
 }

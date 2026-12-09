@@ -12,7 +12,6 @@ class EntryChangesTest {
         final EntryChanges<String> changes =
                 EntryChanges.between(List.of("a1", "b1"), List.of("a1", "b1"), s -> s.substring(0, 1), s -> null);
 
-        assertThat(changes.isEmpty()).isTrue();
         assertThat(changes.size()).isZero();
     }
 
@@ -29,6 +28,6 @@ class EntryChangesTest {
 
     @Test
     void none_hasNothing() {
-        assertThat(EntryChanges.<String>none().isEmpty()).isTrue();
+        assertThat(EntryChanges.<String>none().size()).isZero();
     }
 }

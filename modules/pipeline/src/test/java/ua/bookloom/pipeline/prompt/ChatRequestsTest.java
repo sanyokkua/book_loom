@@ -20,11 +20,11 @@ class ChatRequestsTest {
 
     @Test
     void build_draft_carriesContextWindowOutputAllowanceAndDraftSettings() {
-        final ChatRequest request =
-                ChatRequests.build(PromptName.TRANSLATE, MESSAGES, OutputLimit.forSource(SOURCE, "en", "uk"), false);
+        final ChatRequest request = ChatRequests.build(
+                PromptName.TRANSLATE, MESSAGES, OutputLimit.forBatch(List.of(SOURCE), "en", "uk"), false);
 
         assertThat(request.contextWindow()).isEqualTo(16_384);
-        assertThat(request.expectedOutputTokens()).isEqualTo(15);
+        assertThat(request.expectedOutputTokens()).isEqualTo(31);
         assertThat(request.temperature()).isEqualTo(0.2);
         assertThat(request.reasoningEnabled()).isEqualTo(ReasoningLevel.OFF);
         assertThat(request.responseFormat()).extracting(ResponseFormat::name).isEqualTo(BatchSchema.FORMAT_NAME);
@@ -56,9 +56,12 @@ class ChatRequestsTest {
     @Test
     void build_structuralRepairOfThatDraft_statesTheDraftsAllowance() {
         assertThat(ChatRequests.build(
-                                PromptName.FORMAT_REASK, MESSAGES, OutputLimit.forSource(SOURCE, "en", "uk"), false)
+                                PromptName.FORMAT_REASK,
+                                MESSAGES,
+                                OutputLimit.forBatch(List.of(SOURCE), "en", "uk"),
+                                false)
                         .expectedOutputTokens())
-                .isEqualTo(15);
+                .isEqualTo(31);
     }
 
     @Test

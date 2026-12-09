@@ -75,17 +75,6 @@ public final class ExportCompleteDialog {
     }
 
     /**
-     * Shows the card for a finished export. FX thread only.
-     *
-     * @param outcome the report and the size of the written file
-     */
-    public void show(final ExportOutcome outcome) {
-        Objects.requireNonNull(outcome, "outcome");
-        log.debug("showing the export-complete card for {}", outcome.report().destination());
-        card(outcome).show();
-    }
-
-    /**
      * Shows the card when the window is free: at once when no card is open and no model work is visible, else after
      * they are gone, so a finished export never lands on a question or on the work's own dialog. FX thread only.
      *

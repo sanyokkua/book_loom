@@ -26,7 +26,7 @@ class ExportViewModelRunEndTest extends ExportViewModelTestBase {
 
     private void complete(final JobReport report) {
         onFx(() -> {
-            mirror.publishOutcome(RunState.COMPLETED, report, null);
+            mirror.publishOutcome(RunState.COMPLETED, report, null, () -> {});
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();
@@ -81,7 +81,7 @@ class ExportViewModelRunEndTest extends ExportViewModelTestBase {
         openBook(Path.of("Frankenstein.epub"), BookFixtures.frankensteinImport());
 
         onFx(() -> {
-            mirror.publishOutcome(RunState.STOPPED, report(4, 0), null);
+            mirror.publishOutcome(RunState.STOPPED, report(4, 0), null, () -> {});
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();

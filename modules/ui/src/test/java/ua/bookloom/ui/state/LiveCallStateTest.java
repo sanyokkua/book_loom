@@ -43,7 +43,7 @@ class LiveCallStateTest {
     @Test
     void snapshot_sameCallIdAgain_replacesTheCallInPlace() {
         state.snapshot(waiting(1));
-        state.snapshot(waiting(1).answered("{}", null, Duration.ofSeconds(3)));
+        state.snapshot(waiting(1).answered("{}", null, Duration.ofSeconds(3), null));
 
         final LiveCalls view = state.view(START);
 
@@ -54,7 +54,7 @@ class LiveCallStateTest {
     // IF a new call did not push the old one back, THEN what the person just read would vanish.
     @Test
     void snapshot_newCall_movesTheCurrentOneToPrevious() {
-        state.snapshot(waiting(1).answered("one", null, Duration.ofSeconds(3)));
+        state.snapshot(waiting(1).answered("one", null, Duration.ofSeconds(3), null));
         state.snapshot(waiting(2));
 
         final LiveCalls view = state.view(START);
@@ -66,7 +66,7 @@ class LiveCallStateTest {
     // IF a late outcome note for the previous call were dropped, THEN its chips would stay at the state they had.
     @Test
     void snapshot_updateOfThePreviousCall_updatesThePreviousOne() {
-        final CallSnapshot first = waiting(1).answered("one", null, Duration.ofSeconds(3));
+        final CallSnapshot first = waiting(1).answered("one", null, Duration.ofSeconds(3), null);
         state.snapshot(first);
         state.snapshot(waiting(2));
 
@@ -98,7 +98,7 @@ class LiveCallStateTest {
         assertThat(state.view(Instant.parse("2026-01-01T00:00:12.900Z")).asOf())
                 .isEqualTo(Instant.parse("2026-01-01T00:00:12Z"));
 
-        state.snapshot(waiting(1).answered("{}", null, Duration.ofSeconds(3)));
+        state.snapshot(waiting(1).answered("{}", null, Duration.ofSeconds(3), null));
 
         assertThat(state.view(Instant.parse("2026-01-01T00:00:15Z")).asOf()).isNull();
     }
@@ -152,7 +152,7 @@ class LiveCallStateTest {
         state.snapshot(waiting(1));
         state.snapshot(waiting(2));
 
-        state.snapshot(waiting(1).answered("one", null, Duration.ofSeconds(2)));
+        state.snapshot(waiting(1).answered("one", null, Duration.ofSeconds(2), null));
 
         final List<CallSnapshot> recent = state.view(START).recent();
         assertThat(recent).extracting(CallSnapshot::callId).containsExactly(1L, 2L);

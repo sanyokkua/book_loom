@@ -48,11 +48,12 @@ class DiagnosticsSegmentTranslatorTest {
     void translate_decisionBranches_logsDebugWarningAndSingleCauseError() {
         final Segment segment = markdownSegment();
         final long offset = testLogSize();
-
-        translator(response("HE OPENED THE ⟦g0⟧OLD⟦g1⟧ DOOR.")).translate(segment);
-        translator(responseThen("ВІН", "ВІН")).translate(segment);
-        translator(new ScriptedChatModel().throwFailure(new IllegalStateException("diagnostic model explosion")))
-                .translate(segment);
+        DraftStepFixtures.draft(translator(response("HE OPENED THE ⟦g0⟧OLD⟦g1⟧ DOOR.")), segment);
+        DraftStepFixtures.draft(translator(responseThen("ВІН", "ВІН")), segment);
+        DraftStepFixtures.draft(
+                translator(
+                        new ScriptedChatModel().throwFailure(new IllegalStateException("diagnostic model explosion"))),
+                segment);
 
         final String log = testLogSince(offset);
         assertThat(log)
@@ -85,8 +86,8 @@ class DiagnosticsSegmentTranslatorTest {
         final Segment segment = txtSegment(source);
         final long offset = testLogSize();
 
-        atTraceLevel(() -> translator(documents, response(reply), BookFormat.TXT, "uk", "en")
-                .translate(segment));
+        atTraceLevel(() ->
+                DraftStepFixtures.draft(translator(documents, response(reply), BookFormat.TXT, "uk", "en"), segment));
 
         final String log = testLogSince(offset);
         assertThat(log)

@@ -121,15 +121,6 @@ public record EntryChanges<T>(List<T> added, List<Removal<T>> removed, List<Chan
     }
 
     /**
-     * Whether the action changed nothing.
-     *
-     * @return {@code true} when nothing was added, removed or changed, {@code false} otherwise
-     */
-    public boolean isEmpty() {
-        return added.isEmpty() && removed.isEmpty() && changed.isEmpty();
-    }
-
-    /**
      * How many entries the action touched.
      *
      * @return the number added, removed and changed together

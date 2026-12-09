@@ -39,12 +39,6 @@ class ProofreadEventsTest {
                 .isThrownBy(() -> new ProofreadRoundStarted(round, rounds, windows, toRead));
     }
 
-    @ParameterizedTest(name = "round {0} is whole book: {1}")
-    @CsvSource({"1, false", "2, true"})
-    void roundStarted_round_isWholeBookOnlyForTheSecond(final int round, final boolean wholeBook) {
-        assertThat(new ProofreadRoundStarted(round, 2, 6, 6).isWholeBook()).isEqualTo(wholeBook);
-    }
-
     @Test
     void item_toString_leavesTheTextsOut() {
         assertThat(ITEM.toString()).contains("ch7 · p42", "KEPT").doesNotContain("Ліна");

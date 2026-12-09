@@ -47,7 +47,8 @@ class SetupHelperCancelTest extends ExportViewModelTestBase {
         final SetupHelper helper =
                 new SetupHelper(blocking, models, settings, worker, activities, capabilities, hiddenWork(activities));
         final AtomicReference<Result<FileNameSuggestion>> answer = new AtomicReference<>();
-        onFx(() -> helper.run(ActivityKind.SUGGEST_NAME, model -> blocking.suggestFileName("p", model), answer::set));
+        onFx(() -> helper.runShown(
+                ActivityKind.SUGGEST_NAME, (model, progress) -> blocking.suggestFileName("p", model), answer::set));
         assertThat(waiting.await(5, TimeUnit.SECONDS)).isTrue();
         final long id = onFx(() -> activities.running().getFirst().id());
 

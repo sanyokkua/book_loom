@@ -97,7 +97,7 @@ class ProviderVerifierImplHealthTest {
         assertThat(report.stages())
                 .extracting(StageOutcome::stage)
                 .containsExactly(VerificationStage.CONNECTION, VerificationStage.MODELS);
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
     }
 
     // Only the model-loading wake asks the health route; every other probe leaves it alone.
@@ -106,7 +106,7 @@ class ProviderVerifierImplHealthTest {
         final VerificationReport report =
                 report(verifier().verify(SELECTION, VerificationPolicy.CONNECTION_AND_MODELS));
 
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
         server.verify(0, getRequestedFor(urlEqualTo(HEALTH_PATH)));
     }
 

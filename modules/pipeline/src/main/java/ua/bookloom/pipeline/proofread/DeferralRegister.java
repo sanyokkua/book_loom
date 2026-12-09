@@ -120,20 +120,6 @@ public final class DeferralRegister {
         return deferrals;
     }
 
-    /**
-     * {@link #termChanged(GlossaryEntry, GlossaryEntry, List, String)} with no inflected forms: a pinned target is
-     * matched as written.
-     *
-     * @param before the entry as it was; never null
-     * @param after the entry as it is now; never null
-     * @param decided the project's decided segments; never null
-     * @return the term deferrals; never null
-     */
-    public static List<Deferral> termChanged(
-            final GlossaryEntry before, final GlossaryEntry after, final List<SegmentRecord> decided) {
-        return termChanged(before, after, decided, null);
-    }
-
     private static List<Deferral> genderChanged(
             final GlossaryEntry before,
             final GlossaryEntry after,

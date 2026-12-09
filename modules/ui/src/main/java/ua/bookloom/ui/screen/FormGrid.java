@@ -65,6 +65,7 @@ final class FormGrid extends Region {
      *
      * @return {@code true} if the labels sat above the controls, {@code false} if they sat beside them
      */
+    // test seam: the layout's stacked state, which no node or pseudo-class shows
     boolean isStacked() {
         return stacked;
     }

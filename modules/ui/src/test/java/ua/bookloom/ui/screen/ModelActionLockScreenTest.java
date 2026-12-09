@@ -36,7 +36,7 @@ class ModelActionLockScreenTest extends TranslatingScreenTestBase {
 
     private void runIn(final RunState state) throws Exception {
         readyToStart();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(state);
     }
 

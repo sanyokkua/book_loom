@@ -181,12 +181,6 @@ final class TranslationJobImpl implements TranslationJob {
     }
 
     @Override
-    public JobState state() {
-        // Silent: a screen polls it as often as it draws.
-        return control.state();
-    }
-
-    @Override
     public Subscription subscribe(final ua.bookloom.api.pipeline.JobListener listener) {
         log.debug("Subscribing translation job listener project={}", request.projectId());
         return subscribers.add(listener);

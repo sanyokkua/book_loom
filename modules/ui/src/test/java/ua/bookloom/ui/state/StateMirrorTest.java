@@ -86,7 +86,7 @@ class StateMirrorTest extends FxTestBase {
     static Stream<Arguments> publishers() {
         return Stream.of(
                 Arguments.of(Named.<Consumer<StateMirror>>of(
-                        "publishRunStarted", mirror -> mirror.publishRunStarted("Book.epub", null))),
+                        "publishRunStarted", mirror -> mirror.publishRunStarted("project-1", "Book.epub", null))),
                 Arguments.of(
                         Named.<Consumer<StateMirror>>of("publishRunState", m -> m.publishRunState(RunState.PAUSED))),
                 Arguments.of(Named.<Consumer<StateMirror>>of(
@@ -94,7 +94,8 @@ class StateMirrorTest extends FxTestBase {
                 Arguments.of(Named.<Consumer<StateMirror>>of(
                         "publishLogEntries", m -> m.publishLogEntries(List.of(accepted(1))))),
                 Arguments.of(Named.<Consumer<StateMirror>>of(
-                        "publishOutcome", m -> m.publishOutcome(RunState.FAILED, cancelledReport(), error()))));
+                        "publishOutcome",
+                        m -> m.publishOutcome(RunState.FAILED, cancelledReport(), error(), () -> {}))));
     }
 
     // IF a publisher touched a property on the calling thread, THEN an engine thread would mutate the scene graph.
@@ -130,10 +131,10 @@ class StateMirrorTest extends FxTestBase {
     @Test
     void publishRunCleared_afterARun_returnsEveryFigureToIdle() {
         final StateMirror mirror = new StateMirror();
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror.publishProgress(ProgressFixtures.progress(1, 1, 3, 1, 5));
         mirror.publishLogEntries(List.of(new LogEntry(LogKind.ACCEPTED, List.of("s-1"))));
-        mirror.publishOutcome(RunState.STOPPED, null, null);
+        mirror.publishOutcome(RunState.STOPPED, null, null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         mirror.publishRunCleared();
@@ -240,7 +241,7 @@ class StateMirrorTest extends FxTestBase {
         final StateMirror mirror = new StateMirror();
         assertThat(onFx(() -> mirror.runFileName().get())).isNull();
 
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(onFx(() -> mirror.runFileName().get())).isEqualTo("Frankenstein.epub");
@@ -278,7 +279,7 @@ class StateMirrorTest extends FxTestBase {
         final JobReport report = cancelledReport();
         final AppError error = error();
 
-        mirror.publishOutcome(RunState.FAILED, report, error);
+        mirror.publishOutcome(RunState.FAILED, report, error, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(onFx(() -> mirror.runState().get())).isEqualTo(RunState.FAILED);
@@ -291,7 +292,7 @@ class StateMirrorTest extends FxTestBase {
     void publishOutcome_stoppedWithNoError_leavesFailureNull() {
         final StateMirror mirror = new StateMirror();
 
-        mirror.publishOutcome(RunState.STOPPED, cancelledReport(), null);
+        mirror.publishOutcome(RunState.STOPPED, cancelledReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(onFx(() -> mirror.runState().get())).isEqualTo(RunState.STOPPED);
@@ -305,10 +306,10 @@ class StateMirrorTest extends FxTestBase {
         final StateMirror mirror = new StateMirror();
         mirror.publishProgress(ProgressFixtures.progress(1, 1, 768, 3, 469));
         mirror.publishLogEntries(entries(0, 5));
-        mirror.publishOutcome(RunState.FAILED, cancelledReport(), error());
+        mirror.publishOutcome(RunState.FAILED, cancelledReport(), error(), () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
-        mirror.publishRunStarted("Book.epub", null);
+        mirror.publishRunStarted("project-1", "Book.epub", null);
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(onFx(() -> mirror.runState().get())).isEqualTo(RunState.RUNNING);

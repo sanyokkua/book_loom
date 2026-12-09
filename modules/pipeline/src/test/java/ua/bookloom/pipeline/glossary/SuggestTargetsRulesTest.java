@@ -54,7 +54,7 @@ class SuggestTargetsRulesTest {
                 entry("Mr", TermType.TITLE, Gender.UNKNOWN, null), entry("ms", TermType.TERM, Gender.UNKNOWN, null));
 
         final Result<List<Suggestion>> suggested =
-                suggest.suggest(titles, BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model));
+                suggest.suggest(titles, BOOK, FRAME, NamePolicy.TRANSLITERATE, calls(model), TargetContext.none());
 
         assertThat(suggested.data())
                 .extracting(suggestion -> suggestion.entry().term(), Suggestion::target)
@@ -75,7 +75,7 @@ class SuggestTargetsRulesTest {
                 entry("Mr.", TermType.TERM, Gender.UNKNOWN, null));
 
         final Result<List<Suggestion>> suggested =
-                suggest.suggest(titles, BOOK, auto, NamePolicy.TRANSLATE, calls(model));
+                suggest.suggest(titles, BOOK, auto, NamePolicy.TRANSLATE, calls(model), TargetContext.none());
 
         assertThat(suggested.data())
                 .extracting(suggestion -> suggestion.entry().term(), Suggestion::target)
@@ -111,7 +111,8 @@ class SuggestTargetsRulesTest {
                 BOOK,
                 FRAME,
                 NamePolicy.TRANSLATE,
-                calls(model));
+                calls(model),
+                TargetContext.none());
 
         assertThat(suggested.data()).isEmpty();
     }
@@ -127,7 +128,8 @@ class SuggestTargetsRulesTest {
                 BOOK,
                 FRAME,
                 NamePolicy.TRANSLITERATE,
-                calls(model));
+                calls(model),
+                TargetContext.none());
 
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Будинки");
         assertThat(termLines(model).getFirst()).startsWith("- Houses — common word, translate it");
@@ -143,7 +145,8 @@ class SuggestTargetsRulesTest {
                 BOOK,
                 FRAME,
                 NamePolicy.TRANSLITERATE,
-                calls(model));
+                calls(model),
+                TargetContext.none());
 
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Палати парламенту");
         assertThat(termLines(model).getFirst()).contains("translate the common word: Houses");
@@ -158,7 +161,8 @@ class SuggestTargetsRulesTest {
                 GlossaryTestSegments.of(List.of("Hale walked to Milton.", "Milton lay ahead.")),
                 FRAME,
                 NamePolicy.TRANSLITERATE,
-                calls(model));
+                calls(model),
+                TargetContext.none());
 
         assertThat(termLines(model).getFirst()).startsWith("- Milton — place");
     }
@@ -181,7 +185,8 @@ class SuggestTargetsRulesTest {
                 CAPITALISED_ONLY,
                 FRAME,
                 NamePolicy.TRANSLITERATE,
-                calls(model));
+                calls(model),
+                TargetContext.none());
 
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Земля");
         assertThat(model.requests()).hasSize(1);
@@ -197,7 +202,8 @@ class SuggestTargetsRulesTest {
                 CAPITALISED_ONLY,
                 FRAME,
                 NamePolicy.TRANSLITERATE,
-                calls(model));
+                calls(model),
+                TargetContext.none());
 
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Markdown");
         assertThat(model.requests()).hasSize(1);
@@ -216,7 +222,8 @@ class SuggestTargetsRulesTest {
                 CAPITALISED_ONLY,
                 FRAME,
                 NamePolicy.TRANSLITERATE,
-                calls(model));
+                calls(model),
+                TargetContext.none());
 
         assertThat(model.requests()).hasSize(2);
         assertThat(suggested.data()).extracting(Suggestion::target).containsExactly("Скляне міністерство");
@@ -233,7 +240,8 @@ class SuggestTargetsRulesTest {
                 CAPITALISED_ONLY,
                 FRAME,
                 NamePolicy.TRANSLITERATE,
-                calls(model));
+                calls(model),
+                TargetContext.none());
 
         final String prompt = model.requests().getFirst().messages().get(1).content();
         assertThat(prompt)
@@ -250,7 +258,8 @@ class SuggestTargetsRulesTest {
                 CAPITALISED_ONLY,
                 FRAME,
                 NamePolicy.TRANSLITERATE,
-                calls(model));
+                calls(model),
+                TargetContext.none());
 
         final String prompt = model.requests().getFirst().messages().get(1).content();
         assertThat(prompt).contains("keep it as written").doesNotContain("answer with a different rendering");

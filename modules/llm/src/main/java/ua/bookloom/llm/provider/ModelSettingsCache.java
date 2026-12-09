@@ -52,26 +52,6 @@ public final class ModelSettingsCache {
     }
 
     /**
-     * Stores a model's settings.
-     *
-     * @param settings the settings to keep; non-null
-     * @return the repository's answer
-     */
-    Result<ModelSettings> save(final ModelSettings settings) {
-        Objects.requireNonNull(settings, "settings");
-        final Result<ModelSettings> saved = repository.save(settings);
-        log.debug(
-                "Model settings save providerId={} modelId={} ok={}",
-                settings.providerId(),
-                settings.modelId(),
-                saved.isOk());
-        if (saved.isOk()) {
-            remember(settings.providerId() + '\u0000' + settings.modelId(), settings);
-        }
-        return saved;
-    }
-
-    /**
      * Changes a model's settings as one step in the store.
      *
      * @param providerId the provider's id; non-null

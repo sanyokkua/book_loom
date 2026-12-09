@@ -40,7 +40,14 @@ class SegmentTranslatorRetryTest {
         final Segment segment = doorSegment();
 
         DraftStepFixtures.segmentTranslator(documents(), model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment, null, ProtectedMask.none(segment.masked()), NOTE, true);
+                .translateSplit(
+                        segment,
+                        TestPlanners.empty(TestPlanners.planner("en", "uk")),
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        NOTE,
+                        true);
 
         assertThat(model.requests())
                 .extracting(
@@ -59,7 +66,14 @@ class SegmentTranslatorRetryTest {
         final Segment segment = doorSegment();
 
         DraftStepFixtures.segmentTranslator(documents(), model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment, null, ProtectedMask.none(segment.masked()), "", false);
+                .translateSplit(
+                        segment,
+                        TestPlanners.empty(TestPlanners.planner("en", "uk")),
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        "",
+                        false);
 
         assertThat(model.requests().getFirst().temperature()).isEqualTo(0.2);
         assertThat(userMessage(model.requests().getFirst())).doesNotContain("[Extra instruction]");
@@ -78,7 +92,13 @@ class SegmentTranslatorRetryTest {
 
         final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
                         documents(), model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment, null, ProtectedMask.none(segment.masked()));
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(result.data()).isInstanceOf(DraftOutcome.Drafted.class);
         assertThat(model.requests()).hasSize(2);
@@ -98,7 +118,13 @@ class SegmentTranslatorRetryTest {
 
         final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
                         documents(), model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment, null, ProtectedMask.none(segment.masked()));
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(model.requests()).hasSize(1);
         assertThat(result.data()).isInstanceOf(DraftOutcome.Drafted.class);
@@ -113,7 +139,13 @@ class SegmentTranslatorRetryTest {
 
         final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
                         documents(), model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment, null, ProtectedMask.none(segment.masked()));
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(model.requests()).hasSize(2);
         assertThat(result.data()).isInstanceOf(DraftOutcome.FlaggedAtOnce.class);
@@ -128,7 +160,13 @@ class SegmentTranslatorRetryTest {
 
         final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
                         documents(), model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment, null, ProtectedMask.none(segment.masked()));
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(model.requests()).hasSize(1);
         assertThat(result.data()).isInstanceOf(DraftOutcome.FlaggedAtOnce.class);

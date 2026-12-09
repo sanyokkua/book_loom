@@ -41,7 +41,7 @@ class ChunkRowsTest {
     @Test
     void batchWithOneMissingItem_marksThatRowAloneAndTheOthersTranslated() {
         state.snapshot(ChunkFixtures.batchWithMissingThird());
-        state.snapshot(draft(2, CallKind.DRAFT, 3).answered("{}", null, Duration.ofSeconds(2)));
+        state.snapshot(draft(2, CallKind.DRAFT, 3).answered("{}", null, Duration.ofSeconds(2), null));
         draftAndAcceptAll();
 
         assertThat(markers())

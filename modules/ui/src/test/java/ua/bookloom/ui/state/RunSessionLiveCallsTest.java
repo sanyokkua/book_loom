@@ -61,7 +61,7 @@ class RunSessionLiveCallsTest extends LiveSessionTestBase {
     @Test
     void callSnapshotUpdated_secondCall_showsFirstAsPrevious() {
         final RunSession session = session();
-        session.onEvent(new CallSnapshotUpdated(waiting(1).answered("one", null, Duration.ofSeconds(2))));
+        session.onEvent(new CallSnapshotUpdated(waiting(1).answered("one", null, Duration.ofSeconds(2), null)));
         session.onEvent(new CallSnapshotUpdated(waiting(2)));
 
         tick(session);

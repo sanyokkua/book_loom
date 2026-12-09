@@ -37,6 +37,7 @@ public final class OpenProjects {
      * @param projectId the non-null project id
      * @param document the non-null opened document
      */
+    // test seam: holds a book opened without an import, its structure derived from its units
     public void put(final String projectId, final Document document) {
         Objects.requireNonNull(document, "document");
         final List<StructureNode> units = document.units().stream()
@@ -121,6 +122,7 @@ public final class OpenProjects {
      * @param projectId the non-null project id
      * @return {@code true} if a book is open for the id and its index exists, {@code false} otherwise
      */
+    // test seam: the scan builds a project's index only on first use; index() would build it
     public boolean hasIndex(final String projectId) {
         final Opened found = opened.get(Objects.requireNonNull(projectId, PROJECT_ID));
         return found != null && found.index().get() != null;

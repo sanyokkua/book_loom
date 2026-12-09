@@ -315,28 +315,6 @@ public record NamesPlan(QualityDial dial, List<Candidate> read, WindowPlan windo
     public record Minutes(int low, int high) {}
 
     /**
-     * Estimates how long the plan's calls take. The dial's time budget (Fast 5–10, Balanced 15–25, Max 30–60 minutes)
-     * is what the plan with the most calls it can make takes, spread over those calls, so a smaller book is told a
-     * shorter time instead of the whole budget.
-     *
-     * @return the fewest and the most whole minutes, each rounded up; zero for a plan that reads nothing
-     */
-    public Minutes estimatedMinutes() {
-        return minutesFor(dial, estimatedCalls());
-    }
-
-    /**
-     * How long a number of calls takes at a dial, at the per-call time of its names reading.
-     *
-     * @param dial the quality dial; never null
-     * @param calls the calls; not negative
-     * @return the fewest and the most whole minutes, each rounded up; zero for no call
-     */
-    public static Minutes minutesFor(final QualityDial dial, final int calls) {
-        return minutesFor(dial, calls, 1.0);
-    }
-
-    /**
      * How long a number of calls takes at a dial on a model slower or faster than the one the per-call times were
      * measured on.
      *

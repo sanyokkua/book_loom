@@ -37,7 +37,7 @@ class ExportCompletePathTest extends ShellTestBase {
                 injector.getInstance(Messages.class),
                 (RecordingFileRevealer) injector.getInstance(FileRevealer.class),
                 copied::add);
-        onFx(() -> dialog.show(new ExportOutcome(report, SIZE)));
+        onFx(() -> dialog.showWhenFree(new ExportOutcome(report, SIZE)));
     }
 
     private Label location() {

@@ -155,6 +155,7 @@ public record ChatRequest(
      * @param size the source size, or null when the call does not say
      * @return a copy with {@code source} replaced and every other field unchanged
      */
+    // test seam: gives a fixture request a source size so the reasoning-reserve rules can be tested
     public ChatRequest withSource(@Nullable SourceSize size) {
         final Copy copy = new Copy(this);
         copy.source = size;

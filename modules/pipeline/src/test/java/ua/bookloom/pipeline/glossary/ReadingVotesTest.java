@@ -31,7 +31,7 @@ import ua.bookloom.pipeline.glossary.ReadingVerdict.Decision;
 class ReadingVotesTest {
 
     private static Decision breakingTies(final List<Answer> answers, final PronounGender.Evidence tally) {
-        return ReadingVerdict.decide(facts(untyped(), answers, tally, 0.0, QualityDial.BALANCED, "en"));
+        return ReadingVerdict.decide(facts(untyped(), answers, tally, 0.0, QualityDial.BALANCED, "en"), null);
     }
 
     // Whatever the tally, the verified votes decide: at the thresholds a suggestion; below them two or more votes all

@@ -82,47 +82,6 @@ public final class SegmentTranslator {
         this.replies = new DraftReplies(gate, format, prompts, calls, this::send);
     }
 
-    Result<DraftOutcome> translate(final Segment segment) {
-        return translate(segment, null, ProtectedMask.none(segment.masked()));
-    }
-
-    /**
-     * A draft carrying the person's note, as a review retry sends it, optionally at the draft call's lower temperature.
-     *
-     * @param segment the non-null segment to draft
-     * @param context the window, map and memory the draft is shown, or null to plan it with none
-     * @param mask the non-null spans hidden in the segment
-     * @param extraInstruction the non-null note shown in the draft; empty for none
-     * @param lowerTemperature whether the draft call asks for its lower temperature
-     * @return the draft's outcome, or the error a call answered
-     */
-    Result<DraftOutcome> translate(
-            final Segment segment,
-            @Nullable final TranslateContext context,
-            final ProtectedMask mask,
-            final String extraInstruction,
-            final boolean lowerTemperature) {
-        Objects.requireNonNull(segment, SEGMENT);
-        Objects.requireNonNull(mask, "mask");
-        Objects.requireNonNull(extraInstruction, "extraInstruction");
-        return draft(DraftAttempt.of(segment, context, mask, extraInstruction, lowerTemperature));
-    }
-
-    /**
-     * A run's draft of one segment, planned over the window, map and memory it is shown.
-     *
-     * @param segment the non-null segment to draft
-     * @param context the window, map and memory the draft is shown, or null to plan it with none
-     * @param mask the non-null spans hidden in the segment
-     * @return the draft's outcome, or the error a call answered, which the run routes
-     */
-    public Result<DraftOutcome> translate(
-            final Segment segment, @Nullable final TranslateContext context, final ProtectedMask mask) {
-        Objects.requireNonNull(segment, SEGMENT);
-        Objects.requireNonNull(mask, "mask");
-        return draft(DraftAttempt.of(segment, context, mask, "", false));
-    }
-
     /**
      * The same draft step restoring every reply through {@code chunkGate}, which knows the protected spans of one
      * chunk's segments.
@@ -228,29 +187,17 @@ public final class SegmentTranslator {
     }
 
     /**
-     * A run's draft of one segment, in pieces when it is alone above the budget: no note, the draft's temperature.
+     * A run's draft of one segment, planned over the window, map and memory it is shown, in pieces when it is alone
+     * above the budget: no note, the draft's temperature.
      *
      * @param segment the non-null segment to draft
      * @param context the window, map and memory the draft is shown, or null to plan it with none
      * @param mask the non-null spans hidden in the segment
      * @param splitter the non-null sentence splitter of the source language
      * @param budgetTokens the current-part budget a piece must fit
+     * @param copiedOnce whether the segment's batch answer copied a shown example: this draft is then that answer's one
+     *     re-ask, so a copy again flags the segment
      * @return the draft's outcome, or the error a call answered, which the run routes
-     */
-    public Result<DraftOutcome> translateSplit(
-            final Segment segment,
-            @Nullable final TranslateContext context,
-            final ProtectedMask mask,
-            final SentenceSplitter splitter,
-            final int budgetTokens) {
-        return translateSplit(segment, context, mask, splitter, budgetTokens, false);
-    }
-
-    /**
-     * As {@link #translateSplit(Segment, TranslateContext, ProtectedMask, SentenceSplitter, int)}, for a segment whose
-     * batch answer copied a shown example: this draft is that answer's one re-ask, so a copy again flags the segment.
-     *
-     * @param copiedOnce whether the segment's batch answer copied a shown example
      */
     public Result<DraftOutcome> translateSplit(
             final Segment segment,

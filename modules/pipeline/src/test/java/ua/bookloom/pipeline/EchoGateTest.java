@@ -59,7 +59,13 @@ class EchoGateTest {
                         BookFormat.TXT,
                         "uk",
                         "ru")
-                .translate(segment, (TranslateContext) null, ProtectedMask.none(segment.masked()));
+                .translateSplit(
+                        segment,
+                        (TranslateContext) null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
     }
 
     @Test

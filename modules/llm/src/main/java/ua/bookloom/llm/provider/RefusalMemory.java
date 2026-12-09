@@ -15,7 +15,6 @@ import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
-import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ModelSettings;
 import ua.bookloom.api.llm.RefusedSetting;
 
@@ -74,26 +73,6 @@ public final class RefusalMemory {
                 settings.refused().size(),
                 found);
         return found;
-    }
-
-    /**
-     * Strips the remembered refusals from a request.
-     *
-     * @param request the request; non-null
-     * @param settings the model's settings; non-null
-     * @return the request without them; the same request when it carries none of them
-     */
-    public ChatRequest withoutRemembered(final ChatRequest request, final ModelSettings settings) {
-        Objects.requireNonNull(request, "request");
-        final Set<RejectedCapability> refused = remembered(settings);
-        if (!refused.isEmpty()) {
-            log.debug(
-                    "Remembered refusals applied providerId={} modelId={} settings={}",
-                    settings.providerId(),
-                    settings.modelId(),
-                    refused);
-        }
-        return SettingDrops.stripAll(request, refused);
     }
 
     /**

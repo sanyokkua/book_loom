@@ -168,6 +168,7 @@ public final class RoutedCalls {
      *
      * @return never negative
      */
+    // test seam: per-segment pause counts stay bounded
     int heldPauseCounts() {
         return pauses.size();
     }

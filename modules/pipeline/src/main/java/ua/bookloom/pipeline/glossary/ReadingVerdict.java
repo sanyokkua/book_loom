@@ -159,16 +159,6 @@ final class ReadingVerdict {
     }
 
     /**
-     * Decides a term from its readings alone, with no call.
-     *
-     * @param facts the readings and what the code knows; never null
-     * @return the decision; never null
-     */
-    static Decision decide(final Facts facts) {
-        return decide(facts, null);
-    }
-
-    /**
      * Decides a term from its readings, the summary's reading replacing the windows' majority where there is one.
      *
      * @param facts the readings and what the code knows; never null

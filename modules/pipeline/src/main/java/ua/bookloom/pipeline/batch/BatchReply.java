@@ -84,9 +84,4 @@ public record BatchReply(boolean readable, List<ItemOutcome> outcomes, boolean c
     public long count(final ItemStatus status) {
         return outcomes.stream().filter(outcome -> outcome.status() == status).count();
     }
-
-    /** Whether every expected id is accepted and no id is extra. */
-    public boolean isClean() {
-        return failingIds().isEmpty() && count(ItemStatus.EXTRA) == 0;
-    }
 }

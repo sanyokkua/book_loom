@@ -27,10 +27,6 @@ record NavigationResources(
         @Nullable String ncxPath,
         org.jdom2.@Nullable Document ncxTree) {
 
-    static NavigationResources none() {
-        return new NavigationResources(null, null, null, null);
-    }
-
     /**
      * The bytes to write for {@code entry} when it is a navigation resource that changed; the writer copies every
      * other entry, and an unchanged one, byte for byte.

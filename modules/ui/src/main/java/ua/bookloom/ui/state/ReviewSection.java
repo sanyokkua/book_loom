@@ -56,6 +56,7 @@ public final class ReviewSection {
      *
      * @return a read-only property holding {@code null} unless the run paused on an error; read on the FX thread
      */
+    // test seam: the notice the call tracker publishes, which no screen reads yet
     public ReadOnlyObjectProperty<@Nullable PauseNotice> pauseNotice() {
         return pauseNotice.getReadOnlyProperty();
     }

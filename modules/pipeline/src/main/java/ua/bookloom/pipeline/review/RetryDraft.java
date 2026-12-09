@@ -91,28 +91,6 @@ public final class RetryDraft {
     private final Clock clock;
 
     /**
-     * Drafts one segment again.
-     *
-     * @param projectId the non-null project id
-     * @param segmentId the non-null segment id
-     * @param note the person's instruction shown under {@code [Extra instruction]}, or null for none
-     * @param lowerTemperature whether the draft call asks for the draft's lower temperature
-     * @param model the non-null bound model, called directly since no run is using it
-     * @return the stored record after the retry — ACCEPTED on a pass, FLAGGED with the new findings on a
-     *     failing FLAGGED segment — or, for a failing ACCEPTED segment, its unchanged stored record carrying the new
-     *     findings; {@code busy} while a run of the project is RUNNING; {@code validation} for an unknown id, another
-     *     status, or a project with no open book; or the error a store or a model call answered
-     */
-    public Result<SegmentRecord> retry(
-            final String projectId,
-            final String segmentId,
-            @Nullable final String note,
-            final boolean lowerTemperature,
-            final ChatModel model) {
-        return retry(projectId, segmentId, note, lowerTemperature, model, event -> {});
-    }
-
-    /**
      * Drafts one segment again, announcing each model call to {@code progress} as a run does.
      *
      * @param progress the non-null receiver of the announcements, called on the calling thread

@@ -24,13 +24,4 @@ public record VerificationReport(
     public VerificationReport(final List<StageOutcome> stages) {
         this(stages, null);
     }
-
-    /**
-     * Reports whether verification has no failed stage.
-     *
-     * @return false if any stage failed; true otherwise
-     */
-    public boolean isPassed() {
-        return stages.stream().noneMatch(stage -> stage.status() == StageStatus.FAILED);
-    }
 }

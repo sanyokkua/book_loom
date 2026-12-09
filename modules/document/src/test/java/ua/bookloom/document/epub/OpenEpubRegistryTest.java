@@ -22,7 +22,7 @@ class OpenEpubRegistryTest {
                 new org.jdom2.Document(new Element("package")),
                 Map.of(),
                 Map.of(),
-                NavigationResources.none());
+                new NavigationResources(null, null, null, null));
 
         registry.put("doc-1", parsed);
 

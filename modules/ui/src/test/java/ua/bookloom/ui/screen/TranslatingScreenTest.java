@@ -63,7 +63,7 @@ class TranslatingScreenTest extends TranslatingScreenTestBase {
             final RunState state, final String title, final String roleClass) {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
 
         publish(state);
 
@@ -79,7 +79,7 @@ class TranslatingScreenTest extends TranslatingScreenTestBase {
     void banner_runAtWorkOrPausedByThePerson_isNotShown(final RunState state) {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
 
         publish(state);
 
@@ -143,7 +143,7 @@ class TranslatingScreenTest extends TranslatingScreenTestBase {
         showTranslating();
         publish(RunState.RUNNING);
 
-        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null);
+        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("translating-live-line"))

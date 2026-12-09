@@ -228,17 +228,20 @@ public final class PromptRequests {
     }
 
     /** The request of a segment's first draft, as the draft step sends it. */
+    // test seam: the prompt-eval harness builds the exact request without a run
     public ChatRequest draftRequest(final Segment segment, final TranslateContext draft, final ProtectedMask mask) {
         return translator.requests().draft(segment, draft, mask);
     }
 
     /** The request of the one format re-ask a draft whose reply could not be read is sent. */
+    // test seam: the prompt-eval harness builds the exact request without a run
     public ChatRequest formatReaskRequest(
             final Segment segment, final TranslateContext draft, final ProtectedMask mask, final String rejectedReply) {
         return translator.requests().formatReask(segment, draft, mask, rejectedReply);
     }
 
     /** The one repair's request for a draft whose text {@code previous} still holds {@code defects}. */
+    // test seam: the prompt-eval harness builds the exact request without a run
     public ChatRequest repairRequest(
             final Segment segment,
             final TranslateContext draft,
@@ -249,6 +252,7 @@ public final class PromptRequests {
     }
 
     /** The one repair's request for a reply whose marks the code cannot put back, or empty when no call is needed. */
+    // test seam: the prompt-eval harness builds the exact request without a run
     public Optional<ChatRequest> repairRequest(
             final Segment segment,
             final TranslateContext draft,
@@ -302,6 +306,7 @@ public final class PromptRequests {
     }
 
     /** The request of a batch's one call, which asks for the batch schema, with the key-terms request when it has any. */
+    // test seam: the prompt-eval harness builds the exact request without a run
     public ChatRequest batchRequest(final PreparedBatch prepared) {
         return drafter.request(prepared.plan(), prepared.items());
     }

@@ -125,29 +125,31 @@ class NoSourceLanguageReadersTest {
     // IF English plural suffixes judged an unknown language, THEN a name ending in s would be dropped as a plural.
     @Test
     void rejection_pluralShapedNameWithNoLanguage_isKept() {
-        assertThat(NameHygiene.rejection("Ikons", List.of("Ikon", "Ikons"), null))
+        assertThat(NameHygiene.rejection("Ikons", List.of("Ikon", "Ikons"), null, null))
                 .isEmpty();
-        assertThat(NameHygiene.rejection("Ikons", List.of("Ikon", "Ikons"), "en"))
+        assertThat(NameHygiene.rejection("Ikons", List.of("Ikon", "Ikons"), "en", null))
                 .isPresent();
     }
 
     // IF the English contraction rule judged an unknown language, THEN a name ending in 's would be dropped as English.
     @Test
     void rejection_apostropheSNameWithNoLanguage_isKept() {
-        assertThat(NameHygiene.rejection("Corvin's", List.of("Corvin's"), null)).isEmpty();
-        assertThat(NameHygiene.rejection("Corvin's", List.of("Corvin's"), "en")).isPresent();
+        assertThat(NameHygiene.rejection("Corvin's", List.of("Corvin's"), null, null))
+                .isEmpty();
+        assertThat(NameHygiene.rejection("Corvin's", List.of("Corvin's"), "en", null))
+                .isPresent();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"Le", "The", "Aber", "Nie"})
     void rejection_functionWordOfAnyBundledLanguageWithNoLanguage_isACommonWord(final String term) {
-        assertThat(NameHygiene.rejection(term, List.of(term), null))
+        assertThat(NameHygiene.rejection(term, List.of(term), null, null))
                 .hasValueSatisfying(reason -> assertThat(reason).contains("common word"));
     }
 
     @Test
     void rejection_ordinaryNameWithNoLanguage_isKept() {
-        assertThat(NameHygiene.rejection("Corvin", Stream.of("Corvin", "Flint").toList(), null))
+        assertThat(NameHygiene.rejection("Corvin", Stream.of("Corvin", "Flint").toList(), null, null))
                 .isEmpty();
     }
 }

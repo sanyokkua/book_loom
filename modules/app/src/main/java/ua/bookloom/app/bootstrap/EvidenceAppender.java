@@ -116,6 +116,7 @@ final class EvidenceAppender extends AppenderBase<ILoggingEvent> {
     }
 
     /** The bytes of lines held back now; the budget keeps it at or under {@link #EVIDENCE_HELD_BYTES}. */
+    // test seam: shows the held-back bytes stay within the budget
     long heldBytes() {
         return heldBytes;
     }
@@ -125,6 +126,7 @@ final class EvidenceAppender extends AppenderBase<ILoggingEvent> {
     }
 
     /** The rolling file behind this appender, so a test can read its policy and force a rollover. */
+    // test seam: gives the rolling file so a test can force a rollover
     Appender<ILoggingEvent> file() {
         return file;
     }

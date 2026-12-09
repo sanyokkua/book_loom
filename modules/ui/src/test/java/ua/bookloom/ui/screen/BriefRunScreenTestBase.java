@@ -98,7 +98,7 @@ abstract class BriefRunScreenTestBase extends TranslatingScreenTestBase {
 
     /** Publishes a run of {@code state} with {@code decided} of 100 segments decided, then lets the screen follow. */
     void publishRun(final RunState state, final int decided) {
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().publishProgress(ua.bookloom.ui.ProgressFixtures.progress(7, 11, decided, 0, 100 - decided));
         mirror().publishRunState(state);
         WaitForAsyncUtils.waitForFxEvents();

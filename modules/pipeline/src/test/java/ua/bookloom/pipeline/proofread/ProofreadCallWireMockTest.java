@@ -19,6 +19,7 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.llm.ChatModel;
+import ua.bookloom.api.llm.ModelWindow;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.pipeline.CallItem;
 import ua.bookloom.api.pipeline.CallKind;
@@ -31,8 +32,10 @@ import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.TestReplies;
 import ua.bookloom.pipeline.WireMockProvider;
+import ua.bookloom.pipeline.context.CallInputs;
 import ua.bookloom.pipeline.context.ContextBuilder;
 import ua.bookloom.pipeline.context.TranslatePlanner;
+import ua.bookloom.pipeline.context.Window;
 
 /**
  * The proofread call at the HTTP seam, both dialects (design D15 "Call", "Reply"): one window per call with its
@@ -94,13 +97,17 @@ class ProofreadCallWireMockTest {
             final TranslatePlanner planner = read(provider, brief).planner();
 
             final String draftSystem = Objects.requireNonNull(new ContextBuilder(ProofreadFixtures.TEMPLATES)
-                            .plan(
+                            .planFitted(
                                     CallKind.DRAFT,
-                                    TranslatePlanner.focusOf(FOCUS, "Мирена кивнула."),
+                                    Window.of(TranslatePlanner.focusOf(FOCUS, "Мирена кивнула.")),
                                     ProofreadFixtures.map(List.of()),
                                     planner.frame(),
-                                    planner.profile())
+                                    planner.profile(),
+                                    CallInputs.of(
+                                            List.of(),
+                                            ModelWindow.of(planner.profile().context(), null)))
                             .data())
+                    .plan()
                     .systemText();
             final JsonNode messages = json(provider.chatBodies().getFirst()).path("messages");
             assertThat(messages.path(0).path("content").asText()).isEqualTo(draftSystem);

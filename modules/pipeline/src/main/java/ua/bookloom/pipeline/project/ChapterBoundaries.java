@@ -162,18 +162,6 @@ public final class ChapterBoundaries {
     }
 
     /**
-     * Tells whether two segments are in the same chapter.
-     *
-     * @param first the non-null id of one segment
-     * @param second the non-null id of the other
-     * @return {@code true} if both are in the story and in one chapter, {@code false} otherwise
-     */
-    public boolean sameChapter(final String first, final String second) {
-        final Optional<Chapter> chapter = chapterOf(first);
-        return chapter.isPresent() && chapter.equals(chapterOf(second));
-    }
-
-    /**
      * Cuts consecutive segments where a chapter ends, so a chunk or a batch built from one part never holds two.
      * Segments outside the story stay together as long as they follow each other.
      *

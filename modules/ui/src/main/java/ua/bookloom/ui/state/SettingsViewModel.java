@@ -246,7 +246,7 @@ public final class SettingsViewModel {
         return draftModel;
     }
 
-    /** What a test would be run against, kept up to date by the form; empty while the form holds something refused. */
+    // test seam: the subject a test would run against, kept up to date by the form; empty while it holds a refusal
     ObjectProperty<Optional<TestSubject>> testSubject() {
         return testTarget.subject();
     }

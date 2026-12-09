@@ -87,7 +87,7 @@ class BannerTest extends FxTestBase {
 
     private static Banner welcomeWithAction(final Messages messages) {
         final Banner banner = welcome(messages);
-        banner.addAction("test-banner-go", messages.get(MessageKey.RUN_ACTION_GO_TRANSLATING), () -> {});
+        banner.addTrailingAction("test-banner-go", messages.get(MessageKey.RUN_ACTION_GO_TRANSLATING), () -> {});
         return banner;
     }
 

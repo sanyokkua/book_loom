@@ -37,8 +37,8 @@ class PreformattedLineFeedRestorationTest {
         final Document document = new EpubReader(registry).read(epub);
         final EpubWriter writer = new EpubWriter(registry);
 
-        final Path firstOutput = writer.write(document, tempDir.resolve("first.epub"), "uk");
-        final Path secondOutput = writer.write(document, tempDir.resolve("second.epub"), "uk");
+        final Path firstOutput = writer.write(document, tempDir.resolve("first.epub"), null, "uk");
+        final Path secondOutput = writer.write(document, tempDir.resolve("second.epub"), null, "uk");
 
         assertThat(contentDocumentBytesOf(firstOutput)).isEqualTo(contentDocumentBytesOf(secondOutput));
     }

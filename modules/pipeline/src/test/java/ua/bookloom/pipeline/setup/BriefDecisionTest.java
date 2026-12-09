@@ -106,7 +106,7 @@ class BriefDecisionTest {
         assertThat(decided.value()).isEqualTo(Register.NEUTRAL);
         assertThat(decided.evidence().basis()).isEqualTo(Basis.LIKELY);
         assertThat(decided.evidence().quotes()).isEmpty();
-        assertThat(decided.evidence().isAgreed()).isFalse();
+        assertThat(decided.evidence().agreeing()).isLessThan(decided.evidence().samples());
     }
 
     // IF the windows that proved nothing were left out of the count, THEN two verified answers of four would be "2 of

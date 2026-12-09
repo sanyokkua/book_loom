@@ -39,6 +39,7 @@ public final class SqliteTmRepository implements TmRepository {
     private final SqliteDatabase db;
     private final JsonCodec codec;
 
+    // test seam: implements the port's seeding method for the contract tests
     @Override
     public Result<TmEntry> put(final TmEntry entry) {
         Objects.requireNonNull(entry, "entry");

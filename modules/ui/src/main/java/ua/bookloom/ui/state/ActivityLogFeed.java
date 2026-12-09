@@ -63,6 +63,7 @@ final class ActivityLogFeed {
      *
      * @return the count, never more than {@link #MAX_LOCATORS} plus one
      */
+    // test seam: the locator map stays within MAX_LOCATORS
     int heldSegments() {
         return locators.size();
     }

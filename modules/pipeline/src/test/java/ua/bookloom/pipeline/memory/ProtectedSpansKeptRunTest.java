@@ -30,7 +30,8 @@ class ProtectedSpansKeptRunTest {
             final String sourceLanguage,
             final ForeignPassagePolicy policy,
             final List<GlossaryEntry> glossary) {
-        return ProtectedSpans.mask(ProtectedSpansFixtures.segment(masked, pairs), sourceLanguage, policy, glossary);
+        return ProtectedSpans.mask(
+                ProtectedSpansFixtures.segment(masked, pairs), sourceLanguage, null, policy, glossary);
     }
 
     @Test

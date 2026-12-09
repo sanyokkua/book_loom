@@ -15,6 +15,7 @@ import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.pipeline.batch.BatchItem;
 import ua.bookloom.pipeline.batch.BatchReply;
 import ua.bookloom.pipeline.batch.BatchReplyParser;
+import ua.bookloom.pipeline.batch.ItemStatus;
 import ua.bookloom.pipeline.eval.RunCase.Check;
 import ua.bookloom.pipeline.glossary.FrequencyScan;
 import ua.bookloom.pipeline.glossary.NameCandidate;
@@ -226,14 +227,14 @@ class RealRunCorpusTest {
     @MethodSource("acceptedBatchReplies")
     void batchReply_productionParser_verdictMatchesTheLabel(
             final String id, final BatchCase batchCase, final BatchCase.Reply reply) {
-        assertThat(parse(batchCase, reply).isClean()).as(id).isEqualTo(reply.expectAccepted());
+        assertThat(isClean(parse(batchCase, reply))).as(id).isEqualTo(reply.expectAccepted());
     }
 
     @Test
     void knownFailure_batchReplies_areStillReadWrongByProduction() {
         assertThat(RunCorpus.batches())
                 .allSatisfy(batchCase -> assertThat(batchCase.replies().stream().filter(BatchCase.Reply::knownFailure))
-                        .allSatisfy(reply -> assertThat(parse(batchCase, reply).isClean())
+                        .allSatisfy(reply -> assertThat(isClean(parse(batchCase, reply)))
                                 .as(batchCase.id() + "/" + reply.shape() + " now reads right: drop knownFailure (task "
                                         + reply.fixedBy() + ")")
                                 .isNotEqualTo(reply.expectAccepted())));
@@ -296,5 +297,9 @@ class RealRunCorpusTest {
 
     private static String user(final ChatRequest request) {
         return request.messages().get(1).content();
+    }
+
+    private static boolean isClean(final BatchReply reply) {
+        return reply.failingIds().isEmpty() && reply.count(ItemStatus.EXTRA) == 0;
     }
 }

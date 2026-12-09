@@ -281,6 +281,7 @@ public final class BookLoomApplication extends Application {
      *
      * @return the lifecycle record, for the boot smoke to assert against
      */
+    // test seam: exposes the lifecycle record to the boot smoke
     public AppLifecycle lifecycle() {
         return lifecycle;
     }

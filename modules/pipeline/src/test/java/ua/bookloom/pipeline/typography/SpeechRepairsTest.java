@@ -158,7 +158,7 @@ class SpeechRepairsTest {
 
     @Test
     void normalise_withoutASource_appliesOnlyRulesThatNeedNone() {
-        assertThat(TypographyNormalizer.normalise("«Ходімо,» — сказав він.\"", "uk")
+        assertThat(TypographyNormalizer.normalise("", "«Ходімо,» — сказав він.\"", "uk")
                         .text())
                 .isEqualTo("«Ходімо», — сказав він.");
     }

@@ -30,7 +30,6 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
-import ua.bookloom.api.pipeline.Finished;
 import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobListener;
@@ -127,19 +126,6 @@ class TranslationJobEventsTest {
         final Result<JobReport> result = translation.run();
 
         assertThat(events.getLast()).isEqualTo(new ua.bookloom.api.pipeline.Finished(report(result)));
-    }
-
-    // Installing the terminal state after Finished would make this callback observe RUNNING instead.
-    @Test
-    void finished_callback_observesTerminalState() {
-        final TranslationJobImpl translation = markdownJob(replies("ONE."), "One.");
-        final AtomicReference<JobState> observed = new AtomicReference<>();
-        translation.subscribe(event -> observeFinishedState(translation, observed, event));
-
-        final Result<JobReport> result = translation.run();
-
-        assertThat(observed.get()).isEqualTo(JobState.COMPLETED);
-        assertThat(report(result).end()).isEqualTo(JobState.COMPLETED);
     }
 
     // Losing a flag reason or its segment order would change this preserved report list.
@@ -304,13 +290,6 @@ class TranslationJobEventsTest {
 
     private static List<String> concat(final List<List<String>> parts) {
         return parts.stream().flatMap(List::stream).toList();
-    }
-
-    private static void observeFinishedState(
-            final TranslationJobImpl translation, final AtomicReference<JobState> observed, final JobEvent event) {
-        if (event instanceof Finished) {
-            observed.set(translation.state());
-        }
     }
 
     private static void unsubscribeAfterFirst(final AtomicReference<Subscription> self, final AtomicInteger calls) {

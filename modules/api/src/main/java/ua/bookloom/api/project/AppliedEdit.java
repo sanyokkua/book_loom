@@ -32,15 +32,6 @@ public record AppliedEdit(String criterion, String quote, String replacement) {
     }
 
     /**
-     * Records this edit as a low finding, which never blocks acceptance.
-     *
-     * @return the finding that {@link #from} reads back into this edit
-     */
-    public QaFinding toFinding() {
-        return new QaFinding(criterion, Severity.LOW, quote + SEPARATOR + replacement, RAISED_BY);
-    }
-
-    /**
      * Reads an applied edit back from a segment's finding.
      *
      * @param finding any finding of a segment; never null

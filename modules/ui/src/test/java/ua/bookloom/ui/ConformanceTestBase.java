@@ -182,7 +182,7 @@ abstract class ConformanceTestBase extends ShellTestBase {
             case ADD_TERM -> onFx(((Button) required("names-style-add"))::fire);
             case RESULTS -> onFx(this::showSampleResults);
             case EXPORT_COMPLETE ->
-                onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(finishedExport()));
+                onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(finishedExport()));
             case DELETE_PROVIDER -> new SettingsPreparations(injector).askToDelete();
             case UNSAVED_PROVIDER -> new SettingsPreparations(injector).askAboutUnsaved();
             case TEST_DIALOG -> new SettingsPreparations(injector).openTheTestDialog();

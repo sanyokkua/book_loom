@@ -136,7 +136,7 @@ class TranslatingPolishScreenTest extends TranslatingScreenTestBase {
     }
 
     private void endedRunWithZeroLeft(final RunState state) {
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publishProgress(100, 0, 0);
         mirror().live().publishThroughput(new Throughput(null, false, Duration.ZERO, Duration.ofMinutes(62)));
         mirror().live().publishConnection(new ConnectionStatus(Duration.ZERO, 0, 0, null, null));
@@ -160,7 +160,7 @@ class TranslatingPolishScreenTest extends TranslatingScreenTestBase {
     @Test
     void timeLeft_runGoing_isShownInTheTitleBar() {
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().live().publishThroughput(new Throughput(null, false, Duration.ofMinutes(5), Duration.ofMinutes(62)));
 
         publish(RunState.RUNNING);
@@ -184,7 +184,7 @@ class TranslatingPolishScreenTest extends TranslatingScreenTestBase {
     @Test
     void connectionChip_runGoing_saysTheModelAnswersAndItsHoverWhenItLastDid() {
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().live().publishConnection(new ConnectionStatus(Duration.ofSeconds(4), 0, 0, null, null));
 
         publish(RunState.RUNNING);

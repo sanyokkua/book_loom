@@ -56,17 +56,6 @@ class ModelSettingsCacheTest {
         assertThat(cache.current(PROVIDER, MODEL).temperature()).isEqualTo(0.4);
     }
 
-    @Test
-    void save_writesThroughAndIsReadBack() {
-        final ModelSettingsCache cache = new ModelSettingsCache(repository);
-
-        cache.save(saved(0.6));
-
-        assertThat(repository.find(PROVIDER, MODEL).data())
-                .hasValueSatisfying(value -> assertThat(value.temperature()).isEqualTo(0.6));
-        assertThat(cache.current(PROVIDER, MODEL).temperature()).isEqualTo(0.6);
-    }
-
     private static ModelSettings saved(final double temperature) {
         return new ModelSettings(
                 PROVIDER,

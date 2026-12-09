@@ -164,8 +164,8 @@ public final class ReviewFixtures {
                 "ch11 · p09",
                 SegmentStatus.FLAGGED,
                 List.of(
-                        new AppliedEdit("gender", "Вона втомився", "Вона втомилася").toFinding(),
-                        new AppliedEdit("invented-word", "абракадабра ", "").toFinding()),
+                        storedEdit("gender", "Вона втомився", "Вона втомилася"),
+                        storedEdit("invented-word", "абракадабра ", "")),
                 null,
                 null);
     }
@@ -355,5 +355,11 @@ public final class ReviewFixtures {
                 false,
                 null,
                 null);
+    }
+
+    /** An applied edit in the form the review desk stores it: a low finding with the quote and its replacement joined. */
+    public static QaFinding storedEdit(final String criterion, final String quote, final String replacement) {
+        return new QaFinding(
+                criterion, Severity.LOW, quote + AppliedEdit.SEPARATOR + replacement, AppliedEdit.RAISED_BY);
     }
 }

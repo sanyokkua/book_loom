@@ -42,7 +42,7 @@ class TranslatingScreenRecoveryTest extends TranslatingScreenTestBase {
     private void waitForProvider(
             final AppError error, final RecoveryWaiting.Status status, final int attempt, final long secondsLeft) {
         chooseModel();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().publishProgress(ProgressFixtures.progress(7, 11, 78, 0, 22));
         mirror().publishRunState(RunState.PAUSED);
         mirror().review().publishProviderError(error);

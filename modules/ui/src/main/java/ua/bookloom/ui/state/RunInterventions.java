@@ -55,17 +55,6 @@ public final class RunInterventions {
         }
     }
 
-    /** Cancels the request that is waiting and sends it again, by pausing and resuming at once. */
-    public void sendAgain() {
-        final RunState state = mirror.runState().get();
-        log.info("send again pressed in state {}", state);
-        if (state == RunState.RUNNING) {
-            pauseThen(FollowUp.SEND_AGAIN);
-        } else {
-            log.debug("send again ignored: the run is {}", state);
-        }
-    }
-
     private void pauseThen(final FollowUp next) {
         followUp = next;
         runner.pause();

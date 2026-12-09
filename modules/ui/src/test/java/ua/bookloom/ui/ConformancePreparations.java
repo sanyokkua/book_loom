@@ -298,8 +298,8 @@ final class ConformancePreparations {
     private void completeARun() {
         final JobReport report = new JobReport(BookFormat.TXT, JobState.COMPLETED, 10, 10, 0, List.of(), null, null);
         final StateMirror mirror = injector.getInstance(StateMirror.class);
-        mirror.publishRunStarted("Frankenstein.epub", null);
-        mirror.publishOutcome(RunState.COMPLETED, report, null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
+        mirror.publishOutcome(RunState.COMPLETED, report, null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
     }
 
@@ -352,7 +352,7 @@ final class ConformancePreparations {
     // A run with a call waiting and two rows in it, so the strip, the live list and the prompt context are drawn.
     private void startARun() {
         final StateMirror mirror = injector.getInstance(StateMirror.class);
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         final List<PromptSection> prompt = LiveCallFixtures.smallPrompt();
         LiveRowFixtures.publishRunning(
                 mirror.live(),
@@ -365,7 +365,7 @@ final class ConformancePreparations {
         final AppError unreachable =
                 AppError.of(ErrorCode.unreachable, "Unreachable", "Nothing is listening at http://localhost:11434.");
         final StateMirror mirror = injector.getInstance(StateMirror.class);
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror.publishRunState(RunState.PAUSED);
         mirror.review().publishProviderError(unreachable);
         WaitForAsyncUtils.waitForFxEvents();

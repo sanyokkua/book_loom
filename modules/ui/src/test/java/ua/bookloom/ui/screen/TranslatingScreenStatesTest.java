@@ -38,7 +38,7 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
     }
 
     private void publishRunning(final int auto, final int repaired, final int flagged, final int pending) {
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().publishProgress(ProgressFixtures.detailed(7, 11, auto, repaired, flagged, pending, 41, 66));
         WaitForAsyncUtils.waitForFxEvents();
     }
@@ -55,7 +55,7 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         publishRunning(auto, repaired, flagged, 0);
         mirror().live().publishSourceKept(kept);
         publishFlaggedQueue(flagged);
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
     }
 
@@ -187,7 +187,7 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         showTranslating();
         publishRunning(700, 68, 3, 469);
 
-        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null);
+        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("translating-live-line"))
@@ -249,7 +249,7 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         publishRunning(1180, 45, 1, 0);
         publishFlaggedQueue(1);
         mirror().live().publishSuspicious(2);
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(button("translating-review-segments").getText()).isEqualTo(action);
@@ -286,7 +286,7 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         showTranslating();
         publishRunning(1180, 45, 3, 0);
         mirror().live().publishSuspicious(3);
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("translating-count-second-look")).isEqualTo("3 worth a second look");
@@ -300,10 +300,10 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         bookReadyWithPending(0);
         desk.willAnswerCounts(new ReviewCounts(40, 0, 0, 0, 0, 0, 0, 0, 2));
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().publishProgress(new JobProgress(JobStage.TRANSLATE, 1, 1, 40, 0, 0, 1, 1, 38, 0, 2));
         mirror().live().publishSourceKept(1);
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("translating-count-translated")).isEqualTo("38 translated");
@@ -382,7 +382,8 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         mirror().publishOutcome(
                         RunState.FAILED,
                         null,
-                        AppError.of(ErrorCode.internal, "Unexpected error", "The run stopped unexpectedly."));
+                        AppError.of(ErrorCode.internal, "Unexpected error", "The run stopped unexpectedly."),
+                        () -> {});
         WaitForAsyncUtils.waitForFxEvents();
         final boolean dialogBeforeShowDetails = optional("error-note") != null;
         onFx(() -> button("translating-show-details").fire());

@@ -1244,7 +1244,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none new: a removal of unread data; the parser tests that assert the kept facts are the proof
   - **Done when:** no component of `NameFacts` or `NameOrigin` is left that only tests read (the `grep` above, per component, is in the commit message); `./gradlew :llm:check :ui:check :app:check` is green
 
-- [ ] 11.22 Settle the methods that only tests call, by one rule, so a test proves the path the app takes and `main` holds no entry point kept for a test alone. → :api, :document, :llm, :persistence, :pipeline, :ui, :app
+- [x] 11.22 Settle the methods that only tests call, by one rule, so a test proves the path the app takes and `main` holds no entry point kept for a test alone. → :api, :document, :llm, :persistence, :pipeline, :ui, :app
   - **Satisfies:** design D45 "Simplification of the existing code: a verdict for each inventory item" (the rule for a method only tests call)
   - **Depends on:** 11.21
   - **Excludes:** the rows of Appendix B in classes this change removed or tasks 11.16–11.21 settled; moving code into a new test-fixtures source set

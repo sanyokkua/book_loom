@@ -108,18 +108,6 @@ public final class PromptTemplates {
     }
 
     /**
-     * Renders the system template of {@code name} from a run's call frame: its four frame slots, plus the language
-     * rules and the bundled examples for the frame's language pair when the template declares them.
-     *
-     * @param name the non-null call
-     * @param frame the non-null run's language pair, style sheet and foreign-passage policy
-     * @return the rendered system message
-     */
-    public String renderSystem(final PromptName name, final CallFrame frame) {
-        return renderSystem(name, frame, Map.of());
-    }
-
-    /**
      * Renders the system template of {@code name} from a run's call frame and the call's own further slots, such as
      * the suggestion call's name rule.
      *
@@ -133,7 +121,7 @@ public final class PromptTemplates {
     }
 
     /**
-     * The filled parts of {@code name}'s prompt as {@link #renderSystem(PromptName, CallFrame)} and
+     * The filled parts of {@code name}'s prompt as {@link #renderSystem(PromptName, CallFrame, Map)} and
      * {@link #renderUser} send them: the system message's parts first, then the user message's, each in its
      * template's order.
      *

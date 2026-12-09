@@ -238,7 +238,7 @@ class PromptHygieneLintTest {
         if (PlannedPrompts.ANALYSIS.contains(name)) {
             return messages(name, true).getFirst().content();
         }
-        return TEMPLATES.renderSystem(name, FRAME);
+        return TEMPLATES.renderSystem(name, FRAME, Map.of());
     }
 
     // An analysis task's own slots; the frame fills its languages and examples.

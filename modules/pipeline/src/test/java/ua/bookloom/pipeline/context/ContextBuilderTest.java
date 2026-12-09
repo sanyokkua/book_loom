@@ -1,7 +1,6 @@
 package ua.bookloom.pipeline.context;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static ua.bookloom.pipeline.context.FrameFixtures.BUILDER;
 import static ua.bookloom.pipeline.context.FrameFixtures.DIALOGUE;
 import static ua.bookloom.pipeline.context.FrameFixtures.MARKED;
 import static ua.bookloom.pipeline.context.FrameFixtures.NARRATION;
@@ -29,8 +28,8 @@ class ContextBuilderTest {
     private static final Document BOOK = FrameFixtures.book(NARRATION, DIALOGUE, MARKED, NARRATION);
 
     private static PromptPlan plan(final CallKind kind, final Focus focus, final RunFrame frame) {
-        final Result<PromptPlan> plan =
-                BUILDER.plan(kind, focus, FrameFixtures.emptyMap(), frame, ModelProfile.defaults());
+        final Result<PromptPlan> plan = FrameFixtures.plan(
+                kind, Window.of(focus), FrameFixtures.emptyMap(), frame, ModelProfile.defaults(), List.of());
         assertThat(plan.isOk()).as("plan of %s", kind).isTrue();
         return Objects.requireNonNull(plan.data());
     }
@@ -105,7 +104,7 @@ class ContextBuilderTest {
         final BookMap map = new BookMap(List.of(ZOTOV));
 
         final PromptPlan plan = Objects.requireNonNull(
-                BUILDER.plan(CallKind.DRAFT, windowOfThree(), map, frame, ModelProfile.defaults(), List.of())
+                FrameFixtures.plan(CallKind.DRAFT, windowOfThree(), map, frame, ModelProfile.defaults(), List.of())
                         .data());
         final String all = plan.systemText() + "\n" + plan.userText();
 
@@ -152,8 +151,13 @@ class ContextBuilderTest {
     void plan_draftWithoutItems_validationError() {
         final RunFrame frame = FrameFixtures.frame(BOOK);
 
-        final Result<PromptPlan> plan = BUILDER.plan(
-                CallKind.DRAFT, FrameFixtures.focus(), FrameFixtures.emptyMap(), frame, ModelProfile.defaults());
+        final Result<PromptPlan> plan = FrameFixtures.plan(
+                CallKind.DRAFT,
+                Window.of(FrameFixtures.focus()),
+                FrameFixtures.emptyMap(),
+                frame,
+                ModelProfile.defaults(),
+                List.of());
 
         assertThat(Objects.requireNonNull(plan.error()).code()).isEqualTo(ErrorCode.validation);
     }
@@ -172,9 +176,14 @@ class ContextBuilderTest {
         final RunFrame frame = FrameFixtures.frame(BOOK);
         final ModelProfile thinking = FrameFixtures.withReasoning(ReasoningControl.Kind.ALWAYS);
 
-        final PromptPlan plan = Objects.requireNonNull(
-                BUILDER.plan(CallKind.DRAFT, FrameFixtures.focus(NARRATION), FrameFixtures.emptyMap(), frame, thinking)
-                        .data());
+        final PromptPlan plan = Objects.requireNonNull(FrameFixtures.plan(
+                        CallKind.DRAFT,
+                        Window.of(FrameFixtures.focus(NARRATION)),
+                        FrameFixtures.emptyMap(),
+                        frame,
+                        thinking,
+                        List.of())
+                .data());
 
         assertThat(plan.maxOutputTokens()).isEqualTo(2048);
     }
@@ -186,9 +195,14 @@ class ContextBuilderTest {
         final Focus focus = FrameFixtures.focus(NARRATION, DIALOGUE);
         final PromptPlan bare = plan(CallKind.DRAFT, focus, frame);
 
-        final PromptPlan withOverhead = Objects.requireNonNull(
-                BUILDER.plan(CallKind.DRAFT, focus, FrameFixtures.emptyMap(), frame, FrameFixtures.withOverhead(135))
-                        .data());
+        final PromptPlan withOverhead = Objects.requireNonNull(FrameFixtures.plan(
+                        CallKind.DRAFT,
+                        Window.of(focus),
+                        FrameFixtures.emptyMap(),
+                        frame,
+                        FrameFixtures.withOverhead(135),
+                        List.of())
+                .data());
 
         assertThat(withOverhead.promptTokens() - bare.promptTokens()).isEqualTo(135);
     }
@@ -202,7 +216,7 @@ class ContextBuilderTest {
                 new Focus(List.of(new FocusItem("ch1:3", NARRATION)), Map.of()),
                 NARRATION);
 
-        final PromptPlan plan = Objects.requireNonNull(BUILDER.plan(
+        final PromptPlan plan = Objects.requireNonNull(FrameFixtures.plan(
                         CallKind.DRAFT, window, new BookMap(List.of(ZOTOV)), frame, ModelProfile.defaults(), List.of())
                 .data());
 

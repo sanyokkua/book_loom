@@ -29,21 +29,6 @@ class RunInterventionsTest extends RunnerTestBase {
         assertThat(job.calls()).containsSubsequence("pause", "skipSegment");
     }
 
-    // IF Retry now on a stalled call did nothing, THEN the only way to send it again would be to wait out its timeout.
-    @Test
-    void sendAgain_whileRunning_pausesThenResumes() throws Exception {
-        final RunInterventions interventions = interventions();
-        startJob();
-
-        onFx(() -> {
-            interventions.sendAgain();
-            return null;
-        });
-        reachPause();
-
-        assertThat(job.calls()).containsSubsequence("pause", "resume").doesNotContain("skipSegment");
-    }
-
     // IF a skip pressed while paused waited for another pause, THEN it would never happen.
     @Test
     void skipSegment_whilePaused_skipsAtOnce() throws Exception {

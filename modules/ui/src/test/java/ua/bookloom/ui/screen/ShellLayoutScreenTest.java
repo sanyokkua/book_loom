@@ -64,7 +64,7 @@ class ShellLayoutScreenTest extends TranslatingScreenTestBase {
     }
 
     private void running() {
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publishCalls(true);
         mirror().publishLogEntries(List.of(new LogEntry(LogKind.RETRIED, List.of("format", "ch7 · p42"))));
         WaitForAsyncUtils.waitForFxEvents();

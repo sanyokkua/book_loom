@@ -166,10 +166,6 @@ class RunSummaryLoggerTest {
                 .asString()
                 .contains("PROOFREAD=55/0 ")
                 .contains(" cached:13500 ");
-        assertThat(CallKindTotals.of(ledger.since(0)).totals())
-                .hasEntrySatisfying(
-                        CallKind.PROOFREAD,
-                        totals -> assertThat(totals.cachedShare()).hasValue(0.3));
     }
 
     // The final line says the seconds per answered call of each kind the run stores on its model; DRAFT is per segment

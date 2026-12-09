@@ -31,10 +31,13 @@ class ProviderFormUseThisTest extends ProviderFormTestBase {
         return viewModel;
     }
 
-    private static boolean useThis(final ProviderForm form) {
+    private static boolean useThis(final SettingsViewModel viewModel, final ProviderForm form) {
         final List<String> ran = new ArrayList<>();
         onFx(() -> {
-            form.useThis(() -> ran.add("then"));
+            form.useThis(
+                    viewModel.editedProviderId().get(),
+                    form.draft().get().model().strip(),
+                    () -> ran.add("then"));
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();
@@ -52,7 +55,7 @@ class ProviderFormUseThisTest extends ProviderFormTestBase {
         final ProviderForm form = form(viewModel);
         edit(form, draft -> draft.withModel("qwen3:8b"));
 
-        final boolean ran = useThis(form);
+        final boolean ran = useThis(viewModel, form);
 
         assertThat(ran).isTrue();
         assertThat(settings.get(AppSetting.CURRENT_MODEL).data()).contains(new ModelSelection("lmstudio", "qwen3:8b"));
@@ -68,13 +71,13 @@ class ProviderFormUseThisTest extends ProviderFormTestBase {
         final SettingsViewModel viewModel = openLmStudio();
         final ProviderForm form = form(viewModel);
         edit(form, draft -> draft.withModel("vendor/model-a"));
-        useThis(form);
+        useThis(viewModel, form);
         open(viewModel, "ollama");
         edit(form, draft -> draft.withModel("model-b:7b"));
-        useThis(form);
+        useThis(viewModel, form);
 
         open(viewModel, "lmstudio");
-        useThis(form);
+        useThis(viewModel, form);
 
         assertThat(settings.get(AppSetting.CURRENT_MODEL).data())
                 .contains(new ModelSelection("lmstudio", "vendor/model-a"));
@@ -92,7 +95,7 @@ class ProviderFormUseThisTest extends ProviderFormTestBase {
         final SettingsViewModel relaunched = viewModel();
         open(relaunched, "lmstudio");
 
-        useThis(form(relaunched));
+        useThis(relaunched, form(relaunched));
 
         assertThat(settings.get(AppSetting.CURRENT_MODEL).data())
                 .contains(new ModelSelection("lmstudio", "vendor/model-a"));
@@ -112,7 +115,7 @@ class ProviderFormUseThisTest extends ProviderFormTestBase {
         final SettingsViewModel viewModel = openLmStudio();
         final ProviderForm form = form(viewModel);
 
-        useThis(form);
+        useThis(viewModel, form);
 
         assertThat(settings.get(AppSetting.CURRENT_MODEL).data()).contains(new ModelSelection("lmstudio", ""));
         assertThat(onFx(() -> viewModel.selectedProviderId().get())).isEqualTo("lmstudio");
@@ -125,7 +128,7 @@ class ProviderFormUseThisTest extends ProviderFormTestBase {
         final ProviderForm form = form(viewModel);
         edit(form, draft -> draft.withModel(" qwen3:8b "));
 
-        useThis(form);
+        useThis(viewModel, form);
 
         assertThat(settings.get(AppSetting.CURRENT_MODEL).data()).contains(new ModelSelection("lmstudio", "qwen3:8b"));
         assertThat(dirtyOf(form)).isFalse();
@@ -143,7 +146,7 @@ class ProviderFormUseThisTest extends ProviderFormTestBase {
 
         edit(form, draft -> draft.withAddress("http://localhost:1235/v1"));
         assertThat(canUse(form)).isFalse();
-        assertThat(useThis(form)).isFalse();
+        assertThat(useThis(viewModel, form)).isFalse();
         assertThat(settings.get(AppSetting.CURRENT_MODEL).data()).isEmpty();
     }
 
@@ -178,7 +181,7 @@ class ProviderFormUseThisTest extends ProviderFormTestBase {
             return null;
         });
 
-        final boolean ran = useThis(form);
+        final boolean ran = useThis(viewModel, form);
 
         assertThat(ran).isFalse();
         assertThat(onFx(() -> viewModel.selectedProviderId().get())).isEqualTo("ollama");

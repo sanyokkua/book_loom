@@ -54,7 +54,7 @@ class TranslatingViewModelStartTest extends TranslatingViewModelTestBase {
 
         assertThat(onFx(() -> activities.running().stream().map(Activity::kind).toList()))
                 .contains(ActivityKind.RUN_PREPARATION);
-        assertThat(onFx(() -> activities.blocking().get())).isTrue();
+        assertThat(onFx(() -> activities.blockingActivity().get() != null)).isTrue();
 
         queued.runAll();
         WaitForAsyncUtils.waitForFxEvents();

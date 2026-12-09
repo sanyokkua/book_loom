@@ -118,7 +118,10 @@ class SearchableComboKeysTest extends SearchableComboTestBase {
     @Test
     void parsed_exactTagAmongSeveralMatches_enterChoosesTheParsedValue() {
         final SearchableCombo<String> combo = show(SearchableCombo.parsed(
-                List.of("fr", "en"), SearchableComboTestBase::nameOf, SearchableComboTestBase::parse));
+                List.of("fr", "en"),
+                SearchableComboTestBase::nameOf,
+                SearchableComboTestBase::nameOf,
+                SearchableComboTestBase::parse));
         typeIn(combo, "en");
 
         type(KeyCode.ENTER);

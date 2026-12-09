@@ -75,18 +75,6 @@ public final class CharsetLadder {
     }
 
     /**
-     * ICU's best guess about a file's encoding, independent of what the file claims — the input to the
-     * declaration-versus-content check an FB2 needs (EC-FB2-2).
-     *
-     * @param fileBytes the file's raw bytes
-     * @return the detected encoding and ICU's confidence in it, or {@code null} when ICU offers no match at all
-     */
-    public static @Nullable Detection detect(byte[] fileBytes) {
-        final List<Detection> candidates = detectAll(fileBytes);
-        return candidates.isEmpty() ? null : candidates.get(0);
-    }
-
-    /**
      * Every charset ICU considers possible for these bytes, best first.
      *
      * <p>The whole list rather than the winner alone, because comparing a file's declaration against a detector

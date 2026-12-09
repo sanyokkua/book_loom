@@ -103,12 +103,6 @@ public final class SearchableCombo<T> extends ComboBox<T> {
                 ComboMode.FREE_TEXT, new ChoiceRows<>(items, name, name), text -> Optional.of(fromText.apply(text)));
     }
 
-    /** A box whose typed text goes to {@code parse}, which may recognise a value the list does not hold. */
-    public static <T> SearchableCombo<T> parsed(
-            final List<T> items, final Function<T, String> name, final Function<String, Optional<T>> parse) {
-        return parsed(items, name, name, parse);
-    }
-
     /**
      * A box whose typed text goes to {@code parse} and narrows the list by {@code searchText}, which may hold more
      * than the shown name (a language's English name and tag beside its Ukrainian name).

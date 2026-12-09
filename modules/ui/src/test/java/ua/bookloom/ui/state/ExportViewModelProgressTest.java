@@ -74,7 +74,7 @@ class ExportViewModelProgressTest extends ExportViewModelTestBase {
                     () -> onFx(() -> !exports.failure().get().isEmpty()));
 
             assertThat(onFx(() -> activities.running().isEmpty())).isTrue();
-            assertThat(onFx(() -> activities.blocking().get())).isFalse();
+            assertThat(onFx(() -> activities.blockingActivity().get() != null)).isFalse();
             WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !uncaught.isEmpty());
             assertThat(uncaught).singleElement().isInstanceOf(StackOverflowError.class);
         } finally {

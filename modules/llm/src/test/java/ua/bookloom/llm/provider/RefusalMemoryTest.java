@@ -56,8 +56,12 @@ class RefusalMemoryTest {
         memory.remember(PROVIDER, MODEL, RejectedCapability.TEMPERATURE);
 
         final ModelSettings found = cache.current(PROVIDER, MODEL);
-        assertThat(found.speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(1.2);
-        assertThat(found.speedOf(CallKind.DRAFT).map(MeasuredSpeed::from)).hasValue(MeasuredFrom.RUN);
+        assertThat(found.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(1.2);
+        assertThat(found.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::from)
+                .isEqualTo(MeasuredFrom.RUN);
     }
 
     @Test
@@ -130,7 +134,8 @@ class RefusalMemoryTest {
                 SamplingOverride.profileDefault()));
         memory.remember(PROVIDER, MODEL, RejectedCapability.TEMPERATURE);
 
-        final ChatRequest stripped = memory.withoutRemembered(request(0.7), cache.current(PROVIDER, MODEL));
+        final ChatRequest stripped =
+                SettingDrops.stripAll(request(0.7), memory.remembered(cache.current(PROVIDER, MODEL)));
 
         assertThat(stripped.temperature()).isNull();
         assertThat(stripped.messages()).hasSize(1);
@@ -155,7 +160,7 @@ class RefusalMemoryTest {
                 ThinkingOverride.RECOMMENDED,
                 SamplingOverride.profileDefault()));
 
-        final ChatRequest kept = memory.withoutRemembered(request(0.2), cache.current(PROVIDER, MODEL));
+        final ChatRequest kept = SettingDrops.stripAll(request(0.2), memory.remembered(cache.current(PROVIDER, MODEL)));
 
         assertThat(kept.temperature()).isEqualTo(0.2);
     }
@@ -187,7 +192,9 @@ class RefusalMemoryTest {
         memory.remember(PROVIDER, MODEL, RejectedCapability.SEED);
 
         final ModelSettings found = cache.current(PROVIDER, MODEL);
-        assertThat(found.speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(1.2);
+        assertThat(found.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(1.2);
         assertThat(found.refused()).hasSize(1);
     }
 

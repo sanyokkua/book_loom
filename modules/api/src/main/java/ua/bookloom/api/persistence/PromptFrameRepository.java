@@ -35,5 +35,6 @@ public interface PromptFrameRepository {
      * @param projectId the non-null project id
      * @return never null; empty if the project holds none, ordered by hash
      */
+    // test seam: shows a fixed prompt part is stored once per project
     Result<List<PromptFrame>> all(String projectId);
 }

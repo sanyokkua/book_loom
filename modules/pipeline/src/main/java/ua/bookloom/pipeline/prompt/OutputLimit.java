@@ -99,28 +99,4 @@ public record OutputLimit(
                 Math.max(SHORT_SOURCE_CAP_FLOOR, TokenEstimator.outputCap(allowance, placeholders)),
                 new SourceSize(read, maskedSources.size()));
     }
-
-    /**
-     * The limit for translating one masked source.
-     *
-     * @param maskedSource the text shown to the model, placeholder tokens included; never null
-     * @param sourceTag the source language tag, or null when unknown
-     * @param targetTag the target language tag; never null
-     * @return the limit, whose cap is never below 128 tokens, or null when the source has no display text and so no
-     *     expected output
-     */
-    public static @Nullable OutputLimit forSource(
-            final String maskedSource, @Nullable final String sourceTag, final String targetTag) {
-        final int allowance = TokenEstimator.outputAllowance(DisplayText.of(maskedSource), sourceTag, targetTag);
-        if (allowance <= 0) {
-            return null;
-        }
-        return new OutputLimit(
-                allowance,
-                Math.max(
-                        SHORT_SOURCE_CAP_FLOOR,
-                        TokenEstimator.outputCap(
-                                allowance, Tokens.inOrder(maskedSource).size())),
-                new SourceSize(TokenEstimator.estimate(maskedSource, sourceTag), 1));
-    }
 }

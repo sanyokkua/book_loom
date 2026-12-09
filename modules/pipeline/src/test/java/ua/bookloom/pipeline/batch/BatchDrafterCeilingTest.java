@@ -32,7 +32,14 @@ class BatchDrafterCeilingTest {
 
         IntStream.range(0, 30)
                 .forEach(round -> drafter.record(Objects.requireNonNull(
-                        drafter.draft(BatchDrafterTest.CONTEXT, FOUR, FOUR_IDS).data(), "reply")));
+                        drafter.draft(
+                                        BatchDrafterTest.CONTEXT,
+                                        FOUR,
+                                        FOUR_IDS,
+                                        BatchDrafterFixtures.sourcesOf(FOUR),
+                                        null)
+                                .data(),
+                        "reply")));
 
         assertThat(drafter.size()).isEqualTo(8);
         assertThat(FOUR_SOURCES).hasSize(4);
@@ -50,7 +57,12 @@ class BatchDrafterCeilingTest {
         final List<Integer> sizes = IntStream.range(0, 10)
                 .mapToObj(round -> {
                     drafter.record(Objects.requireNonNull(
-                            drafter.draft(BatchDrafterTest.CONTEXT, FOUR, FOUR_IDS)
+                            drafter.draft(
+                                            BatchDrafterTest.CONTEXT,
+                                            FOUR,
+                                            FOUR_IDS,
+                                            BatchDrafterFixtures.sourcesOf(FOUR),
+                                            null)
                                     .data(),
                             "reply"));
                     return drafter.size();
@@ -65,7 +77,8 @@ class BatchDrafterCeilingTest {
         final Result<ChatResponse> failed = Result.err(AppError.of(ErrorCode.timeout, "Timed out", "No reply."));
         final BatchDrafter drafter = scriptedDrafter(List.of(failed), new ArrayList<>(), 4);
 
-        final Result<BatchReply> result = drafter.draft(BatchDrafterTest.CONTEXT, FOUR, FOUR_IDS);
+        final Result<BatchReply> result =
+                drafter.draft(BatchDrafterTest.CONTEXT, FOUR, FOUR_IDS, BatchDrafterFixtures.sourcesOf(FOUR), null);
 
         assertThat(result.isErr()).isTrue();
         assertThat(drafter.size()).isEqualTo(4);

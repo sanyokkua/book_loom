@@ -3,7 +3,6 @@ package ua.bookloom.ui.state;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import ua.bookloom.ui.control.TextMatch;
@@ -29,17 +28,6 @@ public final class ModelNameFilter {
         return needle.isEmpty()
                 || TextMatch.normalize(id).contains(needle)
                 || TextMatch.normalize(display).contains(needle);
-    }
-
-    /**
-     * Makes the test for a model id when the id is also its name.
-     *
-     * @param typed what the person typed; blank matches everything
-     * @return a predicate over ids
-     */
-    public static Predicate<String> of(final String typed) {
-        Objects.requireNonNull(typed, "typed");
-        return id -> matches(id, id, typed);
     }
 
     /**

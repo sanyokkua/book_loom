@@ -25,7 +25,7 @@ class NameVariantsPronounTest {
         targets.put("s3", "Вінн побачив, що він сам.");
 
         final Map<String, List<ua.bookloom.api.project.QaFinding>> found =
-                NameVariants.find(List.of(wynn), targets, "uk");
+                NameVariants.find(List.of(wynn), targets, Map.of(), "uk");
 
         assertThat(found).isEmpty();
     }

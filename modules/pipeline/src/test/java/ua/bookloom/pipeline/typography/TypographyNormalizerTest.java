@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class TypographyNormalizerTest {
 
     private static String uk(final String text) {
-        return TypographyNormalizer.normalise(text, "uk").text();
+        return TypographyNormalizer.normalise("", text, "uk").text();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -105,7 +105,7 @@ class TypographyNormalizerTest {
     void normalise_secondPass_changesNothing(final String raw) {
         final String once = uk(raw);
 
-        final Normalisation twice = TypographyNormalizer.normalise(once, "uk");
+        final Normalisation twice = TypographyNormalizer.normalise("", once, "uk");
 
         assertThat(twice.text()).isEqualTo(once);
         assertThat(twice.isChanged()).isFalse();
@@ -113,27 +113,27 @@ class TypographyNormalizerTest {
 
     @Test
     void normalise_unknownLanguage_fixesOnlyApostropheEllipsisAndSpacing() {
-        final Normalisation result = TypographyNormalizer.normalise("It's \"fine\" ... really .", "xx");
+        final Normalisation result = TypographyNormalizer.normalise("", "It's \"fine\" ... really .", "xx");
 
         assertThat(result.text()).isEqualTo("It’s \"fine\"… really.");
     }
 
     @Test
     void normalise_french_keepsTheSpaceBeforeAQuestionMark() {
-        assertThat(TypographyNormalizer.normalise("Vraiment ? C'est vrai ...", "fr")
+        assertThat(TypographyNormalizer.normalise("", "Vraiment ? C'est vrai ...", "fr")
                         .text())
                 .isEqualTo("Vraiment ? C’est vrai…");
     }
 
     @Test
     void normalise_english_usesCurlyDoubleQuotes() {
-        assertThat(TypographyNormalizer.normalise("He said \"go\".", "en").text())
+        assertThat(TypographyNormalizer.normalise("", "He said \"go\".", "en").text())
                 .isEqualTo("He said “go”.");
     }
 
     @Test
     void normalise_changedText_countsEachKindAndNamesThemInTheNote() {
-        final Normalisation result = TypographyNormalizer.normalise("Не пам'ятаю ... \"так\" , п'ять", "uk");
+        final Normalisation result = TypographyNormalizer.normalise("", "Не пам'ятаю ... \"так\" , п'ять", "uk");
 
         assertThat(result.isChanged()).isTrue();
         assertThat(result.note())
@@ -142,7 +142,7 @@ class TypographyNormalizerTest {
 
     @Test
     void normalise_cleanText_isNotChangedAndHasNoNote() {
-        final Normalisation result = TypographyNormalizer.normalise("Усе гаразд.", "uk");
+        final Normalisation result = TypographyNormalizer.normalise("", "Усе гаразд.", "uk");
 
         assertThat(result.isChanged()).isFalse();
         assertThat(result.text()).isEqualTo("Усе гаразд.");
@@ -150,16 +150,15 @@ class TypographyNormalizerTest {
 
     @Test
     void normalise_stressedUkrainianWord_stripsMark() {
-        final Normalisation result = TypographyNormalizer.normalise("Ла\u0301рин вийшов.", "uk");
+        final Normalisation result = TypographyNormalizer.normalise("", "Ла\u0301рин вийшов.", "uk");
 
         assertThat(result.text()).isEqualTo("Ларин вийшов.");
         assertThat(result.repairs().stress()).isEqualTo(1);
-        assertThat(result.fired("stress-mark")).isTrue();
     }
 
     @Test
     void normalise_englishTarget_keepsMark() {
-        final Normalisation result = TypographyNormalizer.normalise("Caf\u00e9 and cafe\u0301.", "en");
+        final Normalisation result = TypographyNormalizer.normalise("", "Caf\u00e9 and cafe\u0301.", "en");
 
         assertThat(result.text()).isEqualTo("Caf\u00e9 and cafe\u0301.");
         assertThat(result.repairs().stress()).isZero();

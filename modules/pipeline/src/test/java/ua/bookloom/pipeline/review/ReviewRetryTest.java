@@ -49,7 +49,13 @@ class ReviewRetryTest {
             withContext(desk, FLAGGED_ID, RetryDraftTest.SNAPSHOT);
 
             final Result<SegmentRecord> retried = desk.retryDraft(ReviewMode.ASSISTED)
-                    .retry(desk.projectId(), FLAGGED_ID, null, false, provider.model(REQUEST_TIMEOUT, ignored -> {}));
+                    .retry(
+                            desk.projectId(),
+                            FLAGGED_ID,
+                            null,
+                            false,
+                            provider.model(REQUEST_TIMEOUT, ignored -> {}),
+                            event -> {});
 
             final SegmentRecord record = Objects.requireNonNull(retried.data(), () -> "retry: " + retried.error());
             assertThat(provider.chatRequests()).isEqualTo(1);

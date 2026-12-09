@@ -170,6 +170,7 @@ public final class TranslatingViewModel {
      *
      * @return a read-only property; FX thread only
      */
+    // test seam: held state the Start and Continue controls are derived from
     public ReadOnlyBooleanProperty preparing() {
         return preparing.getReadOnlyProperty();
     }
@@ -179,6 +180,7 @@ public final class TranslatingViewModel {
      *
      * @return a read-only property; FX thread only
      */
+    // test seam: held state the Start and Continue controls are derived from
     public ReadOnlyBooleanProperty pendingRemain() {
         return pending.remains();
     }

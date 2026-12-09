@@ -89,7 +89,7 @@ class CharacterSheetClustersTest {
 
     private static List<String> select(final String text, final List<GlossaryEntry> glossary) {
         final Segment segment = ContextFixtures.segment(0, text);
-        return CharacterSheet.select(List.of(segment), glossary);
+        return CharacterSheet.select(List.of(segment), glossary, null);
     }
 
     private static GlossaryEntry character(final String term, final Gender gender) {

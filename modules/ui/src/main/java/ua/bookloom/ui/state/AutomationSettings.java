@@ -212,6 +212,7 @@ public final class AutomationSettings {
     }
 
     /** {@return whether the stored choices have arrived} */
+    // test seam: lets a test wait until the stored settings have loaded
     public ReadOnlyBooleanProperty loadedProperty() {
         return loaded;
     }

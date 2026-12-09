@@ -146,8 +146,8 @@ class RetryDraftTest {
                 Objects.requireNonNull(storedIn(prepared, LIGHTHOUSE_ID).context(), "drafted snapshot");
         final ScriptedChatModel again = new ScriptedChatModel().answer(reply(LIGHTHOUSE_TARGET));
 
-        final SegmentRecord retried =
-                ok(SequenceJobs.retryDraft(prepared).retry(prepared.projectId(), LIGHTHOUSE_ID, null, false, again));
+        final SegmentRecord retried = ok(SequenceJobs.retryDraft(prepared)
+                .retry(prepared.projectId(), LIGHTHOUSE_ID, null, false, again, event -> {}));
 
         assertThat(again.requests().getFirst().messages())
                 .isEqualTo(run.requests().get(1).messages());
@@ -160,7 +160,7 @@ class RetryDraftTest {
         final Desk desk = flaggedWithSnapshot(JobState.PAUSED);
         final ScriptedChatModel model = passing();
 
-        ok(desk.retryDraft(ReviewMode.ASSISTED).retry(desk.projectId(), FLAGGED_ID, null, false, model));
+        ok(desk.retryDraft(ReviewMode.ASSISTED).retry(desk.projectId(), FLAGGED_ID, null, false, model, event -> {}));
 
         assertThat(model.requests().getFirst().temperature()).isEqualTo(0.2);
         assertThat(userMessage(model.requests().getFirst())).doesNotContain("[Extra instruction]");
@@ -252,8 +252,8 @@ class RetryDraftTest {
         final SegmentRecord before = stored(desk, ACCEPTED_ID);
         final ScriptedChatModel model = answering("Дощ ущух.");
 
-        final SegmentRecord answer =
-                ok(desk.retryDraft(ReviewMode.ASSISTED).retry(desk.projectId(), ACCEPTED_ID, null, false, model));
+        final SegmentRecord answer = ok(desk.retryDraft(ReviewMode.ASSISTED)
+                .retry(desk.projectId(), ACCEPTED_ID, null, false, model, event -> {}));
 
         assertThat(stored(desk, ACCEPTED_ID)).isEqualTo(before);
         assertThat(answer.status()).isEqualTo(SegmentStatus.ACCEPTED);
@@ -298,8 +298,8 @@ class RetryDraftTest {
         // an id the project does not hold is refused, not thrown
         final Desk desk = flaggedWithSnapshot(JobState.PAUSED);
 
-        final Result<SegmentRecord> result =
-                desk.retryDraft(ReviewMode.ASSISTED).retry(desk.projectId(), "ch99.xhtml:0", null, false, passing());
+        final Result<SegmentRecord> result = desk.retryDraft(ReviewMode.ASSISTED)
+                .retry(desk.projectId(), "ch99.xhtml:0", null, false, passing(), event -> {});
 
         assertThat(error(result).code()).isEqualTo(ErrorCode.validation);
     }
@@ -313,7 +313,7 @@ class RetryDraftTest {
     }
 
     private static Result<SegmentRecord> retry(final Desk desk, final ScriptedChatModel model) {
-        return desk.retryDraft(ReviewMode.ASSISTED).retry(desk.projectId(), FLAGGED_ID, NOTE, true, model);
+        return desk.retryDraft(ReviewMode.ASSISTED).retry(desk.projectId(), FLAGGED_ID, NOTE, true, model, event -> {});
     }
 
     static ScriptedChatModel passing() {

@@ -135,20 +135,6 @@ public final class Banner extends HBox {
     }
 
     /**
-     * Adds an action button under the text.
-     *
-     * @param id the button's node id
-     * @param label the visible, already translated text
-     * @param action what pressing it does
-     * @return the button, shown; the caller may hide it with {@link Visibility#show(javafx.scene.Node, boolean)}
-     */
-    public Button addAction(final String id, final String label, final Runnable action) {
-        final Button button = button(id, label, action);
-        column.getChildren().add(button);
-        return button;
-    }
-
-    /**
      * Adds an action button at the banner's right edge, level with its first line.
      *
      * @param id the button's node id

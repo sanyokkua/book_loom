@@ -55,8 +55,9 @@ class BookExporterValidationTest {
         final Document decided = snapshot(documents, source);
         final CountMismatchPort port = new CountMismatchPort(documents, temporary::equals);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(errorOf(result).code()).isEqualTo(ErrorCode.validation);
         assertThat(Files.readString(destination)).isEqualTo("OLD DESTINATION");
@@ -78,8 +79,9 @@ class BookExporterValidationTest {
         final AppError reopenFailure = error(ErrorCode.validation, null);
         final TemporaryOpenFailurePort port = new TemporaryOpenFailurePort(documents, temporary::equals, reopenFailure);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.error()).isSameAs(reopenFailure);
         assertThat(Files.readString(destination)).isEqualTo("OLD DESTINATION");
@@ -103,8 +105,9 @@ class BookExporterValidationTest {
         final CloseFailurePort port =
                 new CloseFailurePort(reopenPort, error(ErrorCode.internal, null), error(ErrorCode.internal, null));
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.error()).isSameAs(reopenFailure);
         assertThat(port.closedDocuments()).hasSize(1);
@@ -123,7 +126,8 @@ class BookExporterValidationTest {
         final AppError openFailure = error(ErrorCode.validation, null);
 
         final Result<Path> result = new BookExporter(new OpenFailurePort(documents, openFailure))
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.error()).isSameAs(openFailure);
         assertThat(Files.readString(destination)).isEqualTo("OLD DESTINATION");
@@ -140,8 +144,9 @@ class BookExporterValidationTest {
         Files.writeString(source, "Changed.");
         final RecordingDocumentPort port = new RecordingDocumentPort(documents);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(errorOf(result).code()).isEqualTo(ErrorCode.validation);
         assertThat(Files.readString(destination)).isEqualTo("OLD DESTINATION");
@@ -166,8 +171,9 @@ class BookExporterValidationTest {
         assertThat(destinationDir.toFile().delete()).isTrue();
         final RecordingDocumentPort port = new RecordingDocumentPort(documents);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(port)
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(errorOf(result).code()).isEqualTo(ErrorCode.validation);
         assertThat(errorOf(result).details()).isEqualTo("reason=folder-missing, folder=destination");
@@ -187,11 +193,14 @@ class BookExporterValidationTest {
         final RecordingDocumentPort retryPort = new RecordingDocumentPort(documents);
 
         final Result<Path> cancelled = new BookExporter(firstPort)
-                .export(request(source, destination, true), sourceOrder(decided), cancelAfterClosure(firstPort));
+                .exportReporting(
+                        request(source, destination, true), sourceOrder(decided), cancelAfterClosure(firstPort))
+                .map(BookExporter.Exported::path);
         assertCancelledAttempt(cancelled, destination, decided, firstPort);
 
         final Result<Path> retried = new BookExporter(retryPort)
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
         assertSuccessfulRetry(retried, destination, decided, firstPort, retryPort);
     }
 

@@ -76,7 +76,7 @@ class RetryDraftNeighboursTest {
     }
 
     private static Result<SegmentRecord> retry(final Desk desk, final ScriptedChatModel model) {
-        return desk.retryDraft(ReviewMode.ASSISTED).retry(desk.projectId(), FLAGGED_ID, NOTE, true, model);
+        return desk.retryDraft(ReviewMode.ASSISTED).retry(desk.projectId(), FLAGGED_ID, NOTE, true, model, event -> {});
     }
 
     private static String userMessage(final ChatRequest request) {

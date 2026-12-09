@@ -44,7 +44,7 @@ class ModelNameFilterTest {
 
     @Test
     void of_typedText_testsIds() {
-        assertThat(ModelNameFilter.of("QWEN").test("qwen3.5:9b")).isTrue();
-        assertThat(ModelNameFilter.of("QWEN").test("gemma4:e4b")).isFalse();
+        assertThat(ModelNameFilter.matches("qwen3.5:9b", "qwen3.5:9b", "QWEN")).isTrue();
+        assertThat(ModelNameFilter.matches("gemma4:e4b", "gemma4:e4b", "QWEN")).isFalse();
     }
 }

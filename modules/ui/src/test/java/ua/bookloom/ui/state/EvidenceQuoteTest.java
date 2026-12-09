@@ -6,9 +6,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import ua.bookloom.api.project.AppliedEdit;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.Severity;
+import ua.bookloom.ui.ReviewFixtures;
 
 /** Which words of the target a stored finding is about. */
 class EvidenceQuoteTest {
@@ -36,14 +36,14 @@ class EvidenceQuoteTest {
 
     @Test
     void of_appliedEdit_returnsTheReplacementThatStandsInTheTarget() {
-        final QaFinding finding = new AppliedEdit("gender", "Вона втомився", "Вона втомилася").toFinding();
+        final QaFinding finding = ReviewFixtures.storedEdit("gender", "Вона втомився", "Вона втомилася");
 
         assertThat(EvidenceQuote.of(finding)).contains("Вона втомилася");
     }
 
     @Test
     void of_deletingEdit_returnsNothing() {
-        assertThat(EvidenceQuote.of(new AppliedEdit("invented-word", "абра ", "").toFinding()))
+        assertThat(EvidenceQuote.of(ReviewFixtures.storedEdit("invented-word", "абра ", "")))
                 .isEmpty();
     }
 

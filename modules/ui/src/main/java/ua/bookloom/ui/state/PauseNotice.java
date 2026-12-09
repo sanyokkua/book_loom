@@ -23,13 +23,4 @@ public record PauseNotice(
     public PauseNotice {
         Objects.requireNonNull(locator, "locator");
     }
-
-    /**
-     * Whether the next failure of the step flags its segment instead of pausing the run again.
-     *
-     * @return {@code true} if this pause spent the step's last one, {@code false} otherwise
-     */
-    public boolean isLastPause() {
-        return pausesBeforeFlagging > 0 && pauses >= pausesBeforeFlagging;
-    }
 }

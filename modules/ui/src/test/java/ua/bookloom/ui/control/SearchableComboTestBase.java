@@ -124,7 +124,11 @@ abstract class SearchableComboTestBase extends FxTestBase {
 
     /** A language box: a tag, a name or a three-letter code is recognised, anything else is refused. */
     SearchableCombo<String> languageBox() {
-        return show(SearchableCombo.parsed(TAGS, SearchableComboTestBase::nameOf, SearchableComboTestBase::parse));
+        return show(SearchableCombo.parsed(
+                TAGS,
+                SearchableComboTestBase::nameOf,
+                SearchableComboTestBase::nameOf,
+                SearchableComboTestBase::parse));
     }
 
     static Optional<String> parse(final String text) {

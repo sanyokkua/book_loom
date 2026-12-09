@@ -24,9 +24,9 @@ class TranslatingReviewSplitFitTest extends TranslatingScreenTestBase {
         readyToStart();
         desk.willAnswerCounts(new ReviewCounts(1240, 0, 0, 12, 0, 0, 0, 0, 0, 25));
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().live().publishSuspicious(25);
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         final Button action = button("translating-review-segments");

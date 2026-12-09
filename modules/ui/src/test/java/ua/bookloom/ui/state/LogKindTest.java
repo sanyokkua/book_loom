@@ -122,7 +122,6 @@ class LogKindTest {
 
         assertThat(entry.technical()).isTrue();
         assertThat(entry.messageKey()).isEqualTo(MessageKey.LOG_MODEL_CALL);
-        assertThat(entry.wording()).isEqualTo(entry);
         assertThat(new LogEntry(LogKind.MILESTONE, List.of("paused")).technical())
                 .isFalse();
     }

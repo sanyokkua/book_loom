@@ -36,10 +36,10 @@ class WorkflowProgressTest extends FxTestBase {
     }
 
     private void runEndedWith(final RunState state, final int accepted, final int pending) {
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror.publishProgress(ProgressFixtures.progress(1, 1, accepted, 0, pending));
         WaitForAsyncUtils.waitForFxEvents();
-        mirror.publishOutcome(state, null, null);
+        mirror.publishOutcome(state, null, null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
     }
 
@@ -112,7 +112,7 @@ class WorkflowProgressTest extends FxTestBase {
     void briefWithARunThatStarted_isDone() {
         // IF a started run left the brief unmarked, THEN a book translated through the command route shows a gap.
         open("en", "uk");
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(progress.done()).contains(ViewNames.BOOK_BRIEF, ViewNames.NAMES_STYLE);

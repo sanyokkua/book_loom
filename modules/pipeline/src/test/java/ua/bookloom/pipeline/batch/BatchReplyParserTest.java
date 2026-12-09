@@ -58,7 +58,8 @@ class BatchReplyParserTest {
 
         assertThat(reply.readable()).isTrue();
         assertThat(reply.acceptedIds()).containsExactly("1", "2", "3", "4");
-        assertThat(reply.isClean()).isTrue();
+        assertThat(reply.failingIds()).isEmpty();
+        assertThat(reply.count(ItemStatus.EXTRA)).isZero();
         assertThat(reply.outcome("4"))
                 .hasValueSatisfying(outcome -> assertThat(outcome.target()).isEqualTo(T4));
     }
@@ -148,7 +149,6 @@ class BatchReplyParserTest {
                 .hasValueSatisfying(outcome -> assertThat(outcome.status()).isEqualTo(ItemStatus.EXTRA));
         assertThat(reply.acceptedIds()).containsExactly("1", "2", "3", "4");
         assertThat(reply.failingIds()).isEmpty();
-        assertThat(reply.isClean()).isFalse();
     }
 
     @Test
@@ -326,7 +326,8 @@ class BatchReplyParserTest {
 
         final BatchReply parsed = PARSER.parse(reply, ITEMS.subList(0, 2), "en", "uk");
 
-        assertThat(parsed.isClean()).isTrue();
+        assertThat(parsed.failingIds()).isEmpty();
+        assertThat(parsed.count(ItemStatus.EXTRA)).isZero();
         assertThat(parsed.outcome("1"))
                 .hasValueSatisfying(o -> assertThat(o.target()).isEqualTo(T1));
     }
@@ -356,7 +357,10 @@ class BatchReplyParserTest {
         final Map<String, String> entries = clean();
         entries.put("2", "Він довго казав «terms» і {щось} ще.");
 
-        assertThat(parse(write(entries)).isClean()).isTrue();
+        final BatchReply parsed = parse(write(entries));
+
+        assertThat(parsed.failingIds()).isEmpty();
+        assertThat(parsed.count(ItemStatus.EXTRA)).isZero();
     }
 
     @Test

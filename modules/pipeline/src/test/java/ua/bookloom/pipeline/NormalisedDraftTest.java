@@ -38,7 +38,7 @@ class NormalisedDraftTest {
 
         final DraftOutcome.Drafted drafted = DraftStepFixtures.drafted(DraftStepFixtures.segmentTranslator(
                         gate, (kind, segmentId, request) -> model.chat(request), BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment, null, mask));
+                .translateSplit(segment, null, mask, DraftStepFixtures.NEVER_SPLITS, Integer.MAX_VALUE, false));
 
         assertThat(drafted.maskedReply()).isEqualTo(drafted.maskedForm()).startsWith("«");
     }

@@ -62,7 +62,7 @@ class ImportViewModelLifecycleTest extends ImportViewModelTestBase {
         projects.release();
         awaitAnswered(viewModel);
 
-        assertThat(onFx(() -> activities.blocking().get())).isFalse();
+        assertThat(onFx(() -> activities.blockingActivity().get() != null)).isFalse();
     }
 
     // IF a held open did not show as in progress with the file's name, THEN the person could not tell the drop had

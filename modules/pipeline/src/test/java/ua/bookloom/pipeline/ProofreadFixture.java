@@ -61,7 +61,7 @@ final class ProofreadFixture {
         recordUnknownGender(project, SAM_LEFT, List.of(sam));
         final GlossaryEntry changed = locked(project, "Hale", renamed);
         ok(project.stores().glossary().update(changed));
-        DeferralRegister.termChanged(hale, changed, decided(project))
+        DeferralRegister.termChanged(hale, changed, decided(project), null)
                 .forEach(deferral -> ok(project.deferrals().add(deferral)));
         ok(project.stores().glossary().update(character(project, "Sam", "Сем", Gender.FEMALE)));
         return project;

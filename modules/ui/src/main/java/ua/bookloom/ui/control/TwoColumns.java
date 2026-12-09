@@ -111,6 +111,7 @@ public final class TwoColumns extends Region {
      *
      * @return the class given when the control was built
      */
+    // test seam: the width from which a screen's two columns go side by side
     public LayoutClass.Width sideBySideFrom() {
         return sideBySideFrom;
     }
@@ -120,6 +121,7 @@ public final class TwoColumns extends Region {
      *
      * @return {@code true} if the right column sat below the left one, {@code false} if they sat side by side
      */
+    // test seam: the layout's stacked state, which no node or pseudo-class shows
     public boolean isStacked() {
         return stacked;
     }
