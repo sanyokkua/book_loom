@@ -19,7 +19,7 @@ fi
 # shellcheck source=jpackage-common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/jpackage-common.sh"
 
-ICON="${ICON_DIR}/macos/BookLoom.icns"
+ICON="${ICON_DIR}/BookLoom.icns"
 
 if [ "${1:-}" = "--print-icon" ]; then
     printf '%s\n' "${ICON}"
@@ -28,6 +28,7 @@ fi
 
 require_jpackage
 require_input
+require_icon "${ICON}"
 prepare_output
 build_runtime
 banner

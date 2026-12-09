@@ -1071,7 +1071,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** `test_check_docs.py`, each on a temp tree: `scan_deadPrefix_isReported`, `scan_missingLinkTarget_isReported`, `scan_missingHeading_isReported`, `scan_unknownAdrId_isReported`, `scan_archivedChange_isIgnored`, `scan_activeChangeFolder_isIgnored`, `scan_ownSourceAndTests_areIgnored`, `scan_cleanTree_exitsZero`; red before the script exists
   - **Done when:** the eight tests pass (`python3 -m unittest discover -s scripts/tests`); `python3 scripts/check-docs.py` on the repository exits 1, as expected until task 11.12, and its summary line (counts per kind) is recorded in the commit message; nothing runs the script yet
 
-- [ ] 11.2 Freeze the list of the tree's files, then move the icon files into `modules/app` and repoint the packaging scripts, so the deletion can later be checked file by file, the build no longer reads its inputs from a document tree and no icon exists twice. → :app
+- [x] 11.2 Freeze the list of the tree's files, then move the icon files into `modules/app` and repoint the packaging scripts, so the deletion can later be checked file by file, the build no longer reads its inputs from a document tree and no icon exists twice. → :app
   - **Satisfies:** design D36 "One icon source under `modules/app`; the window gets its icon"; design D38 (the frozen manifest)
   - **Depends on:** 10.3
   - **Excludes:** the window icon code (11.3); any edit of `.github/workflows/package.yml` — its macOS icon check takes the path from `scripts/package-macos.sh --print-icon` (tasks 10.3, 10.5), so repointing `ICON_DIR` is enough

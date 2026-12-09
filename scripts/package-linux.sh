@@ -17,7 +17,8 @@ build_runtime
 banner
 
 ARCH="$(arch_word)"
-ICON="${ICON_DIR}/linux/BookLoom.png"
+ICON="${ICON_PNG_DIR}/bookloom-512.png"
+require_icon "${ICON}"
 
 echo "==> app-image"
 jpackage "${JPACKAGE_ARGS[@]}" --type app-image --icon "${ICON}"

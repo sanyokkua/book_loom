@@ -32,7 +32,10 @@ MAIN_CLASS="ua.bookloom.app.bootstrap.Launcher"
 INPUT_DIR="${REPO_ROOT}/modules/app/build/dist/libs"
 OUTPUT_DIR="${REPO_ROOT}/build/package"
 # shellcheck disable=SC2034  # read by the scripts that source this file
-ICON_DIR="${REPO_ROOT}/docs/spec_baseline/specification/assets/icon/dist"
+# The packaging icons (`.icns`, `.ico`); the PNG sizes live in the app's resources, which the window loads too.
+ICON_DIR="${REPO_ROOT}/modules/app/src/packaging/icon"
+# shellcheck disable=SC2034  # read by the scripts that source this file
+ICON_PNG_DIR="${REPO_ROOT}/modules/app/src/main/resources/ua/bookloom/app/icon"
 
 # --- Version ------------------------------------------------------------------------------------------------------
 
@@ -105,6 +108,15 @@ require_input() {
     fi
     if [ ! -f "${INPUT_DIR}/app.jar" ]; then
         echo "error: app.jar not found in ${INPUT_DIR}." >&2
+        exit 1
+    fi
+}
+
+# jpackage falls back to its default icon without an error when --icon names a missing file, so check it here.
+require_icon() {
+    if [ ! -f "$1" ]; then
+        echo "error: the app icon $1 does not exist." >&2
+        echo "       See modules/app/src/packaging/icon/README.md to regenerate it." >&2
         exit 1
     fi
 }

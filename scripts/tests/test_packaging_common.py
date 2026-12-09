@@ -40,6 +40,17 @@ class PackagingCommonTest(unittest.TestCase):
         result = run_bash("1.0.0", "arch_word x86_64")
         self.assertEqual(result.stdout, "x86_64")
 
+    def test_icon_missing_exitsNonZero(self):
+        # jpackage falls back to its own icon without an error, so a missing icon file must stop the script.
+        result = run_bash("1.0.0", 'require_icon "/no/such/BookLoom.icns"')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("/no/such/BookLoom.icns", result.stderr)
+
+    def test_icon_present_passes(self):
+        # The committed macOS icon exists, so the check passes.
+        result = run_bash("1.0.0", 'require_icon "${ICON_DIR}/BookLoom.icns"')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

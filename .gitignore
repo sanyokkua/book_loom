@@ -3,9 +3,6 @@ build/
 out/
 bin/
 dist/
-# The per-OS app icons jpackage needs are generated once and committed; the macOS iconset is an intermediate.
-!docs/spec_baseline/specification/assets/icon/dist/
-docs/spec_baseline/specification/assets/icon/dist/macos/BookLoom.iconset/
 
 # Gradle
 .gradle/

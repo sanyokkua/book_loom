@@ -30,7 +30,12 @@ set "MAIN_JAR=app.jar"
 rem modules\app\build\dist\libs, per ADR-0021, which supersedes the frozen spec's app\build\dist\libs.
 set "INPUT_DIR=%REPO_ROOT%\modules\app\build\dist\libs"
 set "OUTPUT_DIR=%REPO_ROOT%\build\package"
-set "ICON=%REPO_ROOT%\docs\spec_baseline\specification\assets\icon\dist\windows\BookLoom.ico"
+set "ICON=%REPO_ROOT%\modules\app\src\packaging\icon\BookLoom.ico"
+rem jpackage falls back to its default icon without an error when --icon names a missing file.
+if not exist "%ICON%" (
+    echo error: the app icon %ICON% does not exist. 1>&2
+    exit /b 1
+)
 
 if "%APP_VERSION%"=="" set "APP_VERSION=dev"
 

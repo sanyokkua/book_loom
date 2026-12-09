@@ -7,7 +7,7 @@
 # by an over-broad `git add`. Git never forgets a blob, so a 200 MB file committed once is in the clone forever.
 #
 # Threshold: 4096 KB by default. The largest legitimately tracked file in this repository is the 1.5 MB icon
-# source PNG (`docs/spec_baseline/specification/assets/icon/BookLoom-source.png`), so 4 MB leaves comfortable headroom for
+# source PNG (`modules/app/src/packaging/icon/BookLoom-source.png`), so 4 MB leaves comfortable headroom for
 # derived art while still catching anything that has no business in source control. Override for a one-off with
 # `BOOKLOOM_MAX_FILE_SIZE_KB=8192 git commit ...`; skip the whole hook with `git commit --no-verify`.
 #
