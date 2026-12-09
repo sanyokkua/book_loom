@@ -289,10 +289,15 @@ slowest tasks (seconds):
 | Package (macos-x86_64) | 10 min 46 s | 8 min 21 s |
 | **Wall clock** | 25 min 25 s | about 18 min (the window tests) |
 
+The last run before the merge, 48339466708 (`0163b93`, three forks, the build cache keyed by job): 15 min 30 s wall
+clock — static analysis 2 min 5 s (its analysis tasks loaded from the previous `static` entry), core tests 5 min 16 s,
+window tests 15 min 21 s, packaging legs 2 min 36 s to 9 min 59 s (macos-x86_64). Against the 40 min 53 s before the
+split, a pull request now waits about 15 to 18 minutes.
+
 Three test forks on the 4-CPU runner (`-Pbookloom.forks=3` in the `test-ui` line) were tried on three runs: all green,
 `:ui:test` 17 min 12 s, 17 min 12 s and 14 min 23 s against 24 min 51 s with the default two, so they stay. The first
 window-test attempt of the fix-up push failed in 48 s on a `429 Too Many Requests` from Maven Central while resolving
-the build-logic plugins, and passed when rerun. The next push hit the same answer on a release packaging leg: setup-gradle had saved no dependency cache, because it only reads the cache off the default branch unless `cache-read-only: false` is set, so every job downloaded the whole graph. Every job now sets it. A `build.yml` run that builds took 4 min 50 s; one skipped because a
+the build-logic plugins, and passed when rerun. The next push hit the same answer on a release packaging leg: setup-gradle had saved no dependency cache, because it only reads the cache off the default branch unless `cache-read-only: false` is set, so every job downloaded the whole graph. Every job now sets it; the push that first set it saved one entry per platform (`setup-java-<OS>-<arch>-gradle-…`, 174–425 MB), and the rerun of its release leg read "Cache hit" and passed. A `build.yml` run that builds took 4 min 50 s; one skipped because a
 pull request covered the commit took about 10 s. The `release.yml` dry run took 8 min 35 s.
 
 **What the cache did.**
