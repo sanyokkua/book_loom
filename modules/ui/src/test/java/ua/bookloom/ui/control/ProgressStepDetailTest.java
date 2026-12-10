@@ -73,6 +73,6 @@ class ProgressStepDetailTest {
     })
     void nothingSaid_callStateKindAndReply_namesWhatTheEmptyAnswerMeans(
             final CallState state, final CallKind kind, final String reply, final MessageKey expected) {
-        assertThat(ProgressStepDetail.nothingSaid(state, kind, reply)).isEqualTo(expected);
+        assertThat(CallHeadings.nothingSaid(state, kind, reply)).isEqualTo(expected);
     }
 }

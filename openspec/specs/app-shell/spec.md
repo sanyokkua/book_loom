@@ -595,7 +595,7 @@ WHEN the application asks the model for the brief, the names, a file name or a t
 
 ### Requirement: Offer Simple and Detailed views of a step
 
-The progress dialog SHALL show a selected step in a Simple view, with one plain sentence and the input and output in plain words, or in a Detailed view that adds the attempt, a clock against the timeout, first token, tokens, speed, the call's kind and the parsed prompt. It SHALL open in Detailed when "Show technical details" is on.
+The progress dialog SHALL show a selected step in a Simple view, with one plain sentence and the input and output in plain words, or in a Detailed view that adds the attempt, a clock against the timeout, first token, tokens, speed, the call's kind and the parsed prompt. It SHALL open in Detailed when "Show technical details" is on. Work that asks no model (Export, Import) SHALL show the step's sentence alone, with no input and output boxes and no Simple and Detailed choice.
 
 **Source**: `docs/README.md#retired-specification-ids`. In plain words: most people want to know what is happening, not which attempt of which call it is. The technical view is one click away for those who do.
 

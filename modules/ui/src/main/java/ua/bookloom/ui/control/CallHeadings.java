@@ -2,6 +2,7 @@ package ua.bookloom.ui.control;
 
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.CallKind;
+import ua.bookloom.api.pipeline.CallState;
 import ua.bookloom.ui.i18n.MessageKey;
 
 /**
@@ -51,6 +52,24 @@ record CallHeadings(MessageKey input, MessageKey output) {
             case PROOFREAD -> PROOFREAD;
             case FILE_NAME -> FILE_NAME;
             case DRAFT, STRUCTURAL_REPAIR, REPAIR -> GENERIC;
+        };
+    }
+
+    /**
+     * What "What it says" reads when a call gave nothing to show: a call still waiting has said nothing yet; an ended
+     * call either brought no reply, or one with no translated text, which only the Detailed view shows raw — a proofread
+     * with no text changed no paragraph (its rewrites are the call's items).
+     */
+    static MessageKey nothingSaid(final CallState state, final CallKind kind, final @Nullable String reply) {
+        if (state == CallState.WAITING) {
+            return MessageKey.PROGRESS_NOTHING;
+        }
+        if (reply == null || reply.isBlank()) {
+            return MessageKey.LIVE_CALL_REPLY_NONE;
+        }
+        return switch (kind) {
+            case PROOFREAD -> MessageKey.PROGRESS_PROOFREAD_UNCHANGED;
+            default -> MessageKey.PROGRESS_REPLY_IN_DETAILED;
         };
     }
 }
