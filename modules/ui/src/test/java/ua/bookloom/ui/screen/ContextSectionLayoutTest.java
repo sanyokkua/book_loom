@@ -11,6 +11,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Region;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.testfx.util.WaitForAsyncUtils;
@@ -82,18 +83,27 @@ class ContextSectionLayoutTest extends TranslatingScreenTestBase {
         final Node body = required(row + "-prompt-body");
         return ThemeTestSupport.onFx(() -> {
             final List<String> found = new ArrayList<>();
-            // The walk ends at the shell's content host: above it are the scroll pane's own viewport nodes, which are
-            // the window's height by design.
+            // The walk ends at the shell's content host, or at the live detail, the content of its own scroll pane:
+            // above either are that pane's viewport nodes, which are its height by design while the content scrolls.
             Parent at = (Parent) body;
-            while (at != null && !"shell-content-scroll".equals(at.getId()) && !isAboveContent(at)) {
+            Parent below = null;
+            while (at != null
+                    && !"shell-content-scroll".equals(at.getId())
+                    && !LiveCardTestBase.DETAIL.equals(idOf(below))
+                    && !isAboveContent(at)) {
                 if (at instanceof Region region && region.getHeight() + SLACK < region.prefHeight(region.getWidth())) {
                     found.add(region.getClass().getSimpleName() + "#" + region.getId() + " " + region.getHeight()
                             + " < " + region.prefHeight(region.getWidth()));
                 }
+                below = at;
                 at = at.getParent();
             }
             return found;
         });
+    }
+
+    private static @Nullable String idOf(final @Nullable Parent node) {
+        return node == null ? null : node.getId();
     }
 
     private static boolean isAboveContent(final Parent node) {

@@ -86,6 +86,24 @@ class LiveCallPanelTest extends LiveCardTestBase {
                 .isGreaterThanOrEqualTo(boundsOf("translating-live-split").getWidth() * 0.34 - 1);
     }
 
+    // IF the card grew with the text of each new paragraph, THEN the whole Translating page would grow and shrink
+    // every few seconds while a run goes on, and what the person was reading would jump.
+    @Test
+    void card_longParagraphAfterAShortOne_keepsItsHeight() {
+        showAtSceneSize(1280, 800);
+        showRows(List.of(row(1, Stage.ACCEPTED, "Перший."), row(2, Stage.IN_CALL, null)));
+        awaitLayout();
+        final double before = boundsOf("translating-live-card").getHeight();
+
+        showRows(List.of(
+                row(1, Stage.ACCEPTED, "Перший."),
+                row(2, Stage.ACCEPTED, "Довге речення про те, що сталося далі. ".repeat(60)),
+                row(3, Stage.IN_CALL, null)));
+        awaitLayout();
+
+        assertThat(boundsOf("translating-live-card").getHeight()).isEqualTo(before);
+    }
+
     // IF the card opened in Simple for someone who asked for technical details, THEN they would turn it on every run.
     @Test
     void mode_technicalDetailsOn_opensInDetailed() {

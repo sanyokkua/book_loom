@@ -172,9 +172,7 @@ public final class LiveCallPanel extends VBox {
         clock.getStyleClass().add("muted");
         final HBox callLine = new HBox(SPACING, line, clock);
         callLine.setAlignment(Pos.CENTER_LEFT);
-        final VBox side = new VBox(SPACING, detail);
-        side.setMinWidth(0);
-        HBox.setHgrow(side, Priority.ALWAYS);
+        final ScrollHost side = detailScroll();
         // The list and the detail stay side by side at every width the window allows; the list keeps its 240 pixels.
         // The list's width is set from the split's own width as the split lays out: a width bound to the card changed
         // while the card was laid out, JavaFX dropped that request, and the list stayed narrow until a later pass.
@@ -193,6 +191,19 @@ public final class LiveCallPanel extends VBox {
         final VBox tab = new VBox(SPACING, toolbar(allCalls), callLine, split);
         tab.getStyleClass().add("live-tab");
         return tab;
+    }
+
+    // The detail scrolls inside the card: a long paragraph grown into the card would grow the whole page with every
+    // segment a run translates, and what the person was reading would jump.
+    private ScrollHost detailScroll() {
+        final ScrollHost side = new ScrollHost(detail);
+        side.setId("translating-live-detail-scroll");
+        side.getStyleClass().add("live-detail-scroll");
+        side.setMinWidth(0);
+        side.setMinHeight(0);
+        side.setPrefHeight(0);
+        HBox.setHgrow(side, Priority.ALWAYS);
+        return side;
     }
 
     private FlowPane toolbar(final Consumer<List<CallSnapshot>> allCalls) {

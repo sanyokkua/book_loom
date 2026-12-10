@@ -2885,14 +2885,16 @@
 }
 
 .review-detail-scroll,
-.review-tab-scroll {
+.review-tab-scroll,
+.live-detail-scroll {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-padding: 0;
 }
 
 .review-detail-scroll > .viewport,
-.review-tab-scroll > .viewport {
+.review-tab-scroll > .viewport,
+.live-detail-scroll > .viewport {
     -fx-background-color: transparent;
 }
 
