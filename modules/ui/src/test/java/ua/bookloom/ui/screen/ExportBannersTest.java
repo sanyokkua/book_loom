@@ -135,7 +135,22 @@ class ExportBannersTest extends ExportScreenTestBase {
         awaitFx(() -> isShown("export-banner-proofread"));
 
         assertThat(textOf("export-banner-proofread"))
-                .contains("Proofread stopped at 40 of 120 windows — Continue on Translating, or export as it is.");
+                .contains("Proofread has read 40 of 120 windows — Continue on Translating to read the rest, or export"
+                        + " as it is.");
+    }
+
+    // Desk edits leave early windows unread while later ones hold verdicts, so the banner counts windows read and
+    // never names a place the stage stopped at (550 read while Continue starts at window 23).
+    @Test
+    void proofread_earlyWindowUnreadAfterLaterOnesRead_countsTheWindowsRead() throws TimeoutException {
+        proofread.tallyIs(new ProofreadTally(1, 644, 550, 23));
+
+        showWith(counts(0));
+        awaitFx(() -> isShown("export-banner-proofread"));
+
+        assertThat(textOf("export-banner-proofread"))
+                .startsWith("Proofread has read 550 of 644 windows")
+                .doesNotContain("stopped at");
     }
 
     @Test
