@@ -33,6 +33,15 @@ import ua.bookloom.pipeline.prompt.LanguageRules;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class MarkDetectors {
 
+    private static final ReadingMemo<Reading, Texts, List<String>> MEMO = new ReadingMemo<>("Mark detectors");
+
+    private record Reading(
+            List<GlossaryEntry> glossary,
+            String targetLanguage,
+            @Nullable String sourceLanguage) {}
+
+    private record Texts(String source, String target) {}
+
     /**
      * The doubts the detectors raise about one decided segment.
      *
@@ -44,6 +53,18 @@ final class MarkDetectors {
      * @return one reason per doubt, in detector order; never null, empty when nothing is doubtful
      */
     static List<String> find(
+            final List<GlossaryEntry> glossary,
+            final String source,
+            final String target,
+            final String targetLanguage,
+            @Nullable final String sourceLanguage) {
+        return MEMO.read(
+                new Reading(glossary, targetLanguage, sourceLanguage),
+                new Texts(source, target),
+                texts -> List.copyOf(detect(glossary, source, target, targetLanguage, sourceLanguage)));
+    }
+
+    private static List<String> detect(
             final List<GlossaryEntry> glossary,
             final String source,
             final String target,

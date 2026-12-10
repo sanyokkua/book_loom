@@ -13,6 +13,7 @@ import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.pipeline.context.BookMap;
 import ua.bookloom.pipeline.context.MapLines;
+import ua.bookloom.pipeline.context.Window;
 import ua.bookloom.pipeline.context.WindowMap;
 import ua.bookloom.util.hash.HashUtil;
 
@@ -42,6 +43,9 @@ final class WindowFingerprint {
     private static final String LIST_SEPARATOR = "\2";
     private static final String ROUND_PREFIX = "r";
     private static final char ROUND_END = ':';
+    private static final ReadingMemo<Reading, Window, MapLines> MAP_LINES = new ReadingMemo<>("Window map lines");
+
+    private record Reading(BookMap map, @Nullable String targetLanguage) {}
 
     /**
      * Fingerprints one window.
@@ -121,8 +125,10 @@ final class WindowFingerprint {
     private static String mapLines(
             final ProofreadWindow window, final ProofreadCall.Texts texts, final BookMap map, final BookBrief brief) {
         final @Nullable String target = brief.targetLanguage();
-        final MapLines lines =
-                WindowMap.select(ProofreadCall.contextWindow(window, texts), List.of(), map, List.of(), target);
+        final MapLines lines = MAP_LINES.read(
+                new Reading(map, target),
+                ProofreadCall.contextWindow(window, texts),
+                read -> WindowMap.select(read, List.of(), map, List.of(), target));
         return String.join(
                 String.valueOf(SEPARATOR),
                 String.join(LIST_SEPARATOR, lines.glossary()),
