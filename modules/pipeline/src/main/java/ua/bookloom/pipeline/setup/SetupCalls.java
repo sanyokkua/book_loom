@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +29,9 @@ final class SetupCalls {
 
     // The member of a field answered with its evidence that holds the answer itself.
     private static final String VALUE_FIELD = "value";
+
+    // Joins the plain members of an object field on one line.
+    private static final String MEMBER_SEPARATOR = "; ";
 
     private final ContextBuilder builder;
     private final ObjectMapper mapper;
@@ -106,14 +110,23 @@ final class SetupCalls {
         return fields;
     }
 
-    // A field answered with its evidence ({"basis": …, "value": …}) reads as its value; any other object stays raw.
+    // A field answered with its evidence ({"basis": …, "value": …}) reads as its value; any other object as its own
+    // plain members ("gender: female; name: Nell"); the raw JSON is for the Detailed view only.
     private static String shown(final JsonNode field) {
+        if (field.isValueNode()) {
+            return field.asText();
+        }
         final JsonNode value = field.path(VALUE_FIELD);
         if (field.isObject() && value.isValueNode()) {
             log.trace("Setup field answered with evidence, shown as its value");
             return value.asText();
         }
-        return field.isValueNode() ? field.asText() : field.toString();
+        final String members = field.properties().stream()
+                .filter(member -> member.getValue().isValueNode())
+                .map(member -> member.getKey() + ": " + member.getValue().asText())
+                .collect(Collectors.joining(MEMBER_SEPARATOR));
+        log.trace("Setup field is an object, shown as its plain members={}", !members.isEmpty());
+        return members.isEmpty() ? field.toString() : members;
     }
 
     /**
