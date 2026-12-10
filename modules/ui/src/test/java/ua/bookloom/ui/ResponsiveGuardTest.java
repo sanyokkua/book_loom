@@ -33,7 +33,6 @@ class ResponsiveGuardTest {
             Map.entry("control/Overrun.java", "shows a tooltip while a label is cut; changes no arrangement"),
             Map.entry("ModalHost.java", "sizes the dialog card to the window"),
             Map.entry("BusyHost.java", "sizes the progress card to the window"),
-            Map.entry("control/LiveCallPanel.java", "the list takes a fixed share of its split"),
             Map.entry("screen/ReviewDeskCard.java", "the list takes a fixed share of its split"),
             Map.entry("screen/StructureSegmentCell.java", "wraps a segment's text at the cell's width"),
             Map.entry(

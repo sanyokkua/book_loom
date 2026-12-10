@@ -172,14 +172,22 @@ public final class LiveCallPanel extends VBox {
         clock.getStyleClass().add("muted");
         final HBox callLine = new HBox(SPACING, line, clock);
         callLine.setAlignment(Pos.CENTER_LEFT);
-        list.setMinWidth(LIST_MIN);
-        list.prefWidthProperty().bind(widthProperty().multiply(LIST_SHARE));
-        list.maxWidthProperty().bind(widthProperty().multiply(LIST_SHARE));
         final VBox side = new VBox(SPACING, detail);
         side.setMinWidth(0);
         HBox.setHgrow(side, Priority.ALWAYS);
         // The list and the detail stay side by side at every width the window allows; the list keeps its 240 pixels.
-        final HBox split = new HBox(SPACING * 2, list, side);
+        // The list's width is set from the split's own width as the split lays out: a width bound to the card changed
+        // while the card was laid out, JavaFX dropped that request, and the list stayed narrow until a later pass.
+        final HBox split = new HBox(SPACING * 2, list, side) {
+            @Override
+            protected void layoutChildren() {
+                final double width = Math.max(LIST_MIN, getWidth() * LIST_SHARE);
+                list.setPrefWidth(width);
+                list.setMaxWidth(width);
+                super.layoutChildren();
+            }
+        };
+        list.setMinWidth(LIST_MIN);
         split.setId("translating-live-split");
         VBox.setVgrow(split, Priority.ALWAYS);
         final VBox tab = new VBox(SPACING, toolbar(allCalls), callLine, split);

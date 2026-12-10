@@ -129,6 +129,19 @@ class ReviewDeskLayoutTest extends ReviewDeskTestBase {
         assertShowsLines("review-target-preview", 4);
     }
 
+    // IF the editors shared what the readable view gives up or takes, THEN they would jump from one segment to the
+    // next.
+    @Test
+    void editors_shortThenLongSegment_keepTheirHeight() throws Exception {
+        resizeScene(1100, 860);
+        openDeskWith(List.of(ReviewFixtures.ofLines(1), ReviewFixtures.ofLines(6)), List.of());
+        final double shortHeight = drawnBounds("review-target").getHeight();
+
+        selectRow(1, "ch9 · p06");
+
+        assertThat(drawnBounds("review-target").getHeight()).isCloseTo(shortHeight, within(0.5));
+    }
+
     // IF a chip or a marked word stood taller than the text line, THEN its line would be taller than the others and a
     // height counted in lines would cut the last one; every line of the flow has the font's line height.
     @Test

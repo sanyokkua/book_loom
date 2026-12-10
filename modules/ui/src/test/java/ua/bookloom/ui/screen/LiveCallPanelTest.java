@@ -72,6 +72,20 @@ class LiveCallPanelTest extends LiveCardTestBase {
                 .isLessThanOrEqualTo(boundsOf("translating-live-card").getWidth() * 0.34 + 1);
     }
 
+    // IF the list's width followed the card only on a later layout, THEN after the window widened it would stay narrow,
+    // its ids cut, until something else moved.
+    @Test
+    void list_windowWidenedFromTheMinimum_takesItsThirdAtOnce() {
+        showCard();
+        resizeScene(CONTENT_AT_MINIMUM_WIDTH, CONTENT_AT_MINIMUM_HEIGHT);
+        awaitLayout();
+
+        showAtSceneSize(1280, 800);
+
+        assertThat(boundsOf(ROWS).getWidth())
+                .isGreaterThanOrEqualTo(boundsOf("translating-live-split").getWidth() * 0.34 - 1);
+    }
+
     // IF the card opened in Simple for someone who asked for technical details, THEN they would turn it on every run.
     @Test
     void mode_technicalDetailsOn_opensInDetailed() {

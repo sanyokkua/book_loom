@@ -89,14 +89,15 @@ final class ReviewDeskDetail extends VBox {
         show(viewModel.selected().get());
     }
 
-    // The editors keep their five rows at the smallest window and share the extra height with the tabs.
+    // The editors keep their five rows at every height and the tabs take the rest: the notes and the readable view
+    // above the tabs change height from one segment to the next, and editors that shared the change jumped with it.
     private void shareHeight() {
         tabs.setMinHeight(TABS_HEIGHT);
         tabs.setPrefHeight(TABS_HEIGHT);
         VBox.setVgrow(tabs, Priority.ALWAYS);
         panes.source().setMinHeight(Region.USE_PREF_SIZE);
         panes.target().setMinHeight(Region.USE_PREF_SIZE);
-        VBox.setVgrow(panes, Priority.ALWAYS);
+        VBox.setVgrow(panes, Priority.NEVER);
     }
 
     private void bindTarget() {
