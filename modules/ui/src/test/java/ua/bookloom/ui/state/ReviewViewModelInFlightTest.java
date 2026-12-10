@@ -5,6 +5,7 @@ import static ua.bookloom.ui.ThemeTestSupport.onFx;
 
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
+import ua.bookloom.api.pipeline.SegmentView;
 
 /**
  * A desk action holds the actions until the desk answers: on a real book the answer takes seconds, and a person who sees
@@ -52,5 +53,27 @@ class ReviewViewModelInFlightTest extends ReviewViewModelTestBase {
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(onFx(() -> review.actionsAvailable().get())).isTrue();
+    }
+
+    // The whole-book count takes seconds on a real book: the next segment shows without waiting for it.
+    @Test
+    void accept_answered_showsTheNextSegmentBeforeTheCountIsRead() {
+        buildReview(queued);
+        buildViewModel();
+        selectQueued();
+        queued.runAll();
+        WaitForAsyncUtils.waitForFxEvents();
+        final int before = desk.calls().size();
+
+        press(review::accept);
+        queued.runAt(0);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(desk.calls().subList(before, desk.calls().size())).noneMatch(call -> call.startsWith("counts("));
+        assertThat(onFx(() -> review.selected().get()))
+                .isNotNull()
+                .extracting(SegmentView::segmentId)
+                .isNotEqualTo(SEGMENT);
+        assertThat(queued.pending()).isPositive();
     }
 }

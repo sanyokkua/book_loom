@@ -17,8 +17,8 @@ import ua.bookloom.api.pipeline.SegmentView;
 import ua.bookloom.api.project.SegmentRecord;
 
 /**
- * Runs a review desk action off the FX thread and reads what the desk looks like after it: the count, the list and
- * the segment to show next. Kept apart from {@link ReviewViewModel} so that class stays a readable size.
+ * Runs a review desk action off the FX thread and reads what the desk looks like after it: the list and the segment to
+ * show next. The to-review count is read afterwards, apart: it reads the whole book, seconds on a real one. Kept apart from {@link ReviewViewModel} so that class stays a readable size.
  */
 @Slf4j
 final class ReviewActs {
@@ -31,7 +31,6 @@ final class ReviewActs {
      * @param segment the segment acted on
      * @param order the ids the list showed, in order
      * @param filter the list shown
-     * @param shownCount the to-review count shown, answered when the desk cannot be read
      * @param later the segments left for later, copied
      */
     record Request(
@@ -40,7 +39,6 @@ final class ReviewActs {
             SegmentView segment,
             List<String> order,
             ReviewFilter filter,
-            int shownCount,
             Set<String> later) {}
 
     /**
@@ -48,7 +46,6 @@ final class ReviewActs {
      *
      * @param request the action
      * @param stored the record the desk answered
-     * @param remaining the to-review count after it
      * @param listed the list after it
      * @param rows the list's rows
      * @param next the segment to show next, or {@code null} when nothing is left
@@ -56,25 +53,21 @@ final class ReviewActs {
     record Done(
             Request request,
             SegmentRecord stored,
-            int remaining,
             List<SegmentView> listed,
             List<ReviewRow> rows,
             @Nullable SegmentView next) {}
 
     private final ReviewQueries queries;
-    private final StateMirror mirror;
     private final ReviewRefusals refusals;
     private final ExecutorService executor;
     private final ReviewAvailability availability;
 
     ReviewActs(
             final ReviewQueries queries,
-            final StateMirror mirror,
             final ReviewRefusals refusals,
             final ExecutorService executor,
             final ReviewAvailability availability) {
         this.queries = Objects.requireNonNull(queries, "queries");
-        this.mirror = Objects.requireNonNull(mirror, "mirror");
         this.refusals = Objects.requireNonNull(refusals, "refusals");
         this.executor = Objects.requireNonNull(executor, "executor");
         this.availability = Objects.requireNonNull(availability, "availability");
@@ -126,12 +119,11 @@ final class ReviewActs {
         }
         log.info("review {} of segment {} left it {}", request.name(), segmentId, stored.status());
         final String projectId = request.projectId();
-        final int remaining = queries.flagged(projectId, request.shownCount(), mirror.live());
         final List<SegmentView> listed =
                 Objects.requireNonNullElse(queries.list(projectId, request.filter()), List.of());
         final String nextId = ReviewNext.after(request.name(), segmentId, stored.segmentId(), request.order(), listed);
         final SegmentView next = nextId == null ? null : queries.segment(projectId, nextId);
         final List<ReviewRow> rows = rowsOf(listed, request.later());
-        Platform.runLater(() -> done.accept(new Done(request, stored, remaining, listed, rows, next)));
+        Platform.runLater(() -> done.accept(new Done(request, stored, listed, rows, next)));
     }
 }
