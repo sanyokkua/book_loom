@@ -302,6 +302,18 @@ class ReviewViewModelEditorTest extends ReviewViewModelTestBase {
         assertThat(onFx(() -> review.editor().savable().get())).isTrue();
     }
 
+    // A refused reply that kept the source as it is (a reference list, a web address) can be saved: keeping it is the
+    // person's decision, and they make it with the button.
+    @Test
+    void select_rejectedReplyEqualToTheSource_isSavable() {
+        buildReview();
+        desk.willAnswerSegment(withRejected(lowScore(), lowScore().maskedSource()));
+
+        select("ch05.xhtml:11");
+
+        assertThat(onFx(() -> review.editor().savable().get())).isTrue();
+    }
+
     // IF the note over a refused reply always said it broke the formatting, THEN a reply refused for its alphabet or
     // language would be explained by a fault it does not have: the note follows what the checks found.
     @ParameterizedTest

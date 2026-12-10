@@ -166,7 +166,8 @@ gender** and **All segments**. For the chosen segment the desk shows the source,
 
 - **✓ Accept & next** keeps the model's translation.
 - Edit the text and press **✓ Save my edit & next** to keep yours. Leave the small formatting labels in the text;
-  they keep features such as italics and links.
+  they keep features such as italics and links. Spaces stand in for no-break spaces between them, and a reply the
+  checks refused can be saved as it is — a reference list or a web address that rightly stays in the source language.
 - **More ▾** holds **Leave for later**, **Try again**, **Try again with a note...** (for example "Keep it more
   formal."), **Undo my edit** and **Undo proofread**.
 
