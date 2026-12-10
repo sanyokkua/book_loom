@@ -877,6 +877,11 @@ The review desk's "Worth a second look" filter SHALL list, in document order, th
 - **WHEN** the person accepts `ch2 · p04` from the "Worth a second look" list
 - **THEN** `ch2 · p04` leaves the list and the count in "Worth a second look (n)" falls by one
 
+#### Scenario: Editing a listed segment removes it
+
+- **WHEN** `ch2 · p08` is listed for an open proofread mark and the person saves an edit that still lacks the glossary name
+- **THEN** `ch2 · p08` leaves "Worth a second look", and the export does not count it among the segments that still carry a proofread mark
+
 #### Scenario: Segments kept as source are left out and the To review filter is unchanged
 
 - **WHEN** the navigation label `nav · 01` is kept as source by choice and `ch2 · p04` is the one doubted accepted segment

@@ -209,6 +209,32 @@ class ReviewDeskProofreadTest {
                 .isEqualTo(1);
     }
 
+    // A segment the person edited on the desk is their decision; IF a mark the edit still carries kept it in
+    // Worth a second look, THEN clearing To review would fill that list instead (the count grew from 102 to 133).
+    @Test
+    void secondLook_personEditedAMarkedSegment_leavesTheList() {
+        final Desk desk = ReviewFixtures.epub(tempDir);
+        Objects.requireNonNull(desk.glossary()
+                .add(GlossaryEntry.of(
+                        GlossaryIds.of(desk.projectId(), "Chapter"),
+                        desk.projectId(),
+                        "Chapter",
+                        "Розділ",
+                        TermType.TERM,
+                        Gender.UNKNOWN,
+                        false))
+                .data());
+        accept(desk, KEPT_ID, BEFORE);
+        final ReviewDeskImpl port = desk.reviewDesk(ReviewMode.ASSISTED);
+        assertThat(ids(port, desk, ReviewFilter.SUSPICIOUS)).containsExactly(KEPT_ID);
+
+        Objects.requireNonNull(port.saveEdit(desk.projectId(), KEPT_ID, AFTER).data());
+
+        assertThat(ids(port, desk, ReviewFilter.SUSPICIOUS)).isEmpty();
+        assertThat(Objects.requireNonNull(port.counts(desk.projectId()).data()).suspicious())
+                .isZero();
+    }
+
     // IF Changed by proofread went on listing a segment once the person applied its proposal or wrote over a kept
     // rewrite, THEN the list would hold work already done.
     @Test

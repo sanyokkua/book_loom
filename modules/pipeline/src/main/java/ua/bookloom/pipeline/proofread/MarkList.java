@@ -98,7 +98,8 @@ public final class MarkList {
     }
 
     /**
-     * The segments that hold a mark no window has dealt with: never read, or read with the rewrite refused. This is
+     * The segments that hold a mark no window and no person has dealt with: never read, or read with the rewrite
+     * refused, and not reviewed by the person. This is
      * what the export counts as waiting on the person and what the review desk lists, so both read it here. A book
      * whose target language is not chosen yet has no decided segment, so it has no open mark.
      *
@@ -119,14 +120,19 @@ public final class MarkList {
         records.forEach(record -> byId.putIfAbsent(record.segmentId(), record));
         final Set<String> unread = of(book, records, open).stream()
                 .map(Mark::segmentId)
-                .filter(id -> isUnread(byId.get(id)))
+                .filter(id -> isOpen(byId.get(id)))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         log.debug("Open marks={} of records={}", unread.size(), records.size());
         return unread;
     }
 
-    // Every mark is of a stored record, so a missing one never reaches here; it would count as unread.
-    private static boolean isUnread(final @Nullable SegmentRecord record) {
+    // Every mark is of a stored record, so a missing one never reaches here; it would count as unread. The person's
+    // own edit is still read by a window, but it is their decision, so it waits on no one and is not open.
+    private static boolean isOpen(final @Nullable SegmentRecord record) {
+        if (record != null && record.reviewed()) {
+            log.debug("Open marks: a reviewed segment is not open segmentId={}", record.segmentId());
+            return false;
+        }
         final ProofreadVerdict verdict = record == null ? null : record.proofread();
         return verdict == null || verdict.outcome() == ProofreadOutcome.REJECTED;
     }

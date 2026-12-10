@@ -831,7 +831,12 @@ WHILE the Proofread stage has planned windows still unread and the run is paused
 #### Scenario: Proofread stopped half-way
 
 - **WHEN** a Balanced run planned 120 proofread windows, was stopped after 40, and the export screen is shown
-- **THEN** it reads "Proofread stopped at 40 of 120 windows — Continue on Translating, or export as it is."
+- **THEN** it reads "Proofread has read 40 of 120 windows — Continue on Translating to read the rest, or export as it is."
+
+#### Scenario: Desk edits left an early window unread
+
+- **WHEN** 550 of 644 windows hold a verdict and an edit on the review desk left window 23 unread
+- **THEN** the banner reads "Proofread has read 550 of 644 windows" and names no place the stage stopped at, so it agrees with "Continues with Proofread at window 23 of 644." on Translating
 - **AND** Export book is available
 
 #### Scenario: A finished Proofread stage shows no warning
@@ -888,7 +893,7 @@ WHERE a segment's formatting marks could not be kept in any draft of it, the exp
 
 ### Requirement: State the segments that still carry a proofread mark before the book is written
 
-WHERE segments carry a proofread mark the Proofread stage has not cleared, the export screen SHALL state before Export book is pressed how many there are and that they are written as they are and can be reviewed on the desk.
+WHERE segments carry a proofread mark neither the Proofread stage nor the person has dealt with (a segment the person accepted or edited on the desk is their decision and is not counted), the export screen SHALL state before Export book is pressed how many there are and that they are written as they are and can be reviewed on the desk.
 
 **Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: a proofread mark is the stage's note that a segment deserves a second look. At Fast no model reads those notes, so the person sees how many there are before choosing to write the book; at Balanced and Max the count is what the stage could not settle.
 

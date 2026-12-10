@@ -115,7 +115,8 @@ segment that still has no translation, so few paragraphs are left in the source 
 The **review desk** is where you deal with what the code could not decide. It lists:
 
 - **To review** — flagged segments; each says what may be wrong.
-- **Worth a second look** — accepted segments a later check still doubts.
+- **Worth a second look** — accepted segments a later check still doubts. A segment you accept or edit leaves it:
+  your decision is final.
 - **Changed by proofread** — what the proofread rewrote, with an undo.
 - **Waiting on a gender** — segments that name a character whose gender was unknown when they were translated.
 
