@@ -88,12 +88,18 @@ final class ProgressResultsCard extends ModalCard {
                 DurationText.spelled(messages, results.elapsed()));
     }
 
+    // An operation that made no request (Accept all) took no steps: its Steps tab would be an empty list.
     private TabPane tabs() {
         final Tab changes = new Tab(messages.get(MessageKey.PROGRESS_RESULTS_TAB_CHANGES), changesBody());
-        final Tab steps = new Tab(messages.get(MessageKey.PROGRESS_RESULTS_TAB_STEPS), stepsList());
         changes.setClosable(false);
-        steps.setClosable(false);
-        final TabPane tabs = new TabPane(changes, steps);
+        final TabPane tabs = new TabPane(changes);
+        if (results.steps().isEmpty()) {
+            log.debug("results: no steps were taken, so no Steps tab");
+        } else {
+            final Tab steps = new Tab(messages.get(MessageKey.PROGRESS_RESULTS_TAB_STEPS), stepsList());
+            steps.setClosable(false);
+            tabs.getTabs().add(steps);
+        }
         tabs.setId("results-tabs");
         return tabs;
     }

@@ -93,6 +93,18 @@ class ProgressResultsTest extends ProgressResultsTestBase {
                 .isZero();
     }
 
+    // An operation that made no request (Accept all) has no steps, so an empty Steps tab would only look broken.
+    @Test
+    void tabs_operationWithNoSteps_showsOnlyTheChanges() {
+        show(results(false, added(0, "Mid")));
+
+        final TabPane tabs = (TabPane) required("results-tabs");
+
+        assertThat(ThemeTestSupport.onFx(
+                        () -> tabs.getTabs().stream().map(Tab::getText).toList()))
+                .containsExactly("Changes");
+    }
+
     // IF the Steps tab listed requests, THEN a pass of forty calls would bury its six stages.
     @Test
     void tabs_stepsSelected_listsTheSixStepsWithTheirCounts() {

@@ -1668,7 +1668,7 @@ The Recurring terms card SHALL show the purpose line "Words the book repeats —
 
 ### Requirement: Show the names pass's results with Undo all
 
-WHEN the pass finishes, its dialog SHALL become a Results view with the subtitle "5 added · 0 removed · 1 changed · 49 steps · 1 min 48 s", the tabs Changes (Entry, Change, Before, After, grouped; a Why column when some row has a reason, and a Revert on each row) and Steps (the eight stages with their request counts), and the actions Undo all, Show changed rows and Done.
+WHEN the pass finishes, its dialog SHALL become a Results view with the subtitle "5 added · 0 removed · 1 changed · 49 steps · 1 min 48 s", the tabs Changes (Entry, Change, Before, After, grouped; a Why column when some row has a reason, and a Revert on each row) and Steps (the eight stages with their request counts), and the actions Undo all, Show changed rows and Done. An operation that made no model request (Accept all) shows the Changes tab alone, since it has no steps to list.
 
 **Source**: N5 (`openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md`), `docs/README.md#retired-specification-ids`. In plain words: the person sees every change the pass made and can give all of them back.
 
