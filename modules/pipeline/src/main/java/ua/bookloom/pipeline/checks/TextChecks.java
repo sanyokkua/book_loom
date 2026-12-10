@@ -79,6 +79,20 @@ public final class TextChecks {
      * @return the findings, as {@link #run(String, String, String, String, List, List)}
      */
     public static List<CheckFinding> run(final TextCheckInput input) {
+        final List<CheckFinding> findings = reread(input);
+        report(findings);
+        return findings;
+    }
+
+    /**
+     * Runs the checks again on a text a decision was already logged for, such as a refused reply the export reads:
+     * the findings come back at DEBUG only, because the WARN of each blocking one was written when it was decided,
+     * and the export re-reads every flagged segment each time its statement is shown.
+     *
+     * @param input the non-null text to check
+     * @return the findings, as {@link #run(TextCheckInput)}
+     */
+    public static List<CheckFinding> reread(final TextCheckInput input) {
         Objects.requireNonNull(input, "input");
         if (NonProse.isLocatorOnly(input.target())) {
             log.debug("Text checks skipped: the target is only digits and locators");
@@ -109,9 +123,7 @@ public final class TextChecks {
                 source, target, sourceLanguage, targetLanguage, input.glossaryPairs(), input.pinnedTargets()));
         findings.addAll(NumberCheck.find(source, target));
         TerminalMarkCheck.find(source, target, input.role()).ifPresent(findings::add);
-        if (!findings.isEmpty()) {
-            report(findings);
-        }
+        log.debug("Text checks found {} finding(s)", findings.size());
         return List.copyOf(findings);
     }
 
@@ -178,7 +190,6 @@ public final class TextChecks {
     }
 
     private static void report(final List<CheckFinding> findings) {
-        log.debug("Text checks found {} finding(s)", findings.size());
         for (final CheckFinding finding : findings) {
             if (finding.blocking()) {
                 log.warn(

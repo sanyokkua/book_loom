@@ -10,9 +10,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Segment;
+import ua.bookloom.api.document.UnitRole;
 import ua.bookloom.pipeline.DisplayText;
 import ua.bookloom.pipeline.checks.CheckFinding;
 import ua.bookloom.pipeline.checks.FindingKind;
+import ua.bookloom.pipeline.checks.TextCheckInput;
 import ua.bookloom.pipeline.checks.TextChecks;
 
 /**
@@ -73,7 +75,9 @@ public final class RefusedReplies {
 
     private static List<FindingKind> blockingKinds(
             final String origin, final String shown, @Nullable final String source, final String target) {
-        return TextChecks.run(origin, shown, source, target, List.of(), List.of()).stream()
+        return TextChecks.reread(new TextCheckInput(
+                        origin, shown, source, target, List.of(), List.of(), UnitRole.BODY, List.of()))
+                .stream()
                 .filter(CheckFinding::blocking)
                 .map(CheckFinding::kind)
                 .toList();
