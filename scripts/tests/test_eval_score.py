@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import tempfile
+import repo_temp  # noqa: F401  (keeps temporary files under build/)
 import unittest
 from pathlib import Path
 
@@ -74,7 +75,7 @@ def write_baseline_run(root, provenance, cases=None, name="20261028-000000-mini-
 
 class BaselineTest(unittest.TestCase):
     def baseline(self, provenance, cases=None):
-        tmp = tempfile.mkdtemp()
+        tmp = self.enterContext(tempfile.TemporaryDirectory())
         run = write_baseline_run(tmp, provenance, cases)
         out = str(Path(tmp) / "eval" / "baseline" / "mini-en-uk-m-balanced.json")
         SCORE.main(["baseline", run, "--out", out])

@@ -1,6 +1,7 @@
 import importlib.util
 import subprocess
 import tempfile
+import repo_temp  # noqa: F401  (keeps temporary files under build/)
 import unittest
 from pathlib import Path
 
