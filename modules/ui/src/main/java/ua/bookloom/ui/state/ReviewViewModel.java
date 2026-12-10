@@ -91,7 +91,7 @@ public final class ReviewViewModel {
         this.refusals = new ReviewRefusals(
                 Objects.requireNonNull(reporting, "reporting").toasts(), reporting.errors(), refused::show, messages);
         this.retry = services.retry();
-        this.acts = new ReviewActs(queries, mirror, refusals, executor);
+        this.acts = new ReviewActs(queries, mirror, refusals, executor, availability);
         mirror.runState().addListener((observed, was, now) -> {
             refreshAvailability();
             counts.afterRun(now, this::refreshCount);

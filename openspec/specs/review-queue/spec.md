@@ -251,7 +251,7 @@ WHEN the person presses "✓ Accept & next" on a FLAGGED or ACCEPTED segment, th
 
 ### Requirement: Make the target read-only while a run translates
 
-WHILE the run state is Translating, Stuck call, Pausing or Stopping, or a retry is in flight, the desk SHALL be read-only. WHILE the run state is Translating, Stuck call, Pausing or Stopping, its header SHALL read "read-only while translating", and a banner SHALL say "Pause the translation to edit, accept or try again." with a Pause button; WHILE a retry is in flight on a run that is not translating, the banner SHALL say "Trying again… the desk is available when the model answers." with no Pause button.
+WHILE the run state is Translating, Stuck call, Pausing or Stopping, or a retry is in flight, the desk SHALL be read-only. WHILE the run state is Translating, Stuck call, Pausing or Stopping, its header SHALL read "read-only while translating", and a banner SHALL say "Pause the translation to edit, accept or try again." with a Pause button; WHILE a retry is in flight on a run that is not translating, the banner SHALL say "Trying again… the desk is available when the model answers." with no Pause button. WHILE an action the person took on the desk (Accept, Save edit, Revert, a proposal applied or undone) waits for the desk's answer, the desk's actions SHALL be unavailable, with no banner, so a second press never acts on a segment already decided.
 
 **Source**: FR-REVIEW-05, FR-REVIEW-09, `docs/README.md#retired-specification-ids`. In plain words: an edit made while the run decides the same segment would race it, so the desk waits for the pause and says so, with the button that gets there.
 

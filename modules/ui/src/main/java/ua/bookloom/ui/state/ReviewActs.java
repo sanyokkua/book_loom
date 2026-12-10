@@ -65,16 +65,19 @@ final class ReviewActs {
     private final StateMirror mirror;
     private final ReviewRefusals refusals;
     private final ExecutorService executor;
+    private final ReviewAvailability availability;
 
     ReviewActs(
             final ReviewQueries queries,
             final StateMirror mirror,
             final ReviewRefusals refusals,
-            final ExecutorService executor) {
+            final ExecutorService executor,
+            final ReviewAvailability availability) {
         this.queries = Objects.requireNonNull(queries, "queries");
         this.mirror = Objects.requireNonNull(mirror, "mirror");
         this.refusals = Objects.requireNonNull(refusals, "refusals");
         this.executor = Objects.requireNonNull(executor, "executor");
+        this.availability = Objects.requireNonNull(availability, "availability");
     }
 
     /** The rows of a list, with the marks of the segments left for later. Logs nothing: it runs per row. */
@@ -86,15 +89,25 @@ final class ReviewActs {
 
     /**
      * Sends the action; answers whether it was dispatched, so a caller holding something for it can let go when it
-     * was not.
+     * was not. The actions are held from here until the action ended — after {@code done} or the refusal, even when the
+     * call failed by throwing — since its answer takes seconds on a real book. FX thread only.
      */
     boolean act(
             final Request request,
             final BiFunction<String, String, Result<SegmentRecord>> call,
             final Consumer<Done> done) {
         try {
-            executor.execute(() -> perform(
-                    request, call.apply(request.projectId(), request.segment().segmentId()), done));
+            executor.execute(() -> {
+                try {
+                    perform(
+                            request,
+                            call.apply(request.projectId(), request.segment().segmentId()),
+                            done);
+                } finally {
+                    Platform.runLater(() -> availability.acting(false));
+                }
+            });
+            availability.acting(true);
             return true;
         } catch (RejectedExecutionException rejected) {
             refusals.notStarted(request.name(), request.segment().segmentId(), rejected);

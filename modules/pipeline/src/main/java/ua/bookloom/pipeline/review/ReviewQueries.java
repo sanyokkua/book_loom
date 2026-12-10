@@ -85,7 +85,7 @@ public final class ReviewQueries {
     public Result<List<SegmentView>> queue(final String projectId, final ReviewFilter filter) {
         Objects.requireNonNull(projectId, PROJECT_ID);
         Objects.requireNonNull(filter, "filter");
-        return read(projectId)
+        return read(projectId, filter == ReviewFilter.SUSPICIOUS)
                 .map(reading -> reading.records().stream()
                         .filter(record -> reading.matches(record, filter))
                         .map(reading::view)
@@ -103,7 +103,7 @@ public final class ReviewQueries {
     public ReviewCounts withDeskLists(final String projectId, final ReviewCounts counts) {
         Objects.requireNonNull(projectId, PROJECT_ID);
         Objects.requireNonNull(counts, "counts");
-        final Reading reading = read(projectId).data();
+        final Reading reading = read(projectId, true).data();
         if (reading == null) {
             return counts;
         }
@@ -124,7 +124,7 @@ public final class ReviewQueries {
     public Result<SegmentView> segment(final String projectId, final String segmentId) {
         Objects.requireNonNull(projectId, PROJECT_ID);
         Objects.requireNonNull(segmentId, "segmentId");
-        return read(projectId)
+        return read(projectId, false)
                 .flatMap(reading -> reading.records().stream()
                         .filter(record -> record.segmentId().equals(segmentId))
                         .findFirst()
@@ -132,7 +132,9 @@ public final class ReviewQueries {
                         .orElseGet(() -> Result.err(refusal("This project holds no segment " + segmentId + "."))));
     }
 
-    private Result<Reading> read(final String projectId) {
+    // The open marks are built over the whole book, seconds on a real one, so only a read that lists or counts Worth
+    // a second look builds them; any other read sees none, which no other filter or view looks at.
+    private Result<Reading> read(final String projectId, final boolean withMarks) {
         final Result<Optional<Project>> project = projects.find(projectId);
         if (project.isErr()) {
             return Result.err(Objects.requireNonNull(project.error()));
@@ -154,7 +156,7 @@ public final class ReviewQueries {
         }
         final Stored held =
                 new Stored(found.get().brief(), document, stored, Objects.requireNonNull(open.data()), joined.data());
-        return glossary.all(projectId).map(entries -> reading(projectId, held, entries));
+        return glossary.all(projectId).map(entries -> reading(projectId, held, entries, withMarks));
     }
 
     /** What a read found stored, before the glossary is read. */
@@ -165,15 +167,18 @@ public final class ReviewQueries {
             List<Deferral> open,
             @Nullable Map<String, List<PromptSection>> frames) {}
 
-    private Reading reading(final String projectId, final Stored held, final List<GlossaryEntry> entries) {
+    private Reading reading(
+            final String projectId, final Stored held, final List<GlossaryEntry> entries, final boolean withMarks) {
         final BookIndex index = openProjects.index(projectId);
         return new Reading(
                 held.brief(),
                 held.records(),
                 held.open(),
                 genderKnown(held.brief(), held.records(), held.open(), entries),
-                MarkList.openMarks(
-                        new MarkList.Book(held.brief(), held.document(), entries), held.records(), held.open()),
+                withMarks
+                        ? MarkList.openMarks(
+                                new MarkList.Book(held.brief(), held.document(), entries), held.records(), held.open())
+                        : Set.of(),
                 sourcesOf(held.document()),
                 SegmentLocators.of(held.document()),
                 index == null ? null : index.majorityScript().orElse(null),
