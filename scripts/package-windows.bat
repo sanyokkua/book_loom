@@ -83,6 +83,8 @@ jpackage ^
     --type app-image ^
     --java-options "-Dbookloom.env=prod" ^
     --java-options "-Dguice_bytecode_gen_option=DISABLED" ^
+    --java-options "-Xmx2g" ^
+    --java-options "-XX:G1PeriodicGCInterval=60000" ^
     --jlink-options "--strip-debug --no-header-files --no-man-pages --compress zip-6"
 
 if errorlevel 1 exit /b 1

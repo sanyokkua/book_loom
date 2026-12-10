@@ -142,6 +142,9 @@ RUNTIME_DIR="${REPO_ROOT}/build/runtime"
 # Exposed as an ARRAY rather than a string. Several values contain spaces — the description most obviously — and a
 # `$(...)` expansion would word-split them, handing jpackage `offline` as if it were an option. `"${JPACKAGE_ARGS[@]}"`
 # is the only form that preserves argument boundaries.
+# The heap is capped at 2 GB, about sixty times a whole book's measured working set, so Java does not grow towards a
+# quarter of the computer's memory; the periodic collection hands memory the app no longer uses back to the system
+# while it sits idle.
 # shellcheck disable=SC2034  # read by the scripts that source this file
 JPACKAGE_ARGS=(
     --name "${APP_NAME}"
@@ -156,6 +159,8 @@ JPACKAGE_ARGS=(
     --java-options "-Dguice_bytecode_gen_option=DISABLED"
     --java-options "--add-modules=ALL-MODULE-PATH"
     --java-options "--enable-native-access=javafx.graphics"
+    --java-options "-Xmx2g"
+    --java-options "-XX:G1PeriodicGCInterval=60000"
     --runtime-image "${RUNTIME_DIR}"
 )
 
