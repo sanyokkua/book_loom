@@ -7,8 +7,6 @@ import ch.qos.logback.core.AppenderBase;
 import ch.qos.logback.core.encoder.LayoutWrappingEncoder;
 import ch.qos.logback.core.rolling.FixedWindowRollingPolicy;
 import ch.qos.logback.core.rolling.RollingFileAppender;
-import ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy;
-import ch.qos.logback.core.util.FileSize;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -75,13 +73,8 @@ final class EvidenceAppender extends AppenderBase<ILoggingEvent> {
         rolling.setMaxIndex(EVIDENCE_ARCHIVES);
         rolling.start();
 
-        final SizeBasedTriggeringPolicy<ILoggingEvent> trigger = new SizeBasedTriggeringPolicy<>();
-        trigger.setContext(context);
-        trigger.setMaxFileSize(FileSize.valueOf(EVIDENCE_MAX_FILE_SIZE));
-        trigger.start();
-
         file.setRollingPolicy(rolling);
-        file.setTriggeringPolicy(trigger);
+        file.setTriggeringPolicy(LoggingBootstrap.sizeTrigger(context, EVIDENCE_MAX_FILE_SIZE));
         file.start();
 
         final EvidenceAppender evidence = new EvidenceAppender(file);

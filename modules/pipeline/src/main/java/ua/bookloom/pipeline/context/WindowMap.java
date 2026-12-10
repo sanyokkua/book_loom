@@ -44,7 +44,9 @@ public final class WindowMap {
     private record Placed(int at, String line, int occurrences, boolean kept) {}
 
     /** The glossary's share of one call's lines while they are chosen; used inside {@link #select} only. */
-    private record Glossary(List<Placed> lines, Set<String> locked, List<Placed> suggested) {}
+    // The terms the window does not name are collected and logged in one line: a line each, for every entry in every
+    // window of a book, was a hundred thousand TRACE lines per proofread plan.
+    private record Glossary(List<Placed> lines, Set<String> locked, List<Placed> suggested, List<String> leftOut) {}
 
     /** What one call reads its names from. */
     private record Texts(
@@ -107,7 +109,8 @@ public final class WindowMap {
     }
 
     private static Glossary glossary(final BookMap map, final List<ProtectedMask> masks, final Texts texts) {
-        final Glossary glossary = new Glossary(new ArrayList<>(), new LinkedHashSet<>(), new ArrayList<>());
+        final Glossary glossary =
+                new Glossary(new ArrayList<>(), new LinkedHashSet<>(), new ArrayList<>(), new ArrayList<>());
         for (final GlossaryEntry entry : map.entries()) {
             if (entry.locked() && hasTarget(entry)) {
                 glossary.locked().addAll(lockedLines(entry, masks));
@@ -115,13 +118,17 @@ public final class WindowMap {
                 place(glossary, entry, texts);
             }
         }
+        log.trace(
+                "Window map left out {} not named in the window: {}",
+                glossary.leftOut().size(),
+                glossary.leftOut());
         return glossary;
     }
 
     private static void place(final Glossary glossary, final GlossaryEntry entry, final Texts texts) {
         final int at = firstAt(entry, texts);
         if (at < 0) {
-            log.trace("Window map left out {}: not named in the window", entry.term());
+            glossary.leftOut().add(entry.term());
             return;
         }
         final int occurrences = Math.max(1, TermMatch.namedCount(entry.names(), texts.sources()));
