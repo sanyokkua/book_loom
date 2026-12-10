@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicLong;
 import javafx.application.Platform;
 import javafx.beans.Observable;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -45,7 +46,8 @@ public final class ProofreadStanding {
     private final ReadOnlyBooleanWrapper codeWork = new ReadOnlyBooleanWrapper();
     // Held so the read-only view of the glossary rows, which follows its source only weakly, lives as long as this.
     private final Observable glossary;
-    private long asked;
+    // Bumped on the FX thread, read by the background read, which skips the plan when a newer one was asked for.
+    private final AtomicLong asked = new AtomicLong();
 
     /**
      * Follows the open project and the run's state.
@@ -140,7 +142,7 @@ public final class ProofreadStanding {
     /** Reads the tally of the open project again; FX thread only. */
     public void refresh() {
         final @Nullable OpenedBook book = current.book().get();
-        final long ask = ++asked;
+        final long ask = asked.incrementAndGet();
         if (book == null) {
             tally.set(null);
             codeWork.set(false);
@@ -158,6 +160,10 @@ public final class ProofreadStanding {
     }
 
     private void read(final long ask, final String projectId, final @Nullable ModelSelection chosen) {
+        if (ask != asked.get()) {
+            log.debug("proofread standing #{} skipped: #{} was asked after it", ask, asked.get());
+            return;
+        }
         final @Nullable ProofreadTally now = known(ask, "tally", progress.tally(projectId, batchSizes.of(chosen)))
                 .flatMap(found -> found)
                 .orElse(null);
@@ -165,7 +171,7 @@ public final class ProofreadStanding {
                 known(ask, "code work", progress.codeWorkLeft(projectId)).orElse(false);
         log.debug("proofread standing #{} of project {}: {} codeWork={}", ask, projectId, now, work);
         fx.execute(() -> {
-            if (ask == asked) {
+            if (ask == asked.get()) {
                 tally.set(now);
                 codeWork.set(work);
             }

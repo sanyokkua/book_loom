@@ -211,7 +211,6 @@ final class RunSession implements JobListener {
         Objects.requireNonNull(release, "release");
         final RunOutcomes.Outcome outcome = RunOutcomes.outcomeOf(result);
         RunOutcomes.logEnded(outcome, lastSeen.get());
-        deskReads.publishSourceKept();
         publishLock.lock();
         try {
             terminal = true;
@@ -228,6 +227,8 @@ final class RunSession implements JobListener {
         } finally {
             publishLock.unlock();
         }
+        // After the outcome: the desk reads the whole book, seconds on a real one, and the run is over meanwhile.
+        deskReads.publishSourceKept();
     }
 
     // The seconds per timed draft of this run, or null when no draft was timed.

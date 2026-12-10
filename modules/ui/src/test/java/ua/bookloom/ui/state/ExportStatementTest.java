@@ -73,4 +73,28 @@ class ExportStatementTest extends ExportViewModelTestBase {
 
         assertThat(untranslated()).isEqualTo(1);
     }
+
+    // IF each desk action read the whole book's counts even after a newer action asked again, THEN quick decisions
+    // would pile seconds-long reads on the background pool that the next action then waits behind.
+    @Test
+    void refresh_overtakenBeforeItStarts_readsNothing() {
+        final QueuedExecutor held = new QueuedExecutor();
+        final ExportStatement statement = new ExportStatement(desk, store, exportService, messages, held);
+        final String projectId = onFx(() -> current.book().get().projectId());
+        final long before = counted();
+
+        onFx(() -> {
+            statement.refresh(projectId);
+            statement.refresh(projectId);
+            return null;
+        });
+        held.runAll();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(counted() - before).isEqualTo(1);
+    }
+
+    private long counted() {
+        return desk.calls().stream().filter(call -> call.startsWith("counts(")).count();
+    }
 }
