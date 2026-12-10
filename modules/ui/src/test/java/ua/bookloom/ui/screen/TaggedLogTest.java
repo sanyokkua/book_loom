@@ -53,7 +53,7 @@ class TaggedLogTest extends TranslatingScreenTestBase {
                         "retry ↻ The run resumed after a provider error."),
                 Arguments.of(
                         new LogEntry(LogKind.SEGMENT_ERROR, List.of(LOCATOR)),
-                        "err   ✕ Segment ch7 · p42 failed with a recoverable error."),
+                        "err   ✕ Segment ch7 · p42 needs your review."),
                 Arguments.of(new LogEntry(LogKind.MILESTONE, List.of("paused")), "info  ◆ The run was paused."));
     }
 

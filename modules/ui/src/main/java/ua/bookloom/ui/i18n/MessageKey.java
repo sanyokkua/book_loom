@@ -486,7 +486,7 @@ public enum MessageKey {
     LOG_PROOFREAD("log.proofread"),
     /** Activity-log entry for a retried segment; argument 0 is the segment id, passed as a String so it is never grouped like a number, argument 1 the attempt number. */
     LOG_RETRIED("log.retried"),
-    /** Activity-log entry for a recoverable segment error; argument 0 is the segment id, passed as a String so it is never grouped like a number. */
+    /** Activity-log entry for a segment that waits on the person's review; argument 0 is the segment id, passed as a String so it is never grouped like a number. */
     LOG_SEGMENT_ERROR("log.segmentError"),
     /** Activity-log entry for a step of the automatic recovery; arguments: 0 the attempt, 1 the next try as {@code HH:mm:ss} or empty, 2 the last probe's code or {@code none}, 3 {@code waiting}, {@code gaveUp} or {@code held}; all Strings. */
     LOG_WAITING("log.waiting"),

@@ -203,8 +203,7 @@ class TranslatingScreenTest extends TranslatingScreenTestBase {
         openActivityLog();
 
         assertThat(logCells().stream().map(Node::getAccessibleText).toList())
-                .containsExactly(
-                        "ok    ✓ Segment 741 was accepted.", "err   ✕ Segment 742 failed with a recoverable error.");
+                .containsExactly("ok    ✓ Segment 741 was accepted.", "err   ✕ Segment 742 needs your review.");
     }
 
     // IF a role were drawn in the wrong token, THEN a flagged segment would look like an accepted one; IF the words
