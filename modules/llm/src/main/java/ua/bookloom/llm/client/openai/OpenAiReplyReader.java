@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
@@ -37,6 +38,9 @@ import ua.bookloom.llm.response.ReasoningScrubber;
  */
 @Slf4j
 final class OpenAiReplyReader {
+
+    // A gateway's route: one short word of letters and a dot, so "qwen2.7b" is never read as "7b" routed.
+    private static final Pattern ROUTE = Pattern.compile("[a-z]{2,10}\\.");
 
     // OpenRouter ends a choice this way when the hosting company failed; the reply's error object says why.
     private static final String FINISHED_WITH_ERROR = "error";
@@ -191,11 +195,22 @@ final class OpenAiReplyReader {
         return null;
     }
 
-    // A server may name the model with another letter case, with its variant, or with its publisher in front of the id.
+    // A server may name the model with another letter case, with its variant, with its publisher in front of the id,
+    // or with the route a gateway sent it by ("global.", "us.") in front of it.
     private static boolean isSameModel(final String requested, final String answered) {
         final String asked = ModelVariant.of(requested).id().toLowerCase(Locale.ROOT);
         final String named = ModelVariant.of(answered).id().toLowerCase(Locale.ROOT);
-        return asked.equals(named) || asked.endsWith("/" + named) || named.endsWith("/" + asked);
+        return asked.equals(named)
+                || asked.endsWith("/" + named)
+                || named.endsWith("/" + asked)
+                || isRouted(asked, named)
+                || isRouted(named, asked);
+    }
+
+    private static boolean isRouted(final String id, final String routed) {
+        return routed.endsWith("." + id)
+                && ROUTE.matcher(routed.substring(0, routed.length() - id.length()))
+                        .matches();
     }
 
     private AppError wrongModel(final String requested, final String answered) {

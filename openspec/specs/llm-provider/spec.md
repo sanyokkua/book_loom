@@ -173,6 +173,11 @@ WHEN a provider answers `200`, the system SHALL take the reply text from `messag
 - **THEN** the reply is used
 - **AND** one WARN line names `qwen3.5:9b` and `qwen3.5:9b-q4`
 
+#### Scenario: A gateway names the model with its route in front
+
+- **WHEN** the model `anthropic.claude-haiku-5-5` was requested and a gateway answers `200` with `"model":"global.anthropic.claude-haiku-5-5"`
+- **THEN** the reply is used as the requested model's, with no WARN line and no refusal
+
 #### Scenario: A blank reply
 
 - **WHEN** the server answers `200` with `content` holding two spaces and a line feed
