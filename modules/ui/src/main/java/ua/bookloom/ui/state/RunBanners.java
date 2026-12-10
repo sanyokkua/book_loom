@@ -27,6 +27,8 @@ final class RunBanners {
 
     private static final String REACH = "reach";
     private static final String OTHER = "other";
+    // The select word of the waiting lines while the next try is under way.
+    private static final String TRYING_NOW = "now";
 
     static @Nullable BannerView of(final RunRow row, final RunStateInputs in) {
         return switch (row) {
@@ -260,7 +262,9 @@ final class RunBanners {
         return new RunAction(id, Text.of(label), false, true, Text.of(tip));
     }
 
+    // At zero the next try is under way and may take as long as the request's timeout: "0:00" would look stuck.
     private static String nextTry(final @Nullable RecoveryState recovery) {
-        return RunStateView.clock(Duration.ofSeconds(recovery == null ? 0 : recovery.secondsLeft()));
+        final long left = recovery == null ? 0 : recovery.secondsLeft();
+        return left == 0 ? TRYING_NOW : RunStateView.clock(Duration.ofSeconds(left));
     }
 }

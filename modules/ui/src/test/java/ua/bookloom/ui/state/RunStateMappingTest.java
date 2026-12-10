@@ -226,6 +226,20 @@ class RunStateMappingTest {
         assertThat(view.chip().word().in(ENGLISH)).isEqualTo("Ollama reports an error");
     }
 
+    // IF the countdown read 0:00 while the next try was under way, THEN it would look stuck for as long as the try
+    // took.
+    @Test
+    void banner_waitingWithTheNextTryUnderWay_saysItIsTryingNow() {
+        final BannerView banner = RunInputs.in(RunState.PAUSED)
+                .recoveryTryingNow(RecoveryWaiting.Status.WAITING, ErrorCode.unreachable)
+                .view()
+                .banner();
+
+        assertThat(Objects.requireNonNull(Objects.requireNonNull(banner).text()).in(ENGLISH))
+                .isEqualTo(
+                        "Check that Ollama is running and this computer can reach it. BookLoom is trying again now.");
+    }
+
     @Test
     void banner_waitingForOllama_namesTheProgramTheNextTryAndTheRealCount() {
         final BannerView banner = RunInputs.in(RunState.PAUSED)
@@ -237,7 +251,8 @@ class RunStateMappingTest {
         assertThat(banner.title().in(ENGLISH)).isEqualTo("BookLoom cannot reach Ollama");
         assertThat(banner.text()).isNotNull();
         assertThat(banner.text().in(ENGLISH))
-                .isEqualTo("Is the Ollama app open? BookLoom tries again by itself in 0:12.");
+                .isEqualTo(
+                        "Check that Ollama is running and this computer can reach it. BookLoom tries again by itself in 0:12.");
         assertThat(banner.actions().get(1).label().in(ENGLISH)).isEqualTo("Skip these 4 segments");
     }
 

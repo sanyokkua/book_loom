@@ -122,7 +122,8 @@ class TranslatingObservabilityScreenTest extends TranslatingScreenTestBase {
         awaitFx(() -> isShown(RETRY));
 
         assertThat(labelText("translating-banner-title")).isEqualTo("Paused. Ollama could not be reached.");
-        assertThat(labelText("translating-banner-text")).isEqualTo("Open Ollama, then press Resume.");
+        assertThat(labelText("translating-banner-text"))
+                .isEqualTo("Check that Ollama is running and this computer can reach it, then press Resume.");
         assertThat(shownActions()).containsExactly(RETRY, SKIP, SETTINGS);
         assertThat(button(RETRY).getText()).isEqualTo("Try again now");
 

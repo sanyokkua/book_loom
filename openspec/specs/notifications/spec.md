@@ -237,7 +237,7 @@ WHILE a paused translation waits for the AI model by itself, the application SHA
 #### Scenario: The wait is explained
 
 - **WHEN** Ollama stops answering while segments 5–8 are being translated, and the next try is in 12 seconds
-- **THEN** a warning banner reads `BookLoom cannot reach Ollama — Is the Ollama app open? BookLoom tries again by itself in 0:12.` and offers `Try again now`, `Skip these 4 segments` and `Open settings`
+- **THEN** a warning banner reads `BookLoom cannot reach Ollama — Check that Ollama is running and this computer can reach it. BookLoom tries again by itself in 0:12.` and offers `Try again now`, `Skip these 4 segments` and `Open settings`
 
 #### Scenario: A program that answers with an error is not "cannot reach"
 
@@ -247,7 +247,7 @@ WHILE a paused translation waits for the AI model by itself, the application SHA
 #### Scenario: A person who paused the wait gets the plain paused banner
 
 - **WHEN** the person pauses while the wait is running
-- **THEN** the banner reads `Paused. Ollama could not be reached. Open Ollama, then press Resume.` and the toolbar offers `Resume` and `Stop`
+- **THEN** the banner reads `Paused. Ollama could not be reached. Check that Ollama is running and this computer can reach it, then press Resume.` and the toolbar offers `Resume` and `Stop`
 
 ### Requirement: Report a paused or failed run in the run's own banner
 

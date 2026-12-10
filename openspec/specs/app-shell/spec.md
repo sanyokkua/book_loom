@@ -1398,7 +1398,7 @@ The application SHALL put a project in exactly one of sixteen run states — Rea
 #### Scenario: Paused after an error
 
 - **WHEN** the person paused the wait
-- **THEN** the title bar reads `Paused at 51 %`, the chip is red, the toolbar offers `Resume` and `Stop`, and the banner reads `Paused. Ollama could not be reached. Open Ollama, then press Resume.`
+- **THEN** the title bar reads `Paused at 51 %`, the chip is red, the toolbar offers `Resume` and `Stop`, and the banner reads `Paused. Ollama could not be reached. Check that Ollama is running and this computer can reach it, then press Resume.`
 
 #### Scenario: Stopped trying
 

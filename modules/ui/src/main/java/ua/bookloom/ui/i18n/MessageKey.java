@@ -2970,11 +2970,11 @@ public enum MessageKey {
     RUN_BANNER_CANNOT_START("run.banner.cannotStart"),
     /** Banner while the run waits for the AI program by itself: the program. */
     RUN_BANNER_WAITING("run.banner.waiting"),
-    /** Second line of the waiting banner: the program and the time to the next try. */
+    /** Second line of the waiting banner: the program and the time to the next try, or {@code now} while it runs. */
     RUN_BANNER_WAITING_TEXT("run.banner.waitingText"),
     /** Title of the waiting banner while the AI program answers with an error: the program. */
     RUN_BANNER_PROGRAM_ERROR("run.banner.programError"),
-    /** Second line of that banner: the program and the time to the next try. */
+    /** Second line of that banner: the program and the time to the next try, or {@code now} while it runs. */
     RUN_BANNER_PROGRAM_ERROR_TEXT("run.banner.programErrorText"),
     /** Banner of a run paused on an error: the program and {@code reach} or another token. */
     RUN_BANNER_PAUSED_ERROR("run.banner.pausedError"),

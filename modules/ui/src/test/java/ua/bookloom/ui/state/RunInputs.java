@@ -98,6 +98,13 @@ final class RunInputs {
         return this;
     }
 
+    /** Paused on {@code code}, the wait for the AI program in {@code status}, its next try under way. */
+    RunInputs recoveryTryingNow(final RecoveryWaiting.Status status, final ErrorCode code) {
+        recovery(status, code);
+        recovery = new RecoveryState(status, 3, LocalTime.of(9, 30), null, null, 0);
+        return this;
+    }
+
     RunInputs proofread(final ProofreadTally tally) {
         proofread = tally;
         return this;

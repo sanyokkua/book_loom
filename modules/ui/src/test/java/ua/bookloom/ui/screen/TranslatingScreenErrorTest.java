@@ -101,7 +101,8 @@ class TranslatingScreenErrorTest extends TranslatingScreenTestBase {
         pauseOnError(UNREACHABLE);
 
         assertThat(labelText("translating-banner-title")).isEqualTo("Paused. Ollama could not be reached.");
-        assertThat(labelText("translating-banner-text")).isEqualTo("Open Ollama, then press Resume.");
+        assertThat(labelText("translating-banner-text"))
+                .isEqualTo("Check that Ollama is running and this computer can reach it, then press Resume.");
         assertThat(required("translating-banner").getStyleClass())
                 .contains("banner", "banner-err")
                 .doesNotContain("banner-info", "banner-warn");
