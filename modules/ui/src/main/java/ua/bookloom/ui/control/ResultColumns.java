@@ -3,6 +3,7 @@ package ua.bookloom.ui.control;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import javafx.application.Platform;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -107,10 +108,15 @@ final class ResultColumns {
                 .findFirst()
                 .orElse(null);
         log.debug("results headings follow the list: scroll bar found {}", bar != null);
+        // The bar shows and sizes while the list lays out, after the headings above it were laid out; padding set then
+        // asks for a layout JavaFX drops, so the headings kept the old padding. A new padding is set after the pass.
         final Runnable sync = () -> {
             final Insets edge = list.getInsets();
             final double barWidth = bar != null && bar.isVisible() ? bar.getWidth() : 0;
-            heads.setPadding(new Insets(0, PAD + edge.getRight() + barWidth, 0, PAD + edge.getLeft()));
+            final Insets padding = new Insets(0, PAD + edge.getRight() + barWidth, 0, PAD + edge.getLeft());
+            if (!padding.equals(heads.getPadding())) {
+                Platform.runLater(() -> heads.setPadding(padding));
+            }
         };
         list.insetsProperty().addListener((observed, was, now) -> sync.run());
         if (bar != null) {

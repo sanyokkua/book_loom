@@ -1,6 +1,7 @@
 package ua.bookloom.ui.control;
 
 import java.util.Objects;
+import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -50,10 +51,17 @@ public final class BannerSlot extends VBox {
         leaveBarWidthOut(content);
     }
 
+    // The scroll pane's width and viewport change while the column lays it out, and a margin set then asks the column
+    // for a layout JavaFX drops: the column stayed marked dirty under a clean window, so later requests from inside
+    // the page found it dirty, stopped there, and the page drew half-updated. A new margin is set after the pass.
     private void leaveBarWidthOut(final ScrollPane content) {
         final double bar =
                 Math.max(0, content.getWidth() - content.getViewportBounds().getWidth());
-        VBox.setMargin(this, new Insets(0, bar, 0, 0));
+        final Insets now = VBox.getMargin(this);
+        if (now != null && now.getRight() == bar) {
+            return;
+        }
+        Platform.runLater(() -> VBox.setMargin(this, new Insets(0, bar, 0, 0)));
     }
 
     private static void markBannerAbove(final ScrollPane content, final boolean above) {
