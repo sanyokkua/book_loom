@@ -34,7 +34,6 @@ import ua.bookloom.llm.http.HttpErrorMapper.CallPurpose;
 import ua.bookloom.llm.http.HttpExchange;
 import ua.bookloom.llm.http.HttpReply;
 import ua.bookloom.llm.http.RequestTimeouts;
-import ua.bookloom.llm.http.UnreadableReply;
 import ua.bookloom.llm.profile.ListedModels;
 import ua.bookloom.llm.provider.CapabilityRejections;
 import ua.bookloom.llm.provider.DiscoveryErrors;
@@ -78,8 +77,7 @@ public final class OllamaClient implements ProviderClient {
         this.config = Objects.requireNonNull(config, "config");
         this.exchange = Objects.requireNonNull(exchange, "exchange");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
-        this.replies = new OllamaReplyReader(
-                config, mapper, (modelId, cause) -> UnreadableReply.error(config, modelId, cause));
+        this.replies = new OllamaReplyReader(config, mapper);
     }
 
     @Override

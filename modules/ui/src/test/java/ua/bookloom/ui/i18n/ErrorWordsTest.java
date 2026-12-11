@@ -80,6 +80,13 @@ class ErrorWordsTest {
                 "CREDITS",
                 "BLOCKED",
                 "NO_ENDPOINT_FOR_PARAMETERS",
+                "EMPTY_REPLY",
+                "NOT_JSON",
+                "NO_CHOICES",
+                "NO_MESSAGE",
+                "TOOL_CALL",
+                "REFUSAL",
+                "UNEXPECTED_FORM",
                 "UNCLASSIFIED"
             })
     void message_inUkrainian_tokensWithoutWords_keepTheCodeWords(final FailureReason reason) {
@@ -127,6 +134,33 @@ class ErrorWordsTest {
                 null);
 
         assertThat(ErrorWords.message(UK, error)).isEqualTo(expected);
+    }
+
+    // IF an unreadable reply read only "could not be read" in Ukrainian, THEN the person would have to guess whether
+    // the model, a proxy or BookLoom failed; each reason gets its plain words and the one fixed hint.
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "EMPTY_REPLY | відповідь була порожня",
+                "NOT_JSON | відповідь була не у форматі JSON — часто це сторінка проксі чи шлюзу",
+                "NO_CHOICES | у ній не було самої відповіді",
+                "NO_MESSAGE | у відповіді моделі не було повідомлення",
+                "TOOL_CALL | модель відповіла викликом інструмента замість тексту",
+                "REFUSAL | модель відмовилася виконувати запит",
+                "UNEXPECTED_FORM | текст надійшов у неочікуваному вигляді"
+            })
+    void message_inUkrainian_unreadableReplyNamesWhatWasWrong(final FailureReason reason, final String words) {
+        final AppError error = AppError.of(
+                ErrorCode.upstream,
+                "The reply could not be read",
+                "The AI program answered, but its reply could not be read.",
+                SafeDetails.empty().withReason(reason).render(),
+                null);
+
+        assertThat(ErrorWords.message(UK, error))
+                .isEqualTo("Програма ШІ відповіла, але її відповідь не вдалося прочитати: " + words
+                        + ". Спробуйте ще раз або оберіть іншу модель у Налаштуваннях › Постачальники.");
     }
 
     // IF the Ukrainian sentence could not name the engine, THEN a person would only learn that the server is "not

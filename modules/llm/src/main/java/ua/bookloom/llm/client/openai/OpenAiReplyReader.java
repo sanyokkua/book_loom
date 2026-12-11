@@ -59,14 +59,17 @@ final class OpenAiReplyReader {
     }
 
     Result<ChatResponse> read(final String requestedModel, final HttpReply reply, final Duration elapsed) {
+        if (reply.body().isBlank()) {
+            return unreadable(requestedModel, UnreadableReply.Why.EMPTY, null);
+        }
         try {
             final OpenAiChatResponse decoded = mapper.readValue(reply.body(), OpenAiChatResponse.class);
             if (decoded == null) {
-                return unreadable(requestedModel, null);
+                return unreadable(requestedModel, UnreadableReply.Why.NO_CHOICES, null);
             }
             return response(requestedModel, reply, decoded, elapsed);
         } catch (JsonProcessingException failure) {
-            return unreadable(requestedModel, failure);
+            return unreadable(requestedModel, UnreadableReply.Why.ofParseFailure(failure), failure);
         }
     }
 
@@ -122,14 +125,14 @@ final class OpenAiReplyReader {
         if (decoded.choices() == null
                 || decoded.choices().isEmpty()
                 || decoded.choices().getFirst() == null) {
-            return unreadable(requestedModel, null);
+            return unreadable(requestedModel, UnreadableReply.Why.NO_CHOICES, null);
         }
         if (FINISHED_WITH_ERROR.equals(decoded.choices().getFirst().finishReason())) {
             return Result.err(HttpErrorMapper.mapFailedChoice(reply, config, requestedModel));
         }
         final OpenAiChatResponse.Message message = decoded.choices().getFirst().message();
         if (message == null || message.content() == null) {
-            return unreadable(requestedModel, null);
+            return unreadable(requestedModel, withoutText(message), null);
         }
         final FinishReason finishReason =
                 finishReason(decoded.choices().getFirst().finishReason());
@@ -255,8 +258,23 @@ final class OpenAiReplyReader {
                 null));
     }
 
-    private Result<ChatResponse> unreadable(final String modelId, final @Nullable Throwable cause) {
-        return Result.err(UnreadableReply.error(config, modelId, cause));
+    private Result<ChatResponse> unreadable(
+            final String modelId, final UnreadableReply.Why why, final @Nullable Throwable cause) {
+        return Result.err(UnreadableReply.error(config, modelId, why, cause));
+    }
+
+    // A message with no text is told apart by what it holds instead: a tool call, a refusal, or nothing at all.
+    private static UnreadableReply.Why withoutText(final OpenAiChatResponse.@Nullable Message message) {
+        final UnreadableReply.Why why;
+        if (message != null && message.hasToolCalls()) {
+            why = UnreadableReply.Why.TOOL_CALL;
+        } else if (message != null && message.hasRefusal()) {
+            why = UnreadableReply.Why.REFUSAL;
+        } else {
+            why = UnreadableReply.Why.NO_MESSAGE;
+        }
+        log.debug("Reply with no text read messagePresent={} why={}", message != null, why);
+        return why;
     }
 
     private static FinishReason finishReason(final @Nullable String wireReason) {

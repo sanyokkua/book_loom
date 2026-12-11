@@ -2,6 +2,7 @@ package ua.bookloom.llm.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,15 +40,27 @@ public record OllamaChatResponse(
      * @param content nullable because malformed or partial replies may omit generated text
      * @param thinking a thinking model's reasoning, kept apart from the text; read only to tell a reply whose cap the
      *     reasoning used up, never part of the answer; nullable because most replies carry none
+     * @param toolCalls the tool calls a model made instead of writing text; read only for whether any is there, to
+     *     say why a reply holds no text, never their content
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Message(
             @JsonProperty("content") @Nullable String content,
-            @JsonProperty("thinking") @Nullable String thinking) {
+            @JsonProperty("thinking") @Nullable String thinking,
+            @JsonProperty("tool_calls") @Nullable JsonNode toolCalls) {
 
         /** A message with text and no reasoning. */
         public Message(final @Nullable String content) {
-            this(content, null);
+            this(content, null, null);
+        }
+
+        /**
+         * Whether the model made a tool call in place of text.
+         *
+         * @return {@code true} if the tool calls field holds anything, {@code false} otherwise
+         */
+        public boolean hasToolCalls() {
+            return Present.in(toolCalls);
         }
     }
 }

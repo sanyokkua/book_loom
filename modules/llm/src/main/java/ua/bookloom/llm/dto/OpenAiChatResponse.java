@@ -2,6 +2,7 @@ package ua.bookloom.llm.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -51,13 +52,19 @@ public record OpenAiChatResponse(
      * @param reasoning a thinking model's reasoning as Ollama's endpoint names it; read only to tell a reply whose
      *     cap the reasoning used up, never part of the answer
      * @param reasoningContent the same as LM Studio names it
+     * @param toolCalls the tool calls a model made instead of writing text; read only for whether any is there, to
+     *     say why a reply holds no text, never their content (any JSON type is accepted, so an odd shape cannot make
+     *     a reply with text unreadable)
+     * @param refusal the model's refusal in place of text, read the same way, only for whether one is there
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Message(
             @JsonProperty("role") @Nullable String role,
             @JsonProperty("content") @Nullable String content,
             @JsonProperty("reasoning") @Nullable String reasoning,
-            @JsonProperty("reasoning_content") @Nullable String reasoningContent) {
+            @JsonProperty("reasoning_content") @Nullable String reasoningContent,
+            @JsonProperty("tool_calls") @Nullable JsonNode toolCalls,
+            @JsonProperty("refusal") @Nullable JsonNode refusal) {
 
         /**
          * Whether the message carries reasoning text.
@@ -67,6 +74,24 @@ public record OpenAiChatResponse(
         public boolean hasReasoning() {
             return (reasoning != null && !reasoning.isBlank())
                     || (reasoningContent != null && !reasoningContent.isBlank());
+        }
+
+        /**
+         * Whether the model made a tool call in place of text.
+         *
+         * @return {@code true} if the tool calls field holds anything, {@code false} otherwise
+         */
+        public boolean hasToolCalls() {
+            return Present.in(toolCalls);
+        }
+
+        /**
+         * Whether the model refused in place of writing text.
+         *
+         * @return {@code true} if the refusal field holds anything, {@code false} otherwise
+         */
+        public boolean hasRefusal() {
+            return Present.in(refusal);
         }
     }
 

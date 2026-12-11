@@ -86,7 +86,10 @@ class ChatReplyFailureTest {
         final AppError error = Objects.requireNonNull(chat(kind).error(), "error");
 
         assertThat(error.code()).isEqualTo(ErrorCode.upstream);
-        assertThat(error.message()).isEqualTo("The AI program answered, but its reply could not be read.");
+        // Which reason each shape gets is proven in OpenAiUnreadableReplyTest and OllamaUnreadableReplyTest.
+        assertThat(error.message())
+                .startsWith("The AI program answered, but its reply could not be read: ")
+                .endsWith(". Try again, or choose another model in Settings › Providers.");
     }
 
     private ua.bookloom.api.Result<?> chat(final ProviderKind kind) {

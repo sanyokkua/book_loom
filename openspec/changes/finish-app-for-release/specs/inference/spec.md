@@ -32,6 +32,32 @@ WHERE a model's temperature choice is My value, the system SHALL make every requ
 - **WHEN** the model's choice is Don't send and a draft call is made
 - **THEN** the request body has no `temperature` key
 
+### Requirement: Say what was wrong with a reply that cannot be read
+
+IF a provider's chat reply arrives but cannot be read, THEN the system SHALL fail the call as `upstream` (retried as before), carry one reason from a fixed list — `empty-reply`, `not-json`, `no-choices`, `no-message`, `tool-call`, `refusal`, `unexpected-form` — decided from the reply's shape only, name it in the WARN line and the error's details, and show the person one sentence naming it, with no reply text.
+
+**Source**: owner decision 2026-12-11, `docs/pipeline/llm-providers.md#errors-retries-and-timeouts`. In plain words: a model behind an OpenAI-compatible proxy kept failing brief suggestions with "its reply could not be read", and the person had to guess why; now they read what was wrong — an empty reply, a gateway page, a tool call, a refusal — and the fixed hint "Try again, or choose another model in Settings › Providers.", while the reply itself stays out of the window and the log.
+
+#### Scenario: A tool call instead of text is named
+
+- **WHEN** an OpenAI-compatible server answers `200` with `{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"call_1"}]}}]}`
+- **THEN** the call fails `upstream` with `reason=tool-call` in its details and the English message "The AI program answered, but its reply could not be read: the model answered with a tool call instead of text. Try again, or choose another model in Settings › Providers.", and neither the details nor the log line hold `call_1`
+
+#### Scenario: A gateway page is named in Ukrainian
+
+- **WHEN** a proxy answers `200` with `<html><body>502 Bad Gateway</body></html>` and the display language is Ukrainian
+- **THEN** the message reads "Програма ШІ відповіла, але її відповідь не вдалося прочитати: відповідь була не у форматі JSON — часто це сторінка проксі чи шлюзу. Спробуйте ще раз або оберіть іншу модель у Налаштуваннях › Постачальники."
+
+#### Scenario: Text in an unexpected form
+
+- **WHEN** Ollama answers `{"message":{"role":"assistant","content":["text"]},"done":true}`
+- **THEN** the call fails `upstream` with `reason=unexpected-form` and the message ends "the text came in an unexpected form. Try again, or choose another model in Settings › Providers."
+
+#### Scenario: A blank text is still an empty answer
+
+- **WHEN** a server answers with a message whose `content` is `"  "`
+- **THEN** the call fails `emptyCompletion`, not `upstream`, as before
+
 ## MODIFIED Requirements
 
 ### Requirement: Send each call kind of the three stages at its own temperature

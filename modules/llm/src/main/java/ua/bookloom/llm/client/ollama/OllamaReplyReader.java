@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.BiFunction;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
@@ -23,6 +22,7 @@ import ua.bookloom.llm.dto.OllamaChatResponse;
 import ua.bookloom.llm.http.HttpErrorMapper;
 import ua.bookloom.llm.http.HttpReply;
 import ua.bookloom.llm.http.RawBodies;
+import ua.bookloom.llm.http.UnreadableReply;
 import ua.bookloom.llm.response.ReasoningBudget;
 import ua.bookloom.llm.response.ReasoningScrubber;
 
@@ -39,36 +39,35 @@ final class OllamaReplyReader {
 
     private final ProviderConfig config;
     private final ObjectMapper mapper;
-    private final BiFunction<String, @Nullable Throwable, AppError> unreadable;
 
-    /**
-     * Binds the reader to one endpoint.
-     *
-     * @param unreadable builds the error for a reply that cannot be read, from the model id and the failure, if any;
-     *     the client owns it so every unexpected failure is logged and worded in one place
-     */
-    OllamaReplyReader(
-            ProviderConfig config, ObjectMapper mapper, BiFunction<String, @Nullable Throwable, AppError> unreadable) {
+    OllamaReplyReader(ProviderConfig config, ObjectMapper mapper) {
         this.config = Objects.requireNonNull(config, "config");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
-        this.unreadable = Objects.requireNonNull(unreadable, "unreadable");
     }
 
     Result<ChatResponse> read(String requestedModel, HttpReply reply) {
+        if (reply.body().isBlank()) {
+            return unreadable(requestedModel, UnreadableReply.Why.EMPTY, null);
+        }
         final List<OllamaChatResponse> parts;
         try {
             parts = parts(reply);
         } catch (IOException | RuntimeException failure) {
-            return Result.err(unreadable.apply(requestedModel, failure));
+            return unreadable(requestedModel, UnreadableReply.Why.ofParseFailure(failure), failure);
         }
         log.debug("Ollama reply read model={} parts={}", requestedModel, parts.size());
         if (parts.isEmpty()) {
-            return Result.err(unreadable.apply(requestedModel, null));
+            return unreadable(requestedModel, UnreadableReply.Why.NO_CHOICES, null);
         }
         if (parts.stream().anyMatch(part -> part.error() != null)) {
             return stoppedWithError(requestedModel, parts);
         }
-        return chatResponse(requestedModel, reply, merged(parts, reply.cut()));
+        final OllamaChatResponse merged = merged(parts, reply.cut());
+        final OllamaChatResponse.Message message = merged.message();
+        if (message == null || message.content() == null) {
+            return unreadable(requestedModel, withoutText(parts), null);
+        }
+        return chatResponse(requestedModel, reply, merged, Objects.requireNonNull(message.content()));
     }
 
     /**
@@ -131,12 +130,30 @@ final class OllamaReplyReader {
                 null);
     }
 
-    private Result<ChatResponse> chatResponse(String requestedModel, HttpReply reply, OllamaChatResponse decoded) {
-        final OllamaChatResponse.Message message = decoded.message();
-        if (message == null || message.content() == null) {
-            return Result.err(unreadable.apply(requestedModel, null));
+    // No part with a message is no answer at all; a message with no text is a tool call, or a message with nothing.
+    private static UnreadableReply.Why withoutText(List<OllamaChatResponse> parts) {
+        final boolean anyMessage = parts.stream().anyMatch(part -> part.message() != null);
+        final boolean toolCall = parts.stream()
+                .map(OllamaChatResponse::message)
+                .anyMatch(message -> message != null && message.hasToolCalls());
+        final UnreadableReply.Why why;
+        if (!anyMessage) {
+            why = UnreadableReply.Why.NO_CHOICES;
+        } else if (toolCall) {
+            why = UnreadableReply.Why.TOOL_CALL;
+        } else {
+            why = UnreadableReply.Why.NO_MESSAGE;
         }
-        final String content = Objects.requireNonNull(message.content());
+        log.debug("Ollama reply with no text read anyMessage={} toolCall={} why={}", anyMessage, toolCall, why);
+        return why;
+    }
+
+    private Result<ChatResponse> unreadable(String modelId, UnreadableReply.Why why, @Nullable Throwable cause) {
+        return Result.err(UnreadableReply.error(config, modelId, why, cause));
+    }
+
+    private Result<ChatResponse> chatResponse(
+            String requestedModel, HttpReply reply, OllamaChatResponse decoded, String content) {
         if (content.isBlank()) {
             return emptyCompletion(requestedModel, reply);
         }
@@ -243,6 +260,6 @@ final class OllamaReplyReader {
 
     private static OllamaChatResponse.@Nullable Message mergedMessage(
             final @Nullable String content, final String thinking) {
-        return content != null || !thinking.isEmpty() ? new OllamaChatResponse.Message(content, thinking) : null;
+        return content != null || !thinking.isEmpty() ? new OllamaChatResponse.Message(content, thinking, null) : null;
     }
 }

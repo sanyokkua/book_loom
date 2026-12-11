@@ -109,6 +109,13 @@ while a call thinks.
   engine; only then the status (401/403 `auth`, 404 `modelNotFound`, 429 `rateLimited`, 5xx `upstream`, other 400
   `validation`). Each failure names a reason in the log. The error's details hold only safe values (status, host,
   model name, timeout, attempt count), never a key or book text.
+- **A reply that arrived but cannot be read** (`http/UnreadableReply`) is `upstream` and retried like a 5xx. The reader
+  names what was wrong from the reply's shape alone, never its text, as one reason from a fixed list: `empty-reply`,
+  `not-json` (often a proxy's or gateway's HTML page), `no-choices` (Ollama: no message), `no-message`, `tool-call`,
+  `refusal` (OpenAI dialect only) or `unexpected-form` (the text is not a string, for example a list of parts). The
+  reason is in the WARN line and the details; the person reads, for example, "The AI program answered, but its reply
+  could not be read: the model answered with a tool call instead of text. Try again, or choose another model in
+  Settings › Providers." A blank text is still `emptyCompletion`, even beside a tool call.
 - **Retries** (`retry/RetryPolicy`): at most 3 requests per call, at most 2 of them timeouts. Waits grow from 0.5 s to
   at most 8 s with some randomness, or follow a valid `Retry-After`. A timed-out call is retried once with a new seed
   and three quarters of the cap; a reply caught repeating is retried once with a new seed. The permit is released

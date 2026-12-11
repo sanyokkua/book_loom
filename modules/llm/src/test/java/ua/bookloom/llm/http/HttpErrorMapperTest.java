@@ -174,7 +174,9 @@ class HttpErrorMapperTest {
                 HttpErrorMapper.map(reply, config, HttpErrorMapper.CallPurpose.CHAT, "test-model");
 
         assertThat(result.data()).isSameAs(reply);
-        assertThat(UnreadableReply.error(config, "test-model", null).code()).isEqualTo(ErrorCode.upstream);
+        assertThat(UnreadableReply.error(config, "test-model", UnreadableReply.Why.NO_MESSAGE, null)
+                        .code())
+                .isEqualTo(ErrorCode.upstream);
     }
 
     @Test
