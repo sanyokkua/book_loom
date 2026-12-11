@@ -123,7 +123,12 @@ final class FindingRows {
         final Label why = wrapped(messages.get(MessageKey.REVIEW_WHY_LINE, messages.get(badge.why())), "finding-note");
         final VBox row = new VBox(2, label, why);
         if (technical) {
-            row.getChildren().add(wrapped(finding.kind() + " · " + finding.note(), "muted"));
+            row.getChildren()
+                    .add(wrapped(
+                            finding.kind() + " · "
+                                    + ProofreadWords.genderKnown(messages, finding.note())
+                                            .orElse(finding.note()),
+                            "muted"));
         }
         return row;
     }

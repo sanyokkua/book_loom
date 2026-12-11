@@ -23,13 +23,17 @@ import ua.bookloom.api.project.GlossaryEntry;
  * @param characters one entry per waiting character, most waiting first; never null
  * @param suggestedSegments the distinct segments that wait on a suggested gender
  * @param unknownSegments the distinct segments that wait on a character with no gender
+ * @param segmentIds the ids of those segments: the review desk lists exactly them under "Waiting on a gender"; never
+ *     null
  */
 @Slf4j
-public record GenderWaits(List<GenderWait> characters, int suggestedSegments, int unknownSegments) {
+public record GenderWaits(
+        List<GenderWait> characters, int suggestedSegments, int unknownSegments, Set<String> segmentIds) {
 
-    /** Copies the list. */
+    /** Copies the list and the set. */
     public GenderWaits {
         characters = List.copyOf(Objects.requireNonNull(characters, "characters"));
+        segmentIds = Set.copyOf(Objects.requireNonNull(segmentIds, "segmentIds"));
     }
 
     // A segment naming two waiting characters is one waiting segment in the totals, yet counts for each character,
@@ -54,7 +58,9 @@ public record GenderWaits(List<GenderWait> characters, int suggestedSegments, in
                 characters.size(),
                 suggestedSegments.size(),
                 unknownSegments.size());
-        return new GenderWaits(characters, suggestedSegments.size(), unknownSegments.size());
+        final Set<String> all = new HashSet<>(suggestedSegments);
+        all.addAll(unknownSegments);
+        return new GenderWaits(characters, suggestedSegments.size(), unknownSegments.size(), all);
     }
 
     private static boolean waitsOnCharacter(final @Nullable String waitingOn, final Set<String> givenTerms) {

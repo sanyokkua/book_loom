@@ -119,7 +119,8 @@ The **review desk** is where you deal with what the code could not decide. It li
 - **Worth a second look** — accepted segments a later check still doubts. A segment you accept or edit leaves it:
   your decision is final.
 - **Changed by proofread** — what the proofread rewrote, with an undo.
-- **Waiting on a gender** — segments that name a character whose gender was unknown when they were translated.
+- **Waiting on a gender** — segments that name a character whose gender is still to be set in Names & style: the same
+  segments the Export warning counts. The narrator's gender is the Book Brief's, so it is not listed here.
 
 You accept, edit, or ask the model to try again, optionally with a note. Exporting does not wait for the desk:
 a flagged segment is written with its machine translation if it has one, or in the source language if not.

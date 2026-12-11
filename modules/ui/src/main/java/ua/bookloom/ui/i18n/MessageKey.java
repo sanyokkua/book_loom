@@ -3532,6 +3532,8 @@ public enum MessageKey {
     PROOF_KEPT_GENDER("proof.kept.gender"),
     /** The reason of a kept rewrite of a segment whose gender deferral's gender arrived; arguments: 0 the name, 1 the gender code. */
     PROOF_KEPT_GENDER_KNOWN("proof.kept.genderKnown"),
+    /** The same for the narrator, named in words; argument 0 is the gender code. */
+    PROOF_KEPT_GENDER_KNOWN_NARRATOR("proof.kept.genderKnown.narrator"),
     /** The reason of a kept rewrite of a segment marked by a check; argument 0 is who raised the mark. */
     PROOF_KEPT_CHECK("proof.kept.check"),
     /** A refused rewrite's reason; argument 0 is the check's code, 1 the code as stored, 2 who raised it. */

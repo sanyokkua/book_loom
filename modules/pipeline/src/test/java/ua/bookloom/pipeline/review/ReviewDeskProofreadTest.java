@@ -29,6 +29,7 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.Severity;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.glossary.GlossaryIds;
+import ua.bookloom.pipeline.proofread.DeferralRegister;
 import ua.bookloom.pipeline.review.ReviewFixtures.Desk;
 
 /**
@@ -295,5 +296,21 @@ class ReviewDeskProofreadTest {
 
     private static void add(final Desk desk, final Deferral deferral) {
         Objects.requireNonNull(desk.deferrals().add(deferral).data());
+    }
+
+    // IF the narrator's deferral counted as waiting on a gender, THEN the list held segments the person cannot set (25
+    // against 13 in the hand run); a narrator segment is the person's to look at under Worth a second look instead.
+    @Test
+    void lists_narratorDeferral_isNotWaitingOnAGenderButCharacterIs() {
+        final Desk desk = ReviewFixtures.epub(tempDir);
+        accept(desk, GENDER_ID, "Ірвін прийшов.");
+        accept(desk, KEPT_ID, "Вона пішла.");
+        add(desk, deferral(desk, GENDER_ID, "Irvin"));
+        add(desk, deferral(desk, KEPT_ID, DeferralRegister.NARRATOR));
+        final ReviewDeskImpl port = desk.reviewDesk(ReviewMode.ASSISTED);
+
+        assertThat(ids(port, desk, ReviewFilter.WAITING_ON_GENDER)).containsExactly(GENDER_ID);
+        assertThat(Objects.requireNonNull(port.counts(desk.projectId()).data()).waitingOnGender())
+                .isEqualTo(1);
     }
 }

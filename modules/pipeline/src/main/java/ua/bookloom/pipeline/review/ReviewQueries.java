@@ -49,6 +49,7 @@ import ua.bookloom.pipeline.memory.ProtectedSpans;
 import ua.bookloom.pipeline.project.OpenProjects;
 import ua.bookloom.pipeline.project.SegmentLocators;
 import ua.bookloom.pipeline.proofread.GenderNowKnown;
+import ua.bookloom.pipeline.proofread.GenderWaits;
 import ua.bookloom.pipeline.proofread.MarkList;
 import ua.bookloom.pipeline.qa.CheckLevel;
 import ua.bookloom.pipeline.qa.CheckLevels;
@@ -175,6 +176,7 @@ public final class ReviewQueries {
                 held.records(),
                 held.open(),
                 genderKnown(held.brief(), held.records(), held.open(), entries),
+                GenderWaits.of(held.open(), entries).segmentIds(),
                 withMarks
                         ? MarkList.openMarks(
                                 new MarkList.Book(held.brief(), held.document(), entries), held.records(), held.open())
@@ -235,6 +237,7 @@ public final class ReviewQueries {
             List<SegmentRecord> records,
             List<Deferral> open,
             Map<String, String> genderKnown,
+            Set<String> genderWaiting,
             Set<String> openMarks,
             Map<String, Segment> sources,
             Map<String, SegmentLocator> locators,
@@ -282,7 +285,7 @@ public final class ReviewQueries {
         private boolean isOpenMark(final SegmentRecord record) {
             return record.status() != SegmentStatus.FLAGGED
                     && openMarks.contains(record.segmentId())
-                    && !isWaitingOnGender(record);
+                    && !holdsGenderDeferral(record);
         }
 
         private static boolean holdsOpenMark(final SegmentRecord record) {
@@ -307,7 +310,15 @@ public final class ReviewQueries {
             };
         }
 
+        // The one rule the export's gender warning counts by (GenderWaits): a narrator deferral and a character whose
+        // gender is given are not the person's to set; a narrator segment that disagrees is a second look instead.
         private boolean isWaitingOnGender(final SegmentRecord record) {
+            return genderWaiting.contains(record.segmentId());
+        }
+
+        // An open gender deferral is a mark of its own that a Continue settles; it is no second look unless the text
+        // disagrees with the gender now known (genderKnown).
+        private boolean holdsGenderDeferral(final SegmentRecord record) {
             return open.stream()
                     .anyMatch(deferral -> deferral.segmentId().equals(record.segmentId())
                             && (deferral.reason() == DeferralReason.GENDER_UNKNOWN

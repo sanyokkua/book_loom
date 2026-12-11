@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import ua.bookloom.api.project.ProofreadOutcome;
@@ -26,6 +27,8 @@ public final class ProofreadWords {
     private static final String WORDS = ": ";
     private static final String GENDER_MARK = "gender ending against";
     private static final String GENDER_KNOWN = "gender now known: ";
+    // The name a narrator reason carries (ArrivedGender.NARRATOR_NAME in :pipeline, not visible from here).
+    private static final String NARRATOR_NAME = "narrator";
     private static final String NAME_GENDER = " — ";
     private static final String STILL_BLOCKED = "still blocked";
     private static final List<String> VETO_PREFIXES = List.of("new-block:", "count:");
@@ -68,15 +71,34 @@ public final class ProofreadWords {
         if (mark.startsWith(GENDER_MARK)) {
             return messages.get(MessageKey.PROOF_KEPT_GENDER);
         }
-        if (mark.startsWith(GENDER_KNOWN) && mark.contains(NAME_GENDER)) {
-            final String fact = mark.substring(GENDER_KNOWN.length());
-            final int split = fact.lastIndexOf(NAME_GENDER);
-            return messages.get(
-                    MessageKey.PROOF_KEPT_GENDER_KNOWN,
-                    fact.substring(0, split),
-                    fact.substring(split + NAME_GENDER.length()));
+        final Optional<String> known = genderKnown(messages, mark);
+        if (known.isPresent()) {
+            return known.get();
         }
         return messages.get(MessageKey.PROOF_KEPT_CHECK, RaiserWords.raiser(messages, checkOfMark(mark)));
+    }
+
+    /**
+     * A stored "gender now known: name — gender" reason in the screen's language, the narrator named in words.
+     *
+     * @param messages the non-null catalogue
+     * @param reason the non-null stored reason or note
+     * @return the words, or empty when the text is not such a reason
+     */
+    public static Optional<String> genderKnown(final Messages messages, final String reason) {
+        Objects.requireNonNull(messages, "messages");
+        Objects.requireNonNull(reason, "reason");
+        if (!reason.startsWith(GENDER_KNOWN) || !reason.contains(NAME_GENDER)) {
+            return Optional.empty();
+        }
+        final String fact = reason.substring(GENDER_KNOWN.length());
+        final int split = fact.lastIndexOf(NAME_GENDER);
+        final String name = fact.substring(0, split);
+        final String gender = fact.substring(split + NAME_GENDER.length());
+        return Optional.of(
+                NARRATOR_NAME.equals(name)
+                        ? messages.get(MessageKey.PROOF_KEPT_GENDER_KNOWN_NARRATOR, gender)
+                        : messages.get(MessageKey.PROOF_KEPT_GENDER_KNOWN, name, gender));
     }
 
     // "flagged: gender, number", "proofread mark: number", "audit negation: note" or "number: note" name the check

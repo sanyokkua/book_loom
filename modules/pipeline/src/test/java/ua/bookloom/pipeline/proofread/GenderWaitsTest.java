@@ -90,4 +90,21 @@ class GenderWaitsTest {
         assertThat(waits.characters()).containsExactly(new GenderWait("Sam", 1));
         assertThat(waits.unknownSegments()).isEqualTo(1);
     }
+
+    // The review desk lists exactly the segments the export warning counts: no narrator deferral, no character whose
+    // gender is already given.
+    @Test
+    void of_narratorAndGivenGenderDeferrals_leaveTheirSegmentsOutOfTheWaitingIds() {
+        final GlossaryEntry given =
+                GlossaryEntry.of("e:Ann", PROJECT, "Ann", "Анна", TermType.CHARACTER, Gender.FEMALE, false);
+
+        final GenderWaits waits = GenderWaits.of(
+                List.of(
+                        waiting("d1", "s1", "Sam"),
+                        waiting("d2", "s2", DeferralRegister.NARRATOR),
+                        waiting("d3", "s3", "Ann")),
+                List.of(character("Sam", "Сем"), given));
+
+        assertThat(waits.segmentIds()).containsExactly("s1");
+    }
 }
