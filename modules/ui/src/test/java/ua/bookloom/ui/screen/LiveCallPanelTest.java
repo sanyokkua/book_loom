@@ -4,18 +4,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.ui.LiveRowFixtures.row;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.IntStream;
+import javafx.scene.Node;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleButton;
 import org.controlsfx.control.ToggleSwitch;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
+import ua.bookloom.api.pipeline.CallSnapshot;
+import ua.bookloom.api.pipeline.StepChanged;
+import ua.bookloom.api.pipeline.StepKind;
+import ua.bookloom.api.pipeline.StepResult;
+import ua.bookloom.api.pipeline.StepState;
+import ua.bookloom.api.pipeline.StepsPlanned;
+import ua.bookloom.ui.LiveRowFixtures;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.TooltipProbe;
 import ua.bookloom.ui.state.LiveRow.Stage;
 import ua.bookloom.ui.state.LogEntry;
 import ua.bookloom.ui.state.LogKind;
+import ua.bookloom.ui.state.PrepareSteps;
 import ua.bookloom.ui.state.TechnicalDetails;
 
 /** The live card as a whole: its two tabs, its Simple and Detailed choice and the log tab. */
@@ -168,5 +180,84 @@ class LiveCallPanelTest extends LiveCardTestBase {
                 .isEqualTo("Shows only failed calls, retries and segments to review.");
         onFx(((ToggleButton) required("translating-log-all"))::fire);
         assertThat(logList().getItems()).hasSize(40);
+    }
+
+    private static final String PREPARE = "translating-live-prepare";
+
+    private static StepChanged step(
+            final StepKind kind, final String label, final int index, final @Nullable StepResult ended) {
+        return new StepChanged(kind, label, index, ended == null ? StepState.STARTED : StepState.ENDED, null, ended);
+    }
+
+    // The brief done with two requests, then the names pass on its second stage with one request under way.
+    private static PrepareSteps briefThenNames() {
+        return List.of(
+                        new StepsPlanned(StepKind.REQUEST, 2, false),
+                        step(StepKind.REQUEST, "sample-1", 0, StepResult.DONE),
+                        step(StepKind.REQUEST, "synthesis", 1, StepResult.DONE),
+                        new StepsPlanned(StepKind.STAGE, 6, false),
+                        step(StepKind.STAGE, "scan", 0, StepResult.NO_CALL),
+                        step(StepKind.STAGE, "names", 1, null),
+                        step(StepKind.REQUEST, "names", 0, null))
+                .stream()
+                .reduce(PrepareSteps.EMPTY, PrepareSteps::apply, (one, two) -> two);
+    }
+
+    private void showPrepare() {
+        showLive(LiveRowFixtures.calls((CallSnapshot) null, List.of()));
+        mirror().live().publishPrepareSteps(briefThenNames());
+        WaitForAsyncUtils.waitForFxEvents();
+    }
+
+    /** The name and the result line of each step the prepare list drew, in order. */
+    private List<String> prepareLines() {
+        WaitForAsyncUtils.waitForFxEvents();
+        return ThemeTestSupport.onFx(() -> required(PREPARE).lookupAll(".progress-step").stream()
+                .filter(Node::isVisible)
+                .map(row -> ((Labeled) row.lookup(".progress-step-name")).getText() + " | "
+                        + ((Labeled) row.lookup(".progress-step-result")).getText())
+                .toList());
+    }
+
+    // IF the left box said "No model call yet" while the brief and the names were asked of the model, THEN the person
+    // would think the run had not started; it lists the two steps, the names pass's stages and their requests.
+    @Test
+    void leftBox_runInPrepare_showsTheBriefAndNamesStepsWithRequestCounts() {
+        showPrepare();
+
+        assertThat(isShown(PREPARE)).isTrue();
+        assertThat(isShown(ROWS)).isFalse();
+        assertThat(prepareLines())
+                .startsWith(
+                        "Fill in the Book Brief | 2 requests",
+                        "Prepare the names | 1 request so far",
+                        "Find candidates in the book | no request",
+                        "Check which candidates are names | 1 request so far");
+    }
+
+    // IF the prepare list stayed once paragraphs were sent, THEN the rows of the translation would be hidden.
+    @Test
+    void leftBox_firstSegmentStarted_showsTheRowsAgain() {
+        showPrepare();
+
+        publishRows(List.of(row(1, Stage.IN_CALL, null)));
+
+        assertThat(isShown(ROWS)).isTrue();
+        assertThat(isShown(PREPARE)).isFalse();
+    }
+
+    // IF the steps were named in English only, THEN a Ukrainian window would mix the two languages.
+    @Test
+    void leftBox_runInPrepareInUkrainian_namesTheStepsInUkrainian() {
+        useLocale(Locale.forLanguageTag("uk"));
+        showPrepare();
+
+        assertThat(prepareLines())
+                .extracting(line -> line.substring(0, line.indexOf(" | ")))
+                .startsWith(
+                        "Заповнити опис книги",
+                        "Підготувати імена",
+                        "Знайти кандидатів у книжці",
+                        "Перевірити, які кандидати є іменами");
     }
 }

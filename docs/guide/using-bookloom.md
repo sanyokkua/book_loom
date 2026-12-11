@@ -135,8 +135,11 @@ segments wait. **Start translation** begins.
 
 While it runs you see the stage (Prepare, Translate, Proofread), a progress bar, the time left, the speed of the
 model and counts: translated, fixed automatically, to review, kept as is, worth a second look. The **Live** view
-shows each segment beside its translation; **Detailed** adds what was sent to the model and what came back. The
-**Activity log** records every decision.
+shows each segment beside its translation; **Detailed** adds what was sent to the model and what came back. Before the
+first paragraph is sent, the Prepare stage asks the model for the Book Brief and the names: the Live view then lists
+**Fill in the Book Brief** and **Prepare the names**, each with its requests so far, the names steps (such as **Check
+which candidates are names**) under them, and what the model is asked now. Calls are numbered once across the whole
+run. The **Activity log** records every decision.
 
 - **Pause** cancels the request in flight and waits. That request is sent again on **Resume**; nothing decided is
   lost.

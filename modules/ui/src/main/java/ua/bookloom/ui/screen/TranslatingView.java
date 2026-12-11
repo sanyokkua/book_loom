@@ -241,7 +241,8 @@ final class TranslatingView {
                 exits.runs().view(),
                 mirror.live().waitingCall(),
                 mirror.activityLog(),
-                reads.technical().property());
+                reads.technical().property(),
+                mirror.live().prepareSteps());
         return new LiveCallPanel(sources, columnNames, exits.sections(), exits.dialogs()::showCalls, messages);
     }
 

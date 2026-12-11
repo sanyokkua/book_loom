@@ -69,6 +69,7 @@ final class TranslationJobImpl implements TranslationJob {
     private final StallWatchdog watchdog;
     private final RunTicks ticks;
     private final @Nullable PrepPorts prep;
+    private final RunCallIds callIds = new RunCallIds();
 
     /**
      * Creates a job paced by {@code pacing}, for a scripted clock; its start line names the provider kind {@code
@@ -334,9 +335,10 @@ final class TranslationJobImpl implements TranslationJob {
 
     private void emit(final JobEvent event) {
         log.debug("Sending translation job event type={}", event.getClass().getSimpleName());
-        runSummary.onEvent(event);
-        watchdog.onEvent(event);
-        subscribers.deliver(event);
+        final JobEvent shown = callIds.renumbered(event);
+        runSummary.onEvent(shown);
+        watchdog.onEvent(shown);
+        subscribers.deliver(shown);
     }
 
     private AppError unexpectedError(final Throwable cause) {

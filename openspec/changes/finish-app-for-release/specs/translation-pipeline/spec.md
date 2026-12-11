@@ -476,6 +476,11 @@ WHILE the Prepare stage runs a model step, the application SHALL announce the st
 - **WHEN** the names step has answered 25 requests of its "Suggest translations for names" step
 - **THEN** the run's events have announced the Prepare stage, the step "Suggest translations for names" as running, and 25 finished model calls
 
+#### Scenario: The calls of the Prepare steps and the Translate stage are numbered in one sequence
+
+- **WHEN** a run asks the model for the brief, then for the names, then drafts the first paragraphs
+- **THEN** its calls are numbered 1, 2, 3 and on across the three, so no two calls of the run share a number
+
 ### Requirement: Run the Prepare steps from the command line unless told not to
 
 The command line SHALL run the brief step and the names step in its run's Prepare stage as the window does, and WHERE `--code-prepare` is given it SHALL run neither and prepare by code scans only.

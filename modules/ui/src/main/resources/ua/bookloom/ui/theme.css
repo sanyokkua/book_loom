@@ -895,6 +895,11 @@
     -fx-spacing: 8px;
 }
 
+/* A row listed under another step (a stage of the names pass under "Prepare the names") is set in by one marker. */
+.progress-step-sub {
+    -fx-padding: 0 0 0 24px;
+}
+
 .progress-step-name {
     -fx-text-fill: -color-text;
 }

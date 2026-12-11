@@ -2155,7 +2155,7 @@ public enum MessageKey {
     /** Source pane of a segment that has no visible text. */
     LIVE_EMPTY_SOURCE("live.emptySource"),
 
-    /** Text of the live panel before the run has made a model call. */
+    /** Text of the live list before the run has sent a paragraph. */
     LIVE_CALL_NONE("live.call.none"),
 
     /** Clock of a finished call; argument 0 is the {@code m:ss} time the answered attempt took. */
@@ -3015,6 +3015,8 @@ public enum MessageKey {
     RUN_LIVE_RUNNING("run.live.running"),
     /** Live line while the Proofread stage reads: the segments of the current window, or {@code none}. */
     RUN_LIVE_PROOFREADING("run.live.proofreading"),
+    /** Live line while the Prepare stage asks the model for the brief and the names. */
+    RUN_LIVE_PREPARING("run.live.preparing"),
     /** Live line while pausing: the segments in flight, or {@code none}. */
     RUN_LIVE_PAUSING("run.live.pausing"),
     /** Live line of a paused run: the segments in flight, or {@code none}. */
@@ -3412,6 +3414,10 @@ public enum MessageKey {
     /** Progress dialog: the name of this stage of the names pass. */
     PROGRESS_NAMES_STEP_CHECK("progress.names.step.check"),
     PROGRESS_NAMES_STEP_WRITE("progress.names.step.write"),
+    /** Live card: the Prepare stage's brief step, with its requests. */
+    PROGRESS_PREPARE_STEP_BRIEF("progress.prepare.step.brief"),
+    /** Live card: the Prepare stage's names step, with its requests; its stages are listed under it. */
+    PROGRESS_PREPARE_STEP_NAMES("progress.prepare.step.names"),
     /** Progress dialog: a finished stage's count of requests; argument 0 is the count. */
     PROGRESS_STAGE_REQUESTS_DONE("progress.stage.requests.done"),
     /** Progress dialog: a running stage's count of requests so far; argument 0 is the count. */
@@ -3564,6 +3570,8 @@ public enum MessageKey {
     LIVE_DETAIL_IN_FLIGHT("live.detail.inFlight"),
     /** Heading of the in-flight box while the call in flight reads a Proofread window. */
     LIVE_DETAIL_IN_FLIGHT_PROOFREAD("live.detail.inFlight.proofread"),
+    /** Heading of the in-flight box while a Prepare call (the brief, the names) about no segment waits. */
+    LIVE_DETAIL_IN_FLIGHT_PREPARE("live.detail.inFlight.prepare"),
     /** Live detail: the box of what the model works on, with nothing in flight. */
     LIVE_DETAIL_IN_FLIGHT_NONE("live.detail.inFlight.none"),
     /** Live detail, Detailed: a segment no call has carried yet. */

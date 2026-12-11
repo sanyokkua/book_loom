@@ -263,7 +263,11 @@ final class RunSession implements JobListener {
             case ContextAssembled _, Finished _, BatchStarted _, BriefSampleRead _ ->
                 log.trace("{} not shown by the run session", event.getClass().getSimpleName());
             case CallSnapshotUpdated(var snapshot) -> locked(() -> liveCalls.snapshot(snapshot));
-            case StepsPlanned planned -> locked(() -> progress.planned(planned));
+            case StepsPlanned planned ->
+                locked(() -> {
+                    progress.planned(planned);
+                    stages.step(planned);
+                });
             case StepChanged changed -> onStep(changed);
             case ProofreadForecast forecast -> locked(() -> stages.forecast(forecast));
             case ProofreadRoundStarted round -> locked(() -> stages.round(round).ifPresent(this::queue));
@@ -291,7 +295,10 @@ final class RunSession implements JobListener {
 
     private void onStep(final StepChanged changed) {
         log.trace("{} step {} is {}", changed.kind(), changed.index(), changed.state());
-        locked(() -> progress.changed(changed, clock.instant()));
+        locked(() -> {
+            progress.changed(changed, clock.instant());
+            stages.step(changed);
+        });
     }
 
     private void onModelCallFinished(final ModelCallFinished finished) {

@@ -101,7 +101,7 @@ public final class CallLine {
                 clock(call, asOf, messages));
     }
 
-    private static String kindName(final CallKind kind, final Messages messages) {
+    static String kindName(final CallKind kind, final Messages messages) {
         return kind == CallKind.DRAFT
                 ? messages.get(MessageKey.LIVE_CALL_DRAFT)
                 : messages.get(MessageKey.RUN_CALL_KIND, WaitingCall.tokenOf(kind));

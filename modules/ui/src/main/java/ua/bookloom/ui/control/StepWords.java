@@ -11,6 +11,7 @@ import ua.bookloom.api.pipeline.StepKind;
 import ua.bookloom.api.pipeline.StepResult;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
+import ua.bookloom.ui.state.PrepareSteps;
 import ua.bookloom.ui.state.StepEntry;
 
 /** How a step of a progress dialog reads: its name, its marker, its one result line and its sentence. */
@@ -102,8 +103,15 @@ final class StepWords {
         return item == null ? words : words + ITEM_JOIN + item;
     }
 
-    // A stage of the names pass is named by its code; the action variant's first stage is already words.
+    // A stage of the names pass is named by its code, as are the Prepare stage's two steps; the action variant's first
+    // stage is already words.
     private static String stageName(final Messages messages, final String label) {
+        if (PrepareSteps.BRIEF.equals(label)) {
+            return messages.get(MessageKey.PROGRESS_PREPARE_STEP_BRIEF);
+        }
+        if (PrepareSteps.NAMES.equals(label)) {
+            return messages.get(MessageKey.PROGRESS_PREPARE_STEP_NAMES);
+        }
         return Arrays.stream(NamesPassStage.values())
                 .filter(stage -> stage.code().equals(label))
                 .findFirst()

@@ -86,9 +86,19 @@ final class RunChips {
                 : Text.of(MessageKey.RUN_LIVE_CONTINUES_PROOFREAD, proofread.next(), proofread.windows());
     }
 
-    private static boolean isProofreading(final RunStateInputs in) {
+    private static boolean isIn(final RunStateInputs in, final JobStage wanted) {
         final RunStage stage = in.stage();
-        return stage != null && stage.stage() == JobStage.PROOFREAD;
+        return stage != null && stage.stage() == wanted;
+    }
+
+    // Before the first paragraph the run asks the model for the brief and the names, so "Now translating" would
+    // mislead.
+    private static Text running(final RunStateInputs in, final Object span) {
+        if (isIn(in, JobStage.PREP)) {
+            return Text.of(MessageKey.RUN_LIVE_PREPARING);
+        }
+        return Text.of(
+                isIn(in, JobStage.PROOFREAD) ? MessageKey.RUN_LIVE_PROOFREADING : MessageKey.RUN_LIVE_RUNNING, span);
     }
 
     static Text liveLine(final RunRow row, final RunStateInputs in) {
@@ -98,8 +108,7 @@ final class RunChips {
             case READY -> Text.of(MessageKey.RUN_LIVE_READY);
             case READY_TO_CONTINUE -> continuing(in, Text.of(MessageKey.RUN_LIVE_CONTINUES, continuesAt));
             case CANNOT_START -> Text.of(MessageKey.RUN_LIVE_CANNOT_START);
-            case TRANSLATING ->
-                Text.of(isProofreading(in) ? MessageKey.RUN_LIVE_PROOFREADING : MessageKey.RUN_LIVE_RUNNING, span);
+            case TRANSLATING -> running(in, span);
             case PAUSING -> Text.of(MessageKey.RUN_LIVE_PAUSING, span);
             case PAUSED, PAUSED_AFTER_ERROR, STOPPED_TRYING, MODEL_MISSING -> Text.of(MessageKey.RUN_LIVE_PAUSED, span);
             case WAITING -> Text.of(MessageKey.RUN_LIVE_WAITING, in.model().provider(), span);

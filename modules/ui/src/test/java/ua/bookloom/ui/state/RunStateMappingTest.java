@@ -10,6 +10,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
+import ua.bookloom.api.pipeline.JobStage;
+import ua.bookloom.api.pipeline.ProofreadCoverage;
 import ua.bookloom.api.pipeline.ProofreadTally;
 import ua.bookloom.api.pipeline.RecoveryWaiting;
 import ua.bookloom.ui.control.StateMarker.Meaning;
@@ -377,5 +379,19 @@ class RunStateMappingTest {
         assertThat(view.row()).isEqualTo(RunRow.READY_TO_CONTINUE);
         assertThat(view.liveLine().in(ENGLISH)).isEqualTo("Continues with Proofread at window 41 of 120.");
         assertThat(toolbar(view)).contains("start:Continue translation:on");
+    }
+
+    // IF the live line said "Now translating." while the brief and the names are prepared, THEN the person would look
+    // for paragraphs that are not being translated yet.
+    @Test
+    void liveLine_runningInPrepare_saysPreparing() {
+        final RunStateView view = RunInputs.in(RunState.RUNNING)
+                .stage(new RunStage(JobStage.PREP, ProofreadCoverage.MARKED_AND_DOUBTFUL, 0))
+                .view();
+
+        assertThat(view.liveLine().in(ENGLISH))
+                .isEqualTo("Preparing the book: the brief and the names come before the first paragraph.");
+        assertThat(view.liveLine().in(new Messages((LocaleProvider) () -> Locale.forLanguageTag("uk"))))
+                .isEqualTo("Підготовка книги: опис та імена — перед першим абзацом.");
     }
 }

@@ -33,7 +33,8 @@ import ua.bookloom.ui.state.StepEntry;
 final class ProgressStepList extends VBox {
 
     private static final double SPACING = 8;
-    private static final double ROW_HEIGHT = 44;
+    // Also the row height of the live card's Prepare list, which draws the same two-line step cells.
+    static final double ROW_HEIGHT = 44;
     private static final double LIST_BORDER = 2;
     private static final Set<KeyCode> CHOOSING_KEYS = Set.of(
             KeyCode.UP, KeyCode.DOWN, KeyCode.HOME, KeyCode.END, KeyCode.PAGE_UP, KeyCode.PAGE_DOWN, KeyCode.SPACE);

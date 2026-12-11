@@ -133,7 +133,8 @@ public final class LiveRowDetail extends VBox {
         Objects.requireNonNull(calls, "calls");
         final CallSnapshot current = calls.current();
         final CallSnapshot waiting = current != null && current.state() == CallState.WAITING ? current : null;
-        final Shown next = new Shown(row, marker, callOf(row, calls), waiting, detailed);
+        // With no row (the Prepare stage sends no paragraph) the call the model works on is the one to read.
+        final Shown next = new Shown(row, marker, row == null ? current : callOf(row, calls), waiting, detailed);
         if (next.equals(shown)) {
             return;
         }
@@ -200,13 +201,16 @@ public final class LiveRowDetail extends VBox {
     }
 
     private void showInFlight(final @Nullable CallSnapshot waiting) {
-        // A Proofread window re-reads decided text; calling it "being translated" would name the wrong stage.
-        final boolean proofread = waiting != null && waiting.kind() == CallKind.PROOFREAD;
-        final Label heading = new Label(messages.get(
-                proofread ? MessageKey.LIVE_DETAIL_IN_FLIGHT_PROOFREAD : MessageKey.LIVE_DETAIL_IN_FLIGHT));
+        final Label heading = new Label(messages.get(headingOf(waiting)));
         heading.getStyleClass().add("stat-caption");
         inFlight.getChildren().setAll(heading);
-        if (waiting == null || waiting.segments().isEmpty()) {
+        if (waiting != null && waiting.segments().isEmpty()) {
+            final Label kind = new Label(CallLine.kindName(waiting.kind(), messages));
+            kind.setWrapText(true);
+            inFlight.getChildren().add(kind);
+            return;
+        }
+        if (waiting == null) {
             final Label none = new Label(messages.get(MessageKey.LIVE_DETAIL_IN_FLIGHT_NONE));
             none.getStyleClass().add("muted");
             inFlight.getChildren().add(none);
@@ -217,6 +221,20 @@ public final class LiveRowDetail extends VBox {
             line.setWrapText(true);
             inFlight.getChildren().add(line);
         }
+    }
+
+    // A Proofread window re-reads decided text, and a Prepare call (the brief, the names) is about no segment; calling
+    // either "being translated" would name the wrong stage.
+    private static MessageKey headingOf(final @Nullable CallSnapshot waiting) {
+        if (waiting == null) {
+            return MessageKey.LIVE_DETAIL_IN_FLIGHT;
+        }
+        if (waiting.kind() == CallKind.PROOFREAD) {
+            return MessageKey.LIVE_DETAIL_IN_FLIGHT_PROOFREAD;
+        }
+        return waiting.segments().isEmpty()
+                ? MessageKey.LIVE_DETAIL_IN_FLIGHT_PREPARE
+                : MessageKey.LIVE_DETAIL_IN_FLIGHT;
     }
 
     // The row's own call, wherever the run keeps it: the call in flight, the one before, or the history.

@@ -128,6 +128,35 @@ public record CallSnapshot(
     }
 
     /**
+     * The same call under another number, for a run that numbers the calls of all its steps in one sequence.
+     *
+     * @param id the call's number within its run, from one
+     * @return the call under that number
+     */
+    public CallSnapshot withCallId(final long id) {
+        return new CallSnapshot(
+                id,
+                kind,
+                label,
+                position,
+                segments,
+                sections,
+                sent,
+                reply,
+                state,
+                startedAt,
+                elapsed,
+                attempt,
+                maxAttempts,
+                timeout,
+                usage,
+                outcomes,
+                items,
+                requestBody,
+                rawReply);
+    }
+
+    /**
      * The same call with the messages the request carried.
      *
      * @param messages the non-null rendered messages in wire order
