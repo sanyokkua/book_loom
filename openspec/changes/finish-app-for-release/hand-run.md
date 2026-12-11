@@ -119,3 +119,35 @@ hold book text).
   preselected from the narration is marked "likely" and does not count as filled). Gate after it:
   `BUILD SUCCESSFUL in 17m 58s`, 35,036 tests, 0 failed, 6 skipped. The half-started project was removed in Projects
   before run 2 (setup, not counted).
+
+## Run 2 — Ukrainian interface (counted)
+
+- **Build:** `08c7f7d6`, the same data folder as run 1 (the half-started project of run 2b removed in Projects first).
+- **Book:** EPUB 3.0, 475 KB, 33 chapters, about 78,400 words, 973 segments (906 in the body); told in the first
+  person.
+- **Model and quality:** `gemma4:26b-mlx`, `Balanced` (chosen by the run), unattended; target language EN → UK
+  remembered, not asked.
+- **Clicks from the drop to the saved book: 5.**
+  1. Drop the book on the Import screen (Проєкти › "+ Новий переклад" first, 19:46).
+  2. `Перекласти автоматично`.
+  3. `Закрити` on the review desk, which opened by itself at the end (8 segments to review).
+  4. `Перейти до експорту`.
+  5. `Експортувати книгу` — written and re-opened at once; no Save window.
+- **Questions asked:** none.
+- **Screens opened:** Import, Translating, Export; and the review desk, which opened by itself. Its buttons fit in
+  Ukrainian.
+- **Prepare shown on Translating (condition (d)):** "Заповнити опис книги" first, then "Підготувати імена" with its
+  six steps, "Перевірити, які кандидати є іменами" among them, before the first paragraph
+  (`shots/run2-prepare-brief.png`, `shots/run2-prepare-names.png`). The brief was filled by the model (genre, era,
+  audience).
+- **Wall time:** 2 h 14 min 6 s (438 model calls, about 32 tokens a second).
+- **Outcome:** "Завершено за 2 год 14 хв", no "not translated": 965 accepted, 8 flagged (written with the machine
+  translation and listed for review). Translated title «Франкенштейн; або, сучасний Прометей».
+- **Paragraphs left in the source language: 0** — the export report says "Pending, written in the source language: 0"
+  and "Source language: 0"; no untranslated-text warning on Export; a count of the exported book's 766 paragraphs
+  found none written mostly in Latin letters (`shots/run2-export-done.png`).
+- **Seen on Export:** "Вичитка прочитала 58 з 63 вікон" (five Proofread windows with no readable reply, reported
+  honestly), and gender notices that disagree and are partly wrong: the screen says 12 segments wait on "a fact you
+  have already given (рід narrator)" though nothing was given and the raw word "narrator" shows; the export dialog says
+  25 wait on a character's gender ("Arabian ×13"); the report says 42 and 13. A defect; see the commit after this
+  entry.
