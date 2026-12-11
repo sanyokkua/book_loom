@@ -42,6 +42,9 @@ public final class NamesStyleViewModel {
     private final GlossaryModelRuns modelRuns;
     private final GlossaryFiles files;
     private final ObservableList<GlossaryEntry> rows = FXCollections.observableArrayList();
+    // One view for the model's life: a view forwards changes through a weak listener, so a listener added to a view
+    // nobody keeps goes deaf at the next garbage collection.
+    private final ObservableList<GlossaryEntry> readOnlyRows = FXCollections.unmodifiableObservableList(rows);
     private final GlossaryRowEdits edits;
     private final RowChanges rowChanges;
     private final ReadOnlyObjectWrapper<@Nullable GlossaryNotice> notice = new ReadOnlyObjectWrapper<>();
@@ -135,7 +138,7 @@ public final class NamesStyleViewModel {
 
     /** {@return a read-only list of the glossary rows, in the order the service listed them, proposals after them} */
     public ObservableList<GlossaryEntry> rows() {
-        return FXCollections.unmodifiableObservableList(rows);
+        return readOnlyRows;
     }
 
     /** {@return a read-only property of the line reported in place, {@code null} when there is nothing to report} */
