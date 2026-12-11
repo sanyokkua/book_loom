@@ -841,13 +841,26 @@ WHEN the translate command is interrupted (Ctrl+C) while it translates, the syst
 - **WHEN** the command is interrupted while it exports `Book.uk.epub`
 - **THEN** within 5 seconds the process ends and no `.Book.uk.epub` file remains beside the book
 
+### Requirement: Cut a piece with no readable reply smaller
+
+IF a piece of an oversized segment still has no usable reply after its one format re-ask, THEN the system SHALL cut that piece once more at its sentence boundaries into parts of about half its size and draft each part, and SHALL flag the segment only when a part's reply is unusable too or the piece holds one sentence.
+
+**Source**: FR-ALGO-03, `docs/pipeline/translation-pipeline.md#chunks-and-batches`, `docs/README.md#retired-specification-ids`. In plain words: one unreadable reply to one piece no longer leaves the whole paragraph untranslated (hand run 12.3: a 3,755-character paragraph was flagged with no translation because one of its pieces answered no JSON twice, while the same model translated it in an earlier run); the parts are not cut again, so one such piece costs at most its parts' calls more.
+
+#### Scenario: A piece with no readable reply is cut smaller
+
+- **WHEN** segment `ch02.xhtml:7` is drafted in three pieces and the model answers the second piece with prose instead of the JSON object, and again to its format re-ask
+- **THEN** the second piece is drafted again as two or more smaller sentence-aligned parts, which join to that piece
+- **AND** `ch02.xhtml:7` is decided once over the joined target of every piece, not flagged with no translation
+- **AND** the log holds one WARN line naming `ch02.xhtml:7` and the cut
+
 ## MODIFIED Requirements
 
 ### Requirement: Split an oversized segment at sentence boundaries
 
-IF a segment's masked text alone is estimated above the current-part budget of the model profile's tier, THEN the system SHALL split it at the source language's sentence boundaries without ever separating a paired placeholder, draft each piece with the segment's context, join the pieces in order, and gate and decide the joined target as that one segment. IF a piece's reply is still unusable after its one format re-ask, THEN the system SHALL cut that piece once more at its sentence boundaries into parts of about half its size and draft each part, and SHALL flag the segment only when a part's reply is unusable too or the piece holds one sentence.
+IF a segment's masked text alone is estimated above the current-part budget of the model profile's tier, THEN the system SHALL split it at the source language's sentence boundaries without ever separating a paired placeholder, draft each piece with the segment's context, join the pieces in order, and gate and decide the joined target as that one segment.
 
-**Source**: FR-ALGO-03 and FR-ALGO-12, the requirements to fit every call in the model's budget without breaking structure, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d8--one-context-builder-block-plan-window-and-budgets`, `docs/README.md#retired-specification-ids`. In plain words: some books hold one paragraph of 26,000 characters, far more than a small model answers well in one go. Splitting only that paragraph, and only between sentences, keeps the book's structure intact because the joined translation still goes back into the one paragraph it came from. The limit is now the current-part budget of the model's tier rather than a fixed 1,200 tokens. One unreadable reply to one piece no longer leaves the whole paragraph untranslated (hand run 12.3: a 3,755-character paragraph was flagged with no translation because one of its pieces answered no JSON twice, while the same model translated it in an earlier run); the parts are not cut again, so one such piece costs at most its parts' calls more.
+**Source**: FR-ALGO-03 and FR-ALGO-12, the requirements to fit every call in the model's budget without breaking structure, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d8--one-context-builder-block-plan-window-and-budgets`, `docs/README.md#retired-specification-ids`. In plain words: some books hold one paragraph of 26,000 characters, far more than a small model answers well in one go. Splitting only that paragraph, and only between sentences, keeps the book's structure intact because the joined translation still goes back into the one paragraph it came from. The limit is now the current-part budget of the model's tier rather than a fixed 1,200 tokens. What happens to a piece with no readable reply is "Cut a piece with no readable reply smaller".
 
 #### Scenario: A huge paragraph is drafted in pieces
 
@@ -870,13 +883,6 @@ IF a segment's masked text alone is estimated above the current-part budget of t
 
 - **WHEN** no split of an oversized segment keeps every placeholder pair together
 - **THEN** the segment is sent whole, alone, without previous segments and memory hits, and one WARN line names the segment
-
-#### Scenario: A piece with no readable reply is cut smaller
-
-- **WHEN** segment `ch02.xhtml:7` is drafted in three pieces and the model answers the second piece with prose instead of the JSON object, and again to its format re-ask
-- **THEN** the second piece is drafted again as two or more smaller sentence-aligned parts, which join to that piece
-- **AND** `ch02.xhtml:7` is decided once over the joined target of every piece, not flagged with no translation
-- **AND** the log holds one WARN line naming `ch02.xhtml:7` and the cut
 
 ### Requirement: Pause and stop act without waiting for the provider
 
