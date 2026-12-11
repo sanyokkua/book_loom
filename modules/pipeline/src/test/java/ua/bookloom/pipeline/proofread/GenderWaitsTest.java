@@ -59,4 +59,35 @@ class GenderWaitsTest {
         assertThat(waits.unknownSegments()).isEqualTo(1);
         assertThat(waits.characters()).hasSize(2);
     }
+    // The narrator's gender is set in the Book Brief, never in Names & style, and a narrator deferral exists only once
+    // the gender is known: it is no character's gender to wait on.
+    @Test
+    void of_narratorDeferrals_waitOnNoCharacterGender() {
+        final GenderWaits waits = GenderWaits.of(
+                List.of(
+                        waiting("d1", "s1", "Sam"),
+                        DeferralRegister.narratorGender(PROJECT, List.of("s2", "s3"))
+                                .get(0),
+                        DeferralRegister.narratorGender(PROJECT, List.of("s2", "s3"))
+                                .get(1)),
+                List.of(character("Sam", "Сем")));
+
+        assertThat(waits.characters()).containsExactly(new GenderWait("Sam", 1));
+        assertThat(waits.unknownSegments()).isEqualTo(1);
+    }
+
+    // A character whose gender the person or the book has since given waits on nothing: its segments are the
+    // Proofread stage's to settle, not the person's to set again.
+    @Test
+    void of_characterWithAGivenGender_waitsOnNothing() {
+        final GlossaryEntry given =
+                GlossaryEntry.of("e:Hale", PROJECT, "Hale", "Хейл", TermType.CHARACTER, Gender.FEMALE, false);
+
+        final GenderWaits waits = GenderWaits.of(
+                List.of(waiting("d1", "s1", "Sam"), waiting("d2", "s2", "Hale")),
+                List.of(character("Sam", "Сем"), given));
+
+        assertThat(waits.characters()).containsExactly(new GenderWait("Sam", 1));
+        assertThat(waits.unknownSegments()).isEqualTo(1);
+    }
 }

@@ -80,6 +80,22 @@ WHEN a command-line run ends, the application SHALL print the summary line of th
 - **WHEN** a command-line run ends with 41 agreed rows and the split row `Velk`
 - **THEN** the output holds `renderings agreed=41 split=1 none=0 dash=1380 quotes=46 fixed=14 notFixed=1` and one line for `Velk` with its two counts
 
+### Requirement: Name in the export's gender warning only the characters whose gender is still to be set
+
+WHEN an export succeeds and segments wait on a character's gender, the export-complete dialog, the screen's checks and the report SHALL count and name only the segments and characters whose gender the person still has to set or confirm in Names & style, so the count and the names agree; a segment that waits on the narrator, or on a character whose gender the person or the book has since given, SHALL NOT be counted there.
+
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `hand-run.md`. In plain words: the line says "set it in Names & style", so it counts only what can be set there. The narrator's gender belongs to the Book Brief, and a narrator deferral exists only once that gender is known; a gender already given is the Proofread stage's to apply, and a segment it could not fix is listed under "Worth a second look".
+
+#### Scenario: The narrator's segments are not a character's gender
+
+- **WHEN** a book is exported while 13 segments wait on the unknown gender of `Arabian` and 12 hold a deferral on the narrator's inferred gender
+- **THEN** the export-complete dialog reads "13 segments wait on a character's gender: Arabian ×13. Set it in Names & style; the next export re-renders them." and the report reads "Waiting on a gender: Arabian 13"
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: Warn about segments that wait on a fact the person has since given`
+- TO: `### Requirement: Warn about segments that wait on a fact learned since they were translated`
+
 ## MODIFIED Requirements
 
 ### Requirement: Write a flagged segment in its source when no usable translation exists
@@ -202,6 +218,37 @@ WHEN a book is written, the system SHALL store with the export the number of seg
 
 - **WHEN** the person then clears 2 of the 3 waiting segments on the review desk
 - **THEN** the stored export still says 3 waiting until the book is written again
+
+### Requirement: Warn about segments that wait on a fact learned since they were translated
+
+WHERE segments wait on a fact learned after they were decided — a character's gender, or the narrator's gender — that a Continue would still apply, the export screen SHALL state before Export book is pressed how many segments wait, which fact each waits on, in the screen's language, and that Continue on Translating applies it, without saying who gave the fact. A segment a proofread window has already read, or any segment at Fast, SHALL NOT be counted.
+
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `hand-run.md`. In plain words: when BookLoom learns a gender after the paragraphs were translated — from the person, from the book, or by counting the narrator's forms in the finished translation — the paragraphs are not corrected until the Proofread stage reads them. A Continue applies the fact to a paragraph that already agrees with it (code settles it) and, at Balanced and Max, to one that disagrees and no window has read; the export screen says so instead of letting the person think the fix is already in the file. Once the Proofread stage has tried and failed, Continue would change nothing, so the screen does not ask for it; the segment is a review-desk item. Hand run 12.3 showed "12 segments wait on a fact you have since given (gender of narrator)" after a run that had inferred the narrator's gender itself and already proofread those segments.
+
+#### Scenario: Segments wait on a gender
+
+- **WHEN** 3 segments were decided before the person set the gender of `Велемир` to male, and no proofread window has read them since
+- **THEN** the export screen reads "3 segments wait on a fact learned after they were translated (gender of Велемир). Continue on Translating to apply it."
+
+#### Scenario: Two facts are named
+
+- **WHEN** 2 segments wait on the gender of `Велемир` and 1 on the gender of `Mara Quill`
+- **THEN** the export screen reads "3 segments wait on a fact learned after they were translated (gender of Велемир, gender of Mara Quill). Continue on Translating to apply it."
+
+#### Scenario: The narrator's gender is named in the screen's language
+
+- **WHEN** a Balanced run inferred the narrator's gender and 7 segments that disagree with it were left unread because the model's replies could not be read, and the screen is in Ukrainian
+- **THEN** the export screen reads "7 сегментів чекають на факт, що з’ясувався вже після їхнього перекладу (стать оповідача). Продовжте на екрані «Переклад», щоб застосувати його."
+
+#### Scenario: A segment the Proofread stage already read does not wait
+
+- **WHEN** a proofread window read a segment that disagrees with the narrator's inferred gender and its rewrite was refused
+- **THEN** the export screen does not count it as waiting on a fact, and the review desk lists it under "Worth a second look"
+
+#### Scenario: Nothing waits
+
+- **WHEN** no deferred fact has arrived since the segments were decided
+- **THEN** the export screen shows no such line
 
 ## REMOVED Requirements
 

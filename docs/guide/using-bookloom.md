@@ -206,6 +206,12 @@ the screen says how many.
 - After the export, a Proofread line says how many segments were re-read and how many wait for you, split as the review
   desk splits them: "Proofread: 38 segments re-read, 5 to review, 13 worth a second look". A group with no segments is
   left out.
+- When a gender became known after some passages were translated — one you gave, or the narrator's gender BookLoom
+  counted in the finished translation — and the Proofread stage has not read those passages yet, a warning says how
+  many wait, for example "7 segments wait on a fact learned after they were translated (the narrator's gender).
+  Continue on Translating to apply it." A passage the Proofread stage already read but could not fix is on the review
+  desk under Worth a second look instead. The export warning about a character's gender counts only characters whose
+  gender you still have to set or confirm in Names & style.
 
 When it is done, **Open book**, **Open folder** and **Copy path** are offered.
 

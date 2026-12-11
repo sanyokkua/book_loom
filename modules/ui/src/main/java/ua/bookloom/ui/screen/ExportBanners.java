@@ -82,7 +82,9 @@ final class ExportBanners {
     private String waitingText(final ExportFigures figures) {
         final ExportOpenWork open = figures.open();
         final String facts = open.facts().stream()
-                .map(name -> messages.get(MessageKey.EXPORT_BANNER_WAITING_FACT_GENDER, name))
+                .map(name -> ExportOpenWork.NARRATOR_FACT.equals(name)
+                        ? messages.get(MessageKey.EXPORT_BANNER_WAITING_FACT_NARRATOR)
+                        : messages.get(MessageKey.EXPORT_BANNER_WAITING_FACT_GENDER, name))
                 .collect(Collectors.joining(", "));
         return messages.get(MessageKey.EXPORT_BANNER_WAITING_FACT, open.waitingOnFact(), facts);
     }

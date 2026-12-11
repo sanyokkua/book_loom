@@ -2468,6 +2468,8 @@ public enum MessageKey {
     EXPORT_BANNER_WAITING_FACT("export.banner.waitingFact"),
     /** One fact a segment waits on: argument 0 is the character's name. */
     EXPORT_BANNER_WAITING_FACT_GENDER("export.banner.waitingFact.gender"),
+    /** The narrator's gender as a fact segments wait on; no arguments. */
+    EXPORT_BANNER_WAITING_FACT_NARRATOR("export.banner.waitingFact.narrator"),
     /** Banner before Export book: argument 0 is how many segments still carry a proofread mark. */
     EXPORT_BANNER_OPEN_MARKS("export.banner.openMarks"),
     /** Title of the fold that shows how the book renders its names and speech. */

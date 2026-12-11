@@ -9,8 +9,9 @@ import org.jspecify.annotations.Nullable;
  * deferrals with no model call.
  *
  * @param openMarks the segments that hold a proofread mark no window read, or whose rewrite was refused; never negative
- * @param waitingOnFact the segments that wait on a fact the person has since given, such as a character's gender;
- *     never negative
+ * @param waitingOnFact the segments that wait on a fact learned after they were decided — a character's gender the
+ *     person or the book gave, or the narrator's gender — that the Proofread stage has not yet applied, so a Continue
+ *     would; never negative
  * @param untranslated the paragraphs an export written now puts in the source language for want of a usable
  *     translation, decided by the code that writes the book; never negative
  * @param facts the names of the given facts those segments wait on, in the order the deferrals were recorded, each
@@ -24,6 +25,12 @@ public record ExportOpenWork(
         List<String> facts,
         int untranslated,
         @Nullable RenderingReport renderings) {
+
+    /**
+     * The name {@code facts} gives the narrator's gender, which the screen words in its own language; the brackets
+     * keep it from ever equalling a character's name.
+     */
+    public static final String NARRATOR_FACT = "⟦narrator⟧";
 
     /** Nothing open. */
     public static final ExportOpenWork NONE = new ExportOpenWork(0, 0, List.of(), 0, null);

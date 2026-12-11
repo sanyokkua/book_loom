@@ -26,7 +26,7 @@ import ua.bookloom.pipeline.proofread.RenderingTally;
 final class OpenWork {
 
     /**
-     * Reads the open marks, the segments that wait on a fact the person has since given, and the names and speech
+     * Reads the open marks, the segments that wait on a fact a Continue would still apply, and the names and speech
      * counted again from the stored texts, so an edit made since the run is in this reading (design D19).
      *
      * @param book the non-null book and map as they are now
@@ -43,8 +43,7 @@ final class OpenWork {
             final int untranslated) {
         Objects.requireNonNull(book, "book");
         final int marks = MarkList.openMarks(book, records, open).size();
-        final Map<String, String> arrived =
-                GenderNowKnown.arrived(open, book.glossary(), book.brief().narrator());
+        final Map<String, String> arrived = GenderNowKnown.waiting(book, records, open);
         final List<String> facts = List.copyOf(new LinkedHashSet<>(arrived.values()));
         log.debug(
                 "export open work openMarks={} waitingOnFact={} facts={} untranslated={}",

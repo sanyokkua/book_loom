@@ -166,8 +166,34 @@ class ExportBannersTest extends ExportScreenTestBase {
         awaitFx(() -> isShown("export-banner-waiting-fact"));
 
         assertThat(textOf("export-banner-waiting-fact"))
-                .contains("3 segments wait on a fact you have since given (gender of Велемир, gender of Mara Quill)."
-                        + " Continue on Translating to apply it.");
+                .contains("3 segments wait on a fact learned after they were translated (gender of Велемир, gender of"
+                        + " Mara Quill). Continue on Translating to apply it.");
+    }
+
+    // The narrator's gender may be the run's own reading of the translation, so the line neither names a raw token nor
+    // says the person gave it.
+    @Test
+    void waitingFact_narrator_namesTheNarratorsGender() throws TimeoutException {
+        showWithWork(new ExportOpenWork(0, 7, List.of(ExportOpenWork.NARRATOR_FACT), 0, null));
+        awaitFx(() -> isShown("export-banner-waiting-fact"));
+
+        assertThat(textOf("export-banner-waiting-fact"))
+                .contains("7 segments wait on a fact learned after they were translated (the narrator's gender).")
+                .doesNotContain("you have")
+                .doesNotContain(ExportOpenWork.NARRATOR_FACT);
+    }
+
+    @Test
+    void waitingFact_narratorInUkrainian_namesTheNarratorsGenderInUkrainian() throws TimeoutException {
+        useLocale(Locale.forLanguageTag("uk"));
+
+        showWithWork(new ExportOpenWork(0, 12, List.of(ExportOpenWork.NARRATOR_FACT), 0, null));
+        awaitFx(() -> isShown("export-banner-waiting-fact"));
+
+        assertThat(textOf("export-banner-waiting-fact"))
+                .contains("12 сегментів чекають на факт, що з’ясувався вже після їхнього перекладу (стать оповідача).")
+                .doesNotContain("ви вже вказали")
+                .doesNotContain("narrator");
     }
 
     @Test
@@ -179,10 +205,10 @@ class ExportBannersTest extends ExportScreenTestBase {
 
     @ParameterizedTest(name = "{0} waiting in Ukrainian")
     @CsvSource({
-        "1, 1 сегмент чекає на факт",
-        "2, 2 сегменти чекають на факт",
-        "5, 5 сегментів чекають на факт",
-        "21, 21 сегмент чекає на факт",
+        "1, 1 сегмент чекає на факт, що з’ясувався вже після його перекладу",
+        "2, 2 сегменти чекають на факт, що з’ясувався вже після їхнього перекладу",
+        "5, 5 сегментів чекають на факт, що з’ясувався вже після їхнього перекладу",
+        "21, 21 сегмент чекає на факт, що з’ясувався вже після його перекладу",
     })
     void waitingFact_ukrainianCounts_useTheirPluralForm(final int count, final String start) throws TimeoutException {
         useLocale(Locale.forLanguageTag("uk"));
@@ -190,7 +216,7 @@ class ExportBannersTest extends ExportScreenTestBase {
         showWithWork(new ExportOpenWork(0, count, List.of("Велемир"), 0, null));
         awaitFx(() -> isShown("export-banner-waiting-fact"));
 
-        assertThat(textOf("export-banner-waiting-fact")).contains(start).contains("(рід Велемир)");
+        assertThat(textOf("export-banner-waiting-fact")).contains(start).contains("(стать персонажа Велемир)");
     }
 
     @Test
