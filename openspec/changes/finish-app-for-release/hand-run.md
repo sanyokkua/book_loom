@@ -98,3 +98,24 @@ hold book text).
   export as it is." One Proofread window got no readable reply and was left unread; that is reported honestly, and it
   is not text left untranslated. The count disagreed with the log (`read=33 unread=1` of 34 windows): a defect, fixed
   in `ff66ace9` (a window a kept rewrite answered now still counts as read).
+
+## Run 2a — Ukrainian interface, build `ff66ace9` (not counted)
+
+- **Setup:** Settings › Appearance › Мова застосунку › Українська, then the app was closed and started again with the
+  same data folder (the app's own "Restart now" was not used, so the folder setting could not be lost).
+- **What it found:** after Проєкти › "+ Новий переклад" and the drop of the second book, the app asked "Відкрити іншу
+  книгу?" (Open as a new project / Replace and delete this translation / Cancel), because the first project was still
+  open. Condition (c) missed. Owner decision 2026-12-11: a new book always becomes a new project, never asked; fixed
+  in `0f28325b` (the dialog and its replace path are gone). The owner also saw that dialog's button row drawn wider
+  than the dialog in Ukrainian; it went with the dialog.
+
+## Run 2b — Ukrainian interface, build `2a8df73a` (not counted)
+
+- **What it found:** the drop opened the book as a new project with no question and the remembered target
+  (EN → UK), but the Translating screen showed only the names step: the run skipped the Book Brief with "the brief
+  was filled before Start", though genre, era and audience were empty. The second book is told in the first person;
+  the import preselected "First person" through the same setter a person's own choice uses, and the run took that as
+  a brief the person had filled. Condition (d) missed. The run was stopped at 0 %; fixed in `08c7f7d6` (a narrator
+  preselected from the narration is marked "likely" and does not count as filled). Gate after it:
+  `BUILD SUCCESSFUL in 17m 58s`, 35,036 tests, 0 failed, 6 skipped. The half-started project was removed in Projects
+  before run 2 (setup, not counted).
