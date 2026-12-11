@@ -1,0 +1,61 @@
+# Hand run — `finish-app-for-release`, task 12.3
+
+The window walked by hand on real books, from an empty data folder, the way a person would: drop a book, press
+`Translate automatically`, export. Screenshots and logs are under `.temporary_context/hand-run/` (git-ignored; they
+hold book text).
+
+## Setup shared by every run
+
+- **App:** the packaged macOS app (`./gradlew :app:collectDist && scripts/package-macos.sh`), copied out of `build/`
+  and started as `BOOKLOOM_DATA_DIR=<empty folder> BookLoom.app/Contents/MacOS/BookLoom`. The task names
+  `./gradlew :app:run`; computer use cannot reach that window (a bare `java` process), and the packaged app runs the
+  same code.
+- **Model:** the app suggests `gemma4:26b`; this Mac has it installed as `gemma4:26b-mlx` (the same model in the
+  app's model table). Chosen once in the first-launch model dialog, which is the Settings › Providers choice offered
+  at first start.
+- **Quality:** left "By the AI model"; every run chose `Balanced`.
+- **Books:** two short public-domain English novels from the local test collection (EPUB 3.0). Book names are kept out
+  of the repository.
+- **Click limit (owner decision 2026-12-11):** at most 5 clicks — drop, Translate automatically, Continue to Export,
+  Export book, Save — or 6 when the review desk opens by itself at the end and is closed; plus the target-language
+  choice in the first run only. In practice Export book writes the file at once to the shown path (no Save window),
+  so the count below has no Save click.
+
+## Run 0 — English interface, build before the Prepare-display fix (not counted)
+
+- **Book:** EPUB 3.0, 298 KB, 14 chapters, about 28,900 words, 452 segments.
+- **What it found:** while the run prepared the book, the Translating screen said "Now translating." and "No model
+  call yet" although the model was answering, and showed no brief step or names step (condition (d) missed). The
+  call numbers also restarted in each step, so the screen dropped calls. Fixed in `42d44cb2` (and wording in
+  `cc67bf2b`); the run was then repeated from a new empty data folder as run 1.
+- **Other figures:** finished in 57 min 27 s (216 model calls), 448 accepted, 4 flagged. The review desk opened by
+  itself at the end, and the Finished screen offers Continue to Export, so the original limit of 4 clicks could not
+  be met; the owner kept the app's behaviour and moved the limit (see Setup).
+
+## Run 1 — English interface
+
+- **Book:** EPUB 3.0, 298 KB, 14 chapters, about 28,900 words, 452 segments (423 in the body, 29 other texts).
+- **Model and quality:** `gemma4:26b-mlx`, `Balanced` (chosen by the run), unattended.
+- **Clicks from the drop to the saved book: 5, plus the language choice.**
+  1. Drop the book on the Import screen (08:52).
+  2. `Translate automatically`.
+  - The one question: "Translate into which language?" — Ukrainian, `Start translation`.
+  3. `Close` on the review desk, which opened by itself at the end (5 segments to review).
+  4. `Continue to Export`.
+  5. `Export book` — written and re-opened at once; no Save window.
+- **Questions asked:** only the target language.
+- **Screens opened:** Import, Translating, Export; and the review desk, which opened by itself.
+- **Prepare shown on Translating (condition (d)):** "Preparing the book: the brief and the names come before the first
+  paragraph.", then "Fill in the Book Brief ✓ 6 requests" and "Prepare the names" with its six steps, "Check which
+  candidates are names · 2 requests so far" among them, before the first paragraph
+  (`shots/run1-prepare-brief.png`, `shots/run1-prepare-names.png`).
+- **Wall time:** the run took 54 min 24 s (223 model calls, about 32 tokens a second). The export came at 09:53,
+  because the screen was locked when the run ended.
+- **Outcome:** Finished, title "Finished in 54 min 24 s" (no "not translated"): 434 translated, 12 fixed
+  automatically, 5 to review, 0 kept as is, 21 worth a second look (Review (26)).
+- **Paragraphs left in the source language: 0** — the export report says "Pending, written in the source language: 0"
+  and "Source language: 0"; the Export screen showed no warning; a count of the exported book's 345 paragraphs
+  found none written mostly in Latin letters.
+- **Defects seen:** the translated title in the book's details read «Назва: …» (the model added a "Title:" label);
+  the Translating screen said Proofread "continues at window 4 of 24" while Export said it "has read 22 of 24
+  windows". Fixes: see the commits after this entry.
