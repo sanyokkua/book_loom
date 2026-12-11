@@ -315,6 +315,7 @@ WHEN a book is opened, the application SHALL read its narration chapter by chapt
 - **WHEN** a book whose narration says "I", in a source language with no gendered past forms, is opened and its brief is shown
 - **THEN** the notice is shown, the narrator choice is `First person`, the gender choice is `Not stated` and the brief's
   gender is unchanged
+- **AND** the narrator is marked likely, so the run's brief step still asks the model, and picking any narrator removes the mark
 
 #### Scenario: A third-person book with "I" only in quotes shows nothing
 

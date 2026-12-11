@@ -28,7 +28,8 @@ BookLoom gets ready before it translates the first paragraph.
 
 - **The brief.** If nobody filled in the Book Brief, the run asks the model for it: genre, register, narrator, who
   reads it. It reads a few passages spread through the book and keeps a value only when most passages agree. A brief
-  you filled in is left alone.
+  you filled in is left alone; the "First person" BookLoom preselects from the book's narration (marked likely) does
+  not count as filled in.
 - **The names.** If you did not prepare the names on Names & style, the run does: it finds names that recur in the
   book, asks the model which are real names, and suggests a translation for each. "Mara Venn" might become "Мара
   Венн".

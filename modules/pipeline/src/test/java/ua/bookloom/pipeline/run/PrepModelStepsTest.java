@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +27,11 @@ import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.project.BookBrief;
+import ua.bookloom.api.project.BriefField;
+import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
+import ua.bookloom.api.project.Narrator;
+import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.pipeline.PrepareReplies;
@@ -81,6 +86,40 @@ class PrepModelStepsTest {
         assertThat(end).isEmpty();
         assertThat(model.asks()).isEmpty();
         assertThat(stored().brief().genre()).isEqualTo("Memoir");
+        assertThat(stored().prepare()).isEqualTo(new PrepareState(true, true));
+    }
+
+    // The Book Brief preselects the person the narration was read as and marks it likely; nobody chose it.
+    @Test
+    void brief_onlyANarratorReadFromTheNarration_isSuggested() {
+        markStored(new PrepareState(false, true));
+        SequenceJobs.saveBrief(
+                prepared,
+                SequenceJobs.storedBrief(prepared)
+                        .withNarrator(new Narrator(NarratorPerson.FIRST, Gender.UNKNOWN))
+                        .withLikely(Set.of(BriefField.NARRATOR)));
+
+        final Optional<RunEnd> end = run(prepared.stores());
+
+        assertThat(end).isEmpty();
+        assertThat(model.asks()).contains(Ask.BRIEF_SUGGESTION);
+        assertThat(stored().brief().genre()).isEqualTo("Fantasy");
+        assertThat(stored().brief().narrator().person()).isEqualTo(NarratorPerson.FIRST);
+        assertThat(stored().prepare()).isEqualTo(new PrepareState(true, true));
+    }
+
+    @Test
+    void brief_narratorChosenByThePerson_makesNoCall() {
+        markStored(new PrepareState(false, true));
+        SequenceJobs.saveBrief(
+                prepared,
+                SequenceJobs.storedBrief(prepared).withNarrator(new Narrator(NarratorPerson.FIRST, Gender.UNKNOWN)));
+
+        final Optional<RunEnd> end = run(prepared.stores());
+
+        assertThat(end).isEmpty();
+        assertThat(model.asks()).isEmpty();
+        assertThat(stored().brief().genre()).isNull();
         assertThat(stored().prepare()).isEqualTo(new PrepareState(true, true));
     }
 

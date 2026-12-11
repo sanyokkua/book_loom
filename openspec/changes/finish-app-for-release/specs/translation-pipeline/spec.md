@@ -403,6 +403,16 @@ WHEN a run reaches its Prepare stage, the project's brief step is not finished, 
 - **WHEN** the person chose the genre `Memoir` before pressing Start
 - **THEN** the Prepare stage makes no brief call, the genre is still `Memoir`, and the brief step is marked finished
 
+#### Scenario: A narrator only preselected from the narration is still asked about
+
+- **WHEN** the only thing the brief holds is the `First person` the Book Brief preselected from the narration, marked likely, which counts as an unspecified narrator and no field marked likely
+- **THEN** the Prepare stage asks the model for the brief suggestion, the narrator stays first person, and the brief step is marked finished
+
+#### Scenario: A narrator the person chose is not asked about
+
+- **WHEN** the person chose `First person` on the Book Brief before pressing Start and nothing else
+- **THEN** the Prepare stage makes no brief call and the brief step is marked finished
+
 #### Scenario: A brief filled by the button is not asked about again
 
 - **WHEN** the person applied "Suggest from the book" on the Book Brief before Start, so two fields are marked likely

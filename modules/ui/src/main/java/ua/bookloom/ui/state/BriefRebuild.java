@@ -1,5 +1,6 @@
 package ua.bookloom.ui.state;
 
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -12,6 +13,7 @@ import ua.bookloom.api.project.BriefField;
 import ua.bookloom.api.project.FootnotePolicy;
 import ua.bookloom.api.project.ForeignPassagePolicy;
 import ua.bookloom.api.project.NamePolicy;
+import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Register;
 import ua.bookloom.api.project.UnitPolicy;
 
@@ -75,6 +77,14 @@ final class BriefRebuild {
                         brief.dial(),
                         brief.narrator())
                 .withKeysOf(brief);
+    }
+
+    // The person the narration was read as is a guess until the person picks one, so it is marked likely: the run's
+    // brief step then still asks the model for the rest, and a pick of any person confirms it (confirmed below).
+    static BookBrief preselected(final BookBrief brief, final NarratorPerson person) {
+        final Set<BriefField> likely = EnumSet.of(BriefField.NARRATOR);
+        likely.addAll(brief.likely());
+        return brief.withNarrator(brief.narrator().withPerson(person)).withLikely(likely);
     }
 
     // An edited field is the person's now, so it is no longer marked as the model's guess.

@@ -2,6 +2,7 @@ package ua.bookloom.pipeline.run;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -18,6 +19,7 @@ import ua.bookloom.api.pipeline.JobProgress;
 import ua.bookloom.api.pipeline.NamesPassReport;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.project.BookBrief;
+import ua.bookloom.api.project.BriefField;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
@@ -34,6 +36,9 @@ import ua.bookloom.api.project.Register;
  */
 @Slf4j
 public final class PrepModelSteps {
+
+    // The one likely mark a brief nobody filled may hold: the narrator the Book Brief preselected from the narration.
+    private static final Set<BriefField> ONLY_THE_NARRATOR = Set.of(BriefField.NARRATOR);
 
     /** What became of one step, as the start line names it. */
     private enum Outcome {
@@ -259,14 +264,24 @@ public final class PrepModelSteps {
                                 ErrorCode.validation, "This project is not known", "Import the book again."))));
     }
 
-    // Untouched: nothing the person or an earlier suggestion filled, so the suggestion overwrites nobody's choice.
+    // Untouched: nothing the person or an earlier suggestion filled, so the suggestion overwrites nobody's choice. A
+    // narrator still marked likely is only the one the Book Brief preselected from the narration; nobody chose it, and
+    // the suggestion keeps its person (BriefSuggestion.alignedTo).
     private static boolean isUntouched(final BookBrief brief) {
-        return brief.genre() == null
+        final boolean narratorGuessed = brief.likely().contains(BriefField.NARRATOR);
+        final boolean untouched = brief.genre() == null
                 && brief.voiceEra() == null
                 && brief.audience() == null
                 && brief.register() == Register.NEUTRAL
-                && !brief.narrator().isSpecified()
-                && brief.likely().isEmpty();
+                && (!brief.narrator().isSpecified() || narratorGuessed)
+                && ONLY_THE_NARRATOR.containsAll(brief.likely());
+        log.debug(
+                "Prepare brief untouched={} narrator={} narratorLikely={} likely={}",
+                untouched,
+                brief.narrator().person(),
+                narratorGuessed,
+                brief.likely());
+        return untouched;
     }
 
     private static String wordOf(final Step<Outcome> step) {

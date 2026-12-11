@@ -75,7 +75,8 @@ done yet. Each step runs to completion once per project and can make several mod
 
 - **Brief suggestion.** On a brief nobody filled, the model reads a few passages and suggests genre, voice and
   audience. They are applied by the same rule the Book Brief's Apply button uses. A brief the person filled is left
-  alone.
+  alone; a narrator only preselected from the narration (marked likely) is not a filled brief, and the suggestion
+  keeps its person.
 - **Names pass.** The same pass the Names & style screen runs: decide which candidates are names, ask what the model
   knows of each, suggest renderings, check them by rule
   ([context-glossary-memory.md](context-glossary-memory.md#the-names-pass)).

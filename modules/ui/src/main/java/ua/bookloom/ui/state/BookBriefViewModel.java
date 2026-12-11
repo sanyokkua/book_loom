@@ -85,7 +85,7 @@ public final class BookBriefViewModel {
                 Objects.requireNonNull(outcomes, "outcomes"));
         project.brief().addListener((observed, was, now) -> derive(now));
         derive(project.brief().get());
-        this.narratorNotice = new NarratorNotice(project, this::setNarratorPerson);
+        this.narratorNotice = new NarratorNotice(project, edit -> change("preselected narrator", "first person", edit));
         log.debug(
                 "book brief created, a book is already open: {}", project.book().get() != null);
     }
