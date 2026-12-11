@@ -75,7 +75,7 @@ finding.
 | `language-identity` | BLOCK | a paragraph of at least 12 words still in the source language | the whole paragraph left in English |
 | `sentence-count` | BLOCK | a source sentence with no counterpart | `Мара відчинила ⟦g0⟧старі⟦g1⟧ двері.` (the question is lost) |
 | `quote-balance` | BLOCK | a quote pair the source closed, left open, stray or crossed | `… «Хто там? — прошепотіла вона.` |
-| `protocol-leak` | BLOCK | reply structure left in the text | `{"target": "Мара відчинила …` |
+| `protocol-leak` | BLOCK | reply structure left in the text, or — outside running prose (a title, heading, label) — a label of one to three words and a colon opening the target when the source has no colon | `{"target": "Мара відчинила …` |
 | `identifier` | BLOCK | a web address, e-mail, ISBN, UUID or hex string changed or lost | `www.example.com` written as `www.приклад.com` |
 | `number` | BLOCK for a replaced leading number; REPAIR for a lost one; NOTE for an added one | a number in digits changed or lost | `23 steps` written as `32 сходинки` |
 | `name-swap` | BLOCK | a glossary name replaced by another glossary name | `Лена відчинила …` when the source says Mara |

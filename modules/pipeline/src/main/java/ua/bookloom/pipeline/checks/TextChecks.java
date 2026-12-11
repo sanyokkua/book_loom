@@ -108,7 +108,9 @@ public final class TextChecks {
         final String source = Identifiers.masked(input.source());
         final String target = Identifiers.masked(input.target());
         final List<CheckFinding> findings = new ArrayList<>(IdentifierCheck.find(input.source(), input.target()));
-        ResidueCheck.find(source, target, targetLanguage).ifPresent(findings::add);
+        ResidueCheck.find(source, target, targetLanguage)
+                .or(() -> ResidueCheck.addedLabel(source, target, input.role()))
+                .ifPresent(findings::add);
         findings.addAll(ScriptPurityCheck.find(source, target, Languages.scriptOf(targetLanguage)));
         QuoteBalanceCheck.find(source, target, sourceLanguage, targetLanguage).ifPresent(findings::add);
         findings.addAll(LanguageIdentityCheck.find(target, sourceLanguage, targetLanguage));

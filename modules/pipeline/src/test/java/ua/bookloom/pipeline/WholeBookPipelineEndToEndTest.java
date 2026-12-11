@@ -75,8 +75,9 @@ class WholeBookPipelineEndToEndTest {
     // Measured: about 6,000 events at DEBUG or higher (15i: the book index, the open-book and Auto-language lines;
     // redesign 6.9: the model's window and sampling lines; redesign 11.5: each call's plan, window and map lines) in
     // each dialect once every attempt and context was announced, 14 of them at INFO or higher (the seven batch drafts
-    // each log one INFO line); the bound is the next multiple of 500 above the first count.
-    private static final int DEBUG_OR_HIGHER_BOUND = 6_500;
+    // each log one INFO line); task 12.3's added-label rule, one line per checked text, took it to 6,530; the bound is
+    // the next multiple of 500 above the latest count.
+    private static final int DEBUG_OR_HIGHER_BOUND = 7_000;
     private static final int INFO_OR_HIGHER_BOUND = 30;
 
     @TempDir

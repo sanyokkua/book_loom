@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import ua.bookloom.api.document.UnitRole;
 
 /**
  * Reply structure a model leaves inside a target: braces and square brackets the source does not have (the JSON
@@ -31,6 +32,12 @@ final class ResidueCheck {
      * expression holding all three retries its blank runs from every start.
      */
     private static final Pattern LABEL = Pattern.compile(LABEL_WORD, Pattern.CASE_INSENSITIVE);
+
+    /** One to three words and a colon opening a text (after blanks and opening quotes), then the text itself. */
+    private static final Pattern LEADING_LABEL = Pattern.compile(
+            "\\A[\\s\"'«“„]*(\\p{L}[\\p{L}\\p{M}'’-]*(?: \\p{L}[\\p{L}\\p{M}'’-]*){0,2}\\s?[:：])\\s+\\S");
+
+    private static final Pattern COLON = Pattern.compile("[:：]");
 
     private static final String LEADING = " \t\n\u000B\f\r\"'«“„";
     private static final String BLANKS = " \t\n\u000B\f\r";
@@ -66,6 +73,39 @@ final class ResidueCheck {
             return finding(target, labels.getFirst());
         }
         return Optional.empty();
+    }
+
+    /**
+     * A label the reply put in front of a title, heading or other text outside running prose that the source does not
+     * have: one to three words and a colon opening the target ({@code Title: …} copied whole from an earlier line of
+     * the book), where the source holds no colon at all. Running prose is not judged, because a translation may
+     * rightly introduce quoted speech with a colon after a short "he said".
+     *
+     * @param source the source text
+     * @param target the target text
+     * @param role the role of the segment's unit; only a unit other than {@link UnitRole#BODY} is judged
+     * @return the blocking finding at the label, or empty when the target opens with none the source lacks
+     */
+    static Optional<CheckFinding> addedLabel(final String source, final String target, final UnitRole role) {
+        if (role == UnitRole.BODY) {
+            log.debug("Added-label rule skipped: the unit is {}", role);
+            return Optional.empty();
+        }
+        final Matcher label = LEADING_LABEL.matcher(target);
+        final boolean labelled = label.find();
+        final boolean sourceHasColon = COLON.matcher(source).find();
+        log.debug("Added-label rule: role={} labelled={} sourceHasColon={}", role, labelled, sourceHasColon);
+        if (!labelled || sourceHasColon) {
+            return Optional.empty();
+        }
+        final String written = label.group(1);
+        log.trace("Added label {}", written);
+        return Optional.of(new CheckFinding(
+                FindingKind.PROTOCOL_LEAK,
+                new TextSpan(label.start(1), label.end(1), written),
+                "The translation opens with a label the source does not have (" + written
+                        + "). Remove it and write the translation of the source only.",
+                true));
     }
 
     private static long count(final Pattern pattern, final String text) {
