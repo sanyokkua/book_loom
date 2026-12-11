@@ -153,6 +153,7 @@ final class ProofreadWindowPass {
         tools.call().steps().planned(StepKind.PROOFREAD, unread.size(), false);
         final ReshapedWindows reshaped = new ReshapedWindows(round);
         windows.stream().filter(window -> !unread.contains(window)).forEach(reshaped::covered);
+        int read = 0;
         for (final ProofreadWindow window : unread) {
             final Optional<RunEnd> end = read(round, window, reading, progress);
             if (end.isPresent()) {
@@ -160,9 +161,15 @@ final class ProofreadWindowPass {
             }
             if (reading.isRead(round, window)) {
                 reshaped.covered(window);
+                read++;
             }
         }
-        log.info("Proofread round {} ended project={} read={}", round, settings.projectId(), unread.size());
+        log.info(
+                "Proofread round {} ended project={} read={} unread={}",
+                round,
+                settings.projectId(),
+                read,
+                unread.size() - read);
         return reshaped.stamp(planned(round, layout, reading), reading, stores, settings.projectId());
     }
 

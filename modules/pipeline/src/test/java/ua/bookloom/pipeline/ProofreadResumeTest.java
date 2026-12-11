@@ -19,6 +19,9 @@ import static ua.bookloom.pipeline.TranslationJobTestSupport.project;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.report;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.stored;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -26,9 +29,11 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.LoggerFactory;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
@@ -69,6 +74,7 @@ import ua.bookloom.pipeline.run.RunStores;
 class ProofreadResumeTest {
 
     private static final String PROOFREAD = "proofread";
+    private static final String WINDOW_PASS = "ua.bookloom.pipeline.proofread.ProofreadWindowPass";
     private static final int SIXTEEN = 16;
     /** Six marks, two lines apart, so each is its own window at any batch size. */
     private static final List<Integer> SIX_MARKS = List.of(0, 3, 6, 9, 12, 15);
@@ -76,8 +82,11 @@ class ProofreadResumeTest {
     @TempDir
     private Path tempDir;
 
+    private final ListAppender<ILoggingEvent> logged = new ListAppender<>();
+
     @AfterEach
     void cleanUpWorkers() {
+        ((Logger) LoggerFactory.getLogger(WINDOW_PASS)).detachAppender(logged);
         TranslationJobTestSupport.shutdownAll();
     }
 
@@ -261,6 +270,35 @@ class ProofreadResumeTest {
         assertThat(stored(project, "Book.md:9").proofread())
                 .extracting(ProofreadVerdict::outcome)
                 .isEqualTo(ProofreadOutcome.UNCHANGED);
+    }
+
+    // IF the round's end line counted the windows it set out to read, THEN a log with a window left unread would still
+    // say every window was read; it counts the windows read and those left unread apart.
+    @Test
+    void timeout_thirdTime_roundEndLineCountsTheUnreadWindow() {
+        final TestProject project = flaggedBook(QualityDial.BALANCED, List.of(3, 9));
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answerTo(PROOFREAD, Result.err(timeout()))
+                .answerTo(PROOFREAD, Result.err(timeout()))
+                .answerTo(PROOFREAD, Result.err(timeout()));
+        final TranslationJobImpl translation = job(project, model);
+        final LinkedBlockingQueue<Paused> pauses = pausesOf(translation);
+        translation.pauseAt(Set.of(PausePoint.ON_ERROR));
+        logged.start();
+        ((Logger) LoggerFactory.getLogger(WINDOW_PASS)).addAppender(logged);
+
+        final Future<Result<JobReport>> run = executor().submit(translation::run);
+        awaitPaused(pauses);
+        translation.resume();
+        awaitPaused(pauses);
+        translation.resume();
+
+        assertThat(report(await(run)).end()).isEqualTo(JobState.COMPLETED);
+        assertThat(logged.list)
+                .extracting(ILoggingEvent::getFormattedMessage)
+                .filteredOn(line -> line.startsWith("Proofread round 1 ended"))
+                .singleElement(InstanceOfAssertFactories.STRING)
+                .endsWith(" read=1 unread=1");
     }
 
     /** Sixteen lines, all decided before the run, those at {@code flagged} decided FLAGGED. */
