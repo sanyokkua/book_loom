@@ -123,6 +123,54 @@ WHEN the person chooses Continue translation, the system SHALL start a new run a
 - **WHEN** all segments are decided, the only FLAGGED segment with no translation has already had its last draft, no deferral is open and every planned window is read
 - **THEN** Continue translation is not offered for it and a Continue sends no request to the provider
 
+### Requirement: Resume a stopped run with a new run
+
+WHEN a run is stopped, the screen SHALL report a neutral outcome, not a failure, and SHALL NOT show an error dialog or a message of error severity. WHILE a run is stopped, the screen SHALL offer Continue translation, which continues the translation with a new run at the stage that has work ("Continue the stage that has work"), SHALL keep the flagged segments in the review desk, and SHALL show the stopped line saying where it continues.
+
+**Source**: FR-RESUME-03, FR-RESUME-05, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: stopping is something a person chose, so telling them it went wrong is both untrue and unpleasant. Decisions and proofread verdicts are saved, so a stopped run starts a new run at the stage where the work stands, today or after a restart.
+
+#### Scenario: Stopping is not an error
+
+- **WHEN** a running job is stopped and the engine reports the run as cancelled
+- **THEN** the screen moves to the stopped state, shows no error dialog, and shows no message of error severity
+
+#### Scenario: A stopped run resumes where it stood
+
+- **WHEN** a run is stopped with 412 of 1,240 segments decided, 3 of them flagged, and the person presses Continue translation
+- **THEN** a run starts whose first model call is for the 413th segment, and the counts continue from 412
+- **AND** the 3 flagged segments are still listed in the review desk
+
+#### Scenario: The stopped banner says where a resume re-enters
+
+- **WHEN** a run is stopped with Chapter 2, segment 5 as the first pending segment
+- **THEN** the screen shows `Stopped. Continues at Chapter 2, segment 5.` and offers Continue translation
+
+#### Scenario: A run stopped in Proofread says so
+
+- **WHEN** a Balanced run is stopped in its Proofread stage with 40 of 120 windows read
+- **THEN** the live line reads `Proofread has read 40 of 120 windows; Continue translation reads the other 80 windows.` and offers Continue translation
+
+### Requirement: Continue at the first segment not yet decided
+
+WHEN the person chooses Continue translation on a reopened project, the system SHALL announce where the new run ("Continue the stage that has work") picks up, before its first model call, as a live line: "Continues at Chapter 2, segment 5." for Translate, "Proofread has read 40 of 120 windows; Continue translation reads the other 80 windows." for Proofread, which says how many windows were read and how many Continue reads, "Continues with Prepare." for Prepare.
+
+**Source**: FR-RESUME-02, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: decided segments are never translated twice and windows already read are not read again, and the person sees where the work picks up.
+
+#### Scenario: Continue picks up at Chapter 2, segment 5
+
+- **WHEN** Chapter 1 and segments 1 to 4 of Chapter 2 are decided and Continue translation is chosen
+- **THEN** the live line reads `Continues at Chapter 2, segment 5.` and the first model call is for segment 5 of Chapter 2
+
+#### Scenario: Continue picks up at Proofread
+
+- **WHEN** all segments are decided, 120 Proofread windows are planned, the focus segments of 40 of them hold proofread verdicts with their current fingerprint, and Continue translation is chosen
+- **THEN** the live line reads `Continues with Proofread at window 41 of 120.` and the first model call is for window 41 (the 41st of 120)
+
+#### Scenario: Continue picks up at Prepare
+
+- **WHEN** a project's last run stopped before its Prepare stage finished, no segment is decided, and Continue translation is chosen
+- **THEN** the live line reads `Continues with Prepare.`
+
 ## REMOVED Requirements
 
 ### Requirement: Write the missing chapter summaries first

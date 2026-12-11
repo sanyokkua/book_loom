@@ -78,7 +78,8 @@ class RunStateProofreadTest {
                 .proofread(new ProofreadTally(1, 18, 5, 6))
                 .view();
 
-        assertThat(view.liveLine().in(ENGLISH)).isEqualTo("Continues with Proofread at window 6 of 18.");
+        assertThat(view.liveLine().in(ENGLISH))
+                .isEqualTo("Proofread has read 5 of 18 windows; Continue translation reads the other 13 windows.");
         assertThat(toolbar(view)).contains("start:Continue translation:on");
     }
 }

@@ -141,6 +141,10 @@ first paragraph is sent, the Prepare stage asks the model for the Book Brief and
 which candidates are names**) under them, and what the model is asked now. Calls are numbered once across the whole
 run. The **Activity log** records every decision.
 
+If Proofread has not read every window when a run stops or ends, the Live line says how many it did read, for example
+"Proofread has read 22 of 24 windows; Continue translation reads the other 2 windows." The Export screen gives the same
+count in its warning.
+
 - **Pause** cancels the request in flight and waits. That request is sent again on **Resume**; nothing decided is
   lost.
 - **Stop** ends the run for now, after a question. Finished segments are saved; **Continue translation** picks up
@@ -194,6 +198,9 @@ the screen says how many.
   report of what needed review.
 - **⬇ Export book** writes the file, opens it again and checks the number of passages and the formatting inside them.
   If the file exists, BookLoom asks before replacing it. Exporting makes no call to the AI model.
+- After the export, a Proofread line says how many segments were re-read and how many wait for you, split as the review
+  desk splits them: "Proofread: 38 segments re-read, 5 to review, 13 worth a second look". A group with no segments is
+  left out.
 
 When it is done, **Open book**, **Open folder** and **Copy path** are offered.
 

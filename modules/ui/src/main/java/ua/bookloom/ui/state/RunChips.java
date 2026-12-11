@@ -77,13 +77,17 @@ final class RunChips {
         return waiting == null ? RunStateView.clock(Duration.ZERO) : RunStateView.clock(waiting.attemptWaited());
     }
 
-    // A project whose segments are all decided continues with its Proofread stage, at the window it names; a finished
-    // one may have Proofread windows a later fact left.
+    // A project whose segments are all decided continues with its Proofread stage; the line says how many windows were
+    // read, as the Export banner does, not "at window N", which people read as the place the run gave up at.
     private static Text continuing(final RunStateInputs in, final Text otherwise) {
         final ProofreadTally proofread = in.proofread();
         return proofread == null
                 ? otherwise
-                : Text.of(MessageKey.RUN_LIVE_CONTINUES_PROOFREAD, proofread.next(), proofread.windows());
+                : Text.of(
+                        MessageKey.RUN_LIVE_CONTINUES_PROOFREAD,
+                        proofread.read(),
+                        proofread.windows(),
+                        proofread.windows() - proofread.read());
     }
 
     private static boolean isIn(final RunStateInputs in, final JobStage wanted) {

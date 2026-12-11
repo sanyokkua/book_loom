@@ -2,7 +2,7 @@ package ua.bookloom.api.pipeline;
 
 /**
  * Where a stored project's Proofread stage stands, read from the stored verdicts with no model call, so a reopened
- * project can say "Continues with Proofread at window 41 of 120." and count the windows already read.
+ * project can say how many of its windows were read and count the windows already read.
  *
  * @param round the round with windows left, 1 or 2
  * @param windows the windows the round holds; at least 1

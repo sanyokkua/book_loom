@@ -2486,8 +2486,10 @@ public enum MessageKey {
     EXPORT_RENDERINGS_ROW_SPLIT_TIP("export.renderings.row.split.tip"),
     /** Hover explanation of a row with no rendering, labelled by {@link #EXPORT_RENDERINGS_ROW_NONE}. */
     EXPORT_RENDERINGS_ROW_NONE_TIP("export.renderings.row.none.tip"),
-    /** The Proofread summary of a written export: argument 0 is the segments re-read, argument 1 those waiting. */
+    /** The Proofread summary of a written export: argument 0 is the segments re-read, argument 1 the words for what waits. */
     EXPORT_PROOFREAD_SUMMARY("export.proofread.summary"),
+    /** The waiting part of the Proofread summary when no segment waits. */
+    EXPORT_PROOFREAD_NOTHING_WAITING("export.proofread.nothingWaiting"),
     /** Label of the original title. */
     EXPORT_BOOK_TITLE_ORIGINAL("export.bookTitle.original"),
     /** Label of the translated title field. */
@@ -3007,7 +3009,7 @@ public enum MessageKey {
     RUN_LIVE_READY("run.live.ready"),
     /** Live line of a reopened project: where it continues, or {@code none}. */
     RUN_LIVE_CONTINUES("run.live.continues"),
-    /** Live line of a reopened project whose Proofread stage has windows left; arguments: 0 the next window, 1 all. */
+    /** Live line of a project whose Proofread stage has windows left; arguments: 0 windows read, 1 all, 2 left. */
     RUN_LIVE_CONTINUES_PROOFREAD("run.live.continuesProofread"),
     /** Live line while a start lacks an input: nothing to say. */
     RUN_LIVE_CANNOT_START("run.live.cannotStart"),

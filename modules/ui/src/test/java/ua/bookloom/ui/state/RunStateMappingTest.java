@@ -377,7 +377,8 @@ class RunStateMappingTest {
                 .view();
 
         assertThat(view.row()).isEqualTo(RunRow.READY_TO_CONTINUE);
-        assertThat(view.liveLine().in(ENGLISH)).isEqualTo("Continues with Proofread at window 41 of 120.");
+        assertThat(view.liveLine().in(ENGLISH))
+                .isEqualTo("Proofread has read 40 of 120 windows; Continue translation reads the other 80 windows.");
         assertThat(toolbar(view)).contains("start:Continue translation:on");
     }
 

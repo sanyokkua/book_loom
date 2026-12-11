@@ -108,6 +108,101 @@ IF a FLAGGED segment holds no machine translation, no edit by the person and no 
 - **WHEN** the stored translation of `She ⟦g0⟧laughed⟦g1⟧.` is `Вона ⟦g0⟧засміялася.`
 - **THEN** the written book contains the source paragraph, and the export report lists it among the paragraphs written in the source language
 
+### Requirement: State the side files and the proofread summary
+
+WHEN an export succeeds, the screen's checks and the dialog SHALL also name each side file written, one per line, and state the proofread summary, "Proofread: 38 segments re-read, 5 to review, 13 worth a second look", which splits the waiting segments as the review desk does (flagged ones are "to review", the rest "worth a second look"), leaves out a group with no segments, and reads "nothing waiting for you" when none waits, and neither SHALL mention a model pass the export makes.
+
+**Source**: FR-EXPORT-01, FR-EXPORT-03, FR-EXPORT-04, DD-30, ADR-0035, `docs/known-limits.md#15-left-open-by-the-hand-test`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d16--export-validates-and-writes-with-no-model-call`, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the proofread line says how much of the book the Proofread stage read and how much still waits for the person, in the same two groups the review desk shows, from the counts stored with the export; the export itself makes no model call.
+
+#### Scenario: The proofread summary is reported
+
+- **WHEN** `Frankenstein.epub` is exported after its Proofread stage re-read 38 segments and 18 still wait, 5 of them flagged
+- **THEN** the screen's checks and the export-complete dialog read "Proofread: 38 segments re-read, 5 to review, 13 worth a second look"
+
+#### Scenario: A Fast book reports what waits
+
+- **WHEN** a Fast book is exported with 4 segments carrying a proofread mark and none re-read
+- **THEN** the checks read "Proofread: 0 segments re-read, 4 worth a second look"
+
+#### Scenario: The export names no model pass
+
+- **WHEN** any book is exported
+- **THEN** no check line and no dialog line mentions a consistency pass
+
+### Requirement: Show the tiles from the project before any export
+
+The export screen SHALL show four tiles filled from the project before any export: segments done, translated without changes, reviewed by the person, and "checked when written" ("—" until a file is written). After a written export the first tile SHALL read what the stored export wrote and the fourth "checked: opens, nothing missing", also after a restart. A line under the tiles SHALL give the stored export's proofread summary, "—" before any.
+
+**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (E1), `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d16--export-validates-and-writes-with-no-model-call`, `docs/README.md#retired-specification-ids`. In plain words: the person sees how much of the book is done before choosing to write it, instead of four empty tiles that only fill after the file exists.
+
+#### Scenario: Tiles show the project's figures before an export
+
+- **WHEN** the project `Earth Gravity · EN → UK` has 74 of 142 segments done, 50 translated without changes and 6 reviewed by the person, and nothing has been exported
+- **THEN** the tiles read "74 of 142", 50 translated without changes, 6 reviewed by you, and "checked when written" with "—"
+
+#### Scenario: The check tile fills in after writing
+
+- **WHEN** the book is written and its check passes
+- **THEN** the fourth tile reads "✓" with "checked: opens, nothing missing", and the translated-without-changes and reviewed tiles keep the project's live figures
+
+#### Scenario: The tiles after a restart come from the stored export
+
+- **WHEN** the last export of `Earth Gravity · EN → UK` wrote 70 segments with 72 pending, the application restarts, and the project now has 74 of 142 segments done
+- **THEN** the first tile reads "70 of 142" with "segments written", and the fourth reads "✓" with "checked: opens, nothing missing"
+
+#### Scenario: The proofread line reads the stored export
+
+- **WHEN** the last export of `Earth Gravity · EN → UK` was written with 12 segments re-read and 3 waiting (all 3 worth a second look), and the application is restarted
+- **THEN** the line under the tiles reads "Proofread: 12 segments re-read, 3 worth a second look"
+
+#### Scenario: The proofread line is empty before any export
+
+- **WHEN** nothing has been exported
+- **THEN** the line under the tiles reads "—"
+
+### Requirement: Warn when the Proofread stage has not read every window
+
+WHILE the Proofread stage has planned windows still unread and the run is paused, stopped or ended, the export screen SHALL state before Export book is pressed how many windows were read of how many are planned, and that the person can continue on Translating or export as it is.
+
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d16--export-validates-and-writes-with-no-model-call`, `docs/README.md#retired-specification-ids`. In plain words: a book written after only part of the proofreading is still a good book, but the person should know that the rest has not been read yet and how to finish it.
+
+#### Scenario: Proofread stopped half-way
+
+- **WHEN** a Balanced run planned 120 proofread windows, was stopped after 40, and the export screen is shown
+- **THEN** it reads "Proofread has read 40 of 120 windows — Continue on Translating to read the rest, or export as it is."
+
+#### Scenario: Desk edits left an early window unread
+
+- **WHEN** 550 of 644 windows hold a verdict and an edit on the review desk left window 23 unread
+- **THEN** the banner reads "Proofread has read 550 of 644 windows" and names no place the stage stopped at, so it agrees with "Proofread has read 550 of 644 windows; Continue translation reads the other 94 windows." on Translating
+- **AND** Export book is available
+
+#### Scenario: A finished Proofread stage shows no warning
+
+- **WHEN** all 120 planned windows were read
+- **THEN** the export screen shows no Proofread warning
+
+#### Scenario: Fast plans no windows
+
+- **WHEN** a Fast run has ended, its Proofread stage having only marked segments for the review desk
+- **THEN** the export screen shows no "Proofread stopped" warning
+
+### Requirement: Keep the proofread summary with the written export
+
+WHEN a book is written, the system SHALL store with the export the number of segments the Proofread stage had read and the number still waiting for the person (FLAGGED, or holding a proofread mark or an open deferral, when the book was written), with how many of those are FLAGGED (the review desk's "To review"), so that the tiles and the report read them again after a restart.
+
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d16--export-validates-and-writes-with-no-model-call`, `docs/README.md#retired-specification-ids`. In plain words: what the file contains should be stated from what was true when it was written, not from what the project looks like later; the summary that used to describe the consistency pass now describes the proofreading, and is kept with the export record.
+
+#### Scenario: The summary survives a restart
+
+- **WHEN** a book is written while 12 segments were re-read by the Proofread stage and 3 still wait (1 FLAGGED, 1 holding a proofread mark and 1 an open gender deferral), and the application is closed and opened again
+- **THEN** the export screen shows "Proofread: 12 segments re-read, 1 to review, 2 worth a second look" from the stored export
+
+#### Scenario: Later work does not rewrite the record
+
+- **WHEN** the person then clears 2 of the 3 waiting segments on the review desk
+- **THEN** the stored export still says 3 waiting until the book is written again
+
 ## REMOVED Requirements
 
 ### Requirement: Warn about segments that will be written in the source language because their formatting marks were lost

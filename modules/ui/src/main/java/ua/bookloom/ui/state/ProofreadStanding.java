@@ -25,7 +25,7 @@ import ua.bookloom.ui.BackgroundExecutor;
 
 /**
  * Where the open project's Proofread stage stands while no run is at work, so a reopened or stopped project says
- * "Continues with Proofread at window 41 of 120." (design D15 "Resume"), and whether its code part has work left — a
+ * "Proofread has read 40 of 120 windows; ..." (design D15 "Resume"), and whether its code part has work left — a
  * renamed target to sweep, a deferral to settle — which a Continue does at every dial. It is read in the background,
  * with no model call, whenever the open book changes, a run settles, or the glossary is written while no run is at work (a gender set
  * after a finished run marks segments for Proofread at once); the windows are planned with the chosen model's batch

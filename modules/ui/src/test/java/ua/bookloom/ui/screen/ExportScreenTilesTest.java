@@ -129,7 +129,8 @@ class ExportScreenTilesTest extends ExportScreenTestBase {
         awaitFx(() -> "70 of 142".equals(labelText("export-written-value")));
 
         assertThat(optional("export-proofread-line")).isNull();
-        assertThat(labelText("export-check-proofread")).isEqualTo("Proofread: 12 segments re-read, 3 waiting for you");
+        assertThat(labelText("export-check-proofread"))
+                .isEqualTo("Proofread: 12 segments re-read, 3 worth a second look");
         assertThat(optional("export-check-reopened")).isNull();
     }
 
@@ -160,7 +161,7 @@ class ExportScreenTilesTest extends ExportScreenTestBase {
                 .toList());
 
         assertThat(optional("export-proofread-line")).isNull();
-        assertThat(lines).containsExactly("Proofread: 12 segments re-read, 3 waiting for you");
+        assertThat(lines).containsExactly("Proofread: 12 segments re-read, 3 worth a second look");
     }
 
     // IF a warning's words started at the left edge, THEN they would sit 14 pt left of the ticked lines above.

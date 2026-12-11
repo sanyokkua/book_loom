@@ -48,14 +48,14 @@ final class ProofreadSummaries {
         waiting.addAll(deferred);
         waiting.addAll(marked);
         final GenderWaits genders = GenderWaits.of(open, book.glossary());
-        log.debug(
-                "export proofread summary reRead={} waiting={} flagged={} deferred={} openMarks={}",
+        log.debug("export proofread summary reRead={} waiting={} toReview={}", reRead, waiting.size(), flagged.size());
+        log.trace("export proofread summary deferred={} openMarks={}", deferred.size(), marked.size());
+        return new ProofreadSummary(
                 reRead,
                 waiting.size(),
-                flagged.size(),
-                deferred.size(),
-                marked.size());
-        return new ProofreadSummary(
-                reRead, waiting.size(), genders.characters(), genders.suggestedSegments(), genders.unknownSegments());
+                genders.characters(),
+                genders.suggestedSegments(),
+                genders.unknownSegments(),
+                flagged.size());
     }
 }

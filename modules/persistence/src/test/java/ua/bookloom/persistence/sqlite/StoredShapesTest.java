@@ -129,7 +129,7 @@ class StoredShapesTest {
         assertThat(StoredShapes.describe(StoredShapes.ROOTS))
                 .contains("proofread:{awaitingGender:java.util.List<{character:java.lang.String,segments:int,"
                         + "suggested:boolean}>,reRead:int,suggestedGenderSegments:int,"
-                        + "unknownGenderSegments:int,waiting:int}")
+                        + "toReview:int,unknownGenderSegments:int,waiting:int}")
                 .doesNotContain("verifiedSegments");
     }
 

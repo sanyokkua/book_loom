@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import ua.bookloom.api.pipeline.ExportReport;
@@ -148,7 +149,23 @@ public final class ExportReportLines {
     public static String proofreadLine(final Messages messages, final ProofreadSummary summary) {
         Objects.requireNonNull(messages, MESSAGES);
         Objects.requireNonNull(summary, SUMMARY);
-        return messages.get(MessageKey.EXPORT_PROOFREAD_SUMMARY, summary.reRead(), summary.waiting());
+        return messages.get(MessageKey.EXPORT_PROOFREAD_SUMMARY, summary.reRead(), waitingWords(messages, summary));
+    }
+
+    // The desk's two groups, in its words and order, so the figures can be compared on screen; an empty group is left
+    // out.
+    private static String waitingWords(final Messages messages, final ProofreadSummary summary) {
+        if (summary.waiting() == 0) {
+            return messages.get(MessageKey.EXPORT_PROOFREAD_NOTHING_WAITING);
+        }
+        final int secondLook = summary.waiting() - summary.toReview();
+        return Stream.of(
+                        summary.toReview() == 0
+                                ? ""
+                                : messages.get(MessageKey.TRANSLATING_STRIP_TO_REVIEW, summary.toReview()),
+                        secondLook == 0 ? "" : messages.get(MessageKey.TRANSLATING_STRIP_SECOND_LOOK, secondLook))
+                .filter(words -> !words.isEmpty())
+                .collect(Collectors.joining(", "));
     }
 
     private static Optional<String> fallbackLine(

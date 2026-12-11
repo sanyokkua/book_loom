@@ -105,7 +105,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
         show(List.of(), new ProofreadSummary(12, 3));
 
         assertThat(textsUnder(required("export-complete-proofread")))
-                .contains("Proofread: 12 segments re-read, 3 waiting for you");
+                .contains("Proofread: 12 segments re-read, 3 worth a second look");
     }
 
     @Test
