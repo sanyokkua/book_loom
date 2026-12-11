@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import ua.bookloom.llm.http.Present;
 
 /**
  * The response fields consumed from an OpenAI-compatible chat completion.
