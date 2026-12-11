@@ -121,6 +121,17 @@ final class WindowFingerprint {
                 .startsWith(ROUND_PREFIX + ROUND_WHOLE_BOOK + ROUND_END);
     }
 
+    /**
+     * Whether a stored fingerprint was taken in the given round.
+     *
+     * @param fingerprint the non-null stored fingerprint
+     * @param round the round, {@link #ROUND_MARKED} or {@link #ROUND_WHOLE_BOOK}
+     * @return {@code true} if it was taken in that round, {@code false} otherwise
+     */
+    static boolean isOfRound(final String fingerprint, final int round) {
+        return Objects.requireNonNull(fingerprint, "fingerprint").startsWith(ROUND_PREFIX + round + ROUND_END);
+    }
+
     // The map lines the window's texts name before the budgets fit the call, so no model profile changes them.
     private static String mapLines(
             final ProofreadWindow window, final ProofreadCall.Texts texts, final BookMap map, final BookBrief brief) {

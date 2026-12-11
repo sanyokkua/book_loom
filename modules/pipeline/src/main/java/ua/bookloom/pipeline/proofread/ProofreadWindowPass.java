@@ -148,8 +148,9 @@ final class ProofreadWindowPass {
         final List<ProofreadWindow> unread = windows.stream()
                 .filter(window -> !reader.isRead(reader.question(round, window, reading), reading))
                 .toList();
-        started(round, windows, unread);
-        sinks.emit().accept(new ProofreadRoundStarted(round, rounds(), windows.size(), unread.size()));
+        final RoundCount count = RoundCount.of(round, windows, unread, reading.records(), layout.order());
+        started(round, count, unread.size());
+        sinks.emit().accept(new ProofreadRoundStarted(round, rounds(), count.windows(), unread.size()));
         tools.call().steps().planned(StepKind.PROOFREAD, unread.size(), false);
         final ReshapedWindows reshaped = new ReshapedWindows(round);
         windows.stream().filter(window -> !unread.contains(window)).forEach(reshaped::covered);
@@ -164,13 +165,30 @@ final class ProofreadWindowPass {
                 read++;
             }
         }
+        final List<ProofreadWindow> again = planned(round, layout, reading);
+        final Optional<RunEnd> stamped = reshaped.stamp(again, reading, stores, settings.projectId());
+        ended(round, layout, reading, again, read);
+        return stamped;
+    }
+
+    // Counted as the stored project's tally counts the round now, so the line names what the screen shows next.
+    private void ended(
+            final int round,
+            final Layout layout,
+            final WindowReading reading,
+            final List<ProofreadWindow> again,
+            final int readNow) {
+        final List<ProofreadWindow> left =
+                again.stream().filter(window -> !reading.isRead(round, window)).toList();
+        final RoundCount count = RoundCount.of(round, again, left, reading.records(), layout.order());
+        log.debug("Proofread round {} read {} windows in this run", round, readNow);
         log.info(
-                "Proofread round {} ended project={} read={} unread={}",
+                "Proofread round {} ended project={} windows={} read={} unread={}",
                 round,
                 settings.projectId(),
-                read,
-                unread.size() - read);
-        return reshaped.stamp(planned(round, layout, reading), reading, stores, settings.projectId());
+                count.windows(),
+                count.read(),
+                left.size());
     }
 
     private Optional<RunEnd> read(
@@ -191,20 +209,16 @@ final class ProofreadWindowPass {
                 : 1;
     }
 
-    private void started(final int round, final List<ProofreadWindow> windows, final List<ProofreadWindow> unread) {
+    private void started(final int round, final RoundCount count, final int toRead) {
         log.info(
                 "Proofread round {} started project={} windows={} toRead={} skipped={}",
                 round,
                 settings.projectId(),
-                windows.size(),
-                unread.size(),
-                windows.size() - unread.size());
-        if (!unread.isEmpty() && unread.size() < windows.size()) {
-            log.info(
-                    "Proofread round {} continues at window {} of {}",
-                    round,
-                    windows.indexOf(unread.getFirst()) + 1,
-                    windows.size());
+                count.windows(),
+                toRead,
+                count.windows() - toRead);
+        if (toRead > 0 && toRead < count.windows()) {
+            log.info("Proofread round {} continues at window {} of {}", round, count.next(), count.windows());
         }
     }
 

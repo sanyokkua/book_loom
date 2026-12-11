@@ -150,6 +150,11 @@ WHEN a run is stopped, the screen SHALL report a neutral outcome, not a failure,
 - **WHEN** a Balanced run is stopped in its Proofread stage with 40 of 120 windows read
 - **THEN** the live line reads `Proofread has read 40 of 120 windows; Continue translation reads the other 80 windows.` and offers Continue translation
 
+#### Scenario: A window a kept rewrite answered still counts as read
+
+- **WHEN** a Balanced run's Proofread round plans 3 windows, a kept rewrite in the first answers the only mark it was read for, the second is left unread and the third is read
+- **THEN** the round's end line in the log, the live line, the Stopped title, the reopened project's banner and the Export screen all count 2 of 3 windows read, although the round planned again from the marks left holds only the 2 windows not answered
+
 ### Requirement: Continue at the first segment not yet decided
 
 WHEN the person chooses Continue translation on a reopened project, the system SHALL announce where the new run ("Continue the stage that has work") picks up, before its first model call, as a live line: "Continues at Chapter 2, segment 5." for Translate, "Proofread has read 40 of 120 windows; Continue translation reads the other 80 windows." for Proofread, which says how many windows were read and how many Continue reads, "Continues with Prepare." for Prepare.

@@ -259,7 +259,9 @@ paragraphs:
 Each edit is judged on its own by `NeverWorse` (`proofread/WindowVerdicts`), so a refused edit never undoes a kept one.
 Why edits: a model that rewrites a whole paragraph writes many tokens to change one word, and may change what was
 right. A kept edit makes an ACCEPTED paragraph `REVISED` and keeps the text before it; an edit of a person's own text
-waits as a proposal. Each window stores its verdict, so a resumed run skips windows already read.
+waits as a proposal. Each window stores its verdict, so a resumed run skips windows already read. A
+window a kept rewrite answered drops out when the round is planned again, but it still counts among the round's windows,
+as read (`proofread/RoundCount`), so the log and every screen give one count.
 
 When the stage ends, the stored texts are counted into the run's rendering report
 ([quality-gates.md](quality-gates.md#the-rendering-report)).

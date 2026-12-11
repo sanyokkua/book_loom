@@ -193,18 +193,23 @@ public final class ProofreadTallies implements ProofreadProgress {
                 story);
     }
 
-    // Counted as the stage counts a Continue: the windows the round holds now, those already read with the
-    // fingerprint they have now, and the first one left.
+    // Counted as the stage counts its round (RoundCount): the windows the round holds now and those it read that a
+    // kept rewrite answered away, those already read, and the first one left.
     private static Optional<ProofreadTally> left(
             final int round, final List<ProofreadWindow> windows, final Story story) {
         final List<ProofreadWindow> unread =
                 windows.stream().filter(window -> !isRead(round, window, story)).toList();
-        log.debug("Proofread tally round={} windows={} left={}", round, windows.size(), unread.size());
+        log.debug("Proofread tally round={} planned={} left={}", round, windows.size(), unread.size());
         if (unread.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(new ProofreadTally(
-                round, windows.size(), windows.size() - unread.size(), windows.indexOf(unread.getFirst()) + 1));
+        final RoundCount count = RoundCount.of(
+                round,
+                windows,
+                unread,
+                story.byId(),
+                List.copyOf(story.segments().keySet()));
+        return Optional.of(new ProofreadTally(round, count.windows(), count.read(), count.next()));
     }
 
     private static boolean isRead(final int round, final ProofreadWindow window, final Story story) {
