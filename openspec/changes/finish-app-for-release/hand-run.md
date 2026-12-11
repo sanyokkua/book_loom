@@ -32,7 +32,7 @@ hold book text).
   itself at the end, and the Finished screen offers Continue to Export, so the original limit of 4 clicks could not
   be met; the owner kept the app's behaviour and moved the limit (see Setup).
 
-## Run 1 — English interface
+## Run 1a — English interface, build before the title and Proofread-wording fixes (not counted)
 
 - **Book:** EPUB 3.0, 298 KB, 14 chapters, about 28,900 words, 452 segments (423 in the body, 29 other texts).
 - **Model and quality:** `gemma4:26b-mlx`, `Balanced` (chosen by the run), unattended.
@@ -58,4 +58,43 @@ hold book text).
   found none written mostly in Latin letters.
 - **Defects seen:** the translated title in the book's details read «Назва: …» (the model added a "Title:" label);
   the Translating screen said Proofread "continues at window 4 of 24" while Export said it "has read 22 of 24
-  windows". Fixes: see the commits after this entry.
+  windows". Fixed in `c12085ec` (title label), `35d6870d`, `1fb110be` and `0a451b93` (Proofread wording). The stored shape changed with `1fb110be`, so the run was repeated from a new empty data folder.
+
+## Run 1b — English interface, build `0a451b93` + `28122abb` (not counted)
+
+- **What it found:** the run ended "Finished · 1 not translated": one paragraph of 3,755 characters (over the
+  1,000-token budget, so drafted in pieces) had no translation at all. One piece got a reply that was not JSON twice
+  (draft and re-ask), and the whole paragraph was flagged with no text, throwing away the pieces that had translated.
+  Condition (e) missed. Fixed in `6a0a2740` (a piece with no usable reply is cut in two at its sentence ends and
+  asked again); the gate was run again (`BUILD SUCCESSFUL in 19m 5s`, 35,153 tests, 0 failed, 6 skipped) and the run
+  repeated from a new empty data folder.
+- **Other figures:** 59 min 53 s, 447 accepted, 5 flagged. The title was «Дивна історія доктора Джекілла та пана
+  Хайда», with no label: the title fix held.
+
+## Run 1 — English interface (counted)
+
+- **Build:** `6a0a2740`, data folder empty at start.
+- **Book:** EPUB 3.0, 298 KB, 14 chapters, about 28,900 words, 452 segments (423 in the body, 29 other texts).
+- **Model and quality:** `gemma4:26b-mlx`, `Balanced` (chosen by the run), unattended.
+- **Clicks from the drop to the saved book: 5, plus the language choice.**
+  1. Drop the book on the Import screen (15:58).
+  2. `Translate automatically`.
+  - The one question: "Translate into which language?" — Ukrainian, `Start translation`.
+  3. `Continue to Export`.
+  4. `Close` on the review desk, which opened by itself at the end (3 segments to review).
+  5. `Export book` — written and re-opened at once; no Save window.
+- **Questions asked:** only the target language.
+- **Screens opened:** Import, Translating, Export; and the review desk, which opened by itself.
+- **Prepare shown on Translating (condition (d)):** the brief step, then the names step with its six steps, "Check
+  which candidates are names" among them, before the first paragraph (`shots/run1-prepare-brief.png`,
+  `shots/run1-prepare-names.png`).
+- **Wall time:** 58 min 4 s (227 model calls, about 32 tokens a second).
+- **Outcome:** Finished with every segment translated: 449 accepted, 3 flagged (written with the machine translation
+  and listed for review). Translated title «Дивна історія доктора Джекілла та пана Хайда».
+- **Paragraphs left in the source language: 0** — the export report says "Pending, written in the source language: 0"
+  and "Source language: 0"; no untranslated-text warning on Export; a count of the exported book's 345 paragraphs
+  found none written mostly in Latin letters (`shots/run1-export-done.png`).
+- **Seen on Export:** the note "Proofread has read 27 of 28 windows — Continue on Translating to read the rest, or
+  export as it is." One Proofread window got no readable reply and was left unread; that is reported honestly, and it
+  is not text left untranslated. The count disagreed with the log (`read=33 unread=1` of 34 windows): a defect, fixed
+  in `ff66ace9` (a window a kept rewrite answered now still counts as read).
