@@ -18,7 +18,7 @@ import ua.bookloom.ui.ThemeTestSupport;
 
 /**
  * The import page's "About this book" fold, open on a short page, keeps the height its rows need. The closed fold,
- * the verdicts and the open-another question are checked at every size by {@code ScreenFitTest}'s catalogue cases.
+ * and the verdicts are checked at every size by {@code ScreenFitTest}'s catalogue cases.
  */
 class ImportLayoutFitTest extends ImportScreenTestBase {
 

@@ -21,7 +21,6 @@ class BookBriefPoliciesRowsScreenTest extends BookBriefScreenTestBase {
     protected Injector createInjector(final Locale locale) {
         return UiTestInjector.builder(locale)
                 .projects(projects)
-                .prompt(prompt)
                 .languages(LanguageRules.bundled())
                 .build();
     }

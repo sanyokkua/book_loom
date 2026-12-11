@@ -41,7 +41,6 @@ class ImportAutoTargetScreenTest extends TranslatingScreenTestBase {
     @Override
     protected Injector createInjector(final Locale locale) {
         return runGraph(locale)
-                .prompt(prompt)
                 .errorPresenter(errors)
                 .targetLanguagePrompt(target)
                 .build();

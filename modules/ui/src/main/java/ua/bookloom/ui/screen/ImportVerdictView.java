@@ -67,6 +67,7 @@ final class ImportVerdictView {
         controls.setAlignment(Pos.CENTER_LEFT);
         switch (verdict.kind()) {
             case READING -> reading(controls);
+            case STOPPING -> controls.getChildren().add(bar());
             case ALREADY -> controls.getChildren().add(showThem());
             case DRM, UNSUPPORTED, NO_TEXT -> controls.getChildren().add(chooseAnother());
             case DAMAGED -> controls.getChildren().addAll(chooseAnother(), details());
@@ -85,16 +86,21 @@ final class ImportVerdictView {
             case READY -> Tone.OK;
             case TWO_MARKS, UNRECOGNIZED -> Tone.WARN;
             case DRM, UNSUPPORTED, DAMAGED, NO_TEXT -> Tone.ERR;
-            case READING, ALREADY -> Tone.INFO;
+            case READING, STOPPING, ALREADY -> Tone.INFO;
         };
     }
 
-    private void reading(final HBox controls) {
+    // A stop cannot be taken back, so the stopping line has the bar alone; the reading line adds Cancel at its end.
+    private static ProgressBar bar() {
         final ProgressBar bar = new ProgressBar(ProgressIndicator.INDETERMINATE_PROGRESS);
         bar.setId("import-verdict-bar");
-        // The mockup's bar fills the line and Cancel sits at its end.
         bar.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(bar, Priority.ALWAYS);
+        return bar;
+    }
+
+    private void reading(final HBox controls) {
+        final ProgressBar bar = bar();
         final Button cancel = button(
                 "import-verdict-cancel",
                 MessageKey.IMPORT_VERDICT_CANCEL,

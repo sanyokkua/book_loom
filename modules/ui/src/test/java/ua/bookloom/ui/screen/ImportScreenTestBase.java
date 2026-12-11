@@ -25,7 +25,6 @@ import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.ViewNames;
 import ua.bookloom.ui.control.TwoColumns;
-import ua.bookloom.ui.dialog.RecordingOpenAnotherBookPrompt;
 import ua.bookloom.ui.state.BookBriefViewModel;
 import ua.bookloom.ui.state.ImportState;
 import ua.bookloom.ui.state.ImportViewModel;
@@ -42,14 +41,12 @@ abstract class ImportScreenTestBase extends ShellTestBase {
     static final List<String> CARD_ROWS = List.of("file", "format", "titleAuthor", "declaredLang", "chapters", "drm");
 
     final ScriptedProjectService projects = new ScriptedProjectService();
-    final RecordingOpenAnotherBookPrompt prompt = new RecordingOpenAnotherBookPrompt();
     final RecordingErrorPresenter errors = new RecordingErrorPresenter();
 
     @Override
     protected Injector createInjector(final Locale locale) {
         return UiTestInjector.builder(locale)
                 .projects(projects)
-                .prompt(prompt)
                 .errorPresenter(errors)
                 .build();
     }

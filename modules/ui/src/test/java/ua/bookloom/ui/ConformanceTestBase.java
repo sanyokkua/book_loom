@@ -18,7 +18,6 @@ import ua.bookloom.ui.ConformanceCases.Overlay;
 import ua.bookloom.ui.ConformanceCases.Screen;
 import ua.bookloom.ui.control.ProgressDialog;
 import ua.bookloom.ui.dialog.ExportCompleteDialog;
-import ua.bookloom.ui.dialog.OpenAnotherBookPrompt;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.notify.ErrorPresenter;
 import ua.bookloom.ui.state.ChangeKind;
@@ -31,7 +30,6 @@ import ua.bookloom.ui.state.EditableTarget;
 import ua.bookloom.ui.state.ExportOutcome;
 import ua.bookloom.ui.state.LiveCalls;
 import ua.bookloom.ui.state.ResultsView;
-import ua.bookloom.ui.state.RunState;
 import ua.bookloom.ui.theme.ThemeController;
 
 /**
@@ -43,9 +41,6 @@ import ua.bookloom.ui.theme.ThemeController;
  * with a dialog over it is always rebuilt: TestFX hides every window after each test.
  */
 abstract class ConformanceTestBase extends ShellTestBase {
-
-    // A long stored project name (pair and quality appended), so the open-another question is fitted with one.
-    private static final String LONG_PROJECT_NAME = "Earth Gravity · EN → UK · 26b Max";
 
     private static @Nullable Showing lastShown;
 
@@ -187,9 +182,6 @@ abstract class ConformanceTestBase extends ShellTestBase {
             case UNSAVED_PROVIDER -> new SettingsPreparations(injector).askAboutUnsaved();
             case TEST_DIALOG -> new SettingsPreparations(injector).openTheTestDialog();
             case SWITCH_PROVIDER -> new SettingsPreparations(injector).askAboutSwitching();
-            case REPLACE_RUN ->
-                onFx(() -> injector.getInstance(OpenAnotherBookPrompt.class)
-                        .ask(LONG_PROJECT_NAME, "Dracula.epub", RunState.RUNNING, () -> {}, () -> {}));
         }
     }
 

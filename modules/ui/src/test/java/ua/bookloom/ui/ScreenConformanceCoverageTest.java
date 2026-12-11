@@ -30,7 +30,6 @@ class ScreenConformanceCoverageTest {
         "EXPORT",
         "ABOUT_DIALOG",
         "ERROR_DIALOG",
-        "REPLACE_RUN_DIALOG",
         "EXPORT_COMPLETE_DIALOG",
         "SETTINGS_SUMMARY",
         "SETTINGS_FORM_DIRTY",

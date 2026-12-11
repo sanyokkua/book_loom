@@ -40,7 +40,6 @@ import ua.bookloom.api.settings.ReviewModeChoice;
 import ua.bookloom.ui.dialog.ContinuePrompt;
 import ua.bookloom.ui.dialog.FindBookPrompt;
 import ua.bookloom.ui.dialog.ModelPickPrompt;
-import ua.bookloom.ui.dialog.OpenAnotherBookPrompt;
 import ua.bookloom.ui.dialog.RenamePrompt;
 import ua.bookloom.ui.dialog.SamePairPrompt;
 import ua.bookloom.ui.dialog.SwitchProviderPrompt;
@@ -251,12 +250,6 @@ public final class UiTestInjector {
         /** Where the graph says its logs are, and whether the detailed log is on. */
         public Builder diagnosticLog(final DiagnosticLog value) {
             launch.diagnosticLog(Objects.requireNonNull(value, "diagnosticLog"));
-            return this;
-        }
-
-        /** Replaces the real "Open another book?" card with this question, so the test can read what was asked. */
-        public Builder prompt(final OpenAnotherBookPrompt value) {
-            replacements.prompt = Objects.requireNonNull(value, "prompt");
             return this;
         }
 

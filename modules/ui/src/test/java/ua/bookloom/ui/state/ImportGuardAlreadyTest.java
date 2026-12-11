@@ -38,7 +38,6 @@ class ImportGuardAlreadyTest extends ImportGuardTestBase {
                 .isEqualTo(new ImportState.AlreadyInProjects("earth.epub", file, List.of(UK, PL), "Earth Gravity"));
         assertThat(projects.imports()).isEmpty();
         assertThat(projects.removedProjects()).isEmpty();
-        assertThat(prompt.asked()).isEmpty();
     }
 
     // The match is by content, so the same bytes under another name are the same book.
@@ -93,53 +92,32 @@ class ImportGuardAlreadyTest extends ImportGuardTestBase {
         assertThat(toasts.raised()).extracting(RecordingToasts.Raised::key).contains(MessageKey.TOAST_IMPORT_UNCHECKED);
     }
 
-    // The question comes first; only after "Open as a new project" is the file read and found to be a known book.
+    // IF a project being open skipped the lookup, THEN creating over a stored copy of the book would reset its
+    // segments.
     @Test
-    void openNew_openProjectAndTheSameBookDropped_asksFirstThenShowsAlreadyInProjects() throws IOException {
+    void requestImport_openProjectAndAStoredBookDropped_showsAlreadyInProjects() throws IOException {
         openFirstBook();
         final Path file = fileWithKnownContent("earth.epub");
         listTwoProjectsOfAbc();
 
         requestImport(file);
 
-        assertThat(prompt.asked()).hasSize(1);
-        assertThat(shown()).isInstanceOf(ImportState.Detected.class);
-
-        openNew();
-
         assertThat(shown()).isInstanceOf(ImportState.AlreadyInProjects.class);
         assertThat(projects.imports()).containsExactly(FRANKENSTEIN);
-    }
-
-    // IF replace skipped the lookup, THEN creating over another stored copy of the book would reset its segments.
-    @Test
-    void replace_fileIsStoredAsAnotherProject_showsAlreadyAndRemovesNothing() throws IOException {
-        openFirstBook();
-        final Path file = fileWithKnownContent("earth.epub");
-        projects.willList(List.of(summary("p1", OPEN_NAME, "other-hash"), summary("p2", PL, ABC_HASH)));
-
-        requestImport(file);
-        replace();
-
-        assertThat(shown())
-                .isEqualTo(new ImportState.AlreadyInProjects("earth.epub", file, List.of(PL), "Earth Gravity"));
         assertThat(projects.removedProjects()).isEmpty();
-        assertThat(projects.imports()).containsExactly(FRANKENSTEIN);
     }
 
-    // The project being replaced is no duplicate of itself: replacing it with the same book still goes ahead, and the
-    // import resets that same project, so removing it afterwards would delete the new import.
+    // The open project's own book is a stored copy too: dropping it again names it instead of resetting its segments.
     @Test
-    void replace_fileIsOnlyTheOpenProjectsOwnBook_importsItIntoTheSameProject() throws IOException {
+    void requestImport_theOpenProjectsOwnBookDropped_showsAlreadyInProjects() throws IOException {
         openFirstBook();
         final Path file = fileWithKnownContent("earth.epub");
-        projects.on(file, Result.ok(BookFixtures.frankensteinImport()));
         projects.willList(List.of(summary("p1", OPEN_NAME, ABC_HASH)));
 
         requestImport(file);
-        replace();
 
-        assertThat(projects.removedProjects()).isEmpty();
-        assertThat(projects.imports()).containsExactly(FRANKENSTEIN, file);
+        assertThat(shown())
+                .isEqualTo(new ImportState.AlreadyInProjects("earth.epub", file, List.of(OPEN_NAME), "Earth Gravity"));
+        assertThat(projects.imports()).containsExactly(FRANKENSTEIN);
     }
 }

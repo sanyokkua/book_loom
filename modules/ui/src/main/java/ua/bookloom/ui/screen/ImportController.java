@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
@@ -159,7 +160,7 @@ public final class ImportController {
             log.debug("drop carried {} files; opening the first and ignoring the rest", paths.size());
         }
         final Path first = paths.get(0);
-        // A folder is no book: said at once, before the open-another question or a refusal from deep in the reader.
+        // A folder is no book: said at once, before a run is stopped for it or a refusal from deep in the reader.
         if (Files.isDirectory(first)) {
             log.debug("drop refused: {} is a folder", first.getFileName());
             toasts.raise(ToastOccasion.IMPORT_FOLDER);
@@ -178,7 +179,13 @@ public final class ImportController {
         log.trace("import screen state {}", viewModel.state().get());
         Tips.install(messages, browseButton, MessageKey.IMPORT_BROWSE_TIP);
         browseButton.setOnAction(event -> chooseFile());
-        browseButton.disableProperty().bind(viewModel.opening());
+        // A book waiting for the run to stop is on its way, so no second one is taken meanwhile.
+        browseButton
+                .disableProperty()
+                .bind(viewModel
+                        .opening()
+                        .or(Bindings.createBooleanBinding(
+                                () -> viewModel.state().get() instanceof ImportState.Stopping, viewModel.state())));
         dropzone.setOnDragEntered(event -> markDropzone(isDroppable(event)));
         dropzone.setOnDragExited(event -> markDropzone(false));
         dropzone.setOnDragOver(this::onDragOver);
@@ -188,7 +195,7 @@ public final class ImportController {
     }
 
     private boolean isDroppable(final DragEvent event) {
-        return !viewModel.opening().get() && event.getDragboard().hasFiles();
+        return !browseButton.isDisabled() && event.getDragboard().hasFiles();
     }
 
     private void markDropzone(final boolean active) {

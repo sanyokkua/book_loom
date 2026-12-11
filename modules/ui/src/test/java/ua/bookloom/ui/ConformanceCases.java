@@ -38,7 +38,6 @@ final class ConformanceCases {
         NONE,
         ABOUT,
         ERROR_DIALOG,
-        REPLACE_RUN,
         EXPORT_COMPLETE,
         ADD_TERM,
         RESULTS,
@@ -140,13 +139,6 @@ final class ConformanceCases {
                     List.of(
                             new Part("#error-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
                             new Part("#error-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"))),
-            new Screen(
-                    "REPLACE_RUN_DIALOG",
-                    null,
-                    Overlay.REPLACE_RUN,
-                    List.of(
-                            new Part("#open-another-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
-                            new Part("#open-another-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"))),
             new Screen(
                     "EXPORT_COMPLETE_DIALOG",
                     null,

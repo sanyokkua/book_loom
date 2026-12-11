@@ -349,6 +349,32 @@ WHEN long model work in the background ends, the chip SHALL go and a message wit
 - **WHEN** the hidden names pass ends
 - **THEN** the chip is gone, a message offers `Review the results`, and no dialog opens by itself
 
+### Requirement: Open a book chosen while a project is open as a new project
+
+WHEN a book is chosen for import while a project is open, whatever its run state, the application SHALL open it as a new project without asking, and SHALL never remove the open project.
+
+**Source**: hand run 12.3, owner decision 2026-12-11 ("a new book always becomes a new project — never ask"), `docs/README.md#retired-specification-ids`. In plain words: the question "Open another book?" always had the same right answer, so it is gone; the earlier translation stays, saved, in Projects, and a translation is deleted only from Projects. The Import screen's side is book-import's ("Open another book as a new project while a project is open").
+
+#### Scenario: A finished translation stays in Projects
+
+- **WHEN** the translation `Earth Gravity · EN → UK` is finished and open, and `velk-chronicle.fb2` is dropped on Import
+- **THEN** no dialog is shown, `velk-chronicle.fb2` opens as a new project and the window shows its own state (no run), and `Earth Gravity · EN → UK` stays in Projects, finished
+
+#### Scenario: A paused translation stays paused
+
+- **WHEN** the translation of `earth-gravity.epub` is paused and `velk-chronicle.fb2` is chosen
+- **THEN** `velk-chronicle.fb2` opens as a new project and `Earth Gravity · EN → UK` stays in Projects, paused
+
+#### Scenario: A running translation is stopped before the new book opens
+
+- **WHEN** the translation of `earth-gravity.epub` is running and `velk.fb2` is chosen
+- **THEN** Import shows "Stopping the run… velk.fb2 opens once it has stopped.", the run is stopped and waited for, and only then does `velk.fb2` open while `Earth Gravity · EN → UK` stays in Projects and can be continued later
+
+#### Scenario: A book already stored is named, not imported
+
+- **WHEN** `Earth Gravity · EN → UK` is open and `earth-gravity.epub` is dropped again
+- **THEN** no dialog is shown, the verdict reads "Already in projects: Earth Gravity · EN → UK." and nothing is imported
+
 ## MODIFIED Requirements
 
 ### Requirement: Pin the run's banners above the content on every screen
@@ -718,6 +744,12 @@ WHILE long model work runs in the background, the screen it writes to SHALL be r
 - **THEN** Names & style is read-only under the banner `Names is running in the background`, `Show progress` opens Translating, and the screen is editable again when the Prepare stage ends
 
 ## REMOVED Requirements
+
+### Requirement: Ask before an import while a project is open
+
+**Reason**: The owner decided at hand run 12.3 (2026-12-11) that a new book always becomes a new project, never asked about: the question "Open another book?" had one right answer, and its "Replace and delete this translation" choice deleted a translation from the Import screen.
+
+**Migration**: "Open a book chosen while a project is open as a new project" does what "Open as a new project" did, with no question; a translation is deleted from Projects (Remove).
 
 ### Requirement: Show a chapter summary as a live-card row
 

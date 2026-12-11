@@ -47,6 +47,11 @@ The search box and the filters **All**, **In progress** and **Finished** narrow 
 Drag a book onto the screen, or press **Browse files...**. BookLoom reads it on this computer and gives a verdict,
 for example: "BookLoom can translate this book: 24 chapters, about 81,000 words. Your file is never changed."
 
+A new book always becomes a new project. If another project is open, it stays in Projects, saved, and nothing asks
+first. If its translation is running, BookLoom stops it first and shows "Stopping the run..." until it has stopped;
+you can continue it later from Projects. A paused or finished translation is left as it is. To delete a translation,
+use **Remove project...** on Projects.
+
 Other verdicts you may meet:
 
 | Verdict | What it means |
@@ -221,7 +226,6 @@ described in [Settings](settings.md).
 
 | Dialog | When it appears |
 |---|---|
-| Open another book? | You open a book while another project is open; **Open as a new project** keeps the old one |
 | This book already has a ... translation | You choose languages another project of this book already uses; open it, or name a second one |
 | AI model not answering | You continue a project and its model does not answer |
 | A different model is chosen | You continue a project with another model than it started with |

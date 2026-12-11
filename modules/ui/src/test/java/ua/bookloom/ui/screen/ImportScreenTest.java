@@ -27,7 +27,6 @@ import ua.bookloom.ui.ScriptedChatModelFactory;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.TooltipProbe;
 import ua.bookloom.ui.ViewNames;
-import ua.bookloom.ui.dialog.RecordingOpenAnotherBookPrompt;
 import ua.bookloom.ui.state.BookBriefViewModel;
 import ua.bookloom.ui.state.CurrentProject;
 import ua.bookloom.ui.state.ImportState;
@@ -56,11 +55,7 @@ class ImportScreenTest extends TranslatingScreenTestBase {
 
     @Override
     protected Injector createInjector(final Locale locale) {
-        return runGraph(locale)
-                .models(chatModels)
-                .prompt(prompt)
-                .errorPresenter(errors)
-                .build();
+        return runGraph(locale).models(chatModels).errorPresenter(errors).build();
     }
 
     private void pressAutoAndAwaitTheRun() throws Exception {
@@ -259,25 +254,64 @@ class ImportScreenTest extends TranslatingScreenTestBase {
         assertThat(state()).isInstanceOf(ImportState.Detected.class);
     }
 
-    // IF a drop on the import screen skipped the guard, THEN a second book would replace the open project unasked.
+    // IF a drop while a finished project is open still asked first, THEN a new book would wait on a question whose
+    // only safe answer is always the same; and IF it replaced the open project, THEN a finished translation would go.
     @Test
-    void openDropped_projectOpenAndRunPaused_asksTheQuestionAndImportsNothingYet() throws TimeoutException {
+    void openDropped_finishedProjectOpen_opensTheBookAsANewProjectWithoutAsking() throws TimeoutException {
         final Path first = dir.resolve("Frankenstein.epub");
         final Path second = dir.resolve("Dracula.epub");
         projects.on(first, Result.ok(BookFixtures.frankensteinImport()));
+        projects.on(second, Result.ok(BookFixtures.imported("p2", BookFormat.EPUB, "en", "Dracula", "Bram Stoker", 5)));
         openImport();
         openBook(first);
         final StateMirror mirror = injector.getInstance(StateMirror.class);
         mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
-        mirror.publishRunState(RunState.PAUSED);
-        awaitFx(() -> mirror.runState().get() == RunState.PAUSED);
+        mirror.publishRunState(RunState.COMPLETED);
+        awaitFx(() -> mirror.runState().get() == RunState.COMPLETED);
 
         onFx(() -> injector.getInstance(ImportController.class).openDropped(List.of(second)));
+        awaitFx(() -> projects.imports().size() == 2 && !viewModel().opening().get());
 
-        assertThat(prompt.asked())
-                .containsExactly(
-                        new RecordingOpenAnotherBookPrompt.Asked("Frankenstein.epub", "Dracula.epub", RunState.PAUSED));
+        assertThat(scene.getRoot().lookup(".dialog-card"))
+                .as("no question is asked")
+                .isNull();
+        assertThat(projects.imports()).containsExactly(first, second);
+        assertThat(projects.removedProjects()).isEmpty();
+        assertThat(textOf("import-row-file")).contains("Dracula.epub");
+    }
+
+    // IF the screen said nothing while the run stopped, THEN the drop would seem lost; IF it took a second book
+    // meanwhile, THEN two books would race to be the open one.
+    @Test
+    void openDropped_projectOpenAndRunRunning_saysTheRunIsStoppingThenOpensTheBook() throws TimeoutException {
+        final Path first = dir.resolve("Frankenstein.epub");
+        final Path second = dir.resolve("Dracula.epub");
+        projects.on(first, Result.ok(BookFixtures.frankensteinImport()));
+        projects.on(second, Result.ok(BookFixtures.imported("p2", BookFormat.EPUB, "en", "Dracula", "Bram Stoker", 5)));
+        openImport();
+        openBook(first);
+        final StateMirror mirror = injector.getInstance(StateMirror.class);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
+        mirror.publishRunState(RunState.RUNNING);
+        awaitFx(() -> mirror.runState().get() == RunState.RUNNING);
+
+        onFx(() -> injector.getInstance(ImportController.class).openDropped(List.of(second)));
+        awaitFx(() -> state() instanceof ImportState.Stopping);
+
+        assertThat(textOf("import-verdict-text"))
+                .isEqualTo("Stopping the run... Dracula.epub opens once it has stopped.");
+        assertThat(isShown("import-verdict-bar")).isTrue();
+        assertThat(optional("import-verdict-cancel")).isNull();
+        assertThat(button("import-browse").isDisabled()).isTrue();
+        assertThat(scene.getRoot().lookup(".dialog-card")).isNull();
         assertThat(projects.imports()).containsExactly(first);
+
+        mirror.publishRunState(RunState.STOPPED);
+        awaitFx(() -> projects.imports().size() == 2 && !viewModel().opening().get());
+
+        assertThat(projects.imports()).containsExactly(first, second);
+        assertThat(projects.removedProjects()).isEmpty();
+        assertThat(textOf("import-row-file")).contains("Dracula.epub");
     }
 
     // IF the open book were held by the screen instead of the view model, THEN leaving and returning would forget it

@@ -36,7 +36,6 @@ class StartAdviceLinesTest extends BookBriefScreenTestBase {
     protected Injector createInjector(final Locale locale) {
         return UiTestInjector.builder(locale)
                 .projects(projects)
-                .prompt(prompt)
                 .errorPresenter(errors)
                 .capabilities(capabilities)
                 .build();

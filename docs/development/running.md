@@ -49,8 +49,8 @@ Settings.
 To verify a provider, open Settings › Providers: it checks the connection, then the models, then runs a test
 inference, and shows how long each took. Choose a model and start. Pause and Stop also abort the request in flight.
 
-The window translates one book at a time. Opening another book while a translation runs or is paused asks first and
-stops it. The finished segments are saved, and the run continues from Projects. The Projects screen lists, opens,
+The window translates one book at a time. Opening another book opens it as a new project without asking; a translation
+that is still running is stopped first. The finished segments are saved, and the run continues from Projects. The Projects screen lists, opens,
 continues, renames and removes stored projects.
 
 ### Review mode

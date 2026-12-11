@@ -1321,6 +1321,8 @@ public enum MessageKey {
     IMPORT_WORDS_ABOUT("import.words.about"),
     /** Verdict line while a book is being read. */
     IMPORT_VERDICT_READING("import.verdict.reading"),
+    /** Verdict line while the open project's run stops before the chosen book opens; argument 0 is the file chosen. */
+    IMPORT_VERDICT_STOPPING("import.verdict.stopping"),
     /** Button beside the reading line that abandons the import. */
     IMPORT_VERDICT_CANCEL("import.verdict.cancel"),
     /** Hover explanation of the control labelled by {@link #IMPORT_VERDICT_CANCEL}. */
@@ -2678,26 +2680,6 @@ public enum MessageKey {
     MODEL_FILTER_TIP("model.filter.prompt.tip"),
     /** Sentence shown when the typed filter hides every model: the typed text. */
     MODEL_FILTER_NONE("model.filter.none"),
-    /** Title of the question asked when a book is chosen while a project is open. */
-    DIALOG_OPEN_ANOTHER_TITLE("dialog.openAnother.title"),
-    /** Body of that question; argument 0 is the open project's name, argument 1 the file chosen. */
-    DIALOG_OPEN_ANOTHER_BODY("dialog.openAnother.body"),
-    /** Note added while a run is going: it is stopped before either answer is carried out. */
-    DIALOG_OPEN_ANOTHER_RUNNING("dialog.openAnother.running"),
-    /** Default button: keep the open project and open the book as a new one. */
-    DIALOG_OPEN_ANOTHER_NEW("dialog.openAnother.new"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_OPEN_ANOTHER_NEW}. */
-    DIALOG_OPEN_ANOTHER_NEW_TIP("dialog.openAnother.new.tip"),
-    /** Destructive button: delete the open project and open the book in its place. */
-    DIALOG_OPEN_ANOTHER_REPLACE("dialog.openAnother.replace"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_OPEN_ANOTHER_REPLACE}. */
-    DIALOG_OPEN_ANOTHER_REPLACE_TIP("dialog.openAnother.replace.tip"),
-    /** Button that closes the question and changes nothing. */
-    DIALOG_OPEN_ANOTHER_CANCEL("dialog.openAnother.cancel"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_OPEN_ANOTHER_CANCEL}. */
-    DIALOG_OPEN_ANOTHER_CANCEL_TIP("dialog.openAnother.cancel.tip"),
-    /** Line shown while the run is stopped for the answer. */
-    DIALOG_OPEN_ANOTHER_STOPPING("dialog.openAnother.stopping"),
     /** Title of the question asked before starting with glossary entries that have no target. */
     DIALOG_NO_TARGET_TITLE("dialog.noTarget.title"),
     /** Body of that question; argument 0 is the number of entries without a target. */

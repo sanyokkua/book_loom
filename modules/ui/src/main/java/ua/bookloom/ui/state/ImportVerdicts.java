@@ -37,6 +37,8 @@ public final class ImportVerdicts {
                 switch (state) {
                     case ImportState.Idle _ -> Optional.empty();
                     case ImportState.Opening _ -> line(Kind.READING, messages.get(MessageKey.IMPORT_VERDICT_READING));
+                    case ImportState.Stopping stopping ->
+                        line(Kind.STOPPING, messages.get(MessageKey.IMPORT_VERDICT_STOPPING, stopping.fileName()));
                     case ImportState.Detected detected -> detected(messages, detected);
                     case ImportState.DrmBlocked blocked -> line(Kind.DRM, drm(messages, blocked));
                     case ImportState.Unsupported unsupported ->

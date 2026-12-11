@@ -190,7 +190,7 @@ class ImportVerdictScreenTest extends ImportScreenTestBase {
                 .isEqualTo("Already in projects: Earth Gravity · EN → UK, Earth Gravity · EN → PL.");
         assertThat(button("import-verdict-show").getText()).isEqualTo("Show them");
         assertThat(optional("import-continue")).isNull();
-        assertThat(optional("open-another-card")).isNull();
+        assertThat(scene.getRoot().lookup(".dialog-card")).isNull();
         assertThat(projects.imports()).isEmpty();
         assertThat(projects.removedProjects()).isEmpty();
     }

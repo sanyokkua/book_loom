@@ -14,6 +14,8 @@ public record ImportVerdict(Kind kind, String text) {
     public enum Kind {
         /** A book is being read; the line carries a bar and Cancel. */
         READING,
+        /** The open project's run is stopping before the chosen book opens; the line carries a bar. */
+        STOPPING,
         /** The book can be translated. */
         READY,
         /** The book can be translated, but its details and its chapters name two languages. */

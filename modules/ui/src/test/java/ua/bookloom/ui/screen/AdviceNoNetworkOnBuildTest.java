@@ -51,7 +51,6 @@ class AdviceNoNetworkOnBuildTest extends BookBriefScreenTestBase {
                 AdviceReports.advice(LanguageState.NOT_DECLARED, LanguageState.NOT_DECLARED, false, "Llama 3.1"));
         return UiTestInjector.builder(locale)
                 .projects(projects)
-                .prompt(prompt)
                 .errorPresenter(errors)
                 .settings(settings)
                 .capabilities(capabilities)

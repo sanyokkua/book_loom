@@ -57,6 +57,38 @@ WHEN `Translate automatically` is pressed, the application SHALL open the Transl
 - **WHEN** no target language was ever used and `Translate automatically` is pressed on Import
 - **THEN** the dialog "Translate into which language?" of the `app-shell` capability opens, and the run starts when a language is chosen
 
+### Requirement: Open another book as a new project while a project is open
+
+WHEN a book is dropped or chosen on the import screen while a project is open, the application SHALL open it as a new project without asking, SHALL never remove the open project, and SHALL show the new book's own state.
+
+**Source**: hand run 12.3, owner decision 2026-12-11 ("a new book always becomes a new project — never ask"), `docs/README.md#retired-specification-ids`. In plain words: a second book never destroys the first project and never waits on a question: it becomes a project of its own, and the first one stays in Projects, where it can be continued or deleted.
+
+#### Scenario: Dropping a second book opens it as a new project
+
+- **WHEN** the translation `Earth Gravity · EN → UK` is finished and open, and `velk-chronicle.fb2` is dropped
+- **THEN** no dialog appears, `velk-chronicle.fb2` opens as a new project and is reported on Import, and `Earth Gravity · EN → UK` is still listed on Projects with its progress
+
+#### Scenario: Choosing a file does the same
+
+- **WHEN** the project `Earth Gravity · EN → UK` is open and the person picks `velk.fb2` with Choose a file…
+- **THEN** `velk.fb2` opens as a new project without a question
+
+#### Scenario: A running translation is stopped before the new book opens
+
+- **WHEN** the translation of `earth-gravity.epub` is running and `velk.fb2` is dropped
+- **THEN** the verdict line reads "Stopping the run… velk.fb2 opens once it has stopped." and Choose a file… is disabled, the run is stopped and waited for, and only then does `velk.fb2` open while `Earth Gravity · EN → UK` stays in Projects and can be continued later
+- **AND** the line has a moving bar and no Cancel, and a book dropped while the run stops is not opened
+
+#### Scenario: A paused or stopped translation is left as it is
+
+- **WHEN** the translation of `earth-gravity.epub` is paused, or stopped, and `velk.fb2` is dropped
+- **THEN** `velk.fb2` opens at once as a new project, nothing is cancelled, and `Earth Gravity · EN → UK` stays in Projects paused (or stopped), to be continued later
+
+#### Scenario: A book already stored is named, not imported
+
+- **WHEN** `Earth Gravity · EN → UK` is open and its own `earth-gravity.epub` is dropped again
+- **THEN** the verdict reads "Already in projects: Earth Gravity · EN → UK." and nothing is imported
+
 ## MODIFIED Requirements
 
 ### Requirement: Show the book's details in an About this book fold that opens with the book
@@ -178,8 +210,8 @@ The import screen SHALL accept a book from the file picker or dropped onto its f
 
 #### Scenario: Opening a second book replaces the first
 
-- **WHEN** the project `Earth Gravity · EN → UK` is open, `velk.fb2` is dropped and the person chooses "Replace and delete this translation" in the dialog "Open another book?"
-- **THEN** `velk.fb2` replaces the book of the open project, and the translation of `Earth Gravity · EN → UK` is deleted
+- **WHEN** the project `Earth Gravity · EN → UK` is open and `velk.fb2` is dropped
+- **THEN** no question is asked and `velk.fb2` replaces it as the open book, as a new project, while `Earth Gravity · EN → UK` stays in Projects with its translation ("Open another book as a new project while a project is open")
 
 #### Scenario: Cancel releases the book
 
@@ -187,6 +219,14 @@ The import screen SHALL accept a book from the file picker or dropped onto its f
 - **THEN** the book is released and the screen shows only the drop zone
 - **AND** the Book Brief reports that no book is open
 - **AND** the project this import stored new is removed, so it is not listed in Projects; a project that was stored before this import, or one a run already decided segments in, is kept
+
+## REMOVED Requirements
+
+### Requirement: Ask before another book is opened while a project is open
+
+**Reason**: The owner decided at hand run 12.3 (2026-12-11) that a new book always becomes a new project, never asked about: the question "Open another book?" had one right answer, and its "Replace and delete this translation" choice deleted a translation from the Import screen.
+
+**Migration**: "Open another book as a new project while a project is open" does what "Open as a new project" did, with no question; a translation is deleted from Projects (Remove).
 
 ## RENAMED Requirements
 

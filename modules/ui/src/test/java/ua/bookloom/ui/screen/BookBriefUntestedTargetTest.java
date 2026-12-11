@@ -20,7 +20,6 @@ class BookBriefUntestedTargetTest extends BookBriefScreenTestBase {
     protected Injector createInjector(final Locale locale) {
         return UiTestInjector.builder(locale)
                 .projects(projects)
-                .prompt(prompt)
                 .languages("uk"::equals)
                 .build();
     }

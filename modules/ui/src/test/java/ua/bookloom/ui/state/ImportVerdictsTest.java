@@ -33,6 +33,10 @@ class ImportVerdictsTest {
         return Stream.of(
                 Arguments.of(new ImportState.Opening("book.epub"), Kind.READING, "Reading..."),
                 Arguments.of(
+                        new ImportState.Stopping("velk-chronicle.fb2"),
+                        Kind.STOPPING,
+                        "Stopping the run... velk-chronicle.fb2 opens once it has stopped."),
+                Arguments.of(
                         new ImportState.Detected(card(5, 4_149), null),
                         Kind.READY,
                         "BookLoom can translate this book: 5 chapters, about 4,100 words. Your file is never changed."),
@@ -133,7 +137,10 @@ class ImportVerdictsTest {
                 Arguments.of(
                         new ImportState.Unsupported("notes.xyz", null),
                         "Формат notes.xyz не підтримується. Програма читає EPUB, FB2, Markdown і простий текст."),
-                Arguments.of(new ImportState.NoText("empty.txt"), "У цій книзі немає тексту для перекладу."));
+                Arguments.of(new ImportState.NoText("empty.txt"), "У цій книзі немає тексту для перекладу."),
+                Arguments.of(
+                        new ImportState.Stopping("velk-chronicle.fb2"),
+                        "Зупиняємо переклад... velk-chronicle.fb2 відкриється, щойно він зупиниться."));
     }
 
     // IF the Ukrainian words were missing or fell back to English, THEN a Ukrainian window would mix languages.

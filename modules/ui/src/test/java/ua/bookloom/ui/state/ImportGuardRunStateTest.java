@@ -13,12 +13,10 @@ import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.PauseReason;
 import ua.bookloom.api.pipeline.Paused;
-import ua.bookloom.ui.dialog.RecordingOpenAnotherBookPrompt.Asked;
 
 /**
- * What the two answers of "Open another book?" do to the translation: a running run is stopped first and waited for
- * (it can be continued from Projects later), a paused or stopped one is left as it is by "Open as a new project", and
- * "Replace" ends the run because its project is deleted.
+ * What opening another book does to the open project's translation: a running run is stopped first and waited for (it
+ * can be continued from Projects later), a paused, stopped or finished one is left as it is.
  */
 class ImportGuardRunStateTest extends ImportGuardTestBase {
 
@@ -44,64 +42,63 @@ class ImportGuardRunStateTest extends ImportGuardTestBase {
         awaitState(RunState.STOPPED);
     }
 
-    // IF a finished run skipped the question, THEN the open project would be replaced without being asked about.
+    // IF a finished run still held the new book back, THEN the drop would seem to do nothing.
     @Test
-    void requestImport_runCompleted_stillAsks() throws Exception {
+    void requestImport_runCompleted_opensTheBookAtOnceAndClearsTheFinishedRun() throws Exception {
         runUntil(null);
         job.finish(Result.ok(completedReport(9)));
         awaitState(RunState.COMPLETED);
 
         requestImport(DRACULA);
 
-        assertThat(prompt.asked()).containsExactly(new Asked(OPEN_NAME, "Dracula.epub", RunState.COMPLETED));
-        assertThat(projects.imports()).containsExactly(FRANKENSTEIN);
-    }
-
-    @ParameterizedTest
-    @CsvSource(
-            value = {"RUNNING,", "PAUSED,REQUESTED", "PAUSED,ON_ERROR"},
-            nullValues = "")
-    void requestImport_runCanContinue_asksWithTheRunStateAndChangesNothing(
-            final RunState expected, final PauseReason reason) throws Exception {
-        runUntil(reason);
-
-        requestImport(DRACULA);
-
-        assertThat(prompt.asked()).containsExactly(new Asked(OPEN_NAME, "Dracula.epub", expected));
         assertThat(job.calls()).doesNotContain("cancel");
-        assertThat(projects.imports()).containsExactly(FRANKENSTEIN);
-        assertThat(state()).isEqualTo(expected);
+        assertThat(projects.imports()).containsExactly(FRANKENSTEIN, DRACULA);
+        assertThat(projects.removedProjects()).isEmpty();
+        // The finished run belongs to the project left behind; the new book shows its own state.
+        assertThat(state()).isEqualTo(RunState.IDLE);
     }
 
     // The run cannot keep running beside a second book, so it is stopped and waited for; Projects continues it later.
     @Test
-    void openNew_runIsRunning_stopsTheRunFirstThenOpensTheBookKeepingTheProject() throws Exception {
+    void requestImport_runIsRunning_stopsTheRunFirstThenOpensTheBookKeepingTheProject() throws Exception {
         runUntil(null);
-        requestImport(DRACULA);
 
-        openNew();
+        requestImport(DRACULA);
 
         assertThat(job.calls().stream().filter("cancel"::equals)).hasSize(1);
         assertThat(projects.imports())
                 .as("nothing opens while the run is stopping")
                 .containsExactly(FRANKENSTEIN);
-        assertThat(prompt.dismissals()).isZero();
+        assertThat(shown()).isEqualTo(new ImportState.Stopping("Dracula.epub"));
 
         job.finish(Result.ok(cancelledReport()));
         awaitOpened();
 
-        assertThat(prompt.dismissals()).isEqualTo(1);
         assertThat(projects.imports()).containsExactly(FRANKENSTEIN, DRACULA);
         assertThat(projects.removedProjects()).isEmpty();
+        assertThat(shown()).isInstanceOf(ImportState.Detected.class);
+    }
+
+    // IF a second drop went through while the first waited, THEN two books would race to be the open one.
+    @Test
+    void requestImport_whileAnEarlierBookWaitsForTheStop_isIgnored() throws Exception {
+        runUntil(null);
+        requestImport(DRACULA);
+
+        requestImport(FRANKENSTEIN);
+        job.finish(Result.ok(cancelledReport()));
+        awaitOpened();
+
+        assertThat(projects.imports()).containsExactly(FRANKENSTEIN, DRACULA);
     }
 
     // A paused run is already not running, so it stays paused and nothing is cancelled.
-    @Test
-    void openNew_runIsPaused_opensTheBookAtOnceAndLeavesTheRunPaused() throws Exception {
-        runUntil(PauseReason.REQUESTED);
-        requestImport(DRACULA);
+    @ParameterizedTest
+    @CsvSource({"REQUESTED", "ON_ERROR"})
+    void requestImport_runIsPaused_opensTheBookAtOnceAndLeavesTheRunPaused(final PauseReason reason) throws Exception {
+        runUntil(reason);
 
-        openNew();
+        requestImport(DRACULA);
 
         assertThat(job.calls()).doesNotContain("cancel");
         assertThat(projects.imports()).containsExactly(FRANKENSTEIN, DRACULA);
@@ -110,41 +107,14 @@ class ImportGuardRunStateTest extends ImportGuardTestBase {
     }
 
     @Test
-    void openNew_runIsStopped_opensTheBookAtOnceAndLeavesTheStoppedRunBehind() throws Exception {
+    void requestImport_runIsStopped_opensTheBookAtOnceAndLeavesTheStoppedRunBehind() throws Exception {
         stopRun();
-        requestImport(DRACULA);
 
-        openNew();
+        requestImport(DRACULA);
 
         assertThat(job.calls()).doesNotContain("cancel");
         assertThat(projects.imports()).containsExactly(FRANKENSTEIN, DRACULA);
         // The stopped run belongs to the project left behind; the new book shows its own state.
-        assertThat(state()).isEqualTo(RunState.IDLE);
-    }
-
-    @ParameterizedTest
-    @CsvSource(
-            value = {"NONE", "REQUESTED", "ON_ERROR"},
-            nullValues = "NONE")
-    void replace_runCanContinue_cancelsOnceThenRemovesTheProjectAndOpensTheBook(final PauseReason reason)
-            throws Exception {
-        runUntil(reason);
-        requestImport(DRACULA);
-
-        replace();
-
-        assertThat(job.calls().stream().filter("cancel"::equals)).hasSize(1);
-        assertThat(projects.removedProjects())
-                .as("nothing is deleted while the run stops")
-                .isEmpty();
-        assertThat(projects.imports()).containsExactly(FRANKENSTEIN);
-
-        job.finish(Result.ok(cancelledReport()));
-        awaitOpened();
-
-        assertThat(projects.removedProjects()).containsExactly("p1");
-        assertThat(projects.events()).containsSubsequence("import Dracula.epub", "remove p1");
-        assertThat(prompt.dismissals()).isEqualTo(1);
         assertThat(state()).isEqualTo(RunState.IDLE);
     }
 

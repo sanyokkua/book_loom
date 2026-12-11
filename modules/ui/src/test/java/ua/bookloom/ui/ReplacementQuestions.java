@@ -5,7 +5,6 @@ import org.jspecify.annotations.Nullable;
 import ua.bookloom.ui.dialog.ContinuePrompt;
 import ua.bookloom.ui.dialog.FindBookPrompt;
 import ua.bookloom.ui.dialog.ModelPickPrompt;
-import ua.bookloom.ui.dialog.OpenAnotherBookPrompt;
 import ua.bookloom.ui.dialog.RenamePrompt;
 import ua.bookloom.ui.dialog.SamePairPrompt;
 import ua.bookloom.ui.dialog.SwitchProviderPrompt;
@@ -17,9 +16,6 @@ import ua.bookloom.ui.state.RowOpener;
 
 /** The questions and choosers a test graph replaces with its own fakes; each stays real unless set. */
 final class ReplacementQuestions {
-
-    @Nullable
-    OpenAnotherBookPrompt prompt;
 
     @Nullable
     ContinuePrompt continuePrompt;
@@ -56,7 +52,6 @@ final class ReplacementQuestions {
 
     Module module() {
         return binder -> {
-            UiTestBindings.bindIfSet(binder, OpenAnotherBookPrompt.class, prompt);
             UiTestBindings.bindIfSet(binder, ContinuePrompt.class, continuePrompt);
             UiTestBindings.bindIfSet(binder, ModelPickPrompt.class, modelPickPrompt);
             UiTestBindings.bindIfSet(binder, SwitchProviderPrompt.class, switchProviderPrompt);
