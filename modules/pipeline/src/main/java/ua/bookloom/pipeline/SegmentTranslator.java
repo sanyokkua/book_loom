@@ -278,7 +278,7 @@ public final class SegmentTranslator {
             return draft(whole);
         }
         return switch (OversizedSplit.plan(segment, shown, prompts.sourceLanguage(), budgetTokens, splitter)) {
-            case OversizedSplit.Pieces(var pieces) -> translatePieces(whole, pieces);
+            case OversizedSplit.Pieces(var pieces) -> translatePieces(whole, pieces, splitter);
             case OversizedSplit.Unsplittable _ -> unsplittable(whole, estimate, budgetTokens);
         };
     }
@@ -296,14 +296,15 @@ public final class SegmentTranslator {
     }
 
     /** Drafts each piece with the segment's own context, joins the replies in order and gates them once. */
-    private Result<DraftOutcome> translatePieces(final DraftAttempt attempt, final List<String> pieces) {
+    private Result<DraftOutcome> translatePieces(
+            final DraftAttempt attempt, final List<String> pieces, final SentenceSplitter splitter) {
         final Segment segment = attempt.segment();
         log.debug("Translating segment id={} in {} pieces", segment.id(), pieces.size());
-        final PieceRedraft redraft =
-                (findings, redraftCalls) -> PieceDrafter.redraft(this, attempt, pieces, findings, redraftCalls);
+        final PieceRedraft redraft = (findings, redraftCalls) ->
+                PieceDrafter.redraft(this, attempt, pieces, findings, splitter, redraftCalls);
         final DraftAttempt whole = attempt.redraftedBy(redraft);
         final Result<PieceDrafter.Piece> drafted = new PieceDrafter(
-                        this, calls, attempt.extraInstruction(), attempt.lowerTemperature())
+                        this, calls, splitter, attempt.extraInstruction(), attempt.lowerTemperature())
                 .draftAll(attempt, pieces);
         if (drafted.isErr()) {
             return replies.decideModelError(whole, Objects.requireNonNull(drafted.error()));

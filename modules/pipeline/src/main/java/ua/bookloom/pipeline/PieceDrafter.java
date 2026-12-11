@@ -9,9 +9,12 @@ import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Segment;
+import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.project.QaFinding;
+import ua.bookloom.pipeline.chunk.OversizedSplit;
+import ua.bookloom.pipeline.chunk.TokenEstimator;
 import ua.bookloom.pipeline.heal.RepairReply;
 import ua.bookloom.pipeline.prompt.DraftReplyParser.ParsedReply;
 import ua.bookloom.pipeline.prompt.DraftReplyParser.ReplyKind;
@@ -21,7 +24,9 @@ import ua.bookloom.pipeline.run.PauseDecider;
 
 /**
  * Drafts one piece of an oversized segment: one call and the draft step's one structural re-ask; a piece whose
- * tokens differ is left to the joined segment's code repairs. Whole-segment unmasking and the decision
+ * tokens differ is left to the joined segment's code repairs. A piece whose reply is still unusable is cut smaller at
+ * its sentence ends once and each part asked, because a model that fails a long piece now and then would otherwise
+ * leave the whole paragraph untranslated for that one reply. Whole-segment unmasking and the decision
  * stay with {@link SegmentTranslator}, because the pieces only make sense joined. One drafter drafts every piece
  * under the same extra instruction and temperature choice, through the same seam.
  */
@@ -42,16 +47,19 @@ final class PieceDrafter {
 
     private final SegmentTranslator owner;
     private final ModelCalls calls;
+    private final SentenceSplitter splitter;
     private final String extraInstruction;
     private final boolean lowerTemperature;
 
     PieceDrafter(
             final SegmentTranslator owner,
             final ModelCalls calls,
+            final SentenceSplitter splitter,
             final String extraInstruction,
             final boolean lowerTemperature) {
         this.owner = Objects.requireNonNull(owner, "owner");
         this.calls = Objects.requireNonNull(calls, "calls");
+        this.splitter = Objects.requireNonNull(splitter, "splitter");
         this.extraInstruction = Objects.requireNonNull(extraInstruction, "extraInstruction");
         this.lowerTemperature = lowerTemperature;
     }
@@ -68,6 +76,7 @@ final class PieceDrafter {
             final DraftAttempt whole,
             final List<String> pieces,
             final List<QaFinding> findings,
+            final SentenceSplitter splitter,
             final ModelCalls calls) {
         final Segment segment = whole.segment();
         final String instruction = findings.stream().map(QaFinding::note).collect(Collectors.joining("\n"));
@@ -75,7 +84,8 @@ final class PieceDrafter {
         if (log.isTraceEnabled()) {
             log.trace("Extra instruction segmentId={} instruction={}", segment.id(), instruction);
         }
-        final Result<Piece> drafted = new PieceDrafter(owner, calls, instruction, false).draftAll(whole, pieces);
+        final Result<Piece> drafted =
+                new PieceDrafter(owner, calls, splitter, instruction, false).draftAll(whole, pieces);
         if (drafted.isErr()) {
             final AppError error = Objects.requireNonNull(drafted.error());
             return PauseDecider.route(error) == PauseDecider.Route.FLAG_AT_ONCE
@@ -92,21 +102,24 @@ final class PieceDrafter {
     /**
      * Drafts every piece in order and joins the replies.
      *
-     * @return the joined, stripped translation, the first piece's reply the step cannot use, or the error a call
-     *     answered
+     * @return the joined, stripped translation, the first piece's reply the step cannot use even cut smaller, or the
+     *     error a call answered
      */
     Result<Piece> draftAll(final DraftAttempt whole, final List<String> pieces) {
-        final Segment segment = whole.segment();
         log.debug(
                 "Drafting pieces segmentId={} pieces={} hasExtraInstruction={} lowerTemperature={}",
-                segment.id(),
+                whole.segment().id(),
                 pieces.size(),
                 !extraInstruction.isEmpty(),
                 lowerTemperature);
+        return joined(whole, pieces, true);
+    }
+
+    // The parts of a piece cut smaller are not cut again, so one unusable piece costs at most its parts' calls more.
+    private Result<Piece> joined(final DraftAttempt whole, final List<String> pieces, final boolean mayCut) {
         final List<String> replies = new ArrayList<>();
         for (final String piece : pieces) {
-            final Result<Piece> drafted =
-                    draft(whole.ofPiece(pieceOf(segment, piece), extraInstruction, lowerTemperature));
+            final Result<Piece> drafted = mayCut ? draftOrCut(whole, piece) : draft(whole, piece);
             if (drafted.isErr()) {
                 return drafted;
             }
@@ -118,6 +131,45 @@ final class PieceDrafter {
             }
         }
         return Result.ok(new Text(String.join("", replies).strip()));
+    }
+
+    /** The piece's draft, or, when its reply is unusable, the joined drafts of its smaller parts. */
+    private Result<Piece> draftOrCut(final DraftAttempt whole, final String piece) {
+        final Result<Piece> drafted = draft(whole, piece);
+        if (drafted.isErr()) {
+            return drafted;
+        }
+        return switch (Objects.requireNonNull(drafted.data())) {
+            case Text _ -> drafted;
+            case Unusable(final AppError unusable) -> cutSmaller(whole, piece, unusable, drafted);
+        };
+    }
+
+    private Result<Piece> cutSmaller(
+            final DraftAttempt whole, final String piece, final AppError unusable, final Result<Piece> drafted) {
+        final Segment segment = whole.segment();
+        final String language = owner.prompts().sourceLanguage();
+        final int half = Math.max(1, TokenEstimator.estimate(piece, language) / 2);
+        return switch (OversizedSplit.plan(segment, piece, language, half, splitter)) {
+            case OversizedSplit.Unsplittable _ -> {
+                log.debug(
+                        "Unusable piece cannot be cut smaller segmentId={} pieceLength={} code={}",
+                        segment.id(),
+                        piece.length(),
+                        unusable.code());
+                yield drafted;
+            }
+            case OversizedSplit.Pieces(final List<String> parts) -> {
+                log.warn(
+                        "Cutting an unusable piece of an oversized segment smaller segmentId={} pieceLength={}"
+                                + " parts={} code={}",
+                        segment.id(),
+                        piece.length(),
+                        parts.size(),
+                        unusable.code());
+                yield joined(whole, parts, false);
+            }
+        };
     }
 
     /** A copy of the segment whose masked text is one piece, so the prompt states that piece's own tokens. */
@@ -143,7 +195,8 @@ final class PieceDrafter {
     }
 
     /** The piece's draft, or the error the model call answered. */
-    private Result<Piece> draft(final DraftAttempt attempt) {
+    private Result<Piece> draft(final DraftAttempt whole, final String text) {
+        final DraftAttempt attempt = whole.ofPiece(pieceOf(whole.segment(), text), extraInstruction, lowerTemperature);
         final Segment piece = attempt.segment();
         log.debug(
                 "Drafting piece segmentId={} pieceLength={}",

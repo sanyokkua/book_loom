@@ -96,8 +96,10 @@ The job (`TranslationJobImpl`, one job thread) walks the pending paragraphs in r
 
 - **Chunks.** `run/ChunkPlanner` packs paragraphs into chunks. A chunk closes when the next paragraph would exceed the
   model's budget for the current part (`context/WindowBudgets`) and at every chapter boundary, so no batch spans two
-  chapters. A paragraph larger than the budget alone is split (`chunk/OversizedSplit`). Token counts are estimates
-  from character counts (`chunk/TokenEstimator`).
+  chapters. A paragraph larger than the budget alone is split at sentence ends (`chunk/OversizedSplit`) and its pieces
+  drafted one by one (`PieceDrafter`); a piece whose reply is still unusable after its re-ask is cut once more into
+  parts of about half its size, so one unreadable reply does not leave the paragraph untranslated. Token counts are
+  estimates from character counts (`chunk/TokenEstimator`).
 - **Batches.** Drafts go out as one JSON batch (`batch/BatchDrafter`, `batch/BatchReplyParser`). The batch size comes
   from the model's profile; an unknown model gets 2. `chunk/BatchSizeController` halves the batch after a wrong,
   missing or merged id and grows it back one item after a clean streak, never above the start size. Why small
