@@ -142,8 +142,8 @@ which candidates are names**) under them, and what the model is asked now. Calls
 run. The **Activity log** records every decision.
 
 If Proofread has not read every window when a run stops or ends, the Live line says how many it did read, for example
-"Proofread has read 22 of 24 windows; Continue translation reads the other 2 windows." The Export screen gives the same
-count in its warning.
+"Proofread has read 22 of 24 windows; Continue translation reads the other 2 windows." The Stopped title and the
+banner of a reopened project say the same, and the Export screen gives the same count in its warning.
 
 - **Pause** cancels the request in flight and waits. That request is sent again on **Resume**; nothing decided is
   lost.

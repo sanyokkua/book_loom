@@ -127,12 +127,12 @@ public record RunStateView(
                 : Text.of(MessageKey.RUN_TITLE_FINISHED);
     }
 
-    // Stopped during Proofread, every segment is decided: the window Continue reads first says how far it is.
+    // Stopped during Proofread, every segment is decided: the windows read say how far it is.
     private static Text stopped(final RunStateInputs in) {
         final ProofreadTally proofread = in.proofread();
         return proofread == null
                 ? Text.of(MessageKey.RUN_TITLE_STOPPED, in.percent())
-                : Text.of(MessageKey.RUN_TITLE_STOPPED_PROOFREAD, proofread.next(), proofread.windows());
+                : Text.of(MessageKey.RUN_TITLE_STOPPED_PROOFREAD, proofread.read(), proofread.windows());
     }
 
     static Object orNone(final @Nullable String value) {

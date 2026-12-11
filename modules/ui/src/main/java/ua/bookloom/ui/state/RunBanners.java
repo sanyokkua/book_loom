@@ -79,12 +79,16 @@ final class RunBanners {
                 List.of());
     }
 
-    // A decided book continues with its Proofread stage, at the window it names, not at a segment.
+    // A decided book continues with its Proofread stage, not at a segment; the banner says how many windows were read.
     private static Text welcomeText(final RunStateInputs in) {
         final ProofreadTally proofread = in.proofread();
         return proofread == null
                 ? Text.of(MessageKey.RUN_BANNER_WELCOME_TEXT, RunStateView.orNone(in.continuesAt()))
-                : Text.of(MessageKey.RUN_BANNER_WELCOME_PROOFREAD, proofread.next(), proofread.windows());
+                : Text.of(
+                        MessageKey.RUN_BANNER_WELCOME_PROOFREAD,
+                        proofread.read(),
+                        proofread.windows(),
+                        proofread.windows() - proofread.read());
     }
 
     // "Cannot reach" only when nothing answered; a program that answered with an error or an unreadable reply is

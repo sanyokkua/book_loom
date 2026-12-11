@@ -37,7 +37,7 @@ class RunStateProofreadTest {
                 .proofread(new ProofreadTally(1, 18, 5, 6))
                 .view();
 
-        assertThat(view.title().in(ENGLISH)).isEqualTo("Stopped · Proofread window 6 of 18");
+        assertThat(view.title().in(ENGLISH)).isEqualTo("Stopped · Proofread read 5 of 18 windows");
     }
 
     // IF the live line said "Now translating." while Proofread reads, THEN the person would think drafting went on.
@@ -65,7 +65,7 @@ class RunStateProofreadTest {
 
         assertThat(Objects.requireNonNull(Objects.requireNonNull(view.banner()).text())
                         .in(ENGLISH))
-                .isEqualTo("Continue translation goes on with Proofread at window 6 of 18.");
+                .isEqualTo("Proofread has read 5 of 18 windows; Continue translation reads the other 13 windows.");
     }
 
     // IF a finished run with Proofread windows a later fact left still read "All segments translated.", THEN its

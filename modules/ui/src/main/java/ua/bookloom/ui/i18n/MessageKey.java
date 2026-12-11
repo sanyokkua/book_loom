@@ -2966,7 +2966,7 @@ public enum MessageKey {
     RUN_BANNER_WELCOME("run.banner.welcome"),
     /** Second line of the welcome banner: where it continues, or {@code none}. */
     RUN_BANNER_WELCOME_TEXT("run.banner.welcomeText"),
-    /** Second line of the welcome banner of a decided book: the Proofread window Continue reads first, the windows. */
+    /** Second line of the welcome banner of a decided book: windows read, all windows, windows left. */
     RUN_BANNER_WELCOME_PROOFREAD("run.banner.welcomeProofread"),
     /** Banner of a start that lacks an input: the input's token. */
     RUN_BANNER_CANNOT_START("run.banner.cannotStart"),
