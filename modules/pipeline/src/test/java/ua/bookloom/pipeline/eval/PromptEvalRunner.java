@@ -1,6 +1,5 @@
 package ua.bookloom.pipeline.eval;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,10 +21,9 @@ import ua.bookloom.pipeline.eval.EvalCase.RepairStep;
 import ua.bookloom.pipeline.eval.EvalCase.Suggest;
 import ua.bookloom.pipeline.eval.EvalRow.Check;
 import ua.bookloom.pipeline.memory.ProtectedMask;
-import ua.bookloom.pipeline.prompt.DraftReplyParser;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ParsedReply;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ReplyKind;
 import ua.bookloom.pipeline.prompt.ModelCalls;
+import ua.bookloom.pipeline.prompt.ParsedReply;
+import ua.bookloom.pipeline.prompt.ParsedReply.ReplyKind;
 import ua.bookloom.pipeline.run.PromptRequests;
 
 /**
@@ -40,7 +38,6 @@ final class PromptEvalRunner {
     private final ModelCalls calls;
     private final String sourceLanguage;
     private final String targetLanguage;
-    private final DraftReplyParser parser = new DraftReplyParser(new ObjectMapper());
     private final int window;
 
     PromptEvalRunner(final ModelCalls calls) {
@@ -144,7 +141,7 @@ final class PromptEvalRunner {
                     expect);
         }
         final String content = Objects.requireNonNull(reply.data()).content();
-        final ParsedReply parsed = parser.parse(content, shown);
+        final ParsedReply parsed = TargetReplies.parse(content, shown);
         if (parsed.kind() != ReplyKind.STRUCTURED) {
             return failed(name, kind, "unparsed: " + content, expect);
         }

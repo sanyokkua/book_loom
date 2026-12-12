@@ -254,11 +254,6 @@ public enum PromptName {
         return lowerTemperature;
     }
 
-    /** Whether the {@code examples} slot holds name-suggestion examples rather than translation examples. */
-    boolean showsNameExamples() {
-        return this == SUGGEST_TARGETS;
-    }
-
     /** The system template's slots, or empty when the call reuses another call's system message. */
     public Optional<Slots> systemSlots() {
         return Optional.ofNullable(systemSlots);

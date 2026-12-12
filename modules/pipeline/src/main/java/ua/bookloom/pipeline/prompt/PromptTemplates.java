@@ -188,22 +188,11 @@ public final class PromptTemplates {
             final PreparationExample example = preparations.of(frame.sourceLanguage(), kind);
             values.put(EXAMPLES, example.examples());
             values.put(EXAMPLE_REPLY, example.reply());
-        } else if (slots.declares(EXAMPLES) && !extra.containsKey(EXAMPLES)) {
-            values.put(EXAMPLES, examplesFor(name, frame));
         }
         if (slots.declares(LANGUAGE_RULES)) {
             values.put(LANGUAGE_RULES, rules.section(frame.sourceLanguage(), frame.targetLanguage()));
         }
         return values;
-    }
-
-    private String examplesFor(final PromptName name, final CallFrame frame) {
-        final String source = frame.sourceLanguage();
-        final String target = frame.targetLanguage();
-        if (name.showsNameExamples()) {
-            return rules.nameExamples(source, target, NamePolicy.TRANSLITERATE);
-        }
-        return rules.examples(source, target);
     }
 
     /**

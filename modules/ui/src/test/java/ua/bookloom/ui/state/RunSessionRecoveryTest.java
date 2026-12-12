@@ -92,7 +92,7 @@ class RunSessionRecoveryTest extends LiveSessionTestBase {
 
     private RunSession pausedSession() {
         final RunSession session = session();
-        session.onEvent(new Paused(PauseReason.ON_ERROR, DOWN, progress(1, 0, 2), "s-2", 1, 10));
+        session.onEvent(new Paused(PauseReason.ON_ERROR, DOWN, progress(1, 0, 2), "s-2"));
         WaitForAsyncUtils.waitForFxEvents();
         return session;
     }

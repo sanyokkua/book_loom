@@ -190,9 +190,10 @@ abstract class ExportViewModelTestBase extends FxTestBase {
         WaitForAsyncUtils.waitForFxEvents();
     }
 
+    // The person types the destination again, which asks once more whether its files exist.
     void refresh() {
         onFx(() -> {
-            exports.refresh();
+            exports.editDestination(exports.destination().get());
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();

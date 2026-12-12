@@ -161,7 +161,7 @@ class TranslationJobUnattendedRecoveryTest extends UnattendedRecoveryHarness {
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.timeout));
-        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2, 1, 2);
+        assertThat(pauses()).hasSize(4).extracting(Paused::segmentId).containsOnly("Book.txt:1");
     }
 
     @Test
@@ -184,7 +184,7 @@ class TranslationJobUnattendedRecoveryTest extends UnattendedRecoveryHarness {
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.internal));
-        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2, 3, 1, 2, 3);
+        assertThat(pauses()).hasSize(6).extracting(Paused::segmentId).containsOnly("Book.txt:1");
         assertThat(pauses())
                 .extracting(Paused::error)
                 .extracting(AppError::cause)

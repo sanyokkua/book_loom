@@ -3,8 +3,8 @@ package ua.bookloom.pipeline;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.pipeline.prompt.CallDescriptor;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ParsedReply;
 import ua.bookloom.pipeline.prompt.DraftStep;
+import ua.bookloom.pipeline.prompt.ParsedReply;
 
 /**
  * How a draft step's requests are made and its replies read. A run plans them through the context builder as a batch

@@ -37,7 +37,6 @@ class SafeDetailsTest {
             "endpointHost",
             "modelName",
             "timeoutMillis",
-            "attempt",
             "qaFindings",
             "expectedPlaceholders",
             "observedPlaceholders",
@@ -48,7 +47,7 @@ class SafeDetailsTest {
 
     // WHEN a failure carries technical detail, the system SHALL
     // populate AppError.details only from the allowlisted fields: HTTP status, endpoint host, model name, timeout,
-    // attempt count, QA finding names and the expected/observed placeholder multisets (ADR-0031).
+    // QA finding names and the expected/observed placeholder multisets (ADR-0031).
     @Test
     void render_everyAllowlistedField_rendersAllOfThem() {
         final String details = SafeDetails.empty()
@@ -56,7 +55,6 @@ class SafeDetailsTest {
                 .withEndpoint(URI.create("http://localhost:11434/api/chat"))
                 .withModelName("llama3.1:8b")
                 .withTimeout(Duration.ofSeconds(30))
-                .withAttempt(2, 3)
                 .withQaFindings(List.of("tagMismatch", "lengthRatio"))
                 .withPlaceholderMultiset(List.of("⟦g0⟧", "⟦g1⟧"), List.of("⟦g0⟧"))
                 .withTokenCounts(9120, 8192)
@@ -64,7 +62,7 @@ class SafeDetailsTest {
 
         assertThat(details)
                 .isEqualTo("httpStatus=429, endpointHost=localhost:11434, model=llama3.1:8b, timeoutMs=30000, "
-                        + "attempt=2/3, qaFindings=tagMismatch,lengthRatio, "
+                        + "qaFindings=tagMismatch,lengthRatio, "
                         + "expectedPlaceholders=⟦g0⟧ ⟦g1⟧, observedPlaceholders=⟦g0⟧, "
                         + "promptTokens=9120, windowTokens=8192");
     }

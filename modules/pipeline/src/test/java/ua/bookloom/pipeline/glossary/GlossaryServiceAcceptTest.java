@@ -141,8 +141,8 @@ class GlossaryServiceAcceptTest {
         final AcceptReport report =
                 Objects.requireNonNull(service.acceptSuggested(PROJECT).data());
 
-        assertThat(report.acceptedCount()).isZero();
-        assertThat(report.rejectedCount()).isZero();
+        assertThat(report.accepted()).isEmpty();
+        assertThat(report.rejected()).isEmpty();
     }
 
     @Test

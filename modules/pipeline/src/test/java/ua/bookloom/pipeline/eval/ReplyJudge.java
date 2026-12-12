@@ -1,6 +1,5 @@
 package ua.bookloom.pipeline.eval;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.AccessLevel;
@@ -8,9 +7,8 @@ import lombok.NoArgsConstructor;
 import ua.bookloom.pipeline.heal.AcceptanceRule;
 import ua.bookloom.pipeline.heal.DraftJudge;
 import ua.bookloom.pipeline.heal.DraftOutcome;
-import ua.bookloom.pipeline.prompt.DraftReplyParser;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ParsedReply;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ReplyKind;
+import ua.bookloom.pipeline.prompt.ParsedReply;
+import ua.bookloom.pipeline.prompt.ParsedReply.ReplyKind;
 
 /**
  * Judges a reply for the eval's first segment by the run's own classes: the draft step's adoption of a masked target
@@ -36,7 +34,6 @@ final class ReplyJudge {
         }
     }
 
-    private static final DraftReplyParser PARSER = new DraftReplyParser(new ObjectMapper());
     private static final Verdict REFUSED = new Verdict(false, false, false);
 
     /**
@@ -45,7 +42,8 @@ final class ReplyJudge {
      */
     static Verdict judgeReply(final EvalProject project, final int index, final String rawReply) {
         Objects.requireNonNull(rawReply, "rawReply");
-        final ParsedReply parsed = PARSER.parse(rawReply, project.segment(index).masked());
+        final ParsedReply parsed =
+                TargetReplies.parse(rawReply, project.segment(index).masked());
         return parsed.kind() == ReplyKind.STRUCTURED ? judge(project, index, parsed.translation()) : REFUSED;
     }
 

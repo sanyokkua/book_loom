@@ -49,7 +49,7 @@ class RunInterventionsTest extends RunnerTestBase {
     }
 
     private void reachPause() throws InterruptedException, TimeoutException {
-        job.emit(new Paused(PauseReason.ON_ERROR, error(), progress(0, 0, 1), "s-1", 1, 2));
+        job.emit(new Paused(PauseReason.ON_ERROR, error(), progress(0, 0, 1), "s-1"));
         deliverAndTick();
         awaitState(RunState.PAUSED);
     }

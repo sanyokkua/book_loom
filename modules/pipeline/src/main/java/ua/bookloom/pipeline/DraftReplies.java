@@ -17,10 +17,10 @@ import ua.bookloom.api.pipeline.StepResult;
 import ua.bookloom.pipeline.heal.DraftOutcome;
 import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.heal.GateResult;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ParsedReply;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ReplyKind;
 import ua.bookloom.pipeline.prompt.DraftStep;
 import ua.bookloom.pipeline.prompt.ModelCalls;
+import ua.bookloom.pipeline.prompt.ParsedReply;
+import ua.bookloom.pipeline.prompt.ParsedReply.ReplyKind;
 import ua.bookloom.pipeline.run.PauseDecider;
 
 /**

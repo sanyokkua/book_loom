@@ -2,7 +2,6 @@ package ua.bookloom.ui.control;
 
 /** How a {@link SearchableCombo} settles typed text, fixed by the factory that built the box. */
 enum ComboMode {
-    STRICT(Source.LIST),
     FREE_TEXT(Source.FREE_TEXT),
     PARSED(Source.PARSER);
 

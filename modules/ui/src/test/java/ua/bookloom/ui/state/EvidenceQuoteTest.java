@@ -8,7 +8,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.Severity;
-import ua.bookloom.ui.ReviewFixtures;
 
 /** Which words of the target a stored finding is about. */
 class EvidenceQuoteTest {
@@ -32,19 +31,6 @@ class EvidenceQuoteTest {
         final QaFinding finding = new QaFinding("echo", Severity.LOW, "\"Gale opened the…\" — left in English", "echo");
 
         assertThat(EvidenceQuote.of(finding)).contains("Gale opened the");
-    }
-
-    @Test
-    void of_appliedEdit_returnsTheReplacementThatStandsInTheTarget() {
-        final QaFinding finding = ReviewFixtures.storedEdit("gender", "Вона втомився", "Вона втомилася");
-
-        assertThat(EvidenceQuote.of(finding)).contains("Вона втомилася");
-    }
-
-    @Test
-    void of_deletingEdit_returnsNothing() {
-        assertThat(EvidenceQuote.of(ReviewFixtures.storedEdit("invented-word", "абра ", "")))
-                .isEmpty();
     }
 
     @Test

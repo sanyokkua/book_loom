@@ -37,7 +37,6 @@ public final class LanguageRules implements LanguageSupport {
     private static final String STATUS = "status";
     private static final String TESTED = "tested";
     private static final String PITFALLS = "pitfalls";
-    private static final String EXAMPLE = "example";
     private static final String NAME_EXAMPLE = "nameExample";
     private static final int MAX_SOURCE_NOTES = 3;
     private static final List<String> GENERIC_REQUIRED = List.of(
@@ -45,7 +44,6 @@ public final class LanguageRules implements LanguageSupport {
             "quotes",
             "agreement",
             PITFALLS + ".1",
-            EXAMPLE + ".1",
             NAME_EXAMPLE,
             "names.policy.TRANSLATE",
             "names.policy.TRANSLITERATE",
@@ -168,17 +166,9 @@ public final class LanguageRules implements LanguageSupport {
     }
 
     /**
-     * The few-shot examples for a language pair: the pair's, else the target's, else the generic ones.
-     *
-     * @param sourceTag the source language tag, or null when it is inferred from the text, which skips the pair
-     * @param targetTag the non-null target language tag
-     * @return the examples as the prompt shows them; never blank
+     * The suggestion call's example: the pair's, else the target's, else the generic one; a file's
+     * {@code nameExample.<POLICY>} before its {@code nameExample}.
      */
-    String examples(@Nullable final String sourceTag, final String targetTag) {
-        return pick(sourceTag, targetTag, EXAMPLE, file -> String.join("\n\n", file.indexed(EXAMPLE)));
-    }
-
-    /** The suggestion call's example, chosen like {@link #examples}; a file's {@code nameExample.<POLICY>} first. */
     String nameExamples(@Nullable final String sourceTag, final String targetTag, final NamePolicy policy) {
         final String own = NAME_EXAMPLE + "." + policy.name();
         final Function<LanguageFile, String> read = file ->

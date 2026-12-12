@@ -146,8 +146,7 @@ final class JobBoundaries implements RunBoundaries {
             final JobProgress progress,
             final FailingStep step,
             final boolean automatic) {
-        return new Paused(
-                reason, error, progress, step.segmentId(), step.pauses(), step.pausesBeforeFlagging(), automatic);
+        return new Paused(reason, error, progress, step.segmentId(), automatic);
     }
 
     private void forgetSkip() {

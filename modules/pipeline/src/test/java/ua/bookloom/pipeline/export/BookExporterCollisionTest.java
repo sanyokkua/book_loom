@@ -41,7 +41,7 @@ class BookExporterCollisionTest {
         final Path hidden = Files.createLink(tempDir.resolve(".Book.uk.md"), source);
         final Document decided = snapshot(documents, source);
 
-        final Result<Path> result = new BookExporter(documents)
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -59,7 +59,7 @@ class BookExporterCollisionTest {
         final Path hidden = Files.writeString(tempDir.resolve(".Book.uk.md"), "SOMEONE'S HIDDEN FILE");
         final Document decided = snapshot(documents, source);
 
-        final Result<Path> result = new BookExporter(documents)
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -77,7 +77,7 @@ class BookExporterCollisionTest {
         final Document decided = snapshot(documents, source);
         final RecordingDocumentPort port = new RecordingDocumentPort(documents);
 
-        final Result<Path> result = new BookExporter(port)
+        final Result<Path> result = new BookExporter(port, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -96,7 +96,7 @@ class BookExporterCollisionTest {
         Files.createSymbolicLink(destination, hop.getFileName());
         final Document decided = snapshot(documents, source);
 
-        final Result<Path> result = new BookExporter(documents)
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -114,7 +114,7 @@ class BookExporterCollisionTest {
         final Document decided = snapshot(documents, source);
         final RecordingDocumentPort port = new RecordingDocumentPort(documents);
 
-        final Result<Path> result = new BookExporter(port)
+        final Result<Path> result = new BookExporter(port, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 

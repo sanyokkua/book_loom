@@ -3,6 +3,7 @@ package ua.bookloom.ui;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import javafx.event.Event;
 import javafx.scene.Node;
@@ -99,7 +100,11 @@ class ModalHostKeyQueueTest extends ShellTestBase {
     // IF the card took every Escape, THEN one slip while searching a choice box would throw the whole dialog away.
     @Test
     void escape_inAChoiceBoxWithTypedText_isLeftToTheBoxAndTheNextOneClosesTheCard() {
-        final SearchableCombo<String> box = SearchableCombo.strict(List.of("pl", "uk"), String::toString);
+        final SearchableCombo<String> box = SearchableCombo.parsed(
+                List.of("pl", "uk"),
+                String::toString,
+                String::toString,
+                text -> Optional.of(text.strip()).filter(List.of("pl", "uk")::contains));
         final ModalCard form = card("form", box);
         onFx(() -> host().show(form, false));
 
@@ -115,7 +120,11 @@ class ModalHostKeyQueueTest extends ShellTestBase {
     // IF the card took every Enter, THEN the default button would fire with the value the person was typing over.
     @Test
     void enter_inAChoiceBoxWithTypedText_isLeftToTheBoxAndTheNextOneRunsTheDefault() {
-        final SearchableCombo<String> box = SearchableCombo.strict(List.of("pl", "uk"), String::toString);
+        final SearchableCombo<String> box = SearchableCombo.parsed(
+                List.of("pl", "uk"),
+                String::toString,
+                String::toString,
+                text -> Optional.of(text.strip()).filter(List.of("pl", "uk")::contains));
         final ModalCard form = card("form", box);
         onFx(() -> {
             host().show(form, false);

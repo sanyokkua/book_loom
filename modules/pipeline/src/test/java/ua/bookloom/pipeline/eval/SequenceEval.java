@@ -25,7 +25,6 @@ import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.ModelCallFinished;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.ReviewMode;
-import ua.bookloom.api.project.AppliedEdit;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
@@ -53,6 +52,8 @@ import ua.bookloom.pipeline.narrator.NarratorDetector;
 final class SequenceEval {
 
     private static final Pattern TOKEN = Pattern.compile("⟦[^⟧]*⟧");
+    // The raiser an older record's applied reviewer edit was stored under.
+    private static final String REVIEWER_EDIT = "reviewer-edit";
 
     private final SequenceFixture fixture;
     private final QualityDial dial;
@@ -254,7 +255,7 @@ final class SequenceEval {
                 record.status(),
                 record.path(),
                 (int) record.findings().stream()
-                        .filter(finding -> AppliedEdit.from(finding).isPresent())
+                        .filter(finding -> REVIEWER_EDIT.equals(finding.raisedBy()))
                         .count(),
                 proofread(record));
     }

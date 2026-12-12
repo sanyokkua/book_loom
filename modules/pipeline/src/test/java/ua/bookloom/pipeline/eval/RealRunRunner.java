@@ -26,10 +26,9 @@ import ua.bookloom.pipeline.batch.ItemStatus;
 import ua.bookloom.pipeline.batch.ProtocolLeak;
 import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.heal.GateResult;
-import ua.bookloom.pipeline.prompt.DraftReplyParser;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ParsedReply;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ReplyKind;
 import ua.bookloom.pipeline.prompt.ModelCalls;
+import ua.bookloom.pipeline.prompt.ParsedReply;
+import ua.bookloom.pipeline.prompt.ParsedReply.ReplyKind;
 import ua.bookloom.pipeline.run.PromptRequests.PreparedBatch;
 
 /**
@@ -46,7 +45,6 @@ final class RealRunRunner {
 
     private final ModelCalls calls;
     private final Path workDir;
-    private final DraftReplyParser parser = new DraftReplyParser(new ObjectMapper());
     private final BatchReplyParser batchParser = new BatchReplyParser(new ObjectMapper());
     private final DocumentPort documents = TestDocuments.documents();
 
@@ -109,7 +107,7 @@ final class RealRunRunner {
                     runCase.knownFailure(),
                     "call failed: " + Objects.requireNonNull(reply.error()).code());
         }
-        final ParsedReply parsed = parser.parse(
+        final ParsedReply parsed = TargetReplies.parse(
                 Objects.requireNonNull(reply.data()).content(),
                 project.segment(0).masked());
         if (parsed.kind() != ReplyKind.STRUCTURED) {
@@ -242,7 +240,7 @@ final class RealRunRunner {
                     "call failed: " + Objects.requireNonNull(reply.error()).code());
         }
         final ParsedReply parsed =
-                parser.parse(Objects.requireNonNull(reply.data()).content(), real.masked());
+                TargetReplies.parse(Objects.requireNonNull(reply.data()).content(), real.masked());
         final boolean restored = parsed.kind() == ReplyKind.STRUCTURED && restores(real, parsed.translation());
         return RealRunRow.of(repairCase.id(), "repair", call, restored, false, parsed.translation());
     }

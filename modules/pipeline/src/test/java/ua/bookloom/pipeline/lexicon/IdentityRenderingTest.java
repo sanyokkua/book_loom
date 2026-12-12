@@ -20,7 +20,7 @@ class IdentityRenderingTest {
     @Test
     void established_sourceWordKeptInLatinInEveryTargetSegment_isNotLearnedAsTheRendering() {
         final CooccurrenceLearner learner = new CooccurrenceLearner(List.of(), "en", "uk");
-        learner.track("data");
+        learner.trackTitle("data");
         learner.observe("They lost the data on the way.", KEPT_LATIN);
         learner.observe("The data was old.", "data була старою.");
         learner.observe("Nobody read the data.", "Ніхто не читав data.");
@@ -31,7 +31,7 @@ class IdentityRenderingTest {
     @Test
     void established_genuineRenderingInEveryTargetSegment_isLearned() {
         final CooccurrenceLearner learner = new CooccurrenceLearner(List.of(), "en", "uk");
-        learner.track("data");
+        learner.trackTitle("data");
         learner.observe("They lost the data on the way.", TRANSLATED);
         learner.observe("The data was old.", "Дані були старими.");
         learner.observe("Nobody read the data.", "Ніхто не читав дані.");

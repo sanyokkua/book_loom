@@ -46,21 +46,6 @@ public final class ModelIdentityParser {
         return parseContext(pasteReader.read(name));
     }
 
-    /**
-     * Reads a name a GGUF header stores as words ({@code general.base_model.0.name} is "Qwen2.5 1.5B"). Whitespace
-     * becomes "-" here only: a typed or pasted id is never rewritten that way.
-     *
-     * @param name the stored name
-     * @return the same result {@link #parse(String)} gives for the hyphenated name
-     */
-    public ParsedName parseBaseModelName(final String name) {
-        Objects.requireNonNull(name, "name");
-        log.debug("Parse base model name={}", name);
-        final PasteContext ctx = pasteReader.read(name.strip().replaceAll("\\s+", "-"));
-        ctx.inputForm = ctx.inputForm == null ? "display-name" : ctx.inputForm;
-        return parseContext(ctx);
-    }
-
     private ParsedName parseContext(final PasteContext ctx) {
         if (ctx.notModel && ctx.repo == null) {
             return new ParsedName(identityOnly(ModelKind.NOT_MODEL), origin(ctx, null, null));

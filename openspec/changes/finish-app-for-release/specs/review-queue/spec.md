@@ -15,7 +15,7 @@ The compare SHALL show the segment's findings — each rewrite the Proofread sta
 
 - **WHEN** the selected segment's proofread verdict records a kept rewrite `Ліна сказала` that replaced `Ліна сказав`
 - **THEN** the findings list shows `Edit applied`, then `− Ліна сказав` in the error colour, then `+ Ліна сказала` in the success colour
-- **AND** a rewrite that only deleted words shows `+ (removed)`; the Ukrainian bundle shows `Правку застосовано`
+- **AND** the Ukrainian bundle shows `Правку застосовано`
 
 #### Scenario: A finding is shown with the check that raised it
 

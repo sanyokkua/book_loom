@@ -2,7 +2,6 @@ package ua.bookloom.ui.state;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -67,81 +66,17 @@ class OperationStateTest {
         assertThat(shown.startedAt()).isEqualTo(Instant.parse("2026-01-01T00:00:00Z"));
         assertThat(shown.title()).isEqualTo(MessageKey.ACTIVITY_EXPORT);
         assertThat(shown.fraction()).isNull();
-        assertThat(shown.eta()).isNull();
         assertThat(shown.details()).isEmpty();
     }
 
-    // IF a counted step showed no fraction, THEN a bar with a known total would still spin.
     @Test
-    void progress_unitsDone_giveFractionAndEtaFromTheAverageSoFar() {
+    void indeterminate_stepText_isShownWithNoFraction() {
         final ActivityTracker.Handle export = tracker.begin(ActivityKind.EXPORT, null);
-        clock.advance(Duration.ofSeconds(20));
-
-        export.progress(2, 8, "Checking against neighbours");
-
-        final Activity shown = tracker.running().getFirst();
-        assertThat(shown.fraction()).isEqualTo(0.25);
-        assertThat(shown.eta()).isEqualTo(Duration.ofSeconds(60));
-        assertThat(shown.stepText()).isEqualTo("Checking against neighbours");
-    }
-
-    // IF the time left were read from the activity's start, THEN after a ten-minute retry step the next step at 1 of 50
-    // would promise hours; each counted step is timed from its own start.
-    @Test
-    void progress_secondStepAfterALongFirstOne_takesItsEtaFromItsOwnStart() {
-        final ActivityTracker.Handle export = tracker.begin(ActivityKind.EXPORT, null);
-        export.progress(0, 10, "Drafting doubted segments again");
-        clock.advance(Duration.ofMinutes(10));
-        export.progress(10, 10, "Drafting doubted segments again");
-        export.progress(0, 50, "Checking against neighbours");
-        clock.advance(Duration.ofSeconds(6));
-
-        export.progress(1, 50, "Checking against neighbours");
-
-        assertThat(tracker.running().getFirst().eta()).isEqualTo(Duration.ofSeconds(294));
-    }
-
-    // IF a step that announced no start were timed from the moment its text first appeared, THEN its first ETA would
-    // be zero; a new step's text alone starts its clock too.
-    @Test
-    void progress_newStepTextWithoutAZeroAnnouncement_isTimedFromWhenItsTextAppeared() {
-        final ActivityTracker.Handle export = tracker.begin(ActivityKind.EXPORT, null);
-        clock.advance(Duration.ofSeconds(100));
-        export.progress(4, 4, "Drafting doubted segments again");
-        clock.advance(Duration.ofSeconds(10));
-        export.progress(1, 3, "Checking against neighbours");
-        clock.advance(Duration.ofSeconds(10));
-
-        export.progress(2, 3, "Checking against neighbours");
-
-        assertThat(tracker.running().getFirst().eta()).isEqualTo(Duration.ofSeconds(10));
-    }
-
-    // IF zero finished units gave an ETA, THEN it would divide by zero or promise nothing real.
-    @Test
-    void progress_nothingDoneYet_hasAFractionButNoEta() {
-        final ActivityTracker.Handle export = tracker.begin(ActivityKind.EXPORT, null);
-        clock.advance(Duration.ofSeconds(5));
-
-        export.progress(0, 4, "Starting");
-
-        final Activity shown = tracker.running().getFirst();
-        assertThat(shown.fraction()).isZero();
-        assertThat(shown.eta()).isNull();
-    }
-
-    // IF the step's progress stayed after the step changed to an uncounted one, THEN the bar would show a stale value.
-    @Test
-    void indeterminate_afterProgress_clearsFractionAndEta() {
-        final ActivityTracker.Handle export = tracker.begin(ActivityKind.EXPORT, null);
-        clock.advance(Duration.ofSeconds(10));
-        export.progress(1, 2, "A");
 
         export.indeterminate("Writing");
 
         final Activity shown = tracker.running().getFirst();
         assertThat(shown.fraction()).isNull();
-        assertThat(shown.eta()).isNull();
         assertThat(shown.stepText()).isEqualTo("Writing");
     }
 

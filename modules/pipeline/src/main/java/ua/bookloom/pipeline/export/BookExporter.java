@@ -43,11 +43,6 @@ public final class BookExporter {
     private final DocumentPort documents;
     private final ExportMoveOperation moves;
 
-    /** Writes through the real filesystem move. */
-    public BookExporter(final DocumentPort documents) {
-        this(documents, ExportMoveOperation.nio());
-    }
-
     /** Takes the publication move as a seam so a test can script its failure. */
     public BookExporter(final DocumentPort documents, final ExportMoveOperation moves) {
         this.documents = Objects.requireNonNull(documents, "documents");

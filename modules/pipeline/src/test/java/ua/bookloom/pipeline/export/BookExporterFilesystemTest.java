@@ -99,7 +99,7 @@ class BookExporterFilesystemTest {
         final Path destination = Files.writeString(tempDir.resolve("Book.uk.md"), "OLD DESTINATION");
         final Document decided = snapshot(documents, source);
 
-        final Result<Path> result = new BookExporter(documents)
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, false), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -116,7 +116,7 @@ class BookExporterFilesystemTest {
         final Path destination = Files.writeString(tempDir.resolve("Book.uk.md"), "OLD DESTINATION");
         final Document decided = snapshot(documents, source);
 
-        final Result<Path> result = new BookExporter(documents)
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -153,7 +153,7 @@ class BookExporterFilesystemTest {
         final AppError second = error(ErrorCode.internal, new IOException("second close"));
         final CloseFailurePort port = new CloseFailurePort(documents, first, second);
 
-        final Result<Path> result = new BookExporter(port)
+        final Result<Path> result = new BookExporter(port, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -173,7 +173,7 @@ class BookExporterFilesystemTest {
         final AppError closeFailure = error(ErrorCode.internal, new IOException("scripted close"));
         final SingleCloseFailurePort port = new SingleCloseFailurePort(documents, failingIndex, closeFailure);
 
-        final Result<Path> result = new BookExporter(port)
+        final Result<Path> result = new BookExporter(port, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -194,7 +194,7 @@ class BookExporterFilesystemTest {
         final Document decided = snapshot(documents, source);
         final AbsentClosePort port = new AbsentClosePort(documents);
 
-        final Result<Path> result = new BookExporter(port)
+        final Result<Path> result = new BookExporter(port, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -235,7 +235,7 @@ class BookExporterFilesystemTest {
         final CloseFailurePort port =
                 new CloseFailurePort(writePort, error(ErrorCode.internal, null), error(ErrorCode.internal, null));
 
-        final Result<Path> result = new BookExporter(port)
+        final Result<Path> result = new BookExporter(port, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -253,7 +253,7 @@ class BookExporterFilesystemTest {
         final Path destination = Files.writeString(tempDir.resolve("Book.md"), "DESTINATION BYTES");
         final Document decided = snapshot(documents, source);
 
-        final Result<Path> result = new BookExporter(documents)
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -271,7 +271,7 @@ class BookExporterFilesystemTest {
                 Files.createSymbolicLink(tempDir.resolve(".bookloom-0-Book.uk.md"), destination.getFileName());
         final Document decided = snapshot(documents, source);
 
-        final Result<Path> result = new BookExporter(documents)
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 

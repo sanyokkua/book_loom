@@ -36,7 +36,7 @@ class CooccurrenceSyntheticCorpusTest {
             });
 
     private static final List<String[]> PAIRS = new ArrayList<>();
-    private static final CooccurrenceLearner LEARNER = new CooccurrenceLearner();
+    private static final CooccurrenceLearner LEARNER = new CooccurrenceLearner(List.of(), null, null);
 
     @BeforeAll
     static void learnTheBook() {
@@ -53,7 +53,7 @@ class CooccurrenceSyntheticCorpusTest {
             }
         }
         for (final String term : List.of("master", "djinni", "Mr", "staff")) {
-            LEARNER.track(term);
+            LEARNER.trackTitle(term);
         }
         PAIRS.forEach(pair -> LEARNER.observe(pair[0], pair[1]));
     }

@@ -22,7 +22,6 @@ import ua.bookloom.api.pipeline.BriefSampleRead;
 import ua.bookloom.api.pipeline.BriefSuggestion;
 import ua.bookloom.api.pipeline.FieldEvidence;
 import ua.bookloom.api.project.BookBrief;
-import ua.bookloom.api.project.Narrator;
 import ua.bookloom.ui.i18n.MessageKey;
 
 /**
@@ -73,16 +72,6 @@ public final class StyleSuggestion {
     /** What became of the last suggestion; {@link StyleSuggestionOutcome#NONE} while there is nothing to say. */
     public ReadOnlyObjectProperty<StyleSuggestionOutcome> outcome() {
         return outcome.getReadOnlyProperty();
-    }
-
-    /**
-     * The answer held for the person, which writes nothing until {@link #apply()}.
-     *
-     * @return a read-only property holding {@code null} while there is none
-     */
-    // test seam: the answer held before Apply, which tests wait on
-    public ReadOnlyObjectProperty<@Nullable PendingSuggestion> pending() {
-        return pending.getReadOnlyProperty();
     }
 
     /** The evidence of the last suggestion's fields; empty before any and after the book changed. */
@@ -202,18 +191,8 @@ public final class StyleSuggestion {
         return Optional.of(new ResultOffer(MessageKey.BRIEF_APPLY, true, this::applyHeld, this::discardHeld));
     }
 
-    /**
-     * Writes the held answer into the brief as it is now, as the dialog's Apply does; ignored when none is held.
-     */
-    public void apply() {
-        if (pending.get() == null) {
-            return;
-        }
-        heldOffer().map(ResultOffer::apply).ifPresentOrElse(Runnable::run, this::applyHeld);
-    }
-
     /** Drops the held answer and writes nothing, as Cancel and Esc do; ignored when none is held. */
-    public void discard() {
+    private void discard() {
         if (pending.get() == null) {
             return;
         }
@@ -256,20 +235,6 @@ public final class StyleSuggestion {
             log.info("the style suggestion was discarded; the brief is unchanged");
             outcome.set(StyleSuggestionOutcome.NONE);
         }
-    }
-
-    /**
-     * Stores a narrator the code settled, such as the one the Start re-check verified (15i.T5), with its origin and
-     * quotes; the person's own choices go through the brief's narrator setters.
-     *
-     * @param narrator the narrator to hold
-     */
-    public void adoptNarrator(final Narrator narrator) {
-        Objects.requireNonNull(narrator, "narrator");
-        change.accept(
-                "narrator re-check",
-                brief -> BriefRebuild.confirmed(
-                        brief.withNarrator(narrator), ua.bookloom.api.project.BriefField.NARRATOR));
     }
 
     // A source the person or the file named is never second-guessed: the proposal is held for an Auto source only.

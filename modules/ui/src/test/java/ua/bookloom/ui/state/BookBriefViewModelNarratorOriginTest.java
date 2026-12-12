@@ -68,7 +68,7 @@ class BookBriefViewModelNarratorOriginTest extends ExportViewModelTestBase {
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();
-        SuggestionApplies.applyPending(brief);
+        SuggestionApplies.applyPending(activities);
     }
 
     private BookBrief stored() {
@@ -137,7 +137,8 @@ class BookBriefViewModelNarratorOriginTest extends ExportViewModelTestBase {
     @Test
     void narrator_personLeavesTheGenderUnstated_hasNoOrigin() {
         onFx(() -> {
-            brief.setFirstPersonNarrator(Gender.UNKNOWN);
+            brief.setNarratorPerson(NarratorPerson.FIRST);
+            brief.setNarratorGender(Gender.UNKNOWN);
             return null;
         });
 

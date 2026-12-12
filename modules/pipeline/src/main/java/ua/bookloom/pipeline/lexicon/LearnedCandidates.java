@@ -73,7 +73,7 @@ final class LearnedCandidates {
     // A name's competitors are the segments that carry the stem in any case: a sentence-start word is counted with the
     // words, a name away from a sentence start with the names, so a common word at a sentence start (Він) stays common.
     double dice(final TrackedTerm counts, final String stem, final int support) {
-        return 2.0 * support / (counts.occurrences + carrying(stem, counts.capitals, support));
+        return 2.0 * support / (counts.occurrences + carrying(stem, support));
     }
 
     // With language data, a form that ends like an oblique case form (землі) loses to one that does not (земля).
@@ -83,9 +83,7 @@ final class LearnedCandidates {
     // ones is the nearest to the dictionary form (консоль, not консолей), then the most used.
     Optional<String> baseForm(final TrackedTerm counts, final String stem) {
         final Map<String, Integer> forms = new HashMap<>(words.formsOf(stem));
-        if (counts.capitals) {
-            names.formsOf(stem).forEach((form, uses) -> forms.merge(form, uses, Integer::sum));
-        }
+        names.formsOf(stem).forEach((form, uses) -> forms.merge(form, uses, Integer::sum));
         final Optional<String> base = BaseForms.of(forms, obliqueEndings);
         if (base.isEmpty()) {
             log.debug("Learner refuses a cut-off rendering among {} forms of one stem", forms.size());
@@ -94,11 +92,11 @@ final class LearnedCandidates {
     }
 
     private boolean isPrecise(final TrackedTerm counts, final String stem, final int support) {
-        return !counts.name || support >= MIN_NAME_PRECISION * carrying(stem, true, support);
+        return !counts.name || support >= MIN_NAME_PRECISION * carrying(stem, support);
     }
 
-    private int carrying(final String stem, final boolean capitals, final int support) {
-        final int found = words.segmentsWith(stem) + (capitals ? names.segmentsWith(stem) : 0);
+    private int carrying(final String stem, final int support) {
+        final int found = words.segmentsWith(stem) + names.segmentsWith(stem);
         return Math.max(support, found);
     }
 

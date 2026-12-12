@@ -109,7 +109,6 @@ class SearchableComboKeysTest extends SearchableComboTestBase {
 
         assertThat(combo.getEditor().getText()).isEqualTo("Ukrainian");
         assertThat(combo.getCommitted()).isEqualTo("uk");
-        assertThat(combo.getInvalidText()).isNull();
         assertThat(combo.getItems()).hasSize(TAGS.size());
     }
 
@@ -147,7 +146,7 @@ class SearchableComboKeysTest extends SearchableComboTestBase {
     @CsvSource({"DOWN DOWN,HOME,Belarusian", "DOWN,END,Vietnamese", "END,PAGE_UP,Polish", "DOWN,PAGE_DOWN,Estonian"})
     void navigationKeys_openList_moveTheHighlightWithoutChoosing(
             final String before, final KeyCode key, final String highlighted) {
-        final SearchableCombo<String> combo = show(SearchableCombo.strict(LANGUAGES, s -> s));
+        final SearchableCombo<String> combo = show(exact(LANGUAGES, s -> s));
         clickOn(combo.getEditor());
         type(KeyCode.DOWN);
 

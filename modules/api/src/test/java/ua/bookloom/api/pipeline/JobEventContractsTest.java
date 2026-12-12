@@ -205,15 +205,6 @@ class JobEventContractsTest {
     }
 
     @Test
-    void paused_fourArgConstructor_countsNoPauses() {
-        final Paused paused =
-                new Paused(PauseReason.ON_ERROR, null, new JobProgress(JobStage.TRANSLATE, 1, 1, 0, 0, 0), "s-1");
-
-        assertThat(paused.pauses()).isZero();
-        assertThat(paused.pausesBeforeFlagging()).isZero();
-    }
-
-    @Test
     void briefSampleRead_answers_areCopiedAndKeepValueAndQuote() {
         final java.util.Map<BriefField, SampleAnswer> given = new java.util.EnumMap<>(BriefField.class);
         given.put(BriefField.GENRE, new SampleAnswer("crime", "He left."));

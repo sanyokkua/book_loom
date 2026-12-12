@@ -324,7 +324,7 @@ selection of about `BOOKLOOM_EVAL_REPLAY_TARGET` (40) draft calls, by short/long
 flagged/repaired/accepted, always including every call that drafted a segment that ended flagged, and rebuilds each request with
 the current prompts through `EvalProject` (a prompt change compared on the very paragraphs of the run; the glossary and context
 are not in a log, so the rebuilt request carries none). `BOOKLOOM_EVAL_REPLAY_MAX_BYTES` reads only the first bytes of a log and
-`_LIMIT` sends at most that many calls. A draft reply is scored by `DraftReplyParser` and `ReplyJudge`, a batch reply by the batch
+`_LIMIT` sends at most that many calls. A draft reply is scored by the harness's `TargetReplies` (the single `{"target"}` shape) and `ReplyJudge`, a batch reply by the batch
 parser and the judge on each item, any other call kind on its structure only; each row shows the logged reply's verdict beside the
 new one. The calls stay in memory; the report (same files, provenance and history as the other stage suites, label = the mode)
 holds counts and verdict words, never log text. `LogReplayCorpusTest` and `ReplayRunnerTest` prove the parser, the selection and

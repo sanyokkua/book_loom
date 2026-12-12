@@ -1,7 +1,6 @@
 package ua.bookloom.ui.state;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static ua.bookloom.ui.state.ProgressLedger.ProofreadState.NONE;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -221,44 +220,6 @@ class ProgressLedgerTest {
         assertThat(read.left()).isEqualTo(Duration.ofMinutes(16));
     }
 
-    // IF a reopened project started its bar at zero, THEN 74 decided segments would read as nothing done.
-    @Test
-    void rebuilt_74Of142Decided_startsTheBarThereAndHidesTimeLeftUntilFiveNewSteps() {
-        final ProgressLedger rebuilt =
-                ProgressLedger.rebuilt(clock, List.of(new ProgressLedger.ChunkState(142, 74)), NONE);
-        assertThat(rebuilt.read(now).percent()).isEqualTo(52);
-        assertThat(rebuilt.read(now).done()).isEqualTo(74);
-        assertThat(rebuilt.read(now).total()).isEqualTo(142);
-        assertThat(rebuilt.read(now).left()).isNull();
-
-        IntStream.range(0, 4).forEach(n -> {
-            now = now.plusSeconds(10);
-            rebuilt.ended(StepKind.DRAFT, StepResult.DONE, now);
-        });
-        assertThat(rebuilt.read(now).left()).isNull();
-
-        now = now.plusSeconds(10);
-        rebuilt.ended(StepKind.DRAFT, StepResult.DONE, now);
-        assertThat(rebuilt.read(now).left()).isNotNull();
-    }
-
-    // IF the decided segments of finished chunks were not counted, THEN a book would reopen below where it stood.
-    @Test
-    void rebuilt_fiveChunksOfEightTwoDecided_is16Of40Steps() {
-        final List<ProgressLedger.ChunkState> chunks = List.of(
-                new ProgressLedger.ChunkState(8, 8),
-                new ProgressLedger.ChunkState(8, 8),
-                new ProgressLedger.ChunkState(8, 0),
-                new ProgressLedger.ChunkState(8, 0),
-                new ProgressLedger.ChunkState(8, 0));
-
-        final Figures read = ProgressLedger.rebuilt(clock, chunks, NONE).read(now);
-
-        assertThat(read.done()).isEqualTo(16);
-        assertThat(read.total()).isEqualTo(40);
-        assertThat(read.percent()).isEqualTo(40);
-    }
-
     // IF "How progress is counted" could not list each kind, THEN the bar would be unexplained.
     @Test
     void read_balancedRun_listsPlannedDoneAndMeasuredSecondsPerKind() {
@@ -280,21 +241,6 @@ class ProgressLedgerTest {
                 .filter(kind -> kind.kind() == StepKind.PROOFREAD)
                 .findFirst()
                 .orElseThrow();
-    }
-
-    // IF a reopened project forgot the windows it had read, THEN Continue would look as if Proofread started over.
-    @Test
-    void reopened_6WindowsPlanned1Done() {
-        final Figures read = ProgressLedger.rebuilt(
-                        clock,
-                        List.of(new ProgressLedger.ChunkState(142, 142)),
-                        new ProgressLedger.ProofreadState(6, 1))
-                .read(now);
-
-        assertThat(proofreadOf(read).planned()).isEqualTo(6);
-        assertThat(proofreadOf(read).done()).isEqualTo(1);
-        assertThat(read.total()).isEqualTo(148);
-        assertThat(read.done()).isEqualTo(143);
     }
 
     // IF the Proofread stage counted no steps until it started, THEN the bar would be full before the last pass ran;

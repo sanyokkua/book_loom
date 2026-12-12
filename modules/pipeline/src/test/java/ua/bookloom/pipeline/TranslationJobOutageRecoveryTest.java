@@ -31,7 +31,7 @@ class TranslationJobOutageRecoveryTest extends UnattendedRecoveryHarness {
 
         assertThat(report).extracting(JobReport::end, JobReport::accepted).containsExactly(JobState.COMPLETED, 2);
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.validation));
-        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2, 1, 2);
+        assertThat(pauses()).hasSize(4).extracting(Paused::segmentId).containsOnly("Book.txt:1");
         assertThat(waits()).isEmpty();
     }
 
@@ -49,7 +49,7 @@ class TranslationJobOutageRecoveryTest extends UnattendedRecoveryHarness {
         assertThat(report)
                 .extracting(JobReport::end, JobReport::accepted, JobReport::flagged)
                 .containsExactly(JobState.COMPLETED, 3, 0);
-        assertThat(pauses()).extracting(Paused::pauses).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(pauses()).hasSize(10).extracting(Paused::segmentId).containsOnly("Book.txt:1");
     }
 
     // The eleventh failure in a row exhausts the outage budget: the segment is flagged unreachable and the run goes on.
@@ -66,9 +66,7 @@ class TranslationJobOutageRecoveryTest extends UnattendedRecoveryHarness {
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:1", ErrorCode.unreachable));
-        assertThat(pauses())
-                .extracting(Paused::pauses)
-                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(pauses()).hasSize(20).extracting(Paused::segmentId).containsOnly("Book.txt:1");
     }
 
     private static void resumeOnPause(final TranslationJobImpl job, final JobEvent event) {

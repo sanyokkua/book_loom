@@ -79,9 +79,9 @@ class TranslationJobObservabilityTest {
                 .startsWith(tuple("Book.txt:0", false), tuple("Book.txt:1", true));
     }
 
-    // A pause on an error names the segment whose step failed and how many of its pauses are spent.
+    // A pause on an error names the segment whose step failed.
     @Test
-    void run_draftFailingTwice_eachPauseNamesTheSegmentAndCountsItsPauses() {
+    void run_draftFailingTwice_eachPauseNamesTheSegment() {
         final ScriptedChatModel model = replies("ONE.")
                 .answer(Result.err(error(ErrorCode.timeout)))
                 .answer(Result.err(error(ErrorCode.timeout)))
@@ -98,9 +98,7 @@ class TranslationJobObservabilityTest {
         translation.resume();
         report(await(run));
 
-        assertThat(List.of(first, second))
-                .extracting(Paused::segmentId, Paused::pauses, Paused::pausesBeforeFlagging)
-                .containsExactly(tuple("Book.txt:1", 1, 2), tuple("Book.txt:1", 2, 2));
+        assertThat(List.of(first, second)).extracting(Paused::segmentId).containsExactly("Book.txt:1", "Book.txt:1");
     }
 
     // A call that hangs is paused by the person, who then skips it: the segment is flagged and the run goes on.

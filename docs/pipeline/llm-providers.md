@@ -108,7 +108,7 @@ while a call thinks.
   failures first; then rows matched on the words of the error body, so the same words mean the same thing on every
   engine; only then the status (401/403 `auth`, 404 `modelNotFound`, 429 `rateLimited`, 5xx `upstream`, other 400
   `validation`). Each failure names a reason in the log. The error's details hold only safe values (status, host,
-  model name, timeout, attempt count), never a key or book text.
+  model name, timeout), never a key or book text.
 - **A reply that arrived but cannot be read** (`http/UnreadableReply`) is `upstream` and retried like a 5xx. The reader
   names what was wrong from the reply's shape alone, never its text, as one reason from a fixed list: `empty-reply`,
   `not-json` (often a proxy's or gateway's HTML page), `no-choices` (Ollama: no message), `no-message`, `tool-call`,

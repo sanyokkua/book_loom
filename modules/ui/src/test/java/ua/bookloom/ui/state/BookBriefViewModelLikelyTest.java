@@ -10,7 +10,6 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.BriefField;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.NamePolicy;
-import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Register;
 import ua.bookloom.ui.BookFixtures;
@@ -60,16 +59,9 @@ class BookBriefViewModelLikelyTest extends BookBriefViewModelTestBase {
     }
 
     @Test
-    void setFirstPersonNarrator_and_setNarratorPerson_leaveTheLikelySet() {
+    void setNarratorPerson_leavesTheLikelySetOnlyOfTheNarrator() {
         change(() -> brief.setNarratorPerson(NarratorPerson.THIRD));
         assertThat(likely()).doesNotContain(BriefField.NARRATOR);
-    }
-
-    @Test
-    void adoptNarrator_settledNarrator_leavesTheLikelySet() {
-        change(() -> brief.styleSuggestion().adoptNarrator(new Narrator(NarratorPerson.FIRST, Gender.MALE)));
-
-        assertThat(likely()).doesNotContain(BriefField.NARRATOR).contains(BriefField.GENRE);
     }
 
     // IF an unrelated edit cleared the marks, THEN a guess about the genre would read as confirmed.

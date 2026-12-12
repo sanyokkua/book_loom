@@ -168,7 +168,7 @@ class DialogFooterRuleTest extends ConformanceTestBase {
                 false,
                 MessageKey.ACTIVITY_TRANSLATION,
                 AT,
-                new Activity.Progress(null, null, List.of(), null, LiveCalls.EMPTY, StepLog.EMPTY),
+                new Activity.Progress(null, List.of(), LiveCalls.EMPTY, StepLog.EMPTY),
                 false,
                 false);
         final ProgressDialogModel model =

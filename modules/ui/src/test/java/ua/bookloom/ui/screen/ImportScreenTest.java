@@ -66,7 +66,7 @@ class ImportScreenTest extends TranslatingScreenTestBase {
 
     private void pauseWith(final JobProgress progress) throws TimeoutException {
         onFx(() -> button("translating-pause").fire());
-        job.emit(new Paused(PauseReason.REQUESTED, null, progress, null, 0, 0));
+        job.emit(new Paused(PauseReason.REQUESTED, null, progress, null));
         awaitFx(() -> labelText("shell-run-state").startsWith("Paused at"));
         openImport();
     }

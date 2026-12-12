@@ -9,8 +9,6 @@ import java.util.function.Supplier;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.ReadOnlyStringProperty;
-import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.ListChangeListener;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ListCell;
@@ -25,9 +23,8 @@ import ua.bookloom.ui.theme.StyleClasses;
  * anywhere, ignoring case and accents, and settles the typed text when focus leaves it.
  *
  * <p>The mode is fixed by the factory that built the box, so no caller can pair a mode with the wrong function:
- * STRICT keeps the previous value when the text names no entry, FREE_TEXT keeps the typed text, PARSED hands the text
- * to a caller's parser that may recognise a value the list does not hold. The committed value is read-only; the text
- * the box last refused is {@link #invalidTextProperty()} until the next commit.
+ * FREE_TEXT keeps the typed text, PARSED hands the text to a caller's parser that may recognise a value the list does
+ * not hold, and keeps the previous value when it recognises none. The committed value is read-only.
  *
  * <p>Focus selects the shown name, arrows move a highlight, a click or Enter chooses, Escape cancels. A choice comes
  * from the gesture, never from the list's selection, whose index goes stale when the list narrows.
@@ -41,7 +38,6 @@ public final class SearchableCombo<T> extends ComboBox<T> {
     private final ChoiceRows<T> rows;
     private final Function<String, Optional<T>> typed;
     private final ReadOnlyObjectWrapper<@Nullable T> committed = new ReadOnlyObjectWrapper<>(this, "committed");
-    private final ReadOnlyStringWrapper invalidText = new ReadOnlyStringWrapper(this, "invalidText");
     private final ComboKeys keys;
     private final ChoicePopup<T> popup;
     private boolean updating;
@@ -89,12 +85,6 @@ public final class SearchableCombo<T> extends ComboBox<T> {
         });
     }
 
-    /** A box that keeps the previous value when the typed text names no entry. */
-    public static <T> SearchableCombo<T> strict(final List<T> items, final Function<T, String> name) {
-        final ChoiceRows<T> rows = new ChoiceRows<>(items, name, name);
-        return new SearchableCombo<>(ComboMode.STRICT, rows, rows::exactName);
-    }
-
     /** A box that keeps whatever text was typed, turned into a value by {@code fromText}. */
     public static <T> SearchableCombo<T> freeText(
             final List<T> items, final Function<T, String> name, final Function<String, T> fromText) {
@@ -121,19 +111,9 @@ public final class SearchableCombo<T> extends ComboBox<T> {
         return committed.getReadOnlyProperty();
     }
 
-    /** The text the box last refused, or null once a commit cleared it. */
-    public ReadOnlyStringProperty invalidTextProperty() {
-        return invalidText.getReadOnlyProperty();
-    }
-
     /** The committed value, or null. */
     public @Nullable T getCommitted() {
         return committed.get();
-    }
-
-    /** The refused text, or null. */
-    public @Nullable String getInvalidText() {
-        return invalidText.get();
     }
 
     /** Commits {@code value} from code (a preselection); a null value empties the box. */
@@ -299,13 +279,12 @@ public final class SearchableCombo<T> extends ComboBox<T> {
             reshape(rows::whole, text);
             return;
         }
-        typed.apply(text).ifPresentOrElse(value -> commit(value, mode.typed()), () -> restore(text));
+        typed.apply(text).ifPresentOrElse(value -> commit(value, mode.typed()), this::restore);
     }
 
-    private void restore(final String refused) {
+    private void restore() {
         log.debug("search combo {} restored the previous value, refusing the typed text", mode);
         reshape(rows::whole, committedName());
-        invalidText.set(refused.isBlank() ? null : refused);
     }
 
     private void commit(final @Nullable T value, final Source source) {
@@ -314,6 +293,5 @@ public final class SearchableCombo<T> extends ComboBox<T> {
         // The editor shows the value before anyone hears of it, so a listener reads the box as settled.
         reshape(rows::whole, value, rows.displayName(value));
         committed.set(value);
-        invalidText.set(null);
     }
 }

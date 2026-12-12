@@ -40,9 +40,6 @@ import ua.bookloom.pipeline.glossary.IdentityRule.Kept;
 @Slf4j
 public final class CooccurrenceLearner {
 
-    /** A common word must be written in lower case in at least this share of the segments that name it. */
-    static final double MIN_LOWER_SHARE = 0.2;
-
     private static final int MIN_SUPPORT = 3;
     private static final double MIN_DICE = 0.6;
 
@@ -71,24 +68,11 @@ public final class CooccurrenceLearner {
     private final @Nullable String targetTag;
     private final LearnedCandidates ranking;
 
-    /** A learner with no language data: every surface form of a stem is as good a dictionary form as another. */
-    public CooccurrenceLearner() {
-        this(List.of());
-    }
-
     /**
-     * A learner that prefers, among the forms of a stem, one that does not end like an oblique case form.
+     * A learner that prefers, among the forms of a stem, one that does not end like an oblique case form, and refuses
+     * the term's own spelling across scripts as its rendering (15i.N6's identity rule).
      *
      * @param obliqueEndings the non-null endings of the target language's oblique forms; empty for no preference
-     */
-    public CooccurrenceLearner(final List<String> obliqueEndings) {
-        this(obliqueEndings, null, null);
-    }
-
-    /**
-     * A learner that also refuses the term's own spelling across scripts as its rendering (15i.N6's identity rule).
-     *
-     * @param obliqueEndings as above
      * @param sourceTag the source language tag; {@code null} when not known, which allows the copy
      * @param targetTag the target language tag; {@code null} when not known, which allows the copy
      */
@@ -114,40 +98,6 @@ public final class CooccurrenceLearner {
     }
 
     /**
-     * Starts counting a term; segments observed earlier are not counted for it, so a term tracked late learns from
-     * then on. Tracking a term twice changes nothing.
-     *
-     * @param term the non-blank source term
-     */
-    public void track(final String term) {
-        track(term, false);
-    }
-
-    /**
-     * Starts counting a term, optionally holding it to be a common word.
-     *
-     * @param term the non-blank source term
-     * @param commonWord {@code true} for a term that is no title: if the book writes it in lower case in under a fifth
-     *     of the segments that name it, it is a part of a title or a name ({@code The Times}) and learns nothing
-     */
-    public void track(final String term, final boolean commonWord) {
-        track(term, commonWord, List.of());
-    }
-
-    /**
-     * Starts counting a term with its other forms, so a segment that names any form of the word counts for it.
-     *
-     * @param term the non-blank source term
-     * @param commonWord as {@link #track(String, boolean)}
-     * @param forms the term's other forms; never null, empty for a word met in one form
-     */
-    public void track(final String term, final boolean commonWord, final Collection<String> forms) {
-        Objects.requireNonNull(term, "term");
-        Objects.requireNonNull(forms, "forms");
-        trackAs(term, new TrackedTerm(term, forms, commonWord, false, false));
-    }
-
-    /**
      * Starts counting a title ({@code Mr}, {@code Ms}), whose rendering a model writes with a capital in mid-sentence
      * ({@code Міс}) as often as without, so the capitalised words are candidates for it as they are for a name.
      *
@@ -155,7 +105,7 @@ public final class CooccurrenceLearner {
      */
     public void trackTitle(final String title) {
         Objects.requireNonNull(title, "title");
-        trackAs(title, new TrackedTerm(title, List.of(), false, false, true));
+        trackAs(title, new TrackedTerm(title, false));
     }
 
     /**
@@ -166,7 +116,7 @@ public final class CooccurrenceLearner {
      */
     public void trackName(final String name) {
         Objects.requireNonNull(name, "name");
-        trackAs(name, new TrackedTerm(name, List.of(), false, true, false));
+        trackAs(name, new TrackedTerm(name, true));
     }
 
     private void trackAs(final String term, final TrackedTerm counts) {
@@ -192,9 +142,6 @@ public final class CooccurrenceLearner {
         tracked.values().forEach(counts -> {
             if (namesTerm(counts, source)) {
                 counts.occurrences++;
-                if (counts.lowerCaseForm.matcher(source).find()) {
-                    counts.lowerCaseSegments++;
-                }
                 candidates(counts, stems, nameStems).forEach(stem -> counts.withStem.merge(stem, 1, Integer::sum));
             }
         });
@@ -205,9 +152,6 @@ public final class CooccurrenceLearner {
             final TrackedTerm counts, final Set<String> stems, final Set<String> nameStems) {
         if (counts.name) {
             return nameStems;
-        }
-        if (!counts.capitals) {
-            return stems;
         }
         final Set<String> both = new LinkedHashSet<>(stems);
         both.addAll(nameStems);
@@ -236,13 +180,6 @@ public final class CooccurrenceLearner {
         Objects.requireNonNull(excludedWords, "excludedWords");
         final TrackedTerm counts = tracked.get(TermMatch.keyOf(term));
         if (counts == null || counts.occurrences < MIN_SUPPORT) {
-            return Optional.empty();
-        }
-        if (counts.commonWord && counts.lowerCaseSegments < MIN_LOWER_SHARE * counts.occurrences) {
-            log.debug(
-                    "Learner skips a title-case term: lower-case in {} of {} segments",
-                    counts.lowerCaseSegments,
-                    counts.occurrences);
             return Optional.empty();
         }
         final List<LearnedCandidates.Scored> ranked = ranking.rank(counts, excludedStems(excludedWords), MIN_SUPPORT);

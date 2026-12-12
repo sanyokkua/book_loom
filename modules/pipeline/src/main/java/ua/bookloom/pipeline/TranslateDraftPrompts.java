@@ -30,12 +30,11 @@ import ua.bookloom.pipeline.context.TranslatePlanner;
 import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.prompt.CallDescriptor;
 import ua.bookloom.pipeline.prompt.ChatRequests;
-import ua.bookloom.pipeline.prompt.DraftReplyParser;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ParsedReply;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ReplyKind;
 import ua.bookloom.pipeline.prompt.DraftStep;
 import ua.bookloom.pipeline.prompt.JsonReplies;
 import ua.bookloom.pipeline.prompt.OutputLimit;
+import ua.bookloom.pipeline.prompt.ParsedReply;
+import ua.bookloom.pipeline.prompt.ParsedReply.ReplyKind;
 import ua.bookloom.pipeline.prompt.PromptName;
 
 /**
@@ -151,7 +150,7 @@ final class TranslateDraftPrompts implements DraftPrompts {
     @Override
     public ParsedReply parseRepair(final String reply, final DraftAttempt attempt) {
         final ParsedReply parsed = parse(reply, attempt);
-        if (!DraftReplyParser.CONTROL_CHARACTERS_DIAGNOSTIC.equals(parsed.diagnostic())) {
+        if (!ParsedReply.CONTROL_CHARACTERS_DIAGNOSTIC.equals(parsed.diagnostic())) {
             return parsed;
         }
         final Optional<String> envelope = envelopeOf(reply, false);
@@ -231,7 +230,7 @@ final class TranslateDraftPrompts implements DraftPrompts {
             return invalid(NO_TARGET);
         }
         if (ControlCharacters.addsControl(shown, item.target())) {
-            return invalid(DraftReplyParser.CONTROL_CHARACTERS_DIAGNOSTIC);
+            return invalid(ParsedReply.CONTROL_CHARACTERS_DIAGNOSTIC);
         }
         return new ParsedReply(ReplyKind.STRUCTURED, item.target(), "");
     }

@@ -2,7 +2,6 @@ package ua.bookloom.ui.control;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import javafx.collections.FXCollections;
@@ -90,14 +89,6 @@ final class ChoiceRows<T> {
 
     String displayName(final @Nullable T value) {
         return value == null ? "" : name.apply(value);
-    }
-
-    /** The choice, shown or hidden, whose shown name is {@code text}, or empty if none is. */
-    Optional<T> exactName(final String text) {
-        final String wanted = TextMatch.normalize(text.strip());
-        return all.stream()
-                .filter(item -> TextMatch.normalize(displayName(item)).equals(wanted))
-                .findFirst();
     }
 
     /** The shown row of {@code value}, or -1 when it is hidden, not a choice, or null. */

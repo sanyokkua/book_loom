@@ -13,8 +13,7 @@ import lombok.NoArgsConstructor;
 /**
  * The one tolerant reader of a model's JSON reply. Jackson reads the first JSON value and ignores any prose after
  * it, which is what models add, and takes a raw control character inside a string (a tab the model copied from the
- * book into a quote; 15i.N gate), which strict JSON refuses; the draft reply stays strict in {@link DraftReplyParser}
- * because it must tell a malformed reply from a plain-text one.
+ * book into a quote; 15i.N gate), which strict JSON refuses.
  */
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)

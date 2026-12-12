@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.Scene;
@@ -117,9 +118,20 @@ abstract class SearchableComboTestBase extends FxTestBase {
         return Objects.requireNonNull(NAMES.get(tag), tag);
     }
 
-    /** A strict box over the contract's list. */
+    /** A box over the contract's list that recognises only an entry's own name. */
     SearchableCombo<String> strictBox() {
-        return show(SearchableCombo.strict(TAGS, SearchableComboTestBase::nameOf));
+        return show(exact(TAGS, SearchableComboTestBase::nameOf));
+    }
+
+    /** A box whose typed text names an entry only by its shown name, ignoring case; anything else is refused. */
+    static <T> SearchableCombo<T> exact(final List<T> items, final Function<T, String> name) {
+        return SearchableCombo.parsed(
+                items,
+                name,
+                name,
+                text -> items.stream()
+                        .filter(item -> name.apply(item).equalsIgnoreCase(text.strip()))
+                        .findFirst());
     }
 
     /** A language box: a tag, a name or a three-letter code is recognised, anything else is refused. */

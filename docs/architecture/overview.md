@@ -233,7 +233,7 @@ per-module error type, so the window can show any failure the same way.
 - A failure gets its code where it is first understood: an HTTP failure in `:llm`, a SQL failure in `:persistence`, a
   broken book or a failed placeholder check in `:document` (both `validation`).
 - `details` can only be built through `SafeDetails`, which accepts a short list of harmless facts (HTTP status,
-  endpoint host, model name, timeout, attempt count, check names). An exception message, a request body or a secret
+  endpoint host, model name, timeout, check names). An exception message, a request body or a secret
   cannot get in. `cause` goes to the log and is never shown.
 - Every public interface method that returns a `Result` catches any unexpected `Exception` at its edge and returns it
   as `internal`. An `Error` (such as out of memory) is never swallowed.

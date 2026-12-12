@@ -62,7 +62,6 @@ class SearchableComboClickTest extends SearchableComboTestBase {
         assertThat(combo.getEditor().getText()).isEqualTo("English");
         assertThat(combo.isShowing()).isFalse();
         assertThat(combo.getItems()).hasSize(TAGS.size());
-        assertThat(combo.getInvalidText()).isNull();
     }
 
     // IF a click among several rows chose by index, THEN it could pick a row other than the one under the pointer.

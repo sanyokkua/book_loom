@@ -25,7 +25,7 @@ class SearchableComboTest extends SearchableComboTestBase {
         "chin,Chinese (Simplified)|Chinese (Traditional)"
     })
     void typing_text_narrowsToEntriesContainingItIgnoringCaseAndAccents(final String typed, final String expected) {
-        final SearchableCombo<String> combo = show(SearchableCombo.strict(LANGUAGES, s -> s));
+        final SearchableCombo<String> combo = show(exact(LANGUAGES, s -> s));
 
         typeInto(combo, typed);
 
@@ -35,7 +35,7 @@ class SearchableComboTest extends SearchableComboTestBase {
 
     @Test
     void typing_ukr_leavesExactlyUkrainian() {
-        final SearchableCombo<String> combo = show(SearchableCombo.strict(LANGUAGES, s -> s));
+        final SearchableCombo<String> combo = show(exact(LANGUAGES, s -> s));
 
         typeInto(combo, "ukr");
 
@@ -54,19 +54,6 @@ class SearchableComboTest extends SearchableComboTestBase {
         typeInto(combo, "Ukr");
 
         assertThat(combo.getItems()).containsExactly("Українська");
-    }
-
-    @Test
-    void strict_unknownText_keepsPreviousValueAndReportsInvalidText() {
-        final SearchableCombo<String> combo = show(SearchableCombo.strict(LANGUAGES, s -> s));
-        interact(() -> combo.select("Ukrainian"));
-
-        typeInto(combo, "xyz");
-        moveFocusAway();
-
-        assertThat(combo.getCommitted()).isEqualTo("Ukrainian");
-        assertThat(combo.getInvalidText()).isEqualTo("xyz");
-        assertThat(combo.getEditor().getText()).isEqualTo("Ukrainian");
     }
 
     @Test
@@ -127,24 +114,23 @@ class SearchableComboTest extends SearchableComboTestBase {
     }
 
     @Test
-    void parsed_unrecognisedText_keepsPreviousAndLaterChoiceClearsInvalidText() {
+    void parsed_unrecognisedText_keepsPreviousAndALaterChoiceCommits() {
         final SearchableCombo<String> combo = parsedCombo();
         interact(() -> combo.select("Polish"));
 
         typeInto(combo, "Elvish");
         moveFocusAway();
         assertThat(combo.getCommitted()).isEqualTo("Polish");
-        assertThat(combo.getInvalidText()).isEqualTo("Elvish");
+        assertThat(combo.getEditor().getText()).isEqualTo("Polish");
 
         interact(() -> combo.getSelectionModel().select("Ukrainian"));
 
         assertThat(combo.getCommitted()).isEqualTo("Ukrainian");
-        assertThat(combo.getInvalidText()).isNull();
     }
 
     @Test
     void choosingFromNarrowedList_commitsItAndEmptiesFilter() {
-        final SearchableCombo<String> combo = show(SearchableCombo.strict(LANGUAGES, s -> s));
+        final SearchableCombo<String> combo = show(exact(LANGUAGES, s -> s));
         typeInto(combo, "ukr");
 
         interact(() -> combo.getSelectionModel().select("Ukrainian"));
@@ -182,7 +168,7 @@ class SearchableComboTest extends SearchableComboTestBase {
     // IF the open list took a space as "choose this row", THEN a name with a space in it could not be typed.
     @Test
     void typing_spaceWhileTheListIsOpen_goesIntoTheText() {
-        final SearchableCombo<String> combo = show(SearchableCombo.strict(LANGUAGES, s -> s));
+        final SearchableCombo<String> combo = show(exact(LANGUAGES, s -> s));
 
         clickOn(combo.getEditor());
         write("chinese");

@@ -33,22 +33,4 @@ public record AcceptReport(List<GlossaryEntry> accepted, List<Rejected> rejected
             issues = List.copyOf(Objects.requireNonNull(issues, "issues"));
         }
     }
-
-    /**
-     * How many suggestions were accepted.
-     *
-     * @return the size of {@link #accepted()}
-     */
-    public int acceptedCount() {
-        return accepted.size();
-    }
-
-    /**
-     * How many suggestions were left out.
-     *
-     * @return the size of {@link #rejected()}
-     */
-    public int rejectedCount() {
-        return rejected.size();
-    }
 }

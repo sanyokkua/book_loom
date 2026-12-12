@@ -25,11 +25,6 @@ final class NameCaseAssertions {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    /** Reads a case's input the way its kind says: a GGUF base-model name is words, anything else is an id. */
-    static ParsedName parse(final ModelIdentityParser parser, final String inputKind, final String input) {
-        return "gguf-base-model-name".equals(inputKind) ? parser.parseBaseModelName(input) : parser.parse(input);
-    }
-
     /** The must-be-absent list without the keys grammar v2 added alias facts for. */
     static @Nullable String withoutKeysV2Added(final @Nullable String mustBeAbsent) {
         return mustBeAbsent == null

@@ -2764,18 +2764,10 @@ public enum MessageKey {
     REVIEW_READABLE("review.readable"),
     /** Shown under the findings heading of a flagged segment whose record holds no finding. */
     REVIEW_FINDINGS_NONE("review.findings.none"),
-    /** Heading of an applied edit an older record keeps; argument 0 is the criterion's name. */
-    REVIEW_EDIT_APPLIED("review.edit.applied"),
     /** Compare: the Proofread stage's verdict line; argument 0 is the verdict in words. */
     REVIEW_PROOFREAD_VERDICT("review.proofread.verdict"),
     /** Compare: the heading of a kept proofread rewrite's diff. */
     REVIEW_PROOFREAD_APPLIED("review.proofread.applied"),
-    /** The name of an edit criterion; argument 0 is its token with underscores for hyphens, such as {@code gender} or {@code invented_word}, because an ICU selector holds no hyphen. */
-    REVIEW_EDIT_CRITERION("review.edit.criterion"),
-    /** The replacement line of an edit that only deleted its quote. */
-    REVIEW_EDIT_DELETED("review.edit.deleted"),
-    /** Hover explanation of the diff of an applied edit: red is what was removed, green what was put there. */
-    REVIEW_EDIT_TIP("review.edit.applied.tip"),
     /** Shown in place when a retry is asked for and no model is chosen. */
     REVIEW_RETRY_NO_MODEL("review.retryNoModel"),
     /** Heading of the results dialog: the operation's name. */

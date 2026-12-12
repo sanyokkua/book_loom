@@ -330,16 +330,6 @@ public final class BookBriefViewModel {
         changeNarrator("narrator gender", gender.name(), narrator -> new Narrator(narrator.person(), gender));
     }
 
-    /**
-     * Sets a first-person narrator of the given gender in one change, as the Start translation question does.
-     *
-     * @param gender the narrator's gender
-     */
-    public void setFirstPersonNarrator(final Gender gender) {
-        Objects.requireNonNull(gender, "gender");
-        changeNarrator("first-person narrator", gender.name(), narrator -> new Narrator(NarratorPerson.FIRST, gender));
-    }
-
     /** Sets the quality dial, the speed and quality choice. */
     public void setDial(final QualityDial dial) {
         Objects.requireNonNull(dial, "dial");

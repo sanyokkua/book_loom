@@ -141,7 +141,6 @@ class TranslationJobProviderErrorTest {
 
         assertThat(pause.reason()).isEqualTo(PauseReason.ON_ERROR);
         assertThat(pause.error()).extracting(AppError::code).isEqualTo(ErrorCode.internal);
-        assertThat(pause.pausesBeforeFlagging()).isEqualTo(3);
     }
 
     @Test

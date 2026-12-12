@@ -69,7 +69,7 @@ class BookBriefViewModelSuggestStyleTest extends ExportViewModelTestBase {
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();
-        SuggestionApplies.applyPending(brief);
+        SuggestionApplies.applyPending(activities);
     }
 
     private BookBrief stored() {
@@ -106,7 +106,8 @@ class BookBriefViewModelSuggestStyleTest extends ExportViewModelTestBase {
     void suggestStyle_narratorNotTold_keepsThePersonsNarrator() {
         chooseModel();
         onFx(() -> {
-            brief.setFirstPersonNarrator(Gender.MALE);
+            brief.setNarratorPerson(NarratorPerson.FIRST);
+            brief.setNarratorGender(Gender.MALE);
             return null;
         });
         assistant.answersBrief(Result.ok(
@@ -123,7 +124,8 @@ class BookBriefViewModelSuggestStyleTest extends ExportViewModelTestBase {
     void suggestStyle_voiceContradictsTheSetNarrator_isNotWrittenIntoTheBrief() {
         chooseModel();
         onFx(() -> {
-            brief.setFirstPersonNarrator(Gender.MALE);
+            brief.setNarratorPerson(NarratorPerson.FIRST);
+            brief.setNarratorGender(Gender.MALE);
             return null;
         });
         final String voiceBefore = stored().voiceEra();
@@ -211,7 +213,8 @@ class BookBriefViewModelSuggestStyleTest extends ExportViewModelTestBase {
     void suggestStyle_personAlreadyNamedANarrator_isNeverReplaced() {
         chooseModel();
         onFx(() -> {
-            brief.setFirstPersonNarrator(Gender.MALE);
+            brief.setNarratorPerson(NarratorPerson.FIRST);
+            brief.setNarratorGender(Gender.MALE);
             return null;
         });
         assistant.answersBrief(Result.ok(
@@ -281,7 +284,8 @@ class BookBriefViewModelSuggestStyleTest extends ExportViewModelTestBase {
     void suggestStyle_personAlreadyNamedANarrator_offersNoNarratorEvidence() {
         chooseModel();
         onFx(() -> {
-            brief.setFirstPersonNarrator(Gender.MALE);
+            brief.setNarratorPerson(NarratorPerson.FIRST);
+            brief.setNarratorGender(Gender.MALE);
             return null;
         });
         assistant.answersBrief(Result.ok(withEvidence(NarratorPerson.THIRD)));
@@ -352,7 +356,8 @@ class BookBriefViewModelSuggestStyleTest extends ExportViewModelTestBase {
     void suggestStyle_personChoseTheGender_neitherOverridesNorMarksIt() {
         chooseModel();
         onFx(() -> {
-            brief.setFirstPersonNarrator(Gender.FEMALE);
+            brief.setNarratorPerson(NarratorPerson.FIRST);
+            brief.setNarratorGender(Gender.FEMALE);
             return null;
         });
         assistant.answersBrief(Result.ok(provenGender(Gender.MALE)));

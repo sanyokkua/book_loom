@@ -27,7 +27,6 @@ class LanguageRulesTest {
             quotes=GENERIC-QUOTES
             agreement=generic agreement
             pitfalls.1=generic pitfall
-            example.1=Source: 1\\nReply: {"target":"1"}
             nameExample=generic name example
             names.policy.TRANSLATE=a
             names.policy.TRANSLITERATE=b
@@ -145,19 +144,6 @@ class LanguageRulesTest {
                 .isThrownBy(() -> new LanguageRules(files))
                 .withMessageContaining("generic.properties")
                 .withMessageContaining("quotes");
-    }
-
-    @Test
-    void examples_pairBeforeTargetBeforeGeneric() {
-        final LanguageRules rules = new LanguageRules(new Files(Map.of(
-                "languages/generic.properties", GENERIC,
-                "languages/uk.properties", "example.1=TARGET-EXAMPLE",
-                "languages/pairs/en-uk.properties", "example.1=PAIR-EXAMPLE")));
-
-        assertThat(rules.examples("en", "uk")).isEqualTo("PAIR-EXAMPLE");
-        assertThat(rules.examples("de", "uk")).isEqualTo("TARGET-EXAMPLE");
-        assertThat(rules.examples("de", "ja")).startsWith("Source: 1\nReply:");
-        assertThat(rules.examples(null, "uk")).isEqualTo("TARGET-EXAMPLE");
     }
 
     @Test

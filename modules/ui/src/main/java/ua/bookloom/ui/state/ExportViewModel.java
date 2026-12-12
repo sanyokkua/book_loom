@@ -255,12 +255,6 @@ public final class ExportViewModel {
         return book == null ? null : book.projectId();
     }
 
-    /** Looks again for files at the destination, because one can appear or vanish while nothing here changes. */
-    public void refresh() {
-        log.debug("destination existence refreshed");
-        refreshExists();
-    }
-
     /** Takes a path a person chose (blank or unparsable text yields no path); a target change then leaves it alone. */
     public void editDestination(final String text) {
         Objects.requireNonNull(text, "text");

@@ -192,7 +192,6 @@ OR08,deepseek/deepseek-r1-0528,openrouter-id,openrouter.ai/api/v1/models 2026-10
 OR09,qwen/qwen3.5-plus-20260420,openrouter-id,openrouter.ai/api/v1/models 2026-10-28,"{""family"": ""qwen-plus"", ""version"": ""3.5""}",,name,hosted-only product line; no open weights behind it
 OR10,mistralai/ministral-8b-2512,openrouter-id,openrouter.ai/api/v1/models 2026-10-28 (hugging_face_id mistralai/Ministral-3-8B-Instruct-2512),"{""family"": ""ministral"", ""size_b"": 8.0}",version,name,"the id says ministral-8b, the card says Ministral 3 8B: version 3 only via hugging_face_id"
 OR11,qwen/qwen3.8-flash,openrouter-id,openrouter.ai/api/v1/models 2026-10-28,"{""family"": ""qwen"", ""line"": ""flash"", ""version"": ""3.8""}",,name,hosted line
-DN05,Qwen2.5 1.5B,gguf-base-model-name,local Ollama /api/show qwen2.5:1.5b general.base_model.0.name,"{""family"": ""qwen"", ""size_b"": 1.5, ""version"": ""2.5""}",,name,
 V01,Ministral-3-14B-Reasoning-2512,name,local models folder lmstudio-community/Ministral-3-14B-Reasoning-2512-GGUF,"{""family"": ""ministral"", ""size_b"": 14.0, ""variant"": [""reasoning""], ""version"": ""3""}",,name,
 V02,granite-4-0-h-small,name,constructed: hyphenated minor version (cf. OpenRouter mistral-medium-3-5),"{""family"": ""granite"", ""line"": ""small"", ""variant"": [""hybrid""], ""version"": ""4.0""}",,name,
 V03,gemma-4-12B,name,HF google/gemma-4-12B (pretrained base repo),"{""family"": ""gemma"", ""size_b"": 12.0, ""version"": ""4""}",,name; HF tag has no -it,

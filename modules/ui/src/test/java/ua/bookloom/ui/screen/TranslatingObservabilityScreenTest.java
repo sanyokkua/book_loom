@@ -116,9 +116,7 @@ class TranslatingObservabilityScreenTest extends TranslatingScreenTestBase {
                 PauseReason.ON_ERROR,
                 AppError.of(ErrorCode.timeout, "Model server timed out", "The server did not answer."),
                 ProgressFixtures.progress(1, 2, 412, 0, 5),
-                "s-2",
-                2,
-                2));
+                "s-2"));
         awaitFx(() -> isShown(RETRY));
 
         assertThat(labelText("translating-banner-title")).isEqualTo("Paused. Ollama could not be reached.");

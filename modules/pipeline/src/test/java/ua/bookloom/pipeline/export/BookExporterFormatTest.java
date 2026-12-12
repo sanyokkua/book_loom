@@ -51,7 +51,7 @@ class BookExporterFormatTest {
                 opened, SegmentStatus.ACCEPTED, Objects.requireNonNull(restored.data(), "restored target"));
         assertThat(documents.close(opened).data()).isTrue();
 
-        final Result<Path> result = new BookExporter(documents)
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -74,7 +74,7 @@ class BookExporterFormatTest {
         final Document decided = opened(documents, source);
         assertThat(documents.close(decided).data()).isTrue();
 
-        final Result<Path> result = new BookExporter(documents)
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -96,7 +96,7 @@ class BookExporterFormatTest {
         final Document decided = onlyDecision(opened, SegmentStatus.FLAGGED, null);
         assertThat(documents.close(opened).data()).isTrue();
 
-        final Result<Path> result = new BookExporter(documents)
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                 .map(BookExporter.Exported::path);
 
@@ -115,7 +115,7 @@ class BookExporterFormatTest {
         final BookExporterTestSupport.RecordingDocumentPort port =
                 new BookExporterTestSupport.RecordingDocumentPort(documents);
 
-        assertThat(new BookExporter(port)
+        assertThat(new BookExporter(port, ExportMoveOperation.nio())
                         .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
                         .map(BookExporter.Exported::path)
                         .data())
@@ -141,7 +141,7 @@ class BookExporterFormatTest {
         final BookExporterTestSupport.RecordingDocumentPort port =
                 new BookExporterTestSupport.RecordingDocumentPort(documents);
 
-        final Result<Path> result = new BookExporter(port)
+        final Result<Path> result = new BookExporter(port, ExportMoveOperation.nio())
                 .exportReporting(request(source, destination, true), sourceOrder(reversed), () -> false)
                 .map(BookExporter.Exported::path);
 

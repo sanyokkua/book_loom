@@ -3,7 +3,6 @@ package ua.bookloom.ui.state;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -244,7 +243,6 @@ public final class ActivityTracker {
 
         private final long id;
         private final ActivityKind kind;
-        private final StepTimer timer = new StepTimer();
         private boolean ended;
         private boolean awakeReleased;
 
@@ -264,31 +262,12 @@ public final class ActivityTracker {
         }
 
         /**
-         * Says how far a counted step has got; the time left is the step's elapsed time per unit finished in it times
-         * the units left. A step begins when it announces nothing done or its text changes. Ignored once ended.
-         *
-         * @param done the units finished, from 0
-         * @param total the units in the step, at least 1 and at least {@code done}
-         * @param stepText what the step is, already worded
-         */
-        public void progress(final int done, final int total, final String stepText) {
-            Objects.requireNonNull(stepText, "stepText");
-            final double fraction = total <= 0 ? 0 : Math.min(1.0, (double) done / total);
-            final Instant now = clock.instant();
-            log.debug("activity {} #{} step '{}' at {} of {}", kind, id, stepText, done, total);
-            update(shown -> {
-                final Duration eta = timer.eta(shown.startedAt(), done, total, stepText, now);
-                return shown.withProgress(shown.progress().withFigures(fraction, stepText, eta));
-            });
-        }
-
-        /**
-         * Says what is being done when how far it has got is not known; clears any fraction and time left.
+         * Says what is being done.
          *
          * @param stepText what is being done, already worded; {@code null} for none
          */
         public void indeterminate(final @Nullable String stepText) {
-            update(shown -> shown.withProgress(shown.progress().withFigures(null, stepText, null)));
+            update(shown -> shown.withProgress(shown.progress().withStepText(stepText)));
         }
 
         /** Replaces the card's detail lines, in the order they are shown. */

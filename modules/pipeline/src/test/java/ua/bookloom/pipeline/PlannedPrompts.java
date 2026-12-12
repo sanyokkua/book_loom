@@ -67,7 +67,8 @@ public final class PlannedPrompts {
             "languageRules");
 
     private static final String SEGMENT = "body:0";
-    private static final ContextBuilder BUILDER = new ContextBuilder(new PromptTemplates());
+    private static final PromptTemplates TEMPLATES = new PromptTemplates();
+    private static final ContextBuilder BUILDER = new ContextBuilder(TEMPLATES);
     private static final OutputLimit LIMIT = new OutputLimit(100, 200);
 
     /**
@@ -142,6 +143,10 @@ public final class PlannedPrompts {
         name.userSlots().required().forEach(slot -> values.put(slot, filler));
         name.userSlots().optional().forEach(slot -> values.put(slot, filler));
         values.keySet().removeAll(FRAME_SLOTS);
+        // The suggestion call's examples come from its caller, as SuggestTargets passes them, never from the frame.
+        if (name == PromptName.SUGGEST_TARGETS) {
+            values.put("examples", TEMPLATES.nameExamples(frame, NamePolicy.TRANSLITERATE));
+        }
         values.computeIfPresent(
                 "nameRule",
                 (slot, value) -> NameRules.bundled().rule(NamePolicy.TRANSLITERATE, frame.targetLanguage()));

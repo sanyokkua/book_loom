@@ -193,23 +193,24 @@ each, remove it or confirm it:
 | `temporary-context-and-local-models.md` | what `.temporary_context/` holds and which local models are installed | keep; check the model list against `ollama ls` |
 | `explain-plainly.md` | plain words, examples, no bare internal ids | keep |
 
-## 10. Test-only methods left for a decision
+## 10. Test-only methods — deleted on 2026-12-12
 
-Task 11.22 judged each method that only tests call. These nine were neither deleted nor marked as a test seam,
-because the right answer changes behaviour or a test's meaning; each needs the owner's choice (delete, or keep as a
-seam):
+The owner decided on 2026-12-12 to delete all code only tests use. Deleted, with the tests that only tested them (the
+others now go through the production path):
 
-- `DraftReplyParser.parse` and `parseRepair` — they read the retired single-`target` reply; the language-file examples
-  still use that shape.
-- The `track` modes of `CooccurrenceLearner`.
+- `DraftReplyParser` (`parse`, `parseRepair`) and the `example.N` lines of the language files only it read; the
+  eval harness reads its recorded single-`target` replies with its own test-side reader.
+- The `track` modes of `CooccurrenceLearner` (only `trackTitle` and `trackName` remain).
 - `SearchableCombo.strict` and `getInvalidText`.
-- `StyleSuggestion.apply`.
-- `Activity.eta` and `Handle.progress` (three arguments).
+- `StyleSuggestion.apply`, `pending` and `adoptNarrator`; `BookBriefViewModel.setFirstPersonNarrator`.
+- `Activity.eta`, `Handle.progress` (three arguments) and `StepTimer`.
 - `ExportViewModel.refresh`.
+- `ProgressLedger.rebuilt`; `AppliedEdit` and its review-desk row; the `PauseNotice` chain; `SafeDetails.attempt`;
+  the one-argument `BookExporter` constructor; `AcceptReport.acceptedCount`/`rejectedCount`;
+  `ModelIdentityParser.parseBaseModelName`; the pause counts of the `Paused` event (only the deleted `PauseNotice` read them).
 
-Also raised by that task: `ProgressLedger.rebuilt` has no production caller, so a reopened run does not rebuild its
-progress ledger from stored counts; `AppliedEdit` read-back, the `PauseNotice` chain, `SafeDetails.attempt` and the
-one-argument `BookExporter` constructor are test-only too and kept as seams.
+Kept: the `// test seam:` probes of held state and the record withers tests build fixtures with (task 11.22's
+rule c), and the prompt-eval seams of `PromptRequests`/`DraftRequests`, which the `promptEval` suite runs.
 
 ## 11. One decision raised by the Ukrainian hand run
 
