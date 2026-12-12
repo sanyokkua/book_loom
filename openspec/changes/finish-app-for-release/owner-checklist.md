@@ -17,12 +17,15 @@ Nothing in the repository can do these.
    `v1.0.0-alpha1` as the first real pre-release, and start one downloaded archive once (the release run starts
    none, D34).
 6. Prune the private agent memory entries listed in the last section of this file.
-7. Read the 20-paragraph subsample of the last panel sheet and write its scores file (D1); the result is recorded
-   on the results page as a final confirmation.
+7. ~~Read the 20-paragraph subsample of the last panel sheet and write its scores file (D1); the result is recorded
+   on the results page as a final confirmation.~~ Done 2026-12-12 (section 2).
 
 Items 5 and 7 are spelled out in sections 2 and 8 below.
 
 ## 2. Your own reading: 20 paragraphs
+
+**Done 2026-12-12.** The owner scored the 19 paragraphs; the scores file is written and the result (app better / same /
+worse = 7 / 7 / 6, mean difference +0.10) is on the results page after the "Autonomous path" done-when check.
 
 This is a last human check. It changes no gate: two model readers already decided every gate.
 

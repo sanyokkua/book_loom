@@ -835,6 +835,12 @@ Every figure is over 100 paragraphs, ties included; better / same / worse use th
 files read `preparation: run`; each sheet was read by both reader families; no `app` arm is more than 0.15 below the
 lean run's. Not done: `panel-ru-uk`.
 
+**Owner's reading (final confirmation, changed no gate).** On 2026-12-12 the owner read 20 of the 100 paragraphs of
+`autonomous-en-uk-26b-plain-vs-app` (every fifth id), blind, scoring each option from 1 to 5: 19 read, 1 tie not
+shown. App better / same / worse = 7 / 7 / 6, mean difference +0.10 (interval −0.30 to +0.50); neither option scored
+2 or lower. A sanity check, not a measurement: it agrees with the model readers that the app is not worse than a plain
+ask.
+
 ## Merge at Max — tried and rejected
 
 Task 7.1 (design D22). The question: at Max on a large model, do two more drafts of a marked paragraph plus one merge
