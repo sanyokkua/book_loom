@@ -24,10 +24,10 @@ public record PrepareSteps(StepLog brief, StepLog names) {
     public static final PrepareSteps EMPTY = new PrepareSteps(StepLog.EMPTY, StepLog.EMPTY);
 
     /** The label of the brief's row, which {@code StepWords} names in the display language. */
-    public static final String BRIEF = "prepare-brief";
+    public static final String BRIEF_LABEL = "prepare-brief";
 
     /** The label of the names pass's row, which {@code StepWords} names in the display language. */
-    public static final String NAMES = "prepare-names";
+    public static final String NAMES_LABEL = "prepare-names";
 
     /** Rejects a missing log. */
     public PrepareSteps {
@@ -67,10 +67,10 @@ public record PrepareSteps(StepLog brief, StepLog names) {
     public List<StepEntry> rows() {
         final List<StepEntry> rows = new ArrayList<>();
         if (!brief.isEmpty()) {
-            rows.add(heading(BRIEF, 0, brief, !names.isEmpty()));
+            rows.add(heading(BRIEF_LABEL, 0, brief, !names.isEmpty()));
         }
         if (!names.isEmpty()) {
-            rows.add(heading(NAMES, 1, names, false));
+            rows.add(heading(NAMES_LABEL, 1, names, false));
             rows.addAll(StageRows.of(names).rows());
         }
         return rows;
@@ -83,7 +83,7 @@ public record PrepareSteps(StepLog brief, StepLog names) {
      * @return {@code true} for the brief's or the names pass's own row, {@code false} for a stage under it
      */
     public static boolean isStep(final StepEntry row) {
-        return row.kind() == StepKind.STAGE && (BRIEF.equals(row.label()) || NAMES.equals(row.label()));
+        return row.kind() == StepKind.STAGE && (BRIEF_LABEL.equals(row.label()) || NAMES_LABEL.equals(row.label()));
     }
 
     // A step ends when all it planned has ended, when the step after it has begun, or when it failed: a failed step

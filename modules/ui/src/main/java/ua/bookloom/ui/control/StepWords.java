@@ -106,10 +106,10 @@ final class StepWords {
     // A stage of the names pass is named by its code, as are the Prepare stage's two steps; the action variant's first
     // stage is already words.
     private static String stageName(final Messages messages, final String label) {
-        if (PrepareSteps.BRIEF.equals(label)) {
+        if (PrepareSteps.BRIEF_LABEL.equals(label)) {
             return messages.get(MessageKey.PROGRESS_PREPARE_STEP_BRIEF);
         }
-        if (PrepareSteps.NAMES.equals(label)) {
+        if (PrepareSteps.NAMES_LABEL.equals(label)) {
             return messages.get(MessageKey.PROGRESS_PREPARE_STEP_NAMES);
         }
         return Arrays.stream(NamesPassStage.values())

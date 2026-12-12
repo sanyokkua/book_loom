@@ -88,8 +88,8 @@ class RunSessionPrepareStepsTest extends LiveSessionTestBase {
 
         assertThat(labelsAndCounts(shown()))
                 .containsExactly(
-                        PrepareSteps.BRIEF + ":2",
-                        PrepareSteps.NAMES + ":2",
+                        PrepareSteps.BRIEF_LABEL + ":2",
+                        PrepareSteps.NAMES_LABEL + ":2",
                         "scan:0",
                         "names:2",
                         "names-knowledge:0",
@@ -130,7 +130,7 @@ class RunSessionPrepareStepsTest extends LiveSessionTestBase {
         session.onEvent(step(StepKind.STAGE, "names", 1, StepResult.FAILED));
         tick(session);
 
-        assertThat(shown().rows().getFirst().label()).isEqualTo(PrepareSteps.NAMES);
+        assertThat(shown().rows().getFirst().label()).isEqualTo(PrepareSteps.NAMES_LABEL);
         assertThat(shown().rows().getFirst().result()).isEqualTo(StepResult.FAILED);
     }
 }
