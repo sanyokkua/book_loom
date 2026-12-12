@@ -20,7 +20,7 @@ import ua.bookloom.pipeline.prompt.ModelCalls;
 /** The real-run runner against a scripted model: the requests it sends are the run's, and every reply is measured. */
 class RealRunRunnerTest {
 
-    private static final String DRAFT_REPLY = "{\"target\":\"«Зачекай», — сказав хлопчик, — «лампа згасла».\"}";
+    private static final String DRAFT_REPLY = item("«Зачекай», — сказав хлопчик, — «лампа згасла».");
 
     @TempDir
     private Path dir;
@@ -32,6 +32,11 @@ class RealRunRunnerTest {
             sent.add(new Sent(kind, request));
             return Result.ok(replies.apply(kind));
         };
+    }
+
+    // A draft and its repair are asked as a batch of one, so a reply gives its target as the one item.
+    private static String item(final String target) {
+        return "{\"items\":[{\"id\":\"1\",\"target\":\"" + target + "\"}]}";
     }
 
     private static ChatResponse stop(final String content) {
@@ -96,8 +101,7 @@ class RealRunRunnerTest {
     void text_draftWithUnbalancedQuotes_failsTheDraftRow() {
         final List<Sent> sent = new ArrayList<>();
 
-        final List<RealRunRow> rows = runner(
-                        sent, kind -> stop("{\"target\":\"Зачекай», — сказав хлопчик, — «лампа згасла».\"}"))
+        final List<RealRunRow> rows = runner(sent, kind -> stop(item("Зачекай», — сказав хлопчик, — «лампа згасла».")))
                 .text(text("quotes-stray-close-1"));
 
         assertThat(rows.getFirst().outcome()).isEqualTo(Outcome.FAIL);
@@ -154,7 +158,7 @@ class RealRunRunnerTest {
     void repair_placeholderCase_sendsTheRunsRepairRequestAndTheGateReadsTheAnswer() {
         final RepairCase repairCase = RunCorpus.repairs().getFirst();
         final List<Sent> sent = new ArrayList<>();
-        final String answer = "{\"target\":\"" + repairCase.good() + "\"}";
+        final String answer = item(repairCase.good());
 
         final RealRunRow row = runner(sent, kind -> stop(answer)).repair(repairCase);
 
@@ -168,7 +172,7 @@ class RealRunRunnerTest {
     @Test
     void repair_answerThatStillBreaksThePlaceholders_failsTheDocumentGate() {
         final RepairCase repairCase = RunCorpus.repairs().getFirst();
-        final String answer = "{\"target\":\"" + repairCase.bad() + "\"}";
+        final String answer = item(repairCase.bad());
 
         final RealRunRow row = runner(new ArrayList<>(), kind -> stop(answer)).repair(repairCase);
 
@@ -183,8 +187,8 @@ class RealRunRunnerTest {
                 .orElseThrow();
         final List<Sent> sent = new ArrayList<>();
 
-        final RealRunRow row = runner(sent, kind -> stop("{\"target\":\"" + repairCase.good() + "\"}"))
-                .repair(repairCase);
+        final RealRunRow row =
+                runner(sent, kind -> stop(item(repairCase.good()))).repair(repairCase);
 
         assertThat(sent).extracting(Sent::kind).containsExactly(CallKind.STRUCTURAL_REPAIR);
         assertThat(row.outcome()).isEqualTo(Outcome.PASS);

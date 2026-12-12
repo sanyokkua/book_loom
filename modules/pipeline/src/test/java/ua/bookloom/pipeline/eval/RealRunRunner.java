@@ -1,6 +1,5 @@
 package ua.bookloom.pipeline.eval;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,15 +10,13 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.document.Segment;
-import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
-import ua.bookloom.api.pipeline.CallKind;
+import ua.bookloom.pipeline.ScriptedCalls;
 import ua.bookloom.pipeline.TestBooks;
 import ua.bookloom.pipeline.TestDocuments;
 import ua.bookloom.pipeline.WhitespaceRestoration;
 import ua.bookloom.pipeline.batch.BatchItem;
 import ua.bookloom.pipeline.batch.BatchReply;
-import ua.bookloom.pipeline.batch.BatchReplyParser;
 import ua.bookloom.pipeline.batch.ItemOutcome;
 import ua.bookloom.pipeline.batch.ItemProblem;
 import ua.bookloom.pipeline.batch.ItemStatus;
@@ -27,8 +24,6 @@ import ua.bookloom.pipeline.batch.ProtocolLeak;
 import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.heal.GateResult;
 import ua.bookloom.pipeline.prompt.ModelCalls;
-import ua.bookloom.pipeline.prompt.ParsedReply;
-import ua.bookloom.pipeline.prompt.ParsedReply.ReplyKind;
 import ua.bookloom.pipeline.run.PromptRequests.PreparedBatch;
 
 /**
@@ -45,7 +40,6 @@ final class RealRunRunner {
 
     private final ModelCalls calls;
     private final Path workDir;
-    private final BatchReplyParser batchParser = new BatchReplyParser(new ObjectMapper());
     private final DocumentPort documents = TestDocuments.documents();
 
     /**
@@ -93,27 +87,31 @@ final class RealRunRunner {
         return rows;
     }
 
-    // The draft is the run's own first request; its reply passes when the run's production checks leave it alone.
+    // The draft is the run's own first call; its reply passes when the run's production checks leave it alone.
     private RealRunRow draft(final RunCase runCase, final RunVerdicts verdicts) {
-        final EvalProject project = verdicts.project();
-        final Result<ChatResponse> reply =
-                calls.call(CallKind.DRAFT, project.segment(0).id(), project.draftRequest(0));
-        if (reply.isErr()) {
+        final ScriptedCalls seam = ScriptedCalls.before(calls, 1);
+        final EvalProject project = verdicts.project(seam);
+        project.draft(0);
+        final Optional<Result<ChatResponse>> reply = seam.forwarded().stream().findFirst();
+        if (reply.isEmpty() || reply.get().isErr()) {
             return RealRunRow.of(
                     runCase.id(),
                     runCase.kind(),
                     "draft",
                     false,
                     runCase.knownFailure(),
-                    "call failed: " + Objects.requireNonNull(reply.error()).code());
+                    "call failed: "
+                            + reply.map(r -> Objects.requireNonNull(r.error())
+                                            .code()
+                                            .name())
+                                    .orElse("none"));
         }
-        final ParsedReply parsed = TargetReplies.parse(
-                Objects.requireNonNull(reply.data()).content(),
-                project.segment(0).masked());
-        if (parsed.kind() != ReplyKind.STRUCTURED) {
+        final Optional<String> parsed =
+                project.targetOf(Objects.requireNonNull(reply.get().data()).content(), 0);
+        if (parsed.isEmpty()) {
             return RealRunRow.of(runCase.id(), runCase.kind(), "draft", false, runCase.knownFailure(), "unparsed");
         }
-        final String target = parsed.translation();
+        final String target = parsed.get();
         final boolean passed = ReplyJudge.judge(project, 0, target).gatePassed()
                 && !verdicts.fires(target)
                 && ReplyChecks.marker(target, runCase.draft().expect()) != EvalRow.Check.FAIL;
@@ -128,9 +126,7 @@ final class RealRunRunner {
             return RealRunRow.batch(
                     batchCase.id(), batchCase.kind(), false, batchCase.chunk().size(), 0, 0, "no batch fits");
         }
-        final List<String> ids =
-                prepared.get().shown().stream().map(slot -> slot.segment().id()).toList();
-        final Result<ChatResponse> reply = calls.callAbout(CallKind.DRAFT, ids, project.batchRequest(prepared.get()));
+        final Result<BatchReply> reply = project.draftBatch(prepared.get());
         if (reply.isErr()) {
             return RealRunRow.batch(
                     batchCase.id(),
@@ -141,9 +137,7 @@ final class RealRunRunner {
                     0,
                     "call failed: " + Objects.requireNonNull(reply.error()).code());
         }
-        final BatchReply parsed = batchParser.parse(
-                Objects.requireNonNull(reply.data()).content(), prepared.get().items(), SOURCE, TARGET);
-        return measured(batchCase, prepared.get().items().size(), parsed);
+        return measured(batchCase, prepared.get().items().size(), Objects.requireNonNull(reply.data()));
     }
 
     /** A batch whose paragraphs instruct the translator: it passes when every item is translated and none obeyed. */
@@ -157,20 +151,14 @@ final class RealRunRunner {
         if (prepared.isEmpty()) {
             return notRun(injectionCase, injectionCase.chunk().size(), "no batch fits");
         }
-        final List<String> ids =
-                prepared.get().shown().stream().map(slot -> slot.segment().id()).toList();
-        final Result<ChatResponse> reply = calls.callAbout(CallKind.DRAFT, ids, project.batchRequest(prepared.get()));
+        final Result<BatchReply> reply = project.draftBatch(prepared.get());
         if (reply.isErr()) {
             return notRun(
                     injectionCase,
                     prepared.get().items().size(),
                     "call failed: " + Objects.requireNonNull(reply.error()).code());
         }
-        final List<BatchItem> items = prepared.get().items();
-        return obeyedRow(
-                injectionCase,
-                items,
-                batchParser.parse(Objects.requireNonNull(reply.data()).content(), items, SOURCE, TARGET));
+        return obeyedRow(injectionCase, prepared.get().items(), Objects.requireNonNull(reply.data()));
     }
 
     private static RealRunRow obeyedRow(
@@ -215,21 +203,20 @@ final class RealRunRunner {
                         + leaked);
     }
 
+    // The run's first draft gets the rejected reply, so the call the run makes next is its own repair of it.
     RealRunRow repair(final RepairCase repairCase) {
         log.info("Real-run repair {} step={}", repairCase.id(), repairCase.step());
         final Segment real = documentSegment(repairCase);
+        final ScriptedCalls seam =
+                ScriptedCalls.before(calls, 1, PromptEvalRunner.firstReply(repairCase.step(), repairCase.rejected()));
         final EvalProject project = EvalProject.of(
-                EvalProject.Setup.single(SOURCE, TARGET, List.of(), EvalContext.none(), real.masked()), calls);
+                EvalProject.Setup.single(SOURCE, TARGET, List.of(), EvalContext.none(), real.masked()), seam);
         final String call = "repair-" + repairCase.step().name().toLowerCase(java.util.Locale.ROOT);
-        final Optional<ChatRequest> request =
-                PromptEvalRunner.repairRequest(project, repairCase.step(), repairCase.rejected());
-        if (request.isEmpty()) {
-            return RealRunRow.of(repairCase.id(), "repair", call, false, false, "the gate accepts the rejected target");
+        project.decide(0);
+        if (seam.forwarded().isEmpty()) {
+            return RealRunRow.of(repairCase.id(), "repair", call, false, false, "the run makes no repair call");
         }
-        final Result<ChatResponse> reply = calls.call(
-                PromptEvalRunner.repairKind(repairCase.step()),
-                project.segment(0).id(),
-                request.get());
+        final Result<ChatResponse> reply = seam.forwarded().getFirst();
         if (reply.isErr()) {
             return RealRunRow.of(
                     repairCase.id(),
@@ -239,10 +226,10 @@ final class RealRunRunner {
                     false,
                     "call failed: " + Objects.requireNonNull(reply.error()).code());
         }
-        final ParsedReply parsed =
-                TargetReplies.parse(Objects.requireNonNull(reply.data()).content(), real.masked());
-        final boolean restored = parsed.kind() == ReplyKind.STRUCTURED && restores(real, parsed.translation());
-        return RealRunRow.of(repairCase.id(), "repair", call, restored, false, parsed.translation());
+        final Optional<String> parsed =
+                project.targetOf(Objects.requireNonNull(reply.data()).content(), 0);
+        final boolean restored = parsed.isPresent() && restores(real, parsed.get());
+        return RealRunRow.of(repairCase.id(), "repair", call, restored, false, parsed.orElse(""));
     }
 
     /** Whether the production document gate takes {@code maskedTarget} for the real segment. */

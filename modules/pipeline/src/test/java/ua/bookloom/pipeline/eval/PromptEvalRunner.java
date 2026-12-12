@@ -1,5 +1,7 @@
 package ua.bookloom.pipeline.eval;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -10,30 +12,26 @@ import ua.bookloom.api.document.ByteSpanAnchor;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.document.SegmentStatus;
-import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
-import ua.bookloom.api.pipeline.CallKind;
-import ua.bookloom.pipeline.context.TranslateContext;
+import ua.bookloom.pipeline.ScriptedCalls;
 import ua.bookloom.pipeline.eval.EvalCase.Draft;
 import ua.bookloom.pipeline.eval.EvalCase.Expect;
 import ua.bookloom.pipeline.eval.EvalCase.Repair;
 import ua.bookloom.pipeline.eval.EvalCase.RepairStep;
 import ua.bookloom.pipeline.eval.EvalCase.Suggest;
 import ua.bookloom.pipeline.eval.EvalRow.Check;
-import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.prompt.ModelCalls;
-import ua.bookloom.pipeline.prompt.ParsedReply;
-import ua.bookloom.pipeline.prompt.ParsedReply.ReplyKind;
-import ua.bookloom.pipeline.run.PromptRequests;
 
 /**
- * Sends every case to a real model as a run would: the request of each case is built by the run's own
- * {@link PromptRequests} over an {@link EvalProject} (so the context, the glossary lines, the mask and the window are
- * the app's), the directed fix is the production class given the production inputs, and each reply is measured before
- * any repair the run would make.
+ * Sends every case to a real model as a run would: the run's own draft step makes each call over an
+ * {@link EvalProject} (so the request, the context, the glossary lines, the mask and the window are the app's), a
+ * repair case's first draft is given the rejected reply so the run's own repair call follows, and each reply is read by
+ * the run's own batch reader and measured before any repair the run would make of it.
  */
 @Slf4j
 final class PromptEvalRunner {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final ModelCalls calls;
     private final String sourceLanguage;
@@ -58,13 +56,14 @@ final class PromptEvalRunner {
         this.targetLanguage = Objects.requireNonNull(targetLanguage, "targetLanguage");
     }
 
-    private EvalProject project(final String text, final List<EvalTerm> glossary, final EvalContext context) {
+    private EvalProject project(
+            final String text, final List<EvalTerm> glossary, final EvalContext context, final ModelCalls through) {
         return EvalProject.of(
-                EvalProject.Setup.single(sourceLanguage, targetLanguage, glossary, context, text), calls, window);
+                EvalProject.Setup.single(sourceLanguage, targetLanguage, glossary, context, text), through, window);
     }
 
-    private EvalProject project(final String text) {
-        return project(text, List.of(), EvalContext.none());
+    private EvalProject project(final String text, final ModelCalls through) {
+        return project(text, List.of(), EvalContext.none(), through);
     }
 
     List<EvalRow> runAll(final List<EvalCase> cases) {
@@ -83,56 +82,53 @@ final class PromptEvalRunner {
             case Repair repair -> List.of(repair(repair));
             case Suggest suggest ->
                 SuggestEval.rows(
-                        suggest, project(suggest.sentences().getFirst()).frame(), calls);
+                        suggest, project(suggest.sentences().getFirst(), calls).frame(), calls);
         };
     }
 
+    // The run drafts the segment; its first call goes to the model and is measured before any repair the run makes.
     private EvalRow draft(final Draft draft) {
-        final EvalProject project = project(draft.masked(), draft.glossary(), draft.context());
-        final String shown = project.mask(0).maskedText();
-        final Result<ChatResponse> reply =
-                calls.call(CallKind.DRAFT, project.segment(0).id(), project.draftRequest(0));
-        return read(project, draft.name(), "draft", shown, reply, draft.expect());
+        final ScriptedCalls seam = ScriptedCalls.before(calls, 1);
+        final EvalProject project = project(draft.masked(), draft.glossary(), draft.context(), seam);
+        project.draft(0);
+        return read(project, draft.name(), "draft", seam, draft.expect());
     }
 
+    // The run's first draft gets the rejected reply, so the call the run makes next is its own repair of it.
     private EvalRow repair(final Repair repair) {
-        final EvalProject project = project(repair.masked());
-        final Optional<ChatRequest> request = repairRequest(project, repair.step(), repair.rejected());
-        if (request.isEmpty()) {
-            return failed(repair.name(), "repair", "the gate accepts the rejected target", repair.expect());
+        final ScriptedCalls seam = ScriptedCalls.before(calls, 1, firstReply(repair.step(), repair.rejected()));
+        final EvalProject project = project(repair.masked(), seam);
+        project.decide(0);
+        if (seam.forwarded().isEmpty()) {
+            return failed(repair.name(), "repair", "the run makes no repair call", repair.expect());
         }
-        return read(
-                project,
-                repair.name(),
-                "repair",
-                project.mask(0).maskedText(),
-                calls.call(repairKind(repair.step()), project.segment(0).id(), request.get()),
-                repair.expect());
+        return read(project, repair.name(), "repair", seam, repair.expect());
     }
 
-    /** The request a run sends to repair the project's first segment after {@code rejected}, or empty when none is needed. */
-    static Optional<ChatRequest> repairRequest(
-            final EvalProject project, final RepairStep step, final String rejected) {
-        final Segment segment = project.segment(0);
-        final TranslateContext context = project.translateContext(0);
-        final ProtectedMask mask = project.mask(0);
-        final PromptRequests requests = project.requests();
-        return step == RepairStep.STRUCTURAL
-                ? Optional.of(requests.formatReaskRequest(segment, context, mask, rejected))
-                : requests.repairRequest(segment, context, mask, rejected);
-    }
-
-    static CallKind repairKind(final RepairStep step) {
-        return step == RepairStep.STRUCTURAL ? CallKind.STRUCTURAL_REPAIR : CallKind.REPAIR;
+    /**
+     * The reply a run's first draft is given before its repair: a structural case's reply as the model wrote it, any
+     * other case's rejected target as the batch of one a draft asks for.
+     */
+    static String firstReply(final RepairStep step, final String rejected) {
+        if (step == RepairStep.STRUCTURAL) {
+            return rejected;
+        }
+        final ObjectNode item = MAPPER.createObjectNode().put("id", "1").put("target", rejected);
+        final ObjectNode reply = MAPPER.createObjectNode();
+        reply.putArray("items").add(item);
+        return reply.toString();
     }
 
     private EvalRow read(
             final EvalProject project,
             final String name,
             final String kind,
-            final String shown,
-            final Result<ChatResponse> reply,
+            final ScriptedCalls seam,
             final Expect expect) {
+        if (seam.forwarded().isEmpty()) {
+            return failed(name, kind, "no call reached the model", expect);
+        }
+        final Result<ChatResponse> reply = seam.forwarded().getFirst();
         if (reply.isErr()) {
             return failed(
                     name,
@@ -141,11 +137,11 @@ final class PromptEvalRunner {
                     expect);
         }
         final String content = Objects.requireNonNull(reply.data()).content();
-        final ParsedReply parsed = TargetReplies.parse(content, shown);
-        if (parsed.kind() != ReplyKind.STRUCTURED) {
+        final Optional<String> target = project.targetOf(content, 0);
+        if (target.isEmpty()) {
             return failed(name, kind, "unparsed: " + content, expect);
         }
-        return measured(project, name, kind, shown, parsed.translation(), expect);
+        return measured(project, name, kind, project.mask(0).maskedText(), target.get(), expect);
     }
 
     private EvalRow measured(

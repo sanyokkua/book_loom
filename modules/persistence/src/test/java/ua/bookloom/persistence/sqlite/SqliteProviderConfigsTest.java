@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import ua.bookloom.api.llm.ProviderConfigs;
+import ua.bookloom.persistence.ProviderConfigCopies;
 import ua.bookloom.persistence.contract.ProviderConfigsContractTest;
 
 /** Proves the SQLite provider registry against the shared contract and what only a stored file can show. */
@@ -58,7 +59,7 @@ class SqliteProviderConfigsTest extends ProviderConfigsContractTest {
 
     @Test
     void save_thenRestart_providersAreStillThere() {
-        final var first = sample("a").withDisplayName("A");
+        final var first = ProviderConfigCopies.withDisplayName(sample("a"), "A");
         final var second = sample("b").withHeaders(Map.of("Authorization", "${env:LMS_KEY}"));
         configs.save(first);
         configs.save(second);

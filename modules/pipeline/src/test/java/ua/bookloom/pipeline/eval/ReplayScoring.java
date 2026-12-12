@@ -52,6 +52,11 @@ final class ReplayScoring {
 
     /** The project a draft call stands for, built from the source texts the log shows; the glossary and context are not in a log. */
     static EvalProject project(final LoggedCall call) {
+        return project(call, NO_CALLS);
+    }
+
+    /** As {@link #project(LoggedCall)}, its calls made through {@code calls}. */
+    static EvalProject project(final LoggedCall call, final ModelCalls calls) {
         return EvalProject.of(
                 new EvalProject.Setup(
                         call.sourceLanguage(),
@@ -61,13 +66,19 @@ final class ReplayScoring {
                         EvalContext.none(),
                         call.sourceTexts(),
                         List.of()),
-                NO_CALLS);
+                calls);
     }
 
+    // A single draft is asked as a batch of one, so its reply is read by the run's own batch reader; a log of an older
+    // version holds the retired single-target reply, which the eval's own reader takes.
     private static Scored single(final LoggedCall call, final String reply) {
-        final ReplyJudge.Verdict verdict = ReplyJudge.judgeReply(project(call), 0, reply);
-        final String word = verdict.accepted() ? "accepted" : "refused";
-        return new Scored(verdict.accepted(), verdict.accepted() ? 0 : 1, "single " + word);
+        final EvalProject project = project(call);
+        final boolean accepted = project.targetOf(reply, 0)
+                .or(() -> TargetReplies.target(reply, project.segment(0).masked()))
+                .map(target -> ReplyJudge.judge(project, 0, target).accepted())
+                .orElse(false);
+        final String word = accepted ? "accepted" : "refused";
+        return new Scored(accepted, accepted ? 0 : 1, "single " + word);
     }
 
     private static Scored batch(final LoggedCall call, final String reply) {

@@ -55,7 +55,7 @@ class ProviderConfigRulesTest {
     @Test
     void check_ollamaChatOverride_isValidationError() {
         final ProviderConfig config =
-                config("http://host:11434", ProviderKind.OLLAMA).withChatPath("/x");
+                ProviderConfigCopies.withChatPath(config("http://host:11434", ProviderKind.OLLAMA), "/x");
 
         assertThat(ProviderConfigRules.check(config).errors())
                 .extracting("code")
@@ -64,8 +64,8 @@ class ProviderConfigRulesTest {
 
     @Test
     void check_openAiChatOverride_isAccepted() {
-        final ProviderConfig config =
-                config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE).withChatPath("/custom/chat");
+        final ProviderConfig config = ProviderConfigCopies.withChatPath(
+                config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), "/custom/chat");
 
         assertThat(ProviderConfigRules.check(config).isValid()).isTrue();
     }
@@ -114,9 +114,10 @@ class ProviderConfigRulesTest {
 
     @Test
     void findings_apiKeyHeaderWithASpace_isApiKeyHeaderInvalid() {
-        final ProviderConfig config = config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE)
-                .withAuth(ProviderAuth.API_KEY)
-                .withCredentialRef("LMS_KEY")
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                        ProviderConfigCopies.withAuth(
+                                config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.API_KEY),
+                        "LMS_KEY")
                 .withApiKeyHeader("X Api Key");
 
         assertThat(ProviderConfigRules.check(config).findings())
@@ -158,8 +159,8 @@ class ProviderConfigRulesTest {
     @ParameterizedTest
     @ValueSource(strings = {"BEARER", "API_KEY"})
     void check_signedInWithoutCredentialRef_isMissingCredential(final String auth) {
-        final ProviderConfig config = config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE)
-                .withAuth(ProviderAuth.valueOf(auth))
+        final ProviderConfig config = ProviderConfigCopies.withAuth(
+                        config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.valueOf(auth))
                 .withApiKeyHeader("X-Api-Key");
 
         assertThat(ProviderConfigRules.check(config).errors())
@@ -169,9 +170,10 @@ class ProviderConfigRulesTest {
 
     @Test
     void check_apiKeyWithoutHeaderName_isMissingCredential() {
-        final ProviderConfig config = config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE)
-                .withAuth(ProviderAuth.API_KEY)
-                .withCredentialRef("LMS_KEY");
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(
+                        config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.API_KEY),
+                "LMS_KEY");
 
         assertThat(ProviderConfigRules.check(config).errors())
                 .extracting("code")
@@ -180,9 +182,10 @@ class ProviderConfigRulesTest {
 
     @Test
     void check_bearerWithEnvName_isValid() {
-        final ProviderConfig config = config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE)
-                .withAuth(ProviderAuth.BEARER)
-                .withCredentialRef("LMS_KEY");
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(
+                        config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.BEARER),
+                "LMS_KEY");
 
         assertThat(ProviderConfigRules.check(config).isValid()).isTrue();
     }
@@ -208,19 +211,21 @@ class ProviderConfigRulesTest {
             })
     void check_credentialRef_mustBeAnEnvironmentVariableName(
             final String reference, final String auth, final boolean accepted) {
-        final ProviderConfig config = config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE)
-                .withAuth(ProviderAuth.valueOf(auth))
-                .withApiKeyHeader("X-Api-Key")
-                .withCredentialRef(reference);
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(
+                                config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.valueOf(auth))
+                        .withApiKeyHeader("X-Api-Key"),
+                reference);
 
         assertThat(ProviderConfigRules.check(config).isValid()).isEqualTo(accepted);
     }
 
     @Test
     void check_refusedCredentialRef_isValidationAndDoesNotEchoTheValue() {
-        final ProviderConfig config = config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE)
-                .withAuth(ProviderAuth.BEARER)
-                .withCredentialRef("sk-test-123");
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(
+                        config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.BEARER),
+                "sk-test-123");
 
         final ProviderConfigRules.Check check = ProviderConfigRules.check(config);
 
@@ -232,9 +237,10 @@ class ProviderConfigRulesTest {
     // say the key back to the person ("Enter only the variable's name, sk_live_…"); it is refused as no name instead.
     @Test
     void findings_keyWrittenAsAReference_isNotANameAndNamesNothing() {
-        final ProviderConfig config = config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE)
-                .withAuth(ProviderAuth.BEARER)
-                .withCredentialRef("${env:sk_live_51HabcDEF123ghiJKL456}");
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(
+                        config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.BEARER),
+                "${env:sk_live_51HabcDEF123ghiJKL456}");
 
         final ProviderConfigRules.Check check = ProviderConfigRules.check(config);
 
@@ -251,9 +257,10 @@ class ProviderConfigRulesTest {
     void check_refusedHeaderNames_areNeverNamedBack(final String name) {
         final ProviderConfig custom =
                 config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE).withHeaders(Map.of(name, "1"));
-        final ProviderConfig keyHeader = config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE)
-                .withAuth(ProviderAuth.API_KEY)
-                .withCredentialRef("LMS_KEY")
+        final ProviderConfig keyHeader = ProviderConfigCopies.withCredentialRef(
+                        ProviderConfigCopies.withAuth(
+                                config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.API_KEY),
+                        "LMS_KEY")
                 .withApiKeyHeader(name);
 
         final ProviderConfigRules.Check customCheck = ProviderConfigRules.check(custom);
@@ -318,7 +325,7 @@ class ProviderConfigRulesTest {
     @Test
     void findings_ollamaChatOverride_isOllamaChatPath() {
         final ProviderConfig config =
-                config("http://host:11434", ProviderKind.OLLAMA).withChatPath("/x");
+                ProviderConfigCopies.withChatPath(config("http://host:11434", ProviderKind.OLLAMA), "/x");
 
         assertThat(ProviderConfigRules.check(config).findings())
                 .extracting(ProviderConfigRules.Finding::rule)
@@ -337,9 +344,10 @@ class ProviderConfigRulesTest {
 
     @Test
     void findings_referenceNotAName_isCredentialRefNotAName() {
-        final ProviderConfig config = config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE)
-                .withAuth(ProviderAuth.BEARER)
-                .withCredentialRef("sk-test-123");
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(
+                        config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.BEARER),
+                "sk-test-123");
 
         assertThat(ProviderConfigRules.check(config).findings())
                 .containsExactly(
@@ -348,8 +356,8 @@ class ProviderConfigRulesTest {
 
     @Test
     void findings_bearerWithoutReference_isCredentialRefMissing() {
-        final ProviderConfig config =
-                config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE).withAuth(ProviderAuth.BEARER);
+        final ProviderConfig config = ProviderConfigCopies.withAuth(
+                config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.BEARER);
 
         assertThat(ProviderConfigRules.check(config).findings())
                 .extracting(ProviderConfigRules.Finding::rule)
@@ -358,9 +366,10 @@ class ProviderConfigRulesTest {
 
     @Test
     void findings_apiKeyWithoutHeader_isApiKeyHeaderMissing() {
-        final ProviderConfig config = config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE)
-                .withAuth(ProviderAuth.API_KEY)
-                .withCredentialRef("LMS_KEY");
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(
+                        config("http://host/v1", ProviderKind.OPENAI_COMPATIBLE), ProviderAuth.API_KEY),
+                "LMS_KEY");
 
         assertThat(ProviderConfigRules.check(config).findings())
                 .extracting(ProviderConfigRules.Finding::rule)

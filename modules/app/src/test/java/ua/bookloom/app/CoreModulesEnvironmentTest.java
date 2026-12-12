@@ -87,14 +87,16 @@ class CoreModulesEnvironmentTest {
     }
 
     private ProviderConfig provider() {
-        return new ProviderConfig(
-                        "remote",
-                        ProviderKind.OPENAI_COMPATIBLE,
-                        URI.create(server.baseUrl() + "/v1"),
-                        Duration.ofSeconds(2),
-                        Duration.ofSeconds(3))
-                .withAuth(ProviderAuth.BEARER)
-                .withCredentialRef(KEY_VARIABLE);
+        return ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(
+                        new ProviderConfig(
+                                "remote",
+                                ProviderKind.OPENAI_COMPATIBLE,
+                                URI.create(server.baseUrl() + "/v1"),
+                                Duration.ofSeconds(2),
+                                Duration.ofSeconds(3)),
+                        ProviderAuth.BEARER),
+                KEY_VARIABLE);
     }
 
     private StartupContext startup() throws Exception {

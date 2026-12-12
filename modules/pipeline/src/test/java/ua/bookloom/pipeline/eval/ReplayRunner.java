@@ -6,9 +6,8 @@ import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatModel;
-import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
-import ua.bookloom.api.pipeline.CallKind;
+import ua.bookloom.pipeline.ScriptedCalls;
 import ua.bookloom.pipeline.eval.LogReplayCorpus.Outcome;
 import ua.bookloom.pipeline.eval.ReplayConfig.Mode;
 import ua.bookloom.pipeline.eval.ReplayScoring.Scored;
@@ -17,8 +16,8 @@ import ua.bookloom.pipeline.run.PromptRequests.PreparedBatch;
 /**
  * Sends the calls of a trace log to the model under test again and scores the new replies. {@code raw} sends every
  * logged request body as it went out, so a model, quantisation or server setting is compared on the very prompts of a
- * real run; {@code fast} sends the stratified draft selection of {@link ReplaySelection} rebuilt by the current
- * prompts, so a prompt change is compared on the very paragraphs of a real run. A row carries the call's number, kind,
+ * real run; {@code fast} drafts the stratified selection of {@link ReplaySelection} again through the run's own draft
+ * step and batch drafter, so a prompt change is compared on the very paragraphs of a real run. A row carries the call's number, kind,
  * shape and how its segments ended in the log, then the verdict of the new reply beside that of the logged one.
  */
 @Slf4j
@@ -71,18 +70,18 @@ final class ReplayRunner {
         if (mode == Mode.RAW) {
             return Optional.of(probe.chat(call.chatRequest()));
         }
-        final EvalProject project = ReplayScoring.project(call);
-        final ChatRequest request;
+        final ScriptedCalls seam = ScriptedCalls.before(probe.calls(call.targetLanguage()), 1);
+        final EvalProject project = ReplayScoring.project(call, seam);
         if (call.isBatch()) {
             final Optional<PreparedBatch> prepared = project.batch();
             if (prepared.isEmpty()) {
                 return Optional.empty();
             }
-            request = project.batchRequest(prepared.get());
+            project.draftBatch(prepared.get());
         } else {
-            request = project.draftRequest(0);
+            project.draft(0);
         }
-        return Optional.of(probe.calls(call.targetLanguage()).callAbout(CallKind.DRAFT, call.segmentIds(), request));
+        return seam.forwarded().stream().findFirst();
     }
 
     private static String detail(final LogReplayCorpus corpus, final LoggedCall call, final Scored now) {

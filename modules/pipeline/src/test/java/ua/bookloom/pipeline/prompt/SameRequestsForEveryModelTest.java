@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.inject.Guice;
+import com.google.inject.Injector;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
@@ -14,14 +15,15 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.document.Segment;
+import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.llm.ModelProfile;
-import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.document.DocumentModule;
+import ua.bookloom.pipeline.ScriptedCalls;
 import ua.bookloom.pipeline.ScriptedChatModel;
 import ua.bookloom.pipeline.SegmentTranslator;
 import ua.bookloom.pipeline.TestPlanners;
@@ -42,8 +44,11 @@ import ua.bookloom.pipeline.run.JobModelCalls;
  */
 class SameRequestsForEveryModelTest {
 
-    private static final DocumentPort DOCUMENTS =
-            Guice.createInjector(new DocumentModule()).getInstance(DocumentPort.class);
+    private static final Injector DOCUMENT_MODULE = Guice.createInjector(new DocumentModule());
+    private static final DocumentPort DOCUMENTS = DOCUMENT_MODULE.getInstance(DocumentPort.class);
+    private static final SentenceSplitter SPLITTER = DOCUMENT_MODULE.getInstance(SentenceSplitter.class);
+    // A budget no segment reaches, so the draft is sent whole.
+    private static final int WHOLE = Integer.MAX_VALUE;
     private static final String MASKED = "He opened the ⟦g0⟧old⟦g1⟧ door.";
     private static final int WINDOW = 16384;
 
@@ -92,9 +97,12 @@ class SameRequestsForEveryModelTest {
                 java.util.Map.of());
         final JobModelCalls calls = new JobModelCalls(onSent -> model, event -> {}, Clock.systemUTC(), "uk", WINDOW);
         final SegmentTranslator translator = new SegmentTranslator(
-                GateFunction.of(DOCUMENTS, BookFormat.EPUB), calls, BookFormat.EPUB, planner, new ObjectMapper());
-        final ChatRequest draft = translator.requests().draft(segment, context, ProtectedMask.none(segment.masked()));
-        calls.call(CallKind.DRAFT, segment.id(), draft);
+                GateFunction.of(DOCUMENTS, BookFormat.EPUB),
+                ScriptedCalls.before(calls, 1),
+                BookFormat.EPUB,
+                planner,
+                new ObjectMapper());
+        translator.translateSplit(segment, context, ProtectedMask.none(segment.masked()), SPLITTER, WHOLE, false);
         return model.sent().getFirst();
     }
 

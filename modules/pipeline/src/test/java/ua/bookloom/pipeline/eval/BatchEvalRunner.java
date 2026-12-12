@@ -10,10 +10,9 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
-import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.TokenUsage;
-import ua.bookloom.api.pipeline.CallKind;
+import ua.bookloom.pipeline.ScriptedCalls;
 import ua.bookloom.pipeline.batch.BatchDrafter;
 import ua.bookloom.pipeline.batch.BatchItem;
 import ua.bookloom.pipeline.batch.BatchPromptBuilder;
@@ -81,7 +80,7 @@ final class BatchEvalRunner {
     }
 
     private BatchDrafter sizing(final int initialSize) {
-        final EvalProject any = project(BatchEvalCases.batchAt(0, BatchDrafter.MIN_BATCHING_SIZE));
+        final EvalProject any = project(BatchEvalCases.batchAt(0, BatchDrafter.MIN_BATCHING_SIZE), calls);
         return new BatchDrafter(new BatchPromptBuilder(any.planner()), parser, calls, SOURCE, TARGET, initialSize);
     }
 
@@ -94,7 +93,8 @@ final class BatchEvalRunner {
 
     private Outcome outcome(final Batch batch) {
         log.info("Batch eval size={}", batch.cases().size());
-        final EvalProject project = project(batch);
+        final ScriptedCalls seam = ScriptedCalls.before(calls, 1);
+        final EvalProject project = project(batch, seam);
         final Optional<PreparedBatch> prepared = project.batch();
         if (prepared.isEmpty()) {
             log.warn(
@@ -103,20 +103,18 @@ final class BatchEvalRunner {
             return new Outcome(failed(batch.cases().size()), Optional.empty());
         }
         final List<BatchItem> items = prepared.get().items();
-        final ChatRequest request = project.batchRequest(prepared.get());
-        final List<String> segmentIds =
-                prepared.get().shown().stream().map(slot -> slot.segment().id()).toList();
-        final Result<ChatResponse> reply = calls.callAbout(CallKind.DRAFT, segmentIds, request);
+        final Result<BatchReply> reply = project.draftBatch(prepared.get());
         if (reply.isErr()) {
             log.warn("Batch eval call failed size={}", items.size());
             return new Outcome(failed(items.size()), Optional.empty());
         }
-        final ChatResponse response = Objects.requireNonNull(reply.data());
-        final BatchReply parsed = parser.parse(response.content(), items, SOURCE, TARGET);
+        final ChatResponse response =
+                Objects.requireNonNull(seam.forwarded().getFirst().data(), "the batch's answered call");
+        final BatchReply parsed = Objects.requireNonNull(reply.data());
         return new Outcome(measured(project, items, response, parsed), Optional.of(parsed));
     }
 
-    private EvalProject project(final Batch batch) {
+    private EvalProject project(final Batch batch, final ModelCalls through) {
         final Map<String, EvalTerm> glossary = new LinkedHashMap<>();
         batch.cases().forEach(draft -> draft.glossary().forEach(term -> glossary.putIfAbsent(term.term(), term)));
         return EvalProject.of(
@@ -128,7 +126,7 @@ final class BatchEvalRunner {
                         new EvalContext(batch.earlier(), null, null),
                         batch.cases().stream().map(Draft::masked).toList(),
                         batch.next() == null ? List.of() : List.of(batch.next().masked())),
-                calls);
+                through);
     }
 
     private static BatchEvalRow measured(

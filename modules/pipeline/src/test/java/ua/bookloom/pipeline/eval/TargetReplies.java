@@ -43,6 +43,12 @@ final class TargetReplies {
                         new ParsedReply(ReplyKind.INVALID_STRUCTURED, "", ParsedReply.CONTROL_CHARACTERS_DIAGNOSTIC));
     }
 
+    /** The reply's target as {@link #parse} reads it, or empty when it is outside the shape. */
+    static Optional<String> target(final String reply, final String source) {
+        final ParsedReply parsed = parse(reply, source);
+        return parsed.kind() == ReplyKind.STRUCTURED ? Optional.of(parsed.translation()) : Optional.empty();
+    }
+
     private static Optional<String> target(final String reply) {
         return object(reply).or(() -> withoutTrailingClosers(reply).flatMap(TargetReplies::object));
     }

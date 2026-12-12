@@ -78,7 +78,7 @@ public final class SegmentTranslator {
         this.calls = Objects.requireNonNull(calls, "calls");
         this.format = Objects.requireNonNull(format, "format");
         this.prompts = Objects.requireNonNull(prompts, "prompts");
-        this.requests = new DraftRequests(gate, prompts);
+        this.requests = new DraftRequests(prompts);
         this.replies = new DraftReplies(gate, format, prompts, calls, this::send);
     }
 
@@ -326,8 +326,8 @@ public final class SegmentTranslator {
         return prompts;
     }
 
-    /** The requests this draft step sends, which a prompt eval builds the same way. */
-    public DraftRequests requests() {
+    /** The requests this draft step sends. */
+    DraftRequests requests() {
         return requests;
     }
 }

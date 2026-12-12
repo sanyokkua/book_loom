@@ -16,6 +16,7 @@ import ua.bookloom.api.llm.ProviderConfig;
 import ua.bookloom.api.llm.ProviderConfigs;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.llm.ServerEngine;
+import ua.bookloom.persistence.ProviderConfigCopies;
 
 /** Behaviour every {@link ProviderConfigs} adapter must show, whatever it starts with. */
 public abstract class ProviderConfigsContractTest {
@@ -90,13 +91,17 @@ public abstract class ProviderConfigsContractTest {
 
     @Test
     void save_fullyDescribedProvider_isReturnedUnchanged() {
-        final ProviderConfig full = sample("contract-full")
-                .withDisplayName("Work server")
-                .withAuth(ProviderAuth.API_KEY)
-                .withApiKeyHeader("X-Api-Key")
-                .withCredentialRef("LMS_KEY")
-                .withModelsPath("/models")
-                .withChatPath("/chat")
+        final ProviderConfig full = ProviderConfigCopies.withChatPath(
+                        ProviderConfigCopies.withModelsPath(
+                                ProviderConfigCopies.withCredentialRef(
+                                        ProviderConfigCopies.withAuth(
+                                                        ProviderConfigCopies.withDisplayName(
+                                                                sample("contract-full"), "Work server"),
+                                                        ProviderAuth.API_KEY)
+                                                .withApiKeyHeader("X-Api-Key"),
+                                        "LMS_KEY"),
+                                "/models"),
+                        "/chat")
                 .withHeaders(Map.of("X-Team", "a"))
                 .withCustomModels(java.util.List.of("m1", "m2"));
 
@@ -149,7 +154,7 @@ public abstract class ProviderConfigsContractTest {
 
     @Test
     void save_apiKeyWithoutCredentialRef_returnsMissingCredential() {
-        final ProviderConfig invalid = sample("keyed").withAuth(ProviderAuth.BEARER);
+        final ProviderConfig invalid = ProviderConfigCopies.withAuth(sample("keyed"), ProviderAuth.BEARER);
 
         assertThat(Objects.requireNonNull(configs().save(invalid).error()).code())
                 .isEqualTo(ErrorCode.missingCredential);
@@ -179,8 +184,8 @@ public abstract class ProviderConfigsContractTest {
 
     @Test
     void save_literalSecretAsCredentialRef_isRefusedNotStoredAndNeverWrittenOut() {
-        final ProviderConfig literal =
-                sample("literal-ref").withAuth(ProviderAuth.BEARER).withCredentialRef("sk-test-123");
+        final ProviderConfig literal = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(sample("literal-ref"), ProviderAuth.BEARER), "sk-test-123");
 
         final Result<ProviderConfig> result;
         final String logged;
@@ -200,7 +205,8 @@ public abstract class ProviderConfigsContractTest {
     @ParameterizedTest
     @ValueSource(strings = {"sk_live_51HabcDEF123ghiJKL456", "ghp_a1B2c3D4e5F6g7H8i9J0", "AKIAIOSFODNN7EXAMPLE"})
     void save_keyShapedCredentialRef_isRefusedAndNotStored(final String key) {
-        assertRefused(sample("key-shaped").withAuth(ProviderAuth.BEARER).withCredentialRef(key));
+        assertRefused(ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(sample("key-shaped"), ProviderAuth.BEARER), key));
     }
 
     @ParameterizedTest
@@ -211,8 +217,8 @@ public abstract class ProviderConfigsContractTest {
 
     @Test
     void save_environmentVariableNameAsCredentialRef_isAccepted() {
-        final ProviderConfig referenced =
-                sample("named-ref").withAuth(ProviderAuth.BEARER).withCredentialRef("LMS_KEY");
+        final ProviderConfig referenced = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(sample("named-ref"), ProviderAuth.BEARER), "LMS_KEY");
 
         assertThat(configs().save(referenced).isOk()).isTrue();
 

@@ -14,9 +14,11 @@ or a defect threshold.
 
 *How the eval builds a request (15e.1).* An eval sends what the app sends. Each case becomes an `EvalProject`
 (test side): its glossary entries go into the in-memory store, its segments form one unit with the
-earlier pairs, summary and narrator the case states (`EvalContext`; a case that states none gets none), and the request
-is built by the run's own `PromptRequests` (`ua.bookloom.pipeline.run`) — the same code the job calls for a chunk's
-context, a batch's fit and previous pairs, the draft and its repair. A locked name is written out in the case text and hidden behind the run's token by
+earlier pairs, summary and narrator the case states (`EvalContext`; a case that states none gets none), and the call
+is made by the run's own code over `PromptRequests` (`ua.bookloom.pipeline.run`): a batch through `BatchDrafter`, a
+draft through `SegmentTranslator`, and a repair case by giving the draft the rejected reply (`ScriptedCalls`, test side)
+so the format re-ask or the quality loop's one repair that the run makes next is the call the model answers. Each reply
+is read by the run's own batch reader. A locked name is written out in the case text and hidden behind the run's token by
 the real mask. Every model call goes through `JobModelCalls`, so the request is sized to the window and the reply cap
 exactly as in a run; the window is the context length the provider reports for the model, limited to 16,384 tokens as a run limits it (16,384 when it reports none), and `BOOKLOOM_EVAL_WINDOW` overrides it; the chosen window is logged at INFO (`Eval window …`) and in the report line. The brief the requests carry is the defaults unless `BOOKLOOM_EVAL_PRESET` (`burning-chrome`: formal literary register, names translated, Balanced, cyberpunk genre — one model's frozen answer, kept so earlier reports can be measured again), `BOOKLOOM_EVAL_GOLD` (the owner's gold file for the book, [judgement evals](#judgement-evals): its brief's register, names, genre, voice, audience and narrator — prefer it for a new measurement), `BOOKLOOM_EVAL_BRIEF` (a JSON file with `register`, `names`, `genre`, `voiceEra`, `audience`, `dial`, `balance`) or `BOOKLOOM_EVAL_REGISTER` / `_NAMES` (`translate`, `transliterate`, `keep`) / `_GENRE` / `_DIAL` say otherwise The equality of the
 two paths is held by `PromptRequestsEquivalenceTest`. Not covered by this path yet: the name prescan and the glossary
@@ -67,7 +69,7 @@ scripts/eval-matrix.sh --suite realrun --models "ollama:gemma4:e4b-nvfp4 ollama:
 |---|---|---|
 | `text.json` | `quotes` (10), `mixed-script` (6), `invented-word` (3), `russian-letters` (5), `narrator` (6), `short-line` (6) | one source with a clean and a defective Ukrainian candidate (`good`, `bad`), the production check that decides it (`QUOTES`, `SCRIPT`, `GENDER`, `LENGTH`, `NONE`), a glossary and the context (earlier pairs, summary, narrator) |
 | `batch.json` | `batch-terms`, `batch-context` | a batch over glossary terms (it asked for `terms` until arm 5b; the parser now ignores the field), with scripted replies of the shapes the run produced: correct, the `terms` JSON leaked into a target (`«terms»: {…}}, {`), a code fence in a target, a far-too-short target |
-| `repair.json` | `repair-placeholder`, `repair-structural` | a Markdown source the real parser masks, the reply a run refuses and two scripted answers for the production document gate |
+| `repair.json` | `repair-placeholder`, `repair-structural` | a Markdown source the real parser masks, the reply a run refuses (given to the run's first draft, so the run's own repair call follows) and two scripted answers for the production document gate |
 | `scan.json` | offline only | the name scan on synthetic lines (titles, `Great Hall`, `Old Bailey`) |
 
 Every request of a model run is the run's own (draft, batch, repairs). Each label of a deterministic case is held to the production code by plain
@@ -321,10 +323,11 @@ going out` line with the next `HTTP request body` and `HTTP response body` lines
 lines for how each segment ended; the log may be `.gz`. `BOOKLOOM_EVAL_REPLAY_MODE=raw` sends every logged request body as it
 went out (a model, quant or server setting compared on the very prompts of the run); `fast` (the default) takes a stratified
 selection of about `BOOKLOOM_EVAL_REPLAY_TARGET` (40) draft calls, by short/long (over 250 characters), single/batch and
-flagged/repaired/accepted, always including every call that drafted a segment that ended flagged, and rebuilds each request with
+flagged/repaired/accepted, always including every call that drafted a segment that ended flagged, and drafts each again with
 the current prompts through `EvalProject` (a prompt change compared on the very paragraphs of the run; the glossary and context
 are not in a log, so the rebuilt request carries none). `BOOKLOOM_EVAL_REPLAY_MAX_BYTES` reads only the first bytes of a log and
-`_LIMIT` sends at most that many calls. A draft reply is scored by the harness's `TargetReplies` (the single `{"target"}` shape) and `ReplyJudge`, a batch reply by the batch
+`_LIMIT` sends at most that many calls. A draft reply is read by the run's batch reader as a batch of one (an older log's single `{"target"}` reply by the
+harness's `TargetReplies`) and scored by `ReplyJudge`, a batch reply by the batch
 parser and the judge on each item, any other call kind on its structure only; each row shows the logged reply's verdict beside the
 new one. The calls stay in memory; the report (same files, provenance and history as the other stage suites, label = the mode)
 holds counts and verdict words, never log text. `LogReplayCorpusTest` and `ReplayRunnerTest` prove the parser, the selection and

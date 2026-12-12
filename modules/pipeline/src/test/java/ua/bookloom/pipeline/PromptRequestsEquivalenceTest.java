@@ -9,8 +9,8 @@ import static ua.bookloom.pipeline.TranslationJobTestSupport.report;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -41,12 +41,11 @@ import ua.bookloom.pipeline.heal.DraftOutcome;
 import ua.bookloom.pipeline.heal.SegmentFindings;
 import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.run.JobModelCalls;
-import ua.bookloom.pipeline.run.PromptRequests;
 
 /**
  * What the prompt evals send is what a running job sends: the same scripted book is run through the job, whose model
- * records every request, and the eval path — {@link EvalProject} over the run's own request factory and context
- * builder, the calls through {@link JobModelCalls} — builds each request again from the same case; the two must be
+ * records every request, and the eval path — {@link EvalProject} driving the run's own draft step and batch drafter,
+ * the calls through {@link JobModelCalls} — sends each request again from the same case; the two must be
  * equal in messages, response format and every sampling and size parameter. The case's earlier pairs carry no target,
  * because a chunk drafts every segment before it decides any, so a window shows its neighbours as source only.
  */
@@ -192,47 +191,56 @@ class PromptRequestsEquivalenceTest {
         return model;
     }
 
-    /** Every translate-family call: how the job is run, which of its requests it is, and how the eval builds it. */
+    /** Every translate-family call: how the job is run, which of its requests it is, and how the eval makes it. */
     // The functions are stateless method references and lambdas; Error Prone cannot see that without @Immutable.
     @SuppressWarnings("ImmutableEnumChecker")
     private enum Kind {
-        BATCH(PromptRequestsEquivalenceTest::runBatchedJob, 0, recording -> {
+        BATCH(PromptRequestsEquivalenceTest::runBatchedJob, 0, () -> {
+            final ScriptedChatModel recording = answeringAnything();
             final EvalProject project = eval(0, 4, recording);
-            return project.batchRequest(project.batch(0, 4).orElseThrow());
+            project.draftBatch(project.batch(0, 4).orElseThrow());
+            return sent(recording, 0);
         }),
-        LATER_BATCH(PromptRequestsEquivalenceTest::runBatchedJob, 1, recording -> {
+        LATER_BATCH(PromptRequestsEquivalenceTest::runBatchedJob, 1, () -> {
+            final ScriptedChatModel recording = answeringAnything();
             final EvalProject project = eval(4, PARAGRAPHS, recording);
-            return project.batchRequest(project.batch(0, 4).orElseThrow());
+            project.draftBatch(project.batch(0, 4).orElseThrow());
+            return sent(recording, 0);
         }),
-        DRAFT(
-                PromptRequestsEquivalenceTest::runSingleDraftJobWithAnEchoedLastSegment,
-                3,
-                recording -> eval(3, 4, recording).draftRequest(0)),
-        FORMAT_REASK(PromptRequestsEquivalenceTest::runSingleDraftJobWithAProseFirstReply, 1, recording -> {
-            final EvalProject project = eval(0, 1, recording);
-            return project.requests()
-                    .formatReaskRequest(project.segment(0), project.translateContext(0), project.mask(0), PROSE);
+        DRAFT(PromptRequestsEquivalenceTest::runSingleDraftJobWithAnEchoedLastSegment, 3, () -> {
+            final ScriptedChatModel recording = answeringAnything();
+            eval(3, 4, recording).draft(0);
+            return sent(recording, 0);
         }),
-        REPAIR(PromptRequestsEquivalenceTest::runSingleDraftJobWithAnEchoedLastSegment, PARAGRAPHS, recording -> {
-            final EvalProject project = eval(PARAGRAPHS - 1, PARAGRAPHS, recording);
-            return repairOfTheEcho(project);
+        // The eval's first draft is answered with prose too, so the call after it is the run's own format re-ask.
+        FORMAT_REASK(PromptRequestsEquivalenceTest::runSingleDraftJobWithAProseFirstReply, 1, () -> {
+            final ScriptedChatModel recording = new ScriptedChatModel()
+                    .answer(reply(PROSE))
+                    .answerTimes(PARAGRAPHS, reply("{\"results\":[],\"items\":[]}"));
+            eval(0, 1, recording).draft(0);
+            return sent(recording, 1);
+        }),
+        REPAIR(PromptRequestsEquivalenceTest::runSingleDraftJobWithAnEchoedLastSegment, PARAGRAPHS, () -> {
+            final ScriptedChatModel recording = answeringAnything();
+            repairOfTheEcho(eval(PARAGRAPHS - 1, PARAGRAPHS, recording));
+            return sent(recording, 0);
         });
 
         private final Function<PromptRequestsEquivalenceTest, ScriptedChatModel> job;
         private final int index;
-        private final Function<ScriptedChatModel, ChatRequest> eval;
+        private final Supplier<ChatRequest> eval;
 
         Kind(
                 final Function<PromptRequestsEquivalenceTest, ScriptedChatModel> job,
                 final int index,
-                final Function<ScriptedChatModel, ChatRequest> eval) {
+                final Supplier<ChatRequest> eval) {
             this.job = job;
             this.index = index;
             this.eval = eval;
         }
     }
 
-    private static ChatRequest repairOfTheEcho(final EvalProject eval) {
+    private static void repairOfTheEcho(final EvalProject eval) {
         final ProtectedMask mask = eval.mask(0);
         final List<QaFinding> defects = SegmentFindings.defects(DraftEvaluation.evaluate(
                 new DraftOutcome.Drafted(
@@ -245,21 +253,17 @@ class PromptRequestsEquivalenceTest {
                         null),
                 eval.loop()));
         assertThat(defects).isNotEmpty();
-        final PromptRequests requests = eval.requests();
-        return requests.repairRequest(eval.segment(0), eval.translateContext(0), mask, ECHO_OF_LAST, defects);
+        eval.repair(0, ECHO_OF_LAST, defects);
     }
 
     @ParameterizedTest
     @EnumSource(Kind.class)
     void equivalence_everyTranslateKind_sameRequestAsEval(final Kind kind) {
         final ScriptedChatModel job = kind.job.apply(this);
-        final ScriptedChatModel recording = answeringAnything();
-        final ChatRequest built = kind.eval.apply(recording);
 
-        evalCalls(recording).callAbout(Objects.requireNonNull(built.callKind(), "callKind"), List.of("a"), built);
+        final ChatRequest evalSent = kind.eval.get();
 
-        assertThat(sent(job, kind.index).callKind()).isEqualTo(built.callKind());
-        assertThat(sent(recording, 0)).isEqualTo(sent(job, kind.index));
+        assertThat(evalSent).isEqualTo(sent(job, kind.index));
     }
 
     @Test

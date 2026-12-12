@@ -36,6 +36,7 @@ import ua.bookloom.api.llm.VerificationPolicy;
 import ua.bookloom.api.llm.VerificationReport;
 import ua.bookloom.api.llm.VerificationStage;
 import ua.bookloom.llm.LlmModule;
+import ua.bookloom.llm.ProviderConfigCopies;
 import ua.bookloom.llm.engine.EngineDetector;
 import ua.bookloom.llm.engine.EngineFacts;
 import ua.bookloom.llm.engine.EngineRegistry;
@@ -289,7 +290,8 @@ class ProviderVerifierAnnouncementTest {
     }
 
     private ProviderConfig openAiDraft() {
-        return openAiPlainDraft().withAuth(ProviderAuth.BEARER).withCredentialRef(KEY_VARIABLE);
+        return ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(openAiPlainDraft(), ProviderAuth.BEARER), KEY_VARIABLE);
     }
 
     private ProviderVerifierImpl verifier(final Map<String, String> env) {

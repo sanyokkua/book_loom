@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import ua.bookloom.api.llm.ChatRequest;
+import ua.bookloom.pipeline.ScriptedCalls;
 import ua.bookloom.pipeline.batch.BatchItem;
 import ua.bookloom.pipeline.batch.BatchReply;
 import ua.bookloom.pipeline.batch.BatchReplyParser;
@@ -194,11 +195,11 @@ class RealRunCorpusTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("batchCases")
     void batch_requestedByTheRun_carriesItsContextAndNoTermRow(final String id, final BatchCase batchCase) {
-        final EvalProject project = EvalProject.of(batchCase.setup("en", "uk"), (kind, segment, request) -> {
-            throw new IllegalStateException("no call");
-        });
+        final ScriptedCalls seam = ScriptedCalls.answering();
+        final EvalProject project = EvalProject.of(batchCase.setup("en", "uk"), seam);
         final PreparedBatch prepared = project.batch().orElseThrow();
-        final String user = user(project.batchRequest(prepared));
+        project.draftBatch(prepared);
+        final String user = user(seam.requests().getFirst());
 
         assertThat(prepared.items()).hasSize(batchCase.chunk().size());
         assertThat(user)
@@ -214,11 +215,11 @@ class RealRunCorpusTest {
                 .filter(c -> c.kind().equals("batch-context"))
                 .findFirst()
                 .orElseThrow();
-        final EvalProject project = EvalProject.of(batchCase.setup("en", "uk"), (kind, segment, request) -> {
-            throw new IllegalStateException("no call");
-        });
+        final ScriptedCalls seam = ScriptedCalls.answering();
+        final EvalProject project = EvalProject.of(batchCase.setup("en", "uk"), seam);
+        project.draftBatch(project.batch().orElseThrow());
 
-        assertThat(user(project.batchRequest(project.batch().orElseThrow())))
+        assertThat(user(seam.requests().getFirst()))
                 .contains("Nell → Нелл")
                 .doesNotContain("Раніше: Нелл і хлопчик прийшли до дому господаря");
     }

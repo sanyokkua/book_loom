@@ -199,7 +199,8 @@ The owner decided on 2026-12-12 to delete all code only tests use. Deleted, with
 others now go through the production path):
 
 - `DraftReplyParser` (`parse`, `parseRepair`) and the `example.N` lines of the language files only it read; the
-  eval harness reads its recorded single-`target` replies with its own test-side reader.
+  eval harness reads the single-`target` replies of its recorded corpora and older logs with its own test-side
+  reader.
 - The `track` modes of `CooccurrenceLearner` (only `trackTitle` and `trackName` remain).
 - `SearchableCombo.strict` and `getInvalidText`.
 - `StyleSuggestion.apply`, `pending` and `adoptNarrator`; `BookBriefViewModel.setFirstPersonNarrator`.
@@ -208,9 +209,13 @@ others now go through the production path):
 - `ProgressLedger.rebuilt`; `AppliedEdit` and its review-desk row; the `PauseNotice` chain; `SafeDetails.attempt`;
   the one-argument `BookExporter` constructor; `AcceptReport.acceptedCount`/`rejectedCount`;
   `ModelIdentityParser.parseBaseModelName`; the pause counts of the `Paused` event (only the deleted `PauseNotice` read them).
+- The prompt-eval seams (`PromptRequests.draftRequest`, `formatReaskRequest`, `repairRequest` ×2, `batchRequest`;
+  `DraftRequests.draft`, `formatReask`, `repair`, `repairOfLostMarks`; `BatchDrafter.request`): the eval harness
+  and the equivalence and golden tests now drive the run's own draft step, batch drafter and quality loop.
+- The `ProviderConfig` withers `withDisplayName`, `withAuth`, `withCredentialRef`, `withModelsPath`, `withChatPath`;
+  tests copy a config through a small test-side helper.
 
-Kept: the `// test seam:` probes of held state and the record withers tests build fixtures with (task 11.22's
-rule c), and the prompt-eval seams of `PromptRequests`/`DraftRequests`, which the `promptEval` suite runs.
+Kept: the `// test seam:` probes of held state (memory bounds and layout states no node shows).
 
 ## 11. One decision raised by the Ukrainian hand run
 

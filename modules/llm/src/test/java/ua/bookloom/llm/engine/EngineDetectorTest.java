@@ -29,6 +29,7 @@ import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.llm.ServerEngine;
 import ua.bookloom.llm.ClosedPorts;
 import ua.bookloom.llm.LlmModule;
+import ua.bookloom.llm.ProviderConfigCopies;
 import ua.bookloom.llm.http.HttpClients;
 import ua.bookloom.llm.http.HttpExchange;
 
@@ -290,9 +291,9 @@ class EngineDetectorTest {
                 new HttpExchange(new HttpClients(), System::nanoTime, Map.of("PROBE_KEY", "sk-probe-0000")::get),
                 new LlmModule().objectMapper());
         RecordedServers.UNSLOTH.stub(server);
-        final ProviderConfig keyed = provider(ProviderKind.OPENAI_COMPATIBLE, "/v1")
-                .withAuth(ProviderAuth.BEARER)
-                .withCredentialRef("PROBE_KEY");
+        final ProviderConfig keyed = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(provider(ProviderKind.OPENAI_COMPATIBLE, "/v1"), ProviderAuth.BEARER),
+                "PROBE_KEY");
 
         final EngineDetection detection = detected(keyed);
 

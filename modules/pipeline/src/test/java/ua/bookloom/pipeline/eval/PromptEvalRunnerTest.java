@@ -25,7 +25,8 @@ class PromptEvalRunnerTest {
 
     private static final int DEFAULT_WINDOW = 16_384;
 
-    private static final String TARGET_REPLY = "{\"target\":\"Старий чоловік пішов до гавані.\"}";
+    private static final String TARGET_REPLY =
+            "{\"items\":[{\"id\":\"1\",\"target\":\"Старий чоловік пішов до гавані.\"}]}";
 
     private record Sent(CallKind kind, ChatRequest request) {}
 

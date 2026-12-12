@@ -28,6 +28,7 @@ import ua.bookloom.api.llm.ProviderAuth;
 import ua.bookloom.api.llm.ProviderConfig;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.llm.LlmModule;
+import ua.bookloom.llm.ProviderConfigCopies;
 import ua.bookloom.llm.client.ollama.OllamaClient;
 import ua.bookloom.llm.client.openai.OpenAiCompatibleClient;
 import ua.bookloom.llm.http.HttpClients;
@@ -122,9 +123,9 @@ class ServerAnswerFailureTest {
 
     @Test
     void chat_missingKeyVariable_namesTheVariableAndWhereToSetIt() {
-        final ProviderConfig config = config(ProviderKind.OPENAI_COMPATIBLE, "/v1")
-                .withAuth(ProviderAuth.BEARER)
-                .withCredentialRef("LMS_KEY");
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(config(ProviderKind.OPENAI_COMPATIBLE, "/v1"), ProviderAuth.BEARER),
+                "LMS_KEY");
 
         final AppError error = Objects.requireNonNull(
                 client(config).chat("model-a", request()).result().error(), "error");

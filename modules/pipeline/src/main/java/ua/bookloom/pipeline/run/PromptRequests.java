@@ -9,11 +9,9 @@ import java.util.stream.IntStream;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Segment;
-import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.PromptSection;
-import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.pipeline.SegmentTranslator;
 import ua.bookloom.pipeline.batch.BatchDrafter;
 import ua.bookloom.pipeline.batch.BatchItem;
@@ -35,12 +33,11 @@ import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.memory.TmLookup;
 
 /**
- * The prompts of one chunk, built the one way a run builds them: the window and map each draft is shown, the batch
- * that fits the window, the requests of a draft, its format re-ask and its repair.
- * Every translate-family request is planned by the run's context builder over the window the book's reading order
- * gives and the book map as it stands. The job takes its chunk's inputs, its batches and its loop
- * settings from here, and the prompt evals build their requests through the same methods, so what an eval measures is
- * what a run sends — a hand-made context is how an eval drifts from the app.
+ * The prompts of one chunk, built the one way a run builds them: the window and map each draft is shown and the batch
+ * that fits the window. Every translate-family request is planned by the run's context builder over the window the
+ * book's reading order gives and the book map as it stands. The job takes its chunk's inputs, its batches and its loop
+ * settings from here, and the prompt evals drive the same draft step and batch drafter over it, so what an eval
+ * measures is what a run sends — a hand-made context is how an eval drifts from the app.
  *
  * <p>Used from the job thread only.
  */
@@ -151,8 +148,8 @@ public final class PromptRequests {
         return WindowBudgets.currentPart(planner.profile().tier());
     }
 
-    /** The book map now: the glossary as it stood when the chunk started. */
-    public BookMap map() {
+    // The book map now: the glossary as it stood when the chunk started.
+    private BookMap map() {
         final BookMap map = planner.map(inputs.glossary());
         log.debug("Book map entries={}", map.entries().size());
         return map;
@@ -227,40 +224,6 @@ public final class PromptRequests {
                 .toList();
     }
 
-    /** The request of a segment's first draft, as the draft step sends it. */
-    // test seam: the prompt-eval harness builds the exact request without a run
-    public ChatRequest draftRequest(final Segment segment, final TranslateContext draft, final ProtectedMask mask) {
-        return translator.requests().draft(segment, draft, mask);
-    }
-
-    /** The request of the one format re-ask a draft whose reply could not be read is sent. */
-    // test seam: the prompt-eval harness builds the exact request without a run
-    public ChatRequest formatReaskRequest(
-            final Segment segment, final TranslateContext draft, final ProtectedMask mask, final String rejectedReply) {
-        return translator.requests().formatReask(segment, draft, mask, rejectedReply);
-    }
-
-    /** The one repair's request for a draft whose text {@code previous} still holds {@code defects}. */
-    // test seam: the prompt-eval harness builds the exact request without a run
-    public ChatRequest repairRequest(
-            final Segment segment,
-            final TranslateContext draft,
-            final ProtectedMask mask,
-            final String previous,
-            final List<QaFinding> defects) {
-        return translator.requests().repair(segment, draft, mask, previous, defects);
-    }
-
-    /** The one repair's request for a reply whose marks the code cannot put back, or empty when no call is needed. */
-    // test seam: the prompt-eval harness builds the exact request without a run
-    public Optional<ChatRequest> repairRequest(
-            final Segment segment,
-            final TranslateContext draft,
-            final ProtectedMask mask,
-            final String rejectedTarget) {
-        return translator.requests().repairOfLostMarks(segment, draft, mask, rejectedTarget);
-    }
-
     /**
      * Makes the batch of the given slots, fitted to the model tier's budgets: what helps least is dropped first, and
      * only then batch items, the rest of which batch at their own turn. Fewer than two slots is no batch.
@@ -303,12 +266,6 @@ public final class PromptRequests {
             }
             return Optional.of(new PreparedBatch(slots.subList(0, kept), items.subList(0, kept), shown, fitted.plan()));
         });
-    }
-
-    /** The request of a batch's one call, which asks for the batch schema, with the key-terms request when it has any. */
-    // test seam: the prompt-eval harness builds the exact request without a run
-    public ChatRequest batchRequest(final PreparedBatch prepared) {
-        return drafter.request(prepared.plan(), prepared.items());
     }
 
     /** What the chunk's quality loop is given: the chunk's term pairs and character sheet. */

@@ -252,18 +252,6 @@ public final class BatchDrafter {
     }
 
     /**
-     * The request one planned batch sends, before the run's seam sizes it to the window: the same one {@link #draft}
-     * sends, so a caller that only needs the request (a prompt eval) builds exactly the run's.
-     *
-     * @param plan the non-null plan of the batch
-     * @param items the non-null items, at least one
-     * @return the request, asking for the batch schema, with the reply capped by the plan and the items' size
-     */
-    public ChatRequest request(final PromptPlan plan, final List<BatchItem> items) {
-        return prompts.requestFor(plan, items, false);
-    }
-
-    /**
      * Feeds a batch's first reply to the adaptive size, never a re-ask's, so a model that needs the second call still
      * shrinks the batches: a lost numbering, an omission or a merge halves it, a reply whose ids were all right counts
      * toward growing it. Neither a reply that answered only the first item nor one cut at the length cap says
