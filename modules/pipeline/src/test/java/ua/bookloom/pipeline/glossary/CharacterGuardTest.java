@@ -23,13 +23,15 @@ import ua.bookloom.pipeline.glossary.ReadingVerdict.Decision;
 class CharacterGuardTest {
 
     private static Decision readAsPerson(final String term, final double lowerShare, final int she) {
-        return ReadingVerdict.decide(facts(
-                entry(term, TermType.OTHER),
-                times(3, name(TermReading.Kind.PERSON)),
-                she == 0 ? NO_TALLY : tally(she, 0),
-                lowerShare,
-                QualityDial.BALANCED,
-                "en"));
+        return ReadingVerdict.decide(
+                facts(
+                        entry(term, TermType.OTHER),
+                        times(3, name(TermReading.Kind.PERSON)),
+                        she == 0 ? NO_TALLY : tally(she, 0),
+                        lowerShare,
+                        QualityDial.BALANCED,
+                        "en"),
+                null);
     }
 
     private static Decision readAsPersonWrittenCapitalised(
@@ -41,15 +43,17 @@ class CharacterGuardTest {
                 lowerShare,
                 QualityDial.BALANCED,
                 "en");
-        return ReadingVerdict.decide(new ReadingVerdict.Facts(
-                base.entry(),
-                base.calls(),
-                base.memberCalls(),
-                base.evidence(),
-                base.lowerShare(),
-                base.dial(),
-                base.analysisLanguage(),
-                capitalisedMidSentence));
+        return ReadingVerdict.decide(
+                new ReadingVerdict.Facts(
+                        base.entry(),
+                        base.calls(),
+                        base.memberCalls(),
+                        base.evidence(),
+                        base.lowerShare(),
+                        base.dial(),
+                        base.analysisLanguage(),
+                        capitalisedMidSentence),
+                null);
     }
 
     // IF a real name that is also a word were demoted, THEN a character with a weak tally would lose her gender.
@@ -86,12 +90,14 @@ class CharacterGuardTest {
         assertThat(decision.type()).isNotEqualTo(TermType.CHARACTER);
     }
 
+    // The pronouns after it show a name, but they give it no gender (design D6: a count is no evidence of whose they
+    // are).
     @Test
     void decide_commonWordWithAClearPronounTally_staysACharacter() {
         final Decision decision = readAsPerson("Rose", 0.5, 6);
 
         assertThat(decision.type()).isEqualTo(TermType.CHARACTER);
-        assertThat(decision.gender()).isEqualTo(Gender.FEMALE);
+        assertThat(decision.gender()).isEqualTo(Gender.UNKNOWN);
     }
 
     @Test

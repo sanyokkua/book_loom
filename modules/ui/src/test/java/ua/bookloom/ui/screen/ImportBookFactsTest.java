@@ -6,7 +6,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.layout.Pane;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -269,5 +272,37 @@ class ImportBookFactsTest extends ImportBookTestBase {
         assertThat(labelText("import-facts-title")).isEqualTo("Факти про книгу");
         assertThat(labelsContaining("images", "import-facts-card")).isEmpty();
         assertThat(labelsContaining("fonts", "import-facts-card")).isEmpty();
+    }
+
+    private static final List<String> STAT_ROWS =
+            List.of("segments", "images", "code", "fonts", "verse", "notes", "formatting");
+
+    private static final double KEY_GAP = 8;
+
+    // IF a key were wider than the key column, THEN its value would touch it ("Translatable segments132") and stand
+    // apart from the other values (seen in the packaged app, 2026-12-08).
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void stats_bookOpened_valuesStartInOneColumnClearOfEveryKey(final String language) throws TimeoutException {
+        useLocale(Locale.forLanguageTag(language));
+        openFactsBook();
+
+        final List<Double> valueStarts = ThemeTestSupport.onFx(() -> STAT_ROWS.stream()
+                .map(row -> sceneBounds(row, 1).getMinX())
+                .distinct()
+                .toList());
+        final double widestKeyEnd = ThemeTestSupport.onFx(() -> STAT_ROWS.stream()
+                .mapToDouble(row -> sceneBounds(row, 0).getMaxX())
+                .max()
+                .orElseThrow());
+
+        assertThat(valueStarts).hasSize(1);
+        assertThat(valueStarts.get(0)).isGreaterThanOrEqualTo(widestKeyEnd + KEY_GAP);
+    }
+
+    private Bounds sceneBounds(final String row, final int child) {
+        final Node node =
+                ((Pane) required("structure-stat-row-" + row)).getChildren().get(child);
+        return node.localToScene(node.getBoundsInLocal());
     }
 }

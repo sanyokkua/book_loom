@@ -5,7 +5,7 @@
  *
  * <p>The only module permitted to import {@code java.sql}. Note it does NOT own the process single-instance lock —
  * that is acquired pre-injector by {@code :app} using the path resolved by {@code ua.bookloom.util.paths}
- * (docs/spec_baseline/implementation_plan/01_MODULE_INVENTORY.md#lock-ownership).
+ * (docs/project/repository-map.md#modules).
  */
 module ua.bookloom.persistence {
     // Compile-time only: JSpecify supplies the `@NullMarked` package markers that switch
@@ -32,7 +32,7 @@ module ua.bookloom.persistence {
             com.google.guice;
     opens ua.bookloom.persistence.memory to
             com.google.guice;
-    // Jackson reads the stored glossary and lexicon documents through their public canonical constructors.
+    // Jackson reads the stored glossary document through their public canonical constructors.
     opens ua.bookloom.persistence.sqlite to
             com.fasterxml.jackson.databind,
             com.google.guice;

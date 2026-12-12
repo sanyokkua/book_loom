@@ -10,55 +10,61 @@ A local-first, offline desktop app that translates whole books (EPUB, FB2, Markd
 canonical-equal round trip. Java 25 + JavaFX 26, Gradle Kotlin DSL + Guice, JUnit 5 + AssertJ + TestFX; SQLite/JDBI
 (Flyway from the first release, ADR-0043). Full inventory: `gradle/libs.versions.toml`.
 
-## Engineering principles — binding
+## How to implement — binding
 
-- **KISS, YAGNI.** The smallest correct solution for today's requirement. No speculative abstraction, option,
-  fallback or compatibility path; a clause nothing uses yet waits for its first user.
-- **DRY, reuse first.** Before writing a class, widget, helper or test fixture, search for an existing one and extend
-  it. One implementation per job; a second one is a defect (guard tests exist for several).
-- **SOLID, pragmatically.** Small cohesive types, narrow ports in `:api`, constructor injection, depend on contracts.
-  No god objects or wrappers that only forward. Methods ≤ 30 lines, classes ≤ ~400 (Checkstyle enforces).
-- **Evidence over assumption.** Read the code and the specs before designing; test observable behaviour; never
-  weaken a test to pass; never test what an external server does, only our code. Book-neutral sources: no names or
-  text of a tested book in code, tests, prompts or fixtures.
+DRY, KISS, YAGNI and SOLID hold for every task; each rule below is written once, here.
+
+- **Smallest complete change.** Before writing code ask, in this order: does this need to exist (if not, skip it and
+  say so in one line); is it already in this code base (use it the way the surrounding code does); does the JDK,
+  JavaFX or an installed library do it; can it be one line. Only then write the minimum that works. No new dependency
+  for a few lines.
+- **Lazy about the solution, never about the change.** A task finishes every caller, test, fixture, message key,
+  config and document its change touches; `grep` the callers before editing.
+- **No speculative abstraction:** no interface, wrapper, option, setting, flag, fallback or "for later" code without a
+  caller in this change. Deleting beats adding. Extend or replace the class a task names; never add a second class
+  beside it for the same job. Small cohesive types, narrow interfaces in `:api`, constructor injection.
+- **One implementation for each job.** DRY is about knowledge, not lines that look alike; one home per rule — link to
+  it, never copy it. Code that is moved or merged keeps its validation and its error handling.
+- **Never cut:** validation at a boundary, error handling that prevents data loss, security, accessibility, model
+  calibration real hardware needs, anything the owner asked for.
+- **Tests:** one focused test for each non-trivial piece of new logic; no test of trivial code, of a mock, or of what
+  an external program does.
+- **A shortcut with a known limit** gets a one-line comment: `// shortcut: <limit>, <when to upgrade>`. A comment says
+  why, in one line. Dead code is deleted by the task that makes it dead.
+- **Evidence over assumption.** Read the code, its callers, tests and spec before designing; fix a root cause once, in
+  the shared code. State as fact only what a file or command showed; mark unknowns "TODO: confirm". Book-neutral
+  sources: no names or text of a tested book in code, tests, prompts or fixtures.
+- **Which source wins:** the owner's instruction in chat, then `openspec/config.yaml` and `.claude/rules/`, then the
+  active change under `openspec/changes/`, then this file. Running code and passing tests show what is true now; a
+  spec that disagrees is reported, and fixed in the same change when the code is right.
 - **Docs move with the code.** A change that alters behaviour updates its spec clause, the page under `docs/` that
-  describes it, and this file's "Where it stands" in the same change.
+  describes it, and "Where it stands" below in the same change.
 
 ## Where it stands — keep this section current
 
-The `redesign-translation-pipeline` change is built, verified and accepted by the owner and archived on
-2026-11-12 (`openspec/changes/archive/2026-11-12-redesign-translation-pipeline/`); the next change comes from
-`docs/spec_baseline/implementation_plan/CHANGE_BACKLOG.md`. All eight modules carry real code; the whole workflow
-runs from the window and the command line, on a stored project (SQLite `bookloom.db` in the data folder, a chunk's decisions and run record in one
-transaction; an old database whose schema or record shapes changed is set aside as `bookloom.db.old-<time>` until the
-first release, ADR-0043).
+- **The app.** A desktop window and a command line translate a whole book (EPUB, FB2, Markdown, TXT) on a stored
+  project (SQLite `bookloom.db`): Import, Book Brief, Names & style, Translate, the review desk, Export. A run does
+  the Prepare steps the person left undone, so Start asks nothing; Import can start a run at once (Translate
+  automatically). A run has three stages — Prepare, Translate, Proofread — at one of three quality levels (Fast,
+  Balanced, Max); Export makes no model call.
+- **The modules today:** `docs/architecture/overview.md#what-is-built`; the pipeline: `docs/pipeline/`; what users
+  see: `docs/guide/`; measured results: `docs/evaluation/results-finish-release.md`; open limits:
+  `docs/known-limits.md`.
+- **Open measurements:** the proofread edit-size target was missed (66.9 and 36.4 tokens per item against ≤ 19.7 and
+  ≤ 7.7, `docs/evaluation/results-finish-release.md#task-59--the-edit-asks-for-only-the-changed-words`); the owner has the figures. Merging
+  windows at Max was built, measured and reverted (no gain on the blind panel).
+- **CI:** four workflows (`build.yml`, `verify.yml`, `package.yml`, `release.yml`); their pull-request jobs are the
+  gate command split in three (`docs/project/ci-and-hooks.md`).
+- **Change status:** `finish-app-for-release` is archived (2026-12-12, `openspec/changes/archive/2026-12-12-finish-app-for-release/`) and awaits the owner's merge and the first pre-release `v1.0.0-alpha1`; no change is in progress.
 
-- **Document engine** (`:document`): four-format round trip, inline masking to `⟦gN⟧`, unmask behind a placeholder
-  hard gate (multiset and order of paired placeholders), inspection, sentence splitting, auxiliary text units; verified
-  on the owner's local corpus (235 books at the last sweep).
-- **LLM layer** (`:llm`): chat-model port, pseudo model, gated and retried Ollama-native and OpenAI-compatible
-  clients, detected engines, per-model profiles, bundled quant and language knowledge, per-engine timings (a missing
-  figure is an en dash, never 0), verification, model discovery. Every call is bounded (output cap, per-kind timeout,
-  one retry with a new seed, streamed Ollama replies with an idle gap, a stall watchdog); single-flight through one
-  `InferenceGate`.
-- **Pipeline** (`:pipeline`): a run has three stages. **Prepare** (style sheet, names scan), **Translate** (chunks
-  close on the token budget and at chapter boundaries; JSON batches sized by the model profile; checks with levels
-  BLOCK, REPAIR, NOTE; the acceptance rule: a failing draft gets **one repair** and the new text stays only through
-  `NeverWorse`, else the segment is flagged; translation memory; one context builder plans every call from the book
-  map), **Proofread** (final audit, term sweep, narrator inference, deferrals settled by code, a mark list; Fast stops
-  there, Balanced reads each marked window once, Max adds a second round). Completed only after Proofread. The quality
-  dial (Fast / Balanced / Max) sets only the fixing call and how far Proofread reads; the review mode (Unattended /
-  Assisted / Manual) decides only when the run pauses (ADR-0046). Export is a separate action with no model call.
-- **UI** (`:ui`, `:app`): five numbered steps (Import, Book Brief, Names & style, Translating, Export), Settings
-  (Providers, Models, Generation, Automation, Appearance, Storage & logs), a Projects screen, English and Ukrainian
-  bundles chosen by the OS, light and dark theme (token-only, WCAG AA), every operable control explains itself on
-  hover. The command line (`:app:translate`, `scripts/e2e-fixture.sh`) is the headless proof tool.
-- **Accepted known limits (2026-11-11)**, guarded by the review desk, written in `docs/known-limits.md` and backlog
-  D20–D25: quality not proven better than the old pipeline (Q1); narrator gender slips; source-language words in ru to
-  uk output; possessives and case forms stored as separate glossary rows.
-- **Figures** of the closing run: `docs/evaluation/results-redesign-closing-run.md#redesign-closing-run`. Local-only
-  data (sample books, the corpus, eval inputs, outputs, history) lives in the git-ignored `.temporary_context/`,
-  described by its `README.md`, never in the home folder or the repository.
+## Local environment (owner's Mac, 2026-11-16)
+
+- Models: Ollama `gemma4:e4b-nvfp4` (the default in scripts and local-only tests; older reports call it
+  `gemma4:e4b-mlx`), `gemma4:12b-nvfp4`, `gemma4:26b-mlx`. LM Studio is installed with no chat model, so its
+  `liveLocal` cases skip. Check `ollama ls` before trusting this list.
+- Test books and research: git-ignored `.temporary_context/`, inventory in its `README.md`. Never commit them.
+- **All work output stays inside the repository:** `build/` (temp files, e2e and eval output) or `.temporary_context/`
+  (dev app data via `BOOKLOOM_DATA_DIR`, eval history, the gradle lock). Never write to the home folder or system temp.
 
 ## Commands
 
@@ -66,11 +72,11 @@ first release, ADR-0043).
 scripts/test-focused.sh                           # THE INNER LOOP — format + the tests the diff points at + fastTest of dependents
 scripts/test-focused.sh --full-module             # the changed module's full check — once before each commit
 ./gradlew build                                   # compile + lint + test
-./gradlew clean build check spotlessCheck         # THE GATE — exactly what pre-push and CI run (≈20 min from clean; 17m 45s–20m 17s measured)
+./gradlew clean build check spotlessCheck         # THE GATE — the pre-push gate; CI's pull-request jobs together run exactly its tasks (≈20 min from clean; 17m 45s–20m 17s measured)
 ./gradlew :ui:fastTest                            # a module's tests minus the `slow`-tagged end-to-end classes
 python3 scripts/slowest-tests.py                  # where the last run's test time went
 ./gradlew :document:test --tests 'ua.bookloom.document.golden.*'   # one class or package
-./gradlew :app:run                                # launch the app
+./gradlew :app:run                                # launch the app (data in .temporary_context/dev-data)
 ./gradlew spotlessApply                           # fix formatting
 BOOKLOOM_CORPUS_DIR=/path ./gradlew :document:corpus   # the owner's corpus sweep, local only
 ./gradlew liveLocal | promptEval | visual         # local-only tagged sets, never in check
@@ -82,34 +88,35 @@ scripts/eval-matrix.sh --suite mini               # prompt evals (local models, 
 python3 scripts/sync-agent-files.py --check       # agent-file mirrors in sync (CI and pre-push run it)
 ```
 
-Every script, with its flags and prerequisites: `docs/project/scripts.md`. CI and hooks: `docs/project/ci-and-hooks.md`.
+On macOS with several JDKs, set `JAVA_HOME=$(/usr/libexec/java_home -v 25)` first. Every script, with its flags and prerequisites:
+`docs/project/scripts.md`. CI and hooks: `docs/project/ci-and-hooks.md`. A wrong command here is fixed in the same change.
 
 ## Definition of Done
 
 Gate green **and** the change exercised in the running app (or by the one test that reproduces the user-visible
-behaviour). Paste the gate's tail as evidence — "it passed" is not a result. The cadence: while coding run
-`scripts/test-focused.sh`; run the changed module's full `check` once before a commit (`--full-module`); run the whole
-gate at the end of a feature or step group (pre-push and CI still run it on every push). A red check anywhere is fixed before the
-work is called done, never carried forward. At the end of each change group, after the gate, also run `./gradlew sonar -PsonarLocal` (opt-in, needs the local
-SonarQube server; `docs/development/quality-and-ci.md#coverage`): the project stays at 0 open issues and the quality gate OK, so
-new findings are fixed in the same group, not left for a later sweep. A run materially longer than the last baseline is hung: kill it and
-diagnose; never run two gates at once.
+behaviour). Paste the gate's tail as evidence — "it passed" is not a result, and a run that executed zero tests is not
+a pass. The cadence: while coding run `scripts/test-focused.sh`; run the changed module's full `check` once before a
+commit (`--full-module`); run the whole gate at the end of a feature or step group (pre-push still runs it on every
+push, and CI's pull-request jobs run its tasks). A red check anywhere is fixed before the work is called done, never carried forward. At the end of each
+change group, after the gate, also run `./gradlew sonar -PsonarLocal` (opt-in, needs the local SonarQube server;
+`docs/development/quality-and-ci.md#coverage`): the project stays at 0 open issues and the quality gate OK, so new findings are fixed in the same group, not left for a
+later sweep. A run
+materially longer than the last baseline is hung: kill it and diagnose; never run two gates at once.
+
+Every behaviour change has a test seen red first (docs, config and pure renames are exempt). Every reply that finishes
+work ends with `Skipped / not checked: <items or "none">. Risk: <items or "none">.` — inside the client's own closing
+recap when it has one.
 
 ## Modules
 
-| Module | Holds | Layer |
-|---|---|---|
-| `:api` | contracts, records, `Result`/`AppError`/`ErrorCode`, ports | foundation (framework-free) |
-| `:util` | paths, hashing, language catalogue | foundation |
-| `:document` | parse / mask / unmask / reassemble, per format | service |
-| `:llm` | provider port + Ollama-native and OpenAI-compatible clients | service |
-| `:persistence` | in-memory adapters (command line, tests; ADR-0034) and SQLite + JDBI adapters (window; ADR-0043; Flyway from the first release) behind the `:api` storage ports | service |
-| `:pipeline` | translation engine: prompts, context builder, checks, one repair, Proofread stage | orchestration |
-| `:ui` | JavaFX views, theming | presentation |
-| `:app` | launcher, composition root, the `archTest` suite | presentation |
+`:api` contracts, records, `Result`/`AppError`/`ErrorCode`, ports (framework-free) · `:util` paths, hashing, language
+catalogue · `:document` parse / mask / unmask / reassemble per format · `:llm` Ollama-native and OpenAI-compatible
+clients · `:persistence` in-memory adapters (command line, tests; ADR-0034) and SQLite + JDBI adapters (window;
+ADR-0043) behind the `:api` storage ports · `:pipeline` the translation engine (prompts, context builder, checks, one repair, Proofread stage) · `:ui` JavaFX views, theming · `:app`
+launcher, composition root, the `archTest` suite.
 
 Edges point downward only; `:pipeline` sees the three services, services see only `:api`/`:util`. Physical layout is
-`modules/<name>` (ADR-0021); Gradle names are unchanged. As-built history: `docs/spec_baseline/implementation_plan/01_MODULE_INVENTORY.md`.
+`modules/<name>` (ADR-0021); Gradle names are unchanged. The module map: `docs/project/repository-map.md`.
 
 ## Non-negotiables
 
@@ -118,44 +125,73 @@ Edges point downward only; `:pipeline` sees the three services, services see onl
 | FX-free core — only `:ui`/`:app` see JavaFX | ArchUnit `fx-free-core` |
 | Skeleton never regenerated; only text nodes and the attribute values DD-47 lists (image alt text) change — plus, in the EPUB package, the language rewrite and the sort keys of a changed title or creator (a title's `opf:file-as`, `calibre:title_sort` and file-as refine are removed; a creator's `file-as` is rewritten from the translated name when it has two words or more in an alphabetic script and the source key was surname-first, else removed) | per-format golden round-trip test |
 | Records for data, Lombok only on services | ArchUnit `records-first` |
-| Opening a book never needs the network; provider calls are user-triggered; anything else must be optional, safe, and degrade without an error; plus one exception (ADR-0044): on the very first launch only (a fresh database counts), after the window is shown, one silent model listing of exactly http://127.0.0.1:11434 (Ollama /api/tags) and http://127.0.0.1:1234/v1 (LM Studio /models), no other address, no prompt or book text, nothing answering is not an error, never repeated by itself, desktop window only, only :llm holds HTTP code; every later check is user-triggered | ArchUnit `no-http-in-core-except-llm` |
+| Offline: opening a book never needs the network; provider calls are user-triggered; the one exception is the first-launch local model listing of ADR-0044 — full rule in `.claude/rules/offline-and-privacy.md` | ArchUnit `no-http-in-core-except-llm` |
 | `Result<T>` + typed `AppError` at every port; no exception crosses a module edge | advisory |
 | Credentials are a reference (env-var name; keychain not built), never a persisted secret | advisory |
 | Single-flight inference through one `InferenceGate` | advisory |
 | Scene graph touched only on the FX Application Thread | advisory |
 | Diagnostic logging at every level — INFO lifecycle, DEBUG each working method's parameters and each branch taken, TRACE values and book text; `BOOKLOOM_LOG_LEVEL` raises it; never a secret (`.claude/rules/logging.md`) | advisory |
-| Never mock the boundary a test exists to prove; mock only I/O and non-determinism (no Mockito today) | advisory |
+| Never mock the boundary a test exists to prove; mock only I/O and non-determinism (hand-written fakes; Mockito is bundled and unused) | advisory |
 
 ## How work is planned
 
 - A change is small: a brief of at most one page (an OpenSpec proposal under `openspec/` when the owner wants one —
-  `/opsx:*` is available, not required), at most ~10 tasks, the acceptance test seen **red** before the implementation,
-  then green, then the app run by hand. No task ledger is maintained after a change ships; a checkbox is a claim, the
-  test is the evidence.
-- `docs/spec_baseline/specification/` is the baseline reference and is **editable**: when the code legitimately
-  differs, fix the clause in the same change. `docs/spec_baseline/adr/` records decisions that are costly to reverse, each naming what would falsify it.
-- Sub-agents in `.claude/agents/` exist for read-heavy work (mapping, searching, diagnosing a red gate). The decision
-  about the next step is never delegated.
-- Stop and ask only to: resolve an ambiguous spec (propose a default), report a gate red twice for the same cause, or
-  do anything irreversible — merge to `master`, tag, publish, delete outside the repo.
+  `/opsx:*` is available, not required), about 10 tasks per group in dependency order (a change the owner keeps whole is split into numbered groups, each a mergeable unit, the last being the gate and the hand run), each naming the files to read, the
+  failing test, the verify command and its expected result. The acceptance test is seen **red** before the
+  implementation, then green, then the app run by hand. A checkbox is a claim; the test is the evidence. No task
+  ledger is maintained after a change ships.
+- `docs/` and `openspec/specs/` describe what is built and are **editable**: when the code legitimately differs, fix
+  the page or clause in the same change. A decision that is costly to reverse is written in the change's `design.md`
+  and, in the same change, added to `docs/architecture/decisions.md` as the next `ADR-00NN` section with what would
+  prove it wrong.
+- Sub-agents in `.claude/agents/` (Codex mirrors in `.codex/agents/`) take independent read-heavy work: mapping,
+  searching, diagnosing a red gate. Brief them with the goal, files, limits, expected output and verify command; two
+  agents never edit the same files. Model by task: Haiku for search and mechanical edits, Sonnet by default, Opus for
+  root-cause hunts and critical review. The decision about the next step is never delegated.
+- A large change gets an independent review against its requirements before it is called done; fix Blocking and
+  Important findings, leave Minor ones.
+
+## UI work — design skills on every edit
+
+While the app is being polished for release, every change that touches a screen, dialog, widget, stylesheet, icon,
+animation or UI wording uses the design skills in `.agents/skills/` and applies what they find in the same change:
+
+- **Before editing:** `javafx-ui-designer`, then each skill the edit touches — `better-layout`, `better-typography`,
+  `better-colors`, `better-ui`, `better-accessibility`, `better-writing`, `better-motion` with `motion-design`;
+  `build-design` when building from the mockup or an image.
+- **Before calling it done:** `better-interface` on every changed screen. Fix each `HIGH` and `MEDIUM` finding on the
+  screens the change touches; list `LOW` ones and findings on other screens in the reply. The owner may also run
+  `/interface-review` on the branch.
+- The skills target the web: carry their intent into JavaFX (theme tokens, `accessibleText`, `javafx.animation`).
+  `javafx-ui.md`, `theming-tokens.md` and the mockup win on conflict; advice JavaFX cannot follow is named in the reply.
+
+## Stop and ask
+
+Ask one question at a time, with the options and a recommended default, and keep working on what does not depend on
+the answer, when:
+
+- a spec is ambiguous or contradicts the code or another requirement;
+- the gate is red twice for the same cause, or one fix attempt did not cure a failure;
+- the work would grow beyond what was asked, or a requirement would be dropped;
+- the change needs a new dependency, a schema or stored-data change, or would weaken a test or check;
+- a secret or credential is involved;
+- the step is irreversible — merge to `master`, tag, publish, delete outside the repo.
 
 ## Git
 
 `master` is protected: never develop on or merge into it — final review and merge belong to the owner. Work on
-`feature/<slug>`; branch each task as `feature/<slug>--<task>` (the `--` separator avoids Git's file/directory ref
-conflict). Commit each task on its task branch. After marking the task complete in `tasks.md` and committing it,
-squash-merge the task branch into its parent `feature/<slug>` branch, then delete the task branch; a checked-off,
-committed task is not complete until this merge succeeds. If no separate task branch was created, skip this merge
-step. Never `--no-verify`, never force-push; if a hook is wrong, fix the hook and say so.
+`feature/<slug>`; each task on `feature/<slug>--<task>` (the `--` avoids Git's file/directory ref conflict), committed
+there after marking it complete in `tasks.md`, then squash-merged into `feature/<slug>` and deleted — a task is complete
+only after that merge (skip it when no task branch was made). Stage files by name; leave changes you did not make alone. Conventional Commits (hook-checked).
+Never `--no-verify`, never force-push; a wrong hook is fixed and reported. Once per clone: `lefthook install` with
+`gitleaks` on the path (`docs/development/getting-started.md`).
 
 ## What will bite you
 
-- The window's text is measured with the platform's font, so a fit test that passes on macOS can fail on the Ubuntu
-  runner (run 40489525598: 199 failures, then the 30-minute ceiling). Layouts must hold on both without a bundled
-  font: a wrapping label gets `Wrapped.wholeLines`, a button or chip that must stay whole gets
-  `setMinWidth(Region.USE_PREF_SIZE)`, and a row that can run out of room wraps (`FlowPane`) instead of squeezing.
-  Before pushing a change to a screen, a dialog or a UI word run `scripts/ci-linux-ui.sh` (Docker/Colima), and push
-  after each step group, never 100+ commits at once.
+- Text is measured with the platform's font, so a fit test green on macOS can fail on the Ubuntu runner (run
+  40489525598: 199 failures). Wrapping labels get `Wrapped.wholeLines`, whole buttons/chips
+  `setMinWidth(Region.USE_PREF_SIZE)`, crowded rows a `FlowPane`. Run `scripts/ci-linux-ui.sh` before pushing a screen,
+  dialog or UI-word change, and push after each step group, never 100+ commits at once.
 - A `gradle/libs.versions.toml` pin that no `constraints {}` block references does nothing — grep for the `libs.`
   accessor; no hit means decoration.
 - `:app` runtime deps produce no lockfile diff — correct, not broken (JavaFX per-OS classifier carve-out). Verify an
@@ -164,22 +200,22 @@ step. Never `--no-verify`, never force-push; if a hook is wrong, fix the hook an
   `./gradlew -p modules/build-logic resolveAndLockAll --write-locks`.
 - lefthook silently skips pre-push *jobs* when the push-file list is empty; the gate is a `scripts:` entry for that
   reason. Keep it so.
+- `git push` opens the SSH connection before the pre-push gate runs; after ~18 minutes GitHub has dropped the idle
+  connection and the push dies with exit 141 after a green gate. Push with a keepalive:
+  `git -c core.sshCommand="ssh -o ServerAliveInterval=30" push`.
+- A packaged app run from `build/package` breaks when a gate's `clean` deletes it under the running process (ICU then
+  fails to load its data): copy the `.app` out of `build/` before a hand walk.
 
 ## Where things live
 
 | What | Where |
 |---|---|
-| Start here (documentation index) | `docs/README.md` |
-| Architecture and design | `docs/architecture/` (overview, document engine, UI, decision index) |
-| How translation and the pipeline work | `docs/pipeline/` |
-| Build, run, test, quality gate | `docs/development/` |
-| Evals: procedures and measurements | `docs/evaluation/` (`README.md` first; `scripts/eval-matrix.sh`) |
-| Scripts, CI, hooks, packaging, agent setup | `docs/project/` |
-| Known limits and open work | `docs/known-limits.md` |
-| **Baseline** the app was built from: original specification, ADRs, backlog and module inventory (editable reference; ADRs are decisions costly to reverse, each naming what would falsify it) | `docs/spec_baseline/{specification,adr,implementation_plan}`; new ADRs go in `docs/spec_baseline/adr/` |
-| Live behavioural specs (the ledger of what is built) and changes | `openspec/specs/`, `openspec/changes/` |
-| Rules, scoped by `paths:` | `.claude/rules/` |
-| Skills (canonical) | `.agents/skills/`; Claude reads them through the `.claude/skills` symlink kept by `python3 scripts/sync-agent-files.py --apply` |
+| Documentation index; architecture and what is built; pipeline; build/run/test; evals; scripts, CI, hooks, agent setup; known limits | `docs/README.md`; `docs/architecture/`; `docs/pipeline/`; `docs/development/`; `docs/evaluation/`; `docs/project/`; `docs/guide/`; `docs/known-limits.md` |
+| Decisions (ADRs, retired decisions, the DD table); new ADRs go here | `docs/architecture/decisions.md` |
+| Built behaviour (ledger), changes, durable rules every change must satisfy | `openspec/specs/`, `openspec/changes/`, `openspec/config.yaml` |
+| Rules scoped by `paths:` — Claude loads them itself; **any other agent reads the matching file before editing those paths** | `.claude/rules/` |
+| Skills (canonical) | `.agents/skills/` (Claude: `.claude/skills` symlink, kept by `python3 scripts/sync-agent-files.py --apply`) |
+| Local-only test books and research (git-ignored) | `.temporary_context/` (`README.md`) |
 
 The `openspec-*` skills and `/opsx:*` commands are OpenSpec output: refresh with `OPENSPEC_TELEMETRY=0 openspec update`,
 never hand-edit them (`docs/development/quality-and-ci.md#quality-gate`).

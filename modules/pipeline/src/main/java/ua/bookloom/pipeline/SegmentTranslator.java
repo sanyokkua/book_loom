@@ -78,49 +78,8 @@ public final class SegmentTranslator {
         this.calls = Objects.requireNonNull(calls, "calls");
         this.format = Objects.requireNonNull(format, "format");
         this.prompts = Objects.requireNonNull(prompts, "prompts");
-        this.requests = new DraftRequests(gate, prompts);
+        this.requests = new DraftRequests(prompts);
         this.replies = new DraftReplies(gate, format, prompts, calls, this::send);
-    }
-
-    Result<DraftOutcome> translate(final Segment segment) {
-        return translate(segment, null, ProtectedMask.none(segment.masked()));
-    }
-
-    /**
-     * A draft carrying the person's note, as a review retry sends it, optionally at the draft call's lower temperature.
-     *
-     * @param segment the non-null segment to draft
-     * @param context the window, map and memory the draft is shown, or null to plan it with none
-     * @param mask the non-null spans hidden in the segment
-     * @param extraInstruction the non-null note shown in the draft; empty for none
-     * @param lowerTemperature whether the draft call asks for its lower temperature
-     * @return the draft's outcome, or the error a call answered
-     */
-    Result<DraftOutcome> translate(
-            final Segment segment,
-            @Nullable final TranslateContext context,
-            final ProtectedMask mask,
-            final String extraInstruction,
-            final boolean lowerTemperature) {
-        Objects.requireNonNull(segment, SEGMENT);
-        Objects.requireNonNull(mask, "mask");
-        Objects.requireNonNull(extraInstruction, "extraInstruction");
-        return draft(DraftAttempt.of(segment, context, mask, extraInstruction, lowerTemperature));
-    }
-
-    /**
-     * A run's draft of one segment, planned over the window, map and memory it is shown.
-     *
-     * @param segment the non-null segment to draft
-     * @param context the window, map and memory the draft is shown, or null to plan it with none
-     * @param mask the non-null spans hidden in the segment
-     * @return the draft's outcome, or the error a call answered, which the run routes
-     */
-    public Result<DraftOutcome> translate(
-            final Segment segment, @Nullable final TranslateContext context, final ProtectedMask mask) {
-        Objects.requireNonNull(segment, SEGMENT);
-        Objects.requireNonNull(mask, "mask");
-        return draft(DraftAttempt.of(segment, context, mask, "", false));
     }
 
     /**
@@ -153,7 +112,7 @@ public final class SegmentTranslator {
             final String diagnostic,
             final DraftReplies.Sent sent) {
         final ChatRequest built = requestFor(attempt, step, rejected, diagnostic);
-        final ChatRequest request = sent.echoAsked() ? built.withSeed(ChatRequests.RETRY_SEED) : built;
+        final ChatRequest request = DraftRequests.retried(built, step, sent);
         final Result<ChatResponse> reply = DraftCalls.call(
                 step, attempt.segment(), request, requests.descriptor(attempt, step, rejected, diagnostic), calls);
         if (reply.isErr()) {
@@ -162,7 +121,7 @@ public final class SegmentTranslator {
         return replies.decideResponse(
                 attempt,
                 Objects.requireNonNull(reply.data()),
-                new DraftReplies.Sent(sent.reasked() || step != DraftStep.DRAFT, sent.echoAsked()));
+                new DraftReplies.Sent(sent.reasked() || step != DraftStep.DRAFT, sent.echoAsked(), sent.cutRetried()));
     }
 
     /**
@@ -228,29 +187,17 @@ public final class SegmentTranslator {
     }
 
     /**
-     * A run's draft of one segment, in pieces when it is alone above the budget: no note, the draft's temperature.
+     * A run's draft of one segment, planned over the window, map and memory it is shown, in pieces when it is alone
+     * above the budget: no note, the draft's temperature.
      *
      * @param segment the non-null segment to draft
      * @param context the window, map and memory the draft is shown, or null to plan it with none
      * @param mask the non-null spans hidden in the segment
      * @param splitter the non-null sentence splitter of the source language
      * @param budgetTokens the current-part budget a piece must fit
+     * @param copiedOnce whether the segment's batch answer copied a shown example: this draft is then that answer's one
+     *     re-ask, so a copy again flags the segment
      * @return the draft's outcome, or the error a call answered, which the run routes
-     */
-    public Result<DraftOutcome> translateSplit(
-            final Segment segment,
-            @Nullable final TranslateContext context,
-            final ProtectedMask mask,
-            final SentenceSplitter splitter,
-            final int budgetTokens) {
-        return translateSplit(segment, context, mask, splitter, budgetTokens, false);
-    }
-
-    /**
-     * As {@link #translateSplit(Segment, TranslateContext, ProtectedMask, SentenceSplitter, int)}, for a segment whose
-     * batch answer copied a shown example: this draft is that answer's one re-ask, so a copy again flags the segment.
-     *
-     * @param copiedOnce whether the segment's batch answer copied a shown example
      */
     public Result<DraftOutcome> translateSplit(
             final Segment segment,
@@ -268,6 +215,24 @@ public final class SegmentTranslator {
             return replies.echoReask(attempt, false);
         }
         return split(attempt, splitter, budgetTokens);
+    }
+
+    /**
+     * The last draft of a segment: its draft again, on its own and with its own seed ({@link ChatRequests#LAST_DRAFT_SEED}),
+     * so it can differ from the replies the segment already got.
+     */
+    public Result<DraftOutcome> translateLastDraft(
+            final Segment segment,
+            final TranslateContext context,
+            final ProtectedMask mask,
+            final SentenceSplitter splitter,
+            final int budgetTokens) {
+        Objects.requireNonNull(segment, SEGMENT);
+        Objects.requireNonNull(context, CONTEXT);
+        Objects.requireNonNull(mask, "mask");
+        Objects.requireNonNull(splitter, "splitter");
+        final DraftAttempt attempt = DraftAttempt.of(segment, context, mask, "", false);
+        return split(attempt.withSeed(ChatRequests.LAST_DRAFT_SEED), splitter, budgetTokens);
     }
 
     /**
@@ -313,7 +278,7 @@ public final class SegmentTranslator {
             return draft(whole);
         }
         return switch (OversizedSplit.plan(segment, shown, prompts.sourceLanguage(), budgetTokens, splitter)) {
-            case OversizedSplit.Pieces(var pieces) -> translatePieces(whole, pieces);
+            case OversizedSplit.Pieces(var pieces) -> translatePieces(whole, pieces, splitter);
             case OversizedSplit.Unsplittable _ -> unsplittable(whole, estimate, budgetTokens);
         };
     }
@@ -331,14 +296,15 @@ public final class SegmentTranslator {
     }
 
     /** Drafts each piece with the segment's own context, joins the replies in order and gates them once. */
-    private Result<DraftOutcome> translatePieces(final DraftAttempt attempt, final List<String> pieces) {
+    private Result<DraftOutcome> translatePieces(
+            final DraftAttempt attempt, final List<String> pieces, final SentenceSplitter splitter) {
         final Segment segment = attempt.segment();
         log.debug("Translating segment id={} in {} pieces", segment.id(), pieces.size());
-        final PieceRedraft redraft =
-                (findings, redraftCalls) -> PieceDrafter.redraft(this, attempt, pieces, findings, redraftCalls);
+        final PieceRedraft redraft = (findings, redraftCalls) ->
+                PieceDrafter.redraft(this, attempt, pieces, findings, splitter, redraftCalls);
         final DraftAttempt whole = attempt.redraftedBy(redraft);
         final Result<PieceDrafter.Piece> drafted = new PieceDrafter(
-                        this, calls, attempt.extraInstruction(), attempt.lowerTemperature())
+                        this, calls, splitter, attempt.extraInstruction(), attempt.lowerTemperature())
                 .draftAll(attempt, pieces);
         if (drafted.isErr()) {
             return replies.decideModelError(whole, Objects.requireNonNull(drafted.error()));
@@ -355,17 +321,13 @@ public final class SegmentTranslator {
         return requests.build(attempt, step, rejected, diagnostic);
     }
 
-    String targetLanguage() {
-        return prompts.targetLanguage();
-    }
-
     /** How this draft step's requests are made and read. */
     DraftPrompts prompts() {
         return prompts;
     }
 
-    /** The requests this draft step sends, which a prompt eval builds the same way. */
-    public DraftRequests requests() {
+    /** The requests this draft step sends. */
+    DraftRequests requests() {
         return requests;
     }
 }

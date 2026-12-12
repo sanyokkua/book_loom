@@ -29,7 +29,7 @@ class ActivityTrackerHideTest {
 
         tracker.hide(names.id());
 
-        assertThat(tracker.blocking().get()).isFalse();
+        assertThat(tracker.blockingActivity().get() != null).isFalse();
         assertThat(tracker.blockingActivity().get()).isNull();
         assertThat(tracker.running())
                 .singleElement()
@@ -44,7 +44,7 @@ class ActivityTrackerHideTest {
 
         tracker.hide(brief.id());
 
-        assertThat(tracker.blocking().get()).isTrue();
+        assertThat(tracker.blockingActivity().get() != null).isTrue();
     }
 
     // IF revealing did not block again, THEN the chip's "open" would bring back no dialog.

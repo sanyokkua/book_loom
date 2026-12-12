@@ -35,15 +35,6 @@ public interface SegmentRepository {
     Result<Optional<SegmentRecord>> find(String projectId, String segmentId);
 
     /**
-     * Finds the first {@code PENDING} segment in document order that is not kept as source.
-     *
-     * @param projectId the non-null project id
-     * @param keptAuxiliaryKinds the non-null auxiliary kinds the brief keeps as source
-     * @return the first eligible pending segment, or empty when none remain
-     */
-    Result<Optional<SegmentRecord>> firstPending(String projectId, Set<SegmentKind> keptAuxiliaryKinds);
-
-    /**
      * Counts a project's segments by status, a record kept as source counted only as {@code sourceKept}.
      *
      * @param projectId the non-null project id
@@ -60,15 +51,6 @@ public interface SegmentRepository {
      * @return the flagged segments in document order; never null, empty when none
      */
     Result<List<SegmentRecord>> flagged(String projectId, Set<SegmentKind> keptAuxiliaryKinds);
-
-    /**
-     * Lists a unit's segments in document order.
-     *
-     * @param projectId the non-null project id
-     * @param unitId the non-null unit id
-     * @return the unit's segments in document order; never null, empty when the unit has none
-     */
-    Result<List<SegmentRecord>> byUnit(String projectId, String unitId);
 
     /**
      * Lists every segment of a project in document order.

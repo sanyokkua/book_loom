@@ -40,37 +40,7 @@ final class ProgressLedger {
 
     private static final double MILLIS_PER_SECOND = 1000.0;
 
-    /**
-     * One chunk of a stored project, for rebuilding the ledger of a reopened one.
-     *
-     * @param segments the segments the chunk holds
-     * @param decided how many of them are decided
-     */
-    record ChunkState(int segments, int decided) {}
-
-    /**
-     * One chapter of a stored project while chapter summaries are on, for rebuilding the ledger of a reopened one.
-     *
-     * @param finished whether every segment of the chapter is decided
-     * @param stored whether its summary is stored
-     */
-    record ChapterState(boolean finished, boolean stored) {}
-
-    /**
-     * Where a stored project's Proofread stage stands, for rebuilding the ledger of a reopened one.
-     *
-     * @param planned the windows of the round with work left
-     * @param done how many of them the stored fingerprints say were read
-     */
-    record ProofreadState(int planned, int done) {
-
-        /** Nothing left to proofread, or nothing known. */
-        static final ProofreadState NONE = new ProofreadState(0, 0);
-    }
-
     private static final class Tally {
-        private int basePlanned;
-        private int baseDone;
         private int planned;
         private int done;
         private int timed;
@@ -96,65 +66,6 @@ final class ProgressLedger {
         this.clock = Objects.requireNonNull(clock, "clock");
         // Both exist from the start, so reading the ratio between them never changes the map while it is walked.
         tally(StepKind.DRAFT);
-    }
-
-    /**
-     * Makes the ledger of a reopened project from what is stored: every decided segment is a finished draft, and each chapter is one summary step, done when its
-     * summary is stored or, for the book's last chapter, which gets no summary, when it is finished.
-     *
-     * @param clock the clock the new run is measured by
-     * @param chunks the project's chunks in order
-     * @param chapters the project's chapters in order; empty when chapter summaries are off
-     * @param windows where the Proofread stage stands, each window of the round with work left one step, done when the
-     *     stored fingerprints say it was read; {@link ProofreadState#NONE} when it has nothing left
-     * @return a ledger that starts where the work stands and shows no time left until it has timed its own steps
-     */
-    static ProgressLedger rebuilt(
-            final RunClock clock,
-            final List<ChunkState> chunks,
-            final List<ChapterState> chapters,
-            final ProofreadState windows) {
-        Objects.requireNonNull(chunks, "chunks");
-        Objects.requireNonNull(chapters, "chapters");
-        final ProgressLedger ledger = new ProgressLedger(clock);
-        final Tally drafts = ledger.tally(StepKind.DRAFT);
-        for (final ChunkState chunk : chunks) {
-            drafts.basePlanned += chunk.segments();
-            drafts.baseDone += chunk.decided();
-        }
-        ledger.rebuiltSummaries(chapters);
-        ledger.rebuiltWindows(Objects.requireNonNull(windows, "windows"));
-        ledger.bookSegments = drafts.basePlanned;
-        ledger.decided = drafts.baseDone;
-        log.debug(
-                "progress ledger rebuilt from {} chunks: {} of {} drafts",
-                chunks.size(),
-                drafts.baseDone,
-                drafts.basePlanned);
-        return ledger;
-    }
-
-    private void rebuiltWindows(final ProofreadState windows) {
-        if (windows.planned() > 0) {
-            final Tally windowTally = tally(StepKind.PROOFREAD);
-            windowTally.basePlanned = windows.planned();
-            windowTally.baseDone = windows.done();
-            log.debug("progress ledger rebuilt: {} of {} proofread windows", windows.done(), windows.planned());
-        }
-    }
-
-    private void rebuiltSummaries(final List<ChapterState> chapters) {
-        if (chapters.isEmpty()) {
-            return;
-        }
-        final Tally summaries = tally(StepKind.SUMMARY);
-        summaries.basePlanned = chapters.size();
-        for (int index = 0; index < chapters.size(); index++) {
-            final ChapterState chapter = chapters.get(index);
-            final boolean last = index == chapters.size() - 1;
-            summaries.baseDone += chapter.stored() || (last && chapter.finished()) ? 1 : 0;
-        }
-        log.debug("progress ledger rebuilt: {} of {} summary steps", summaries.baseDone, summaries.basePlanned);
     }
 
     /**
@@ -211,13 +122,6 @@ final class ProgressLedger {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(result, "result");
         final Tally tally = tally(kind);
-        // A summary already stored, or the last chapter's, is work done before this run, not a step it finished: it
-        // must not open the time left before any step was timed.
-        if (kind == StepKind.SUMMARY && result == StepResult.NO_CALL) {
-            tally.baseDone += count;
-            log.debug("progress ledger: {} SUMMARY step(s) done with no call", count);
-            return;
-        }
         tally.done += count;
         finished += count;
         if (result != StepResult.NO_CALL) {
@@ -289,7 +193,7 @@ final class ProgressLedger {
     }
 
     private int plannedOf(final StepKind kind, final Tally tally, final int done) {
-        final int announced = tally.basePlanned + tally.planned;
+        final int announced = tally.planned;
         final int wanted =
                 switch (kind) {
                     case DRAFT -> Math.max(announced, bookSegments);
@@ -300,7 +204,7 @@ final class ProgressLedger {
     }
 
     private int doneOf(final StepKind kind, final Tally tally) {
-        final int done = tally.baseDone + tally.done;
+        final int done = tally.done;
         return switch (kind) {
             case DRAFT -> Math.max(done, decided);
             default -> done;

@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.pipeline.CallKind;
-import ua.bookloom.api.pipeline.ChapterSummaryKept;
 import ua.bookloom.api.pipeline.JobStage;
 import ua.bookloom.api.pipeline.MemoryUpdated;
 import ua.bookloom.api.pipeline.ModelCallFinished;
@@ -64,6 +63,7 @@ final class ActivityLogFeed {
      *
      * @return the count, never more than {@link #MAX_LOCATORS} plus one
      */
+    // test seam: the locator map stays within MAX_LOCATORS
     int heldSegments() {
         return locators.size();
     }
@@ -154,12 +154,6 @@ final class ActivityLogFeed {
             case GLOSSARY -> new LogEntry(LogKind.MEMORY, List.of(GLOSSARY, event.label()));
             case TM -> new LogEntry(LogKind.MEMORY, List.of(MEMORY_KEY, event.label()));
         };
-    }
-
-    // The summary's text is book text: the entry and the line name only the chapter and its size.
-    LogEntry summaryKept(final ChapterSummaryKept kept) {
-        log.debug("log: chapter {} summary kept with {} sentences", kept.chapter(), kept.sentences());
-        return new LogEntry(LogKind.SUMMARY, List.of(String.valueOf(kept.chapter())));
     }
 
     LogEntry windowRead(final ProofreadWindowRead read) {

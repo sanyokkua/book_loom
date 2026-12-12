@@ -39,10 +39,12 @@ final class OpfParser {
     private static final String DEFAULT_MEDIA_TYPE = "application/xhtml+xml";
 
     static ParsedOpf parse(byte[] content, String opfPath) {
+        log.debug("Parsing the package document opfPath={} bytes={}", opfPath, content.length);
         final Document doc = parseXml(content);
         final Element root = doc.getRootElement();
         final Map<String, ManifestItem> manifest = readManifest(root);
         final List<SpineItem> spine = readSpine(root, manifest);
+        log.debug("Parsed the package manifestItems={} spineItems={}", manifest.size(), spine.size());
         return new ParsedOpf(
                 opfPath,
                 readTexts(root, "language"),
@@ -70,6 +72,7 @@ final class OpfParser {
     private static Map<String, ManifestItem> readManifest(Element root) {
         final Element manifestEl = root.getChild("manifest", OPF_NS);
         if (manifestEl == null) {
+            log.debug("Refusing: the package has no manifest");
             throw new CorruptContainerException("OPF has no <manifest>");
         }
         final Map<String, ManifestItem> items = new LinkedHashMap<>();
@@ -83,14 +86,19 @@ final class OpfParser {
         final String id = item.getAttributeValue("id");
         final String href = item.getAttributeValue("href");
         if (id == null || href == null) {
+            log.debug("Refusing: a manifest item lacks id or href hasId={} hasHref={}", id != null, href != null);
             throw new CorruptContainerException("OPF <manifest> item is missing id or href");
         }
         // Two items under one id make the spine point at only one of them and the other file's text vanish or repeat,
         // so the package is damaged, not a book to guess about.
         if (items.containsKey(id)) {
+            log.debug("Refusing: the manifest repeats item id={}", id);
             throw new CorruptContainerException("OPF <manifest> repeats the item id " + id);
         }
         final String mediaType = item.getAttributeValue("media-type");
+        if (mediaType == null) {
+            log.debug("Manifest item {} declares no media type; assuming {}", id, DEFAULT_MEDIA_TYPE);
+        }
         items.put(
                 id,
                 new ManifestItem(
@@ -118,6 +126,7 @@ final class OpfParser {
     private static @Nullable String coverMetaContentOf(Element root) {
         final Element metadata = root.getChild("metadata", OPF_NS);
         if (metadata == null) {
+            log.debug("No metadata element; no EPUB 2 cover meta");
             return null;
         }
         for (final Element meta : metadata.getChildren("meta", OPF_NS)) {
@@ -131,6 +140,7 @@ final class OpfParser {
     private static List<GuideReference> guideReferencesOf(Element root) {
         final Element guide = root.getChild("guide", OPF_NS);
         if (guide == null) {
+            log.debug("The package has no guide");
             return List.of();
         }
         final List<GuideReference> references = new ArrayList<>();
@@ -157,10 +167,13 @@ final class OpfParser {
     private static List<SpineItem> readSpine(Element root, Map<String, ManifestItem> manifest) {
         final Element spineEl = root.getChild("spine", OPF_NS);
         if (spineEl == null) {
+            log.debug("Refusing: the package has no spine");
             throw new CorruptContainerException("OPF has no <spine>");
         }
         final List<Element> itemrefs = spineEl.getChildren("itemref", OPF_NS);
+        log.debug("Reading the spine itemrefs={}", itemrefs.size());
         if (itemrefs.isEmpty()) {
+            log.debug("Refusing: the spine has no itemref");
             throw new CorruptContainerException("OPF <spine> has no itemref entries");
         }
         final List<SpineItem> spine = new ArrayList<>(itemrefs.size());
@@ -182,6 +195,7 @@ final class OpfParser {
         final String idref = itemref.getAttributeValue("idref");
         final ManifestItem item = idref == null ? null : manifest.get(idref);
         if (item == null) {
+            log.debug("Refusing: a spine itemref names an unknown manifest id idref={}", idref);
             throw new CorruptContainerException("Spine itemref references unknown manifest id: " + idref);
         }
         return new SpineItem(idref, item.href(), item.mediaType());

@@ -13,42 +13,40 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.llm.ChatModel;
-import ua.bookloom.api.pipeline.BriefSuggestion;
+import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.ExportJob;
 import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.ExportRequest;
+import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.SideFile;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.pipeline.SequenceJobs;
 import ua.bookloom.pipeline.SequenceJobs.Prepared;
+import ua.bookloom.pipeline.eval.BookRunCounts.Counted;
 import ua.bookloom.pipeline.eval.BookRunSummary.BriefChoice;
 import ua.bookloom.pipeline.eval.BookRunSummary.Calls;
-import ua.bookloom.pipeline.eval.BookRunSummary.Written;
 
 /**
  * Runs one existing book the way a typical user does in the window, through the production classes over one imported
- * project and one model: the predicted Book Brief is accepted (the name policy and everything it does not suggest stay
- * at the defaults), then the autonomous names pass, the Start re-check of the narrator, the translation job at the
- * dial, and the export written twice, once with the consistency pass off and once with it on. Both exports carry the
- * glossary CSV and the quality report.
+ * project and one model: a new project with the defaults, the translation job at the dial whose own Prepare stage does
+ * the brief suggestion, the names pass and the narrator re-check, and the export written once. It carries the glossary
+ * CSV and the quality report.
  */
 @Slf4j
 final class BookRunner {
 
-    private static final String NO_PASS = "no_consistency_pass";
-    private static final String WITH_PASS = "with_consistency_pass";
     private static final double MS_PER_MINUTE = 60_000.0;
     private static final Set<SideFile> SIDE_FILES = Set.of(SideFile.GLOSSARY_CSV, SideFile.QUALITY_REPORT);
 
@@ -81,9 +79,15 @@ final class BookRunner {
     }
 
     private final Options options;
+    private final List<JobEvent> jobEvents = new CopyOnWriteArrayList<>();
 
     BookRunner(final Options options) {
         this.options = Objects.requireNonNull(options, "options");
+    }
+
+    /** The job events of the run, in order. */
+    List<JobEvent> jobEvents() {
+        return List.copyOf(jobEvents);
     }
 
     /**
@@ -98,20 +102,15 @@ final class BookRunner {
         final StageProbe probe = new StageProbe(model);
         final List<String> errors = new ArrayList<>();
         final Instant started = Instant.now();
-        final boolean suggested = acceptBrief(prepared, probe, errors);
-        final int afterBrief = probe.mark();
-        log.info("Book run stage: names pass");
-        final int afterNames = WholeBookStages.namesPass(prepared, probe, options.window(), errors);
-        recheckNarrator(prepared, errors);
-        log.info("Book run stage: translation");
-        final JobState end = WholeBookStages.translate(prepared, probe, options.window(), errors);
-        final int afterJob = probe.mark();
-        log.info("Book run stage: exports");
-        final Optional<Written> without = export(prepared, NO_PASS, errors);
-        final Optional<Written> with = export(prepared, WITH_PASS, errors);
-        final Calls calls = new Calls(afterBrief, afterNames - afterBrief, afterJob - afterNames);
+        jobEvents.clear();
+        final JobState end = translate(prepared, probe, errors);
+        final Optional<Counted> exported = export(prepared, errors);
+        final Calls calls = BookRunMeasures.calls(probe.callsSince(0));
+        final boolean suggested =
+                noteStep("brief suggestion", probe, BookRunMeasures.BRIEF_KINDS, CallKind.BRIEF_SUGGESTION, errors);
+        noteStep("names pass", probe, BookRunMeasures.NAMES_KINDS, null, errors);
         final BookRunSummary summary =
-                summary(prepared, modelName, suggested, end, calls, started, without, with, errors);
+                summary(prepared, modelName, suggested, end, calls, started, exported.orElse(null), probe, errors);
         write(summary);
         log.info("Book run end state={} calls={} minutes={} errors={}", end, calls, summary.minutes(), errors);
         return summary;
@@ -131,51 +130,49 @@ final class BookRunner {
         return SequenceJobs.importBook(options.book(), initial);
     }
 
-    // The window writes the model's suggestion into the brief when it arrives; a failed suggestion leaves the defaults.
-    private boolean acceptBrief(final Prepared prepared, final StageProbe probe, final List<String> errors) {
-        log.info("Book run stage: brief suggestion");
-        final Result<BriefSuggestion> answer = JudgementRunner.assistant(prepared)
-                .suggestBrief(prepared.projectId(), probe, options.window(), event -> {});
-        WholeBookStages.note("brief suggestion", answer, errors);
-        if (answer.isErr()) {
-            return false;
+    // A step that made no answered call of its kinds went on with the code's defaults (design D20); the suggestion's
+    // own call being answered stands in for its being used, because the job does not report the merge.
+    private boolean noteStep(
+            final String step,
+            final StageProbe probe,
+            final Set<CallKind> kinds,
+            @Nullable final CallKind suggestion,
+            final List<String> errors) {
+        final boolean answered = probe.callsSince(0).stream()
+                .anyMatch(call -> !call.failed()
+                        && call.request().callKind() != null
+                        && (suggestion == null
+                                ? kinds.contains(call.request().callKind())
+                                : call.request().callKind() == suggestion));
+        if (!answered) {
+            errors.add(step + ": failed");
+            log.warn("Book run {} made no answered call", step);
         }
-        final BookBrief accepted = BriefAcceptance.accept(
-                SequenceJobs.storedBrief(prepared), Objects.requireNonNull(answer.data(), "suggestion"));
-        SequenceJobs.saveBrief(prepared, accepted);
-        return true;
+        return answered;
     }
 
-    // Start checks the narrator's pending quotes against the glossary the names pass just wrote.
-    private void recheckNarrator(final Prepared prepared, final List<String> errors) {
-        final Result<Narrator> checked = JudgementRunner.assistant(prepared).recheckNarrator(prepared.projectId());
-        WholeBookStages.note("narrator re-check", checked, errors);
-        if (checked.isOk()) {
-            final BookBrief brief = SequenceJobs.storedBrief(prepared);
-            final Narrator narrator = Objects.requireNonNull(checked.data(), "narrator");
-            if (!narrator.equals(brief.narrator())) {
-                log.debug("Narrator re-check changed the narrator to {}", narrator.gender());
-                SequenceJobs.saveBrief(prepared, brief.withNarrator(narrator));
-            }
-        }
-    }
-
-    private Optional<Written> export(final Prepared prepared, final String label, final List<String> errors) {
-        final Path destination = options.outDir().resolve(stem() + "." + label + "." + extension());
-        log.debug("Export {} to {}", label, destination);
+    private Optional<Counted> export(final Prepared prepared, final List<String> errors) {
+        log.info("Book run stage: exports");
+        final Path destination = exportedBook();
+        log.debug("Export to {}", destination);
         final ExportRequest request = new ExportRequest(prepared.projectId(), destination, true, SIDE_FILES);
         final Result<ExportJob> job = SequenceJobs.exportService(prepared).newExport(request);
-        WholeBookStages.note("export " + label, job, errors);
+        WholeBookStages.note("export", job, errors);
         if (job.isErr()) {
             return Optional.empty();
         }
         final Result<ExportReport> done =
                 Objects.requireNonNull(job.data(), "job").run();
-        WholeBookStages.note("export " + label, done, errors);
+        WholeBookStages.note("export", done, errors);
         return done.isErr() ? Optional.empty() : Optional.of(counts(prepared, Objects.requireNonNull(done.data())));
     }
 
-    private Written counts(final Prepared prepared, final ExportReport report) {
+    /** The exported book, named after the source and the target language, which is the book a panel reads its targets from. */
+    Path exportedBook() {
+        return options.outDir().resolve(stem() + "." + options.targetLanguage() + "." + extension());
+    }
+
+    private Counted counts(final Prepared prepared, final ExportReport report) {
         final DocumentPort documents =
                 Guice.createInjector(new DocumentModule()).getInstance(DocumentPort.class);
         return BookRunCounts.written(
@@ -188,6 +185,12 @@ final class BookRunner {
                 SequenceJobs.storedBrief(prepared).narrator());
     }
 
+    private JobState translate(final Prepared prepared, final StageProbe probe, final List<String> errors) {
+        log.info("Book run stage: prepare and translation");
+        return WholeBookStages.prepareAndTranslate(
+                prepared, probe, options.window(), errors, BookRunMeasures.runEvents(jobEvents));
+    }
+
     private BookRunSummary summary(
             final Prepared prepared,
             final String modelName,
@@ -195,14 +198,11 @@ final class BookRunner {
             final JobState end,
             final Calls calls,
             final Instant started,
-            final Optional<Written> without,
-            final Optional<Written> with,
+            final @Nullable Counted exported,
+            final StageProbe probe,
             final List<String> errors) {
-        final List<SegmentRecord> records = Objects.requireNonNull(
-                prepared.stores().segments().all(prepared.projectId()).data());
-        final List<GlossaryEntry> glossary = Objects.requireNonNull(
-                prepared.stores().glossary().all(prepared.projectId()).data());
-        final double minutes = Duration.between(started, Instant.now()).toMillis() / MS_PER_MINUTE;
+        final List<SegmentRecord> records = records(prepared);
+        final List<String> sourceLanguageIds = exported == null ? List.of() : exported.sourceLanguageIds();
         return new BookRunSummary(
                 options.book().getFileName().toString(),
                 modelName,
@@ -210,15 +210,35 @@ final class BookRunner {
                 choice(SequenceJobs.storedBrief(prepared), suggested),
                 end.name(),
                 calls,
-                Math.round(minutes * 100) / 100.0,
+                BookRunSummary.PREPARATION_RUN,
+                Math.round(minutesSince(started) * 100) / 100.0,
                 records.size(),
                 (int) records.stream()
                         .filter(r -> r.status() == SegmentStatus.FLAGGED)
                         .count(),
-                BookRunCounts.characters(glossary),
-                without.orElse(null),
-                with.orElse(null),
+                BookRunCounts.characters(glossary(prepared)),
+                exported == null ? null : exported.written(),
+                BookRunMeasures.byKind(probe.callsSince(0)),
+                sourceLanguageIds.size(),
+                sourceLanguageIds,
+                BookRunMeasures.proofreadReasons(prepared),
+                BookRunMeasures.proofread(jobEvents, probe.callsSince(0)),
+                BookRunMeasures.drafts(records),
                 errors);
+    }
+
+    private static List<SegmentRecord> records(final Prepared prepared) {
+        return Objects.requireNonNull(
+                prepared.stores().segments().all(prepared.projectId()).data());
+    }
+
+    private static double minutesSince(final Instant started) {
+        return Duration.between(started, Instant.now()).toMillis() / MS_PER_MINUTE;
+    }
+
+    private static List<GlossaryEntry> glossary(final Prepared prepared) {
+        return Objects.requireNonNull(
+                prepared.stores().glossary().all(prepared.projectId()).data());
     }
 
     private BriefChoice choice(final BookBrief brief, final boolean suggested) {

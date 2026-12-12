@@ -43,11 +43,6 @@ public final class BookExporter {
     private final DocumentPort documents;
     private final ExportMoveOperation moves;
 
-    /** Writes through the real filesystem move. */
-    public BookExporter(final DocumentPort documents) {
-        this(documents, ExportMoveOperation.nio());
-    }
-
     /** Takes the publication move as a seam so a test can script its failure. */
     public BookExporter(final DocumentPort documents, final ExportMoveOperation moves) {
         this.documents = Objects.requireNonNull(documents, "documents");
@@ -56,27 +51,14 @@ public final class BookExporter {
 
     /**
      * Writes the decided book beside the destination, re-opens it and checks its body segments against what was
-     * written into them, then publishes it.
+     * written into them, then publishes it, naming the segments it had to write in their source because the written
+     * book re-opened with their markup changed.
      *
      * @param plan where to read the source, where to publish and in which languages
      * @param decided the book whose segments carry the decisions to write, with each written target's masked form
      * @param cancellationRequested read once, after the check and before the publication move
-     * @return the published path, or a typed failure that leaves the destination untouched and removes only the
-     *     temporary file this export created
-     */
-    Result<Path> export(
-            final ExportPlan plan, final EffectiveTargets decided, final BooleanSupplier cancellationRequested) {
-        return exportReporting(plan, decided, cancellationRequested).map(Exported::path);
-    }
-
-    /**
-     * The same export, also naming the segments it had to write in their source because the written book re-opened
-     * with their markup changed.
-     *
-     * @param plan where to read the source, where to publish and in which languages
-     * @param decided the book whose segments carry the decisions to write, with each written target's masked form
-     * @param cancellationRequested read once, after the check and before the publication move
-     * @return the published path and the segments written in their source, or a typed failure
+     * @return the published path and the segments written in their source, or a typed failure that leaves the
+     *     destination untouched and removes only the temporary file this export created
      */
     Result<Exported> exportReporting(
             final ExportPlan plan, final EffectiveTargets decided, final BooleanSupplier cancellationRequested) {

@@ -21,6 +21,5 @@ class PronounGenderStraightQuotesTest {
         final Evidence evidence = PronounGender.of("Ember", SPEECH_ABOUT_ANOTHER_MAN, "en");
 
         assertThat(evidence.male()).isZero();
-        assertThat(evidence.dominant()).isEmpty();
     }
 }

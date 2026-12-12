@@ -30,6 +30,7 @@ import ua.bookloom.api.llm.ProviderAuth;
 import ua.bookloom.api.llm.ProviderConfig;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.llm.LlmModule;
+import ua.bookloom.llm.ProviderConfigCopies;
 import ua.bookloom.llm.http.HttpClients;
 import ua.bookloom.llm.http.HttpExchange;
 
@@ -60,7 +61,8 @@ class OllamaClientAuthTest {
     void listModels_modelsPathOverride_getsTheOverride() {
         server.stubFor(get(urlEqualTo("/catalog/tags")).willReturn(okJson(TAGS_REPLY)));
 
-        final Result<List<ModelInfo>> result = client(base().withModelsPath("/catalog/tags"), Map.of())
+        final Result<List<ModelInfo>> result = client(
+                        ProviderConfigCopies.withModelsPath(base(), "/catalog/tags"), Map.of())
                 .listModels()
                 .result();
 
@@ -72,7 +74,8 @@ class OllamaClientAuthTest {
     @Test
     void listModels_bearerAuth_sendsAuthorizationHeader() {
         server.stubFor(get(urlEqualTo("/api/tags")).willReturn(okJson(TAGS_REPLY)));
-        final ProviderConfig config = base().withAuth(ProviderAuth.BEARER).withCredentialRef(KEY_VARIABLE);
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(base(), ProviderAuth.BEARER), KEY_VARIABLE);
 
         client(config, Map.of(KEY_VARIABLE, KEY_VALUE)).listModels();
 
@@ -84,9 +87,9 @@ class OllamaClientAuthTest {
     @Test
     void chat_apiKeyAuth_streamedRequestCarriesTheKeyHeader() {
         server.stubFor(post(urlEqualTo("/api/chat")).willReturn(okJson(CHAT_REPLY)));
-        final ProviderConfig config = base().withAuth(ProviderAuth.API_KEY)
-                .withApiKeyHeader("X-Api-Key")
-                .withCredentialRef(KEY_VARIABLE);
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(base(), ProviderAuth.API_KEY).withApiKeyHeader("X-Api-Key"),
+                KEY_VARIABLE);
 
         final Result<ChatResponse> result = client(config, Map.of(KEY_VARIABLE, KEY_VALUE))
                 .chat("model-a", new ChatRequest(List.of(new ChatMessage(ChatRole.USER, "hello"))))
@@ -101,7 +104,8 @@ class OllamaClientAuthTest {
     // IF the key variable is unset, THEN the probe fails with missingCredential and sends nothing.
     @Test
     void probe_unsetKey_isMissingCredentialAndSendsNothing() {
-        final ProviderConfig config = base().withAuth(ProviderAuth.BEARER).withCredentialRef(KEY_VARIABLE);
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(base(), ProviderAuth.BEARER), KEY_VARIABLE);
 
         final Result<Boolean> result = client(config, Map.of()).probe().result();
 
@@ -112,7 +116,8 @@ class OllamaClientAuthTest {
     // IF the key variable is unset, THEN listing models fails with missingCredential, not discoveryFailed.
     @Test
     void listModels_unsetKey_isMissingCredentialNotDiscoveryFailed() {
-        final ProviderConfig config = base().withAuth(ProviderAuth.BEARER).withCredentialRef(KEY_VARIABLE);
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(base(), ProviderAuth.BEARER), KEY_VARIABLE);
 
         final Result<List<ModelInfo>> result =
                 client(config, Map.of()).listModels().result();
@@ -126,7 +131,8 @@ class OllamaClientAuthTest {
         server.stubFor(post(urlEqualTo("/api/show"))
                 .willReturn(
                         okJson("{\"model_info\":{\"general.architecture\":\"llama\",\"llama.context_length\":8192}}")));
-        final ProviderConfig config = base().withAuth(ProviderAuth.BEARER).withCredentialRef(KEY_VARIABLE);
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(base(), ProviderAuth.BEARER), KEY_VARIABLE);
 
         client(config, Map.of(KEY_VARIABLE, KEY_VALUE)).facts("model-a");
 

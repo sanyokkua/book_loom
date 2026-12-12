@@ -5,35 +5,26 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.TreeMap;
-import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Origin;
 
 /**
  * The cases behind a {@link NamesScore}, so a miss can be read and classified (model, code rule, triage or gold): each
  * eligible character whose gender is wrong with what it got and where that came from, the wrong types, the lost names,
- * each cluster's spellings, the junk kept, the recurring terms per gold decision, the lexicon terms the gold does not
- * list, and the whole final glossary. It scores nothing; the counts stay in {@link NamesScore}.
+ * each cluster's spellings, the junk kept and the whole final glossary. It scores nothing; the counts stay in {@link NamesScore}.
  *
  * @param wrongGender the eligible characters with a gender that is not the gold one
  * @param wrongType the gold characters whose entry has another type or no entry
  * @param lost the gold names no entry holds
  * @param spellings per cluster id, each member's {@code term → target}
  * @param junkKept the gold junk terms still in the glossary
- * @param recurringKept the gold terms to keep that the lexicon holds
- * @param recurringDropped the gold terms to keep that the lexicon lacks
- * @param recurringJunkKept the gold terms to drop that the lexicon holds
- * @param lexiconOther the lexicon terms the gold does not list, each with its rendering
  * @param glossary every final entry as {@code term | type | gender/origin | target | locked | aliases}
  */
 record NamesDiagnostics(
@@ -42,10 +33,6 @@ record NamesDiagnostics(
         List<String> lost,
         Map<String, List<String>> spellings,
         List<String> junkKept,
-        List<String> recurringKept,
-        List<String> recurringDropped,
-        List<String> recurringJunkKept,
-        List<String> lexiconOther,
         List<String> glossary) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -82,20 +69,15 @@ record NamesDiagnostics(
         lost = List.copyOf(lost);
         spellings = Map.copyOf(spellings);
         junkKept = List.copyOf(junkKept);
-        recurringKept = List.copyOf(recurringKept);
-        recurringDropped = List.copyOf(recurringDropped);
-        recurringJunkKept = List.copyOf(recurringJunkKept);
-        lexiconOther = List.copyOf(lexiconOther);
         glossary = List.copyOf(glossary);
     }
 
     /**
-     * The cases of a final glossary and lexicon against the gold, read by the rules of {@link NamesScore}.
+     * The cases of a final glossary against the gold, read by the rules of {@link NamesScore}.
      *
      * @param gold the gold of the book
      * @param paragraphs the book's paragraphs, which give the mention counts
      * @param glossary the glossary after the run
-     * @param lexicon the lexicon after the run
      * @param score the score of the same run, whose lost names are reused
      * @return the cases
      */
@@ -103,14 +85,10 @@ record NamesDiagnostics(
             final JudgementGold gold,
             final List<String> paragraphs,
             final List<GlossaryEntry> glossary,
-            final List<LexiconEntry> lexicon,
             final NamesScore score) {
         Objects.requireNonNull(gold, "gold");
         final Map<String, GlossaryEntry> byName = byName(glossary);
         final String text = String.join("\n", paragraphs);
-        final Set<String> listed =
-                gold.recurringTerms().stream().map(term -> lower(term.term())).collect(Collectors.toSet());
-        final Set<String> held = lexicon.stream().map(e -> lower(e.term())).collect(Collectors.toSet());
         return new NamesDiagnostics(
                 wrongGender(gold, text, byName),
                 wrongType(gold, byName),
@@ -118,13 +96,6 @@ record NamesDiagnostics(
                 spellings(gold, byName),
                 gold.junk().stream()
                         .filter(junk -> glossary.stream().anyMatch(e -> e.term().equals(junk)))
-                        .toList(),
-                recurring(gold, held, true, true),
-                recurring(gold, held, true, false),
-                recurring(gold, held, false, true),
-                lexicon.stream()
-                        .filter(e -> !listed.contains(lower(e.term())))
-                        .map(e -> e.term() + " → " + e.chosen())
                         .toList(),
                 glossary.stream().map(NamesDiagnostics::line).toList());
     }
@@ -151,10 +122,6 @@ record NamesDiagnostics(
         final ObjectNode spelled = root.putObject("spellings");
         new TreeMap<>(spellings).forEach((id, lines) -> strings(spelled, id, lines));
         strings(root, "junkKept", junkKept);
-        strings(root, "recurringKept", recurringKept);
-        strings(root, "recurringDropped", recurringDropped);
-        strings(root, "recurringJunkKept", recurringJunkKept);
-        strings(root, "lexiconOther", lexiconOther);
         strings(root, "glossary", glossary);
         return root;
     }
@@ -214,16 +181,6 @@ record NamesDiagnostics(
                     .add(person.term() + " → " + (entry == null ? "(none)" : entry.term() + " → " + entry.target()));
         });
         return spelled;
-    }
-
-    private static List<String> recurring(
-            final JudgementGold gold, final Set<String> held, final boolean keep, final boolean isHeld) {
-        final Set<String> seen = new HashSet<>();
-        return gold.recurringTerms().stream()
-                .filter(term -> term.keep() == keep && held.contains(lower(term.term())) == isHeld)
-                .map(JudgementGold.Recurring::term)
-                .filter(term -> seen.add(lower(term)))
-                .toList();
     }
 
     private static String line(final GlossaryEntry entry) {

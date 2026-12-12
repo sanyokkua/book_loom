@@ -20,33 +20,27 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import ua.bookloom.api.project.Gender;
-import ua.bookloom.pipeline.Tokens;
 import ua.bookloom.pipeline.chunk.TokenEstimator;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ParsedReply;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ReplyKind;
 
 /**
  * Every shipped language and pair file: the keys it must state, only keys the assembler reads, the size limits the
- * prompt-hygiene lint holds each part to, and examples a run would accept — a reply the strict parser reads, the
- * source's tokens in the same order, and each declared pair still around words on both sides.
+ * prompt-hygiene lint holds each part to, and the size of the worked examples a prompt shows.
  */
 class LanguageFilesTest {
 
     private static final int TARGET_LIMIT = 200;
     private static final int SOURCE_LIMIT = 80;
     private static final int PAIR_LIMIT = 100;
-    private static final DraftReplyParser PARSER = new DraftReplyParser(new ObjectMapper());
     private static final Pattern KEY = Pattern.compile(
-            "(quotes|dialogue|apostrophe|hyphen|ellipsis|agreement|address|numbers|dates|names|status|nameExample|genderCheck|stemAlternations|forbiddenLetters|obliqueEndings|nonNominativeEndings|articles|openNameFinals|officeTitles|voicingPairs|honorifics|negationWords|translit|namesInflect|firstPersonPronouns|femalePronouns|malePronouns|femaleObjectPronouns|maleObjectPronouns|pluralSuffixes|determiners|indefiniteArticles|pluralPronouns|nameJoiners|firmJoiners|firmTails|femaleTitles|maleTitles|titleRenderings|addressTerms|informalAddress|formalAddress|dialogueAttribution|nameAlternations|nounEndings|clippedVocative|femSurnameMap|pastFemale|pastMale|pastNeuter|pastSkipWords|pastNotVerbs|paradigmGender|pastMaleIrregular|shortAdjFemale|shortAdjMale|addressPositions|stripStressMarks|conventions|negationCounts|outputRatio|briefApostrophes|briefQuotes|capitalisesNouns"
+            "(quotes|dialogue|apostrophe|hyphen|ellipsis|agreement|address|numbers|dates|names|status|nameExample|genderCheck|stemAlternations|forbiddenLetters|letters|obliqueEndings|nonNominativeEndings|articles|openNameFinals|officeTitles|voicingPairs|negationWords|translit|namesInflect|firstPersonPronouns|femalePronouns|malePronouns|femaleObjectPronouns|maleObjectPronouns|pluralSuffixes|determiners|indefiniteArticles|pluralPronouns|nameJoiners|firmJoiners|firmTails|femaleTitles|maleTitles|titleRenderings|addressTerms|informalAddress|formalAddress|dialogueAttribution|nameAlternations|nounEndings|pastFemale|pastMale|pastNeuter|pastSkipWords|pastNotVerbs|pastMaleIrregular|shortAdjFemale|shortAdjMale|addressPositions|stripStressMarks|conventions|negationCounts|outputRatio|capitalisesNouns"
                     + "|names\\.(convention|terms|policy\\.[A-Z_]+)|(pitfalls|sourceNotes)\\.\\d+"
-                    + "|example\\.\\d+(\\.pairs)?|batchExample\\.\\d+"
+                    + "|batchExample\\.\\d+"
                     + "|nameParadigms\\.\\d+|convention\\.[A-Za-z]+\\.(choices|default)"
-                    + "|prepExample\\.(termReading|lexiconReading|prescan|reviewTerms)\\.(\\d+|reply)"
+                    + "|prepExample\\.(termReading|prescan|reviewTerms)\\.(\\d+|reply)"
                     + "|nameExample\\.(TRANSLATE|TRANSLITERATE|KEEP_ORIGINAL)"
-                    + "|rule\\.(marks|inflect|dialogue|address|numbers|agreement)|reminder\\.(marks|dialogue|narrator)"
+                    + "|rule\\.(marks|inflect|dialogue|address|numbers|agreement)|reminder\\.(marks|narrator)"
                     + "|illustration(\\.label)?"
                     + "|proofreadInstruction(\\.noSource)?|proofreadRules|languageGenitive\\.[a-z]{2,3})");
-    private static final Pattern PAIR = Pattern.compile("(⟦g\\d+⟧) (⟦g\\d+⟧)");
 
     static Properties file(final String resource) throws IOException {
         final Properties properties = new Properties();
@@ -93,7 +87,6 @@ class LanguageFilesTest {
         assertThat(properties.getProperty("forbiddenLetters")).isEqualTo("іїєґ");
         assertThat(properties.getProperty("informalAddress")).contains("ты", "тебе");
         assertThat(properties.getProperty("formalAddress")).contains("Вы", "Вам");
-        assertThat(properties.getProperty("honorifics")).contains("г-н", "д-р");
     }
 
     @ParameterizedTest
@@ -138,8 +131,8 @@ class LanguageFilesTest {
 
     static Stream<String> preparationExamples() {
         return Stream.of("generic", "ru", "uk")
-                .flatMap(file -> Stream.of("termReading", "lexiconReading", "prescan", "reviewTerms")
-                        .map(kind -> file + ":" + kind));
+                .flatMap(file ->
+                        Stream.of("termReading", "prescan", "reviewTerms").map(kind -> file + ":" + kind));
     }
 
     // IF an example's quote, evidence or term were not in its own window, THEN the prompt would teach the model to
@@ -282,35 +275,13 @@ class LanguageFilesTest {
     }
 
     @ParameterizedTest
-    @MethodSource("exampleReplies")
-    void example_reply_parsesAndKeepsTheSourceTokensInOrder(final Example example) {
-        final ParsedReply parsed = PARSER.parse(example.reply(), example.source());
-
-        assertThat(parsed.kind()).as(example.source()).isEqualTo(ReplyKind.STRUCTURED);
-        assertThat(Tokens.inOrder(parsed.translation())).isEqualTo(Tokens.inOrder(example.source()));
-    }
-
-    @ParameterizedTest
-    @MethodSource("exampleReplies")
-    void example_declaredPairs_wrapWordsOnBothSides(final Example example) {
-        final String target = PARSER.parse(example.reply(), example.source()).translation();
-        final var pairs = PAIR.matcher(example.pairs()).results().toList();
-
-        assertThat(pairs)
-                .allSatisfy(pair -> assertThat(List.of(example.source(), target))
-                        .allSatisfy(text -> assertThat(between(text, pair.group(1), pair.group(2)))
-                                .as("%s…%s in %s", pair.group(1), pair.group(2), text)
-                                .isNotBlank()));
-    }
-
-    @ParameterizedTest
     @MethodSource("everyFile")
     void file_examples_stayWithinFourHundredTokens(final String resource) throws IOException {
         final Properties properties = file(resource);
         final String all = String.join(
                 "\n\n",
                 properties.stringPropertyNames().stream()
-                        .filter(key -> key.matches("example\\.\\d+"))
+                        .filter(key -> key.matches("batchExample\\.\\d+"))
                         .sorted()
                         .map(properties::getProperty)
                         .toList());
@@ -325,42 +296,6 @@ class LanguageFilesTest {
 
             assertThat(text).as(resource).contains("A valid reply:\n{\"suggestions\":[");
         }
-    }
-
-    /** One example: its source line, its reply line and the pairs its {@code .pairs} key declares. */
-    record Example(String source, String reply, String pairs) {}
-
-    static Stream<Example> exampleReplies() {
-        return everyFile().flatMap(LanguageFilesTest::examplesOf);
-    }
-
-    private static Stream<Example> examplesOf(final String resource) {
-        try {
-            final Properties properties = file(resource);
-            return properties.stringPropertyNames().stream()
-                    .filter(key -> key.matches("example\\.\\d+"))
-                    .sorted()
-                    .map(key -> new Example(
-                            line(properties.getProperty(key), "Source: "),
-                            line(properties.getProperty(key), "Reply: "),
-                            properties.getProperty(key + ".pairs", "")));
-        } catch (IOException cause) {
-            throw new IllegalStateException(resource, cause);
-        }
-    }
-
-    private static String line(final String block, final String prefix) {
-        return block.lines()
-                .filter(line -> line.startsWith(prefix))
-                .map(line -> line.substring(prefix.length()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("no " + prefix + "line in: " + block));
-    }
-
-    private static String between(final String text, final String open, final String close) {
-        final int start = text.indexOf(open);
-        final int end = text.indexOf(close, Math.max(start, 0));
-        return start < 0 || end < 0 ? "" : text.substring(start + open.length(), end);
     }
 
     private static int tokens(final String text) {

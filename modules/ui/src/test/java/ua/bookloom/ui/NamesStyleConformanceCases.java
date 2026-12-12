@@ -26,10 +26,6 @@ final class NamesStyleConformanceCases {
                             new Part("#names-style-purpose", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"),
                             new Part("#names-style-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
                             new Part("#names-style-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"),
-                            // The Recurring terms card is the same card as the Glossary's (15i.U5), so it wears the
-                            // same surface.
-                            new Part("#recurring-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
-                            new Part("#recurring-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"),
                             // The scanned term is readable, strong text in the glossary table.
                             new Part(".glossary-term", Kind.TEXT, "text-strong", "#22303a", "#f4f7f8"))),
             // The book map's marks in a row: the likely target's label in the information role, the Unsure mark and
@@ -40,7 +36,7 @@ final class NamesStyleConformanceCases {
                     Preparation.GLOSSARY_LISTED,
                     Overlay.NONE,
                     List.of(
-                            new Part(".glossary-suggested-badge", Kind.BACKGROUND, "info-bg", "#e5edf0", "#293940"),
+                            new Part(".glossary-suggested-badge", Kind.BACKGROUND, "info-bg", "#e5edf0", "#18272e"),
                             new Part(".glossary-suggested-badge", Kind.BORDER, "info-bd", "#b7cbd2", "#3d525b"),
                             new Part(".glossary-suggested-badge", Kind.TEXT, "info-fg", "#4d6b78", "#b3cbd4"),
                             new Part(".glossary-unsure", Kind.BACKGROUND, "warn-bg", "#f6ecd8", "#3a3327"),
@@ -69,7 +65,7 @@ final class NamesStyleConformanceCases {
                     Preparation.GLOSSARY_WHILE_TRANSLATING,
                     Overlay.NONE,
                     List.of(
-                            new Part("#names-style-run-banner", Kind.BACKGROUND, "info-bg", "#e5edf0", "#293940"),
+                            new Part("#names-style-run-banner", Kind.BACKGROUND, "info-bg", "#e5edf0", "#18272e"),
                             new Part("#names-style-run-banner", Kind.BORDER, "info-bd", "#b7cbd2", "#3d525b"))),
             // Under work in the background the screen is read-only and says so in the information role, like the
             // mockup.
@@ -79,7 +75,7 @@ final class NamesStyleConformanceCases {
                     Preparation.GLOSSARY_WHILE_HIDDEN,
                     Overlay.NONE,
                     List.of(
-                            new Part("#names-style-hidden-banner", Kind.BACKGROUND, "info-bg", "#e5edf0", "#293940"),
+                            new Part("#names-style-hidden-banner", Kind.BACKGROUND, "info-bg", "#e5edf0", "#18272e"),
                             new Part("#names-style-hidden-banner", Kind.BORDER, "info-bd", "#b7cbd2", "#3d525b"))),
             // The Add term card, opened from the glossary card's header over the names screen.
             new Screen(

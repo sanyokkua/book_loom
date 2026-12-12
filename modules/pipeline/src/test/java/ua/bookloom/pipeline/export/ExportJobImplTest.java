@@ -261,7 +261,7 @@ class ExportJobImplTest {
         ok(fixture.glossary().add(before));
         fixture.accept(id, "Book.md:0", "Джастін пішла.");
         ok(fixture.glossary().update(justine(id, "Жустіна")));
-        DeferralRegister.termChanged(before, justine(id, "Жустіна"), fixture.records(id))
+        DeferralRegister.termChanged(before, justine(id, "Жустіна"), fixture.records(id), null)
                 .forEach(deferral -> ok(fixture.deferrals().add(deferral)));
         final List<SegmentRecord> stored = fixture.records(id);
         final Path destination = tempDir.resolve("Book.uk.md");

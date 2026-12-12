@@ -39,7 +39,7 @@ class StateMarkerContrastTest extends FxTestBase {
         final Messages messages = new Messages(() -> Locale.ENGLISH);
         final VBox column = new VBox();
         for (final Meaning meaning : Meaning.values()) {
-            final StateMarker marker = StateMarker.of(messages, meaning);
+            final StateMarker marker = StateMarker.of(meaning, messages.get(meaning.word()));
             markers.put(meaning, marker);
             column.getChildren().add(marker);
         }

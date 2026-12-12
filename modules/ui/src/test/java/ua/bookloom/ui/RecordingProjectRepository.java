@@ -16,14 +16,26 @@ import ua.bookloom.api.project.Project;
 
 /**
  * A hand-written {@link ProjectRepository} for the window's tests: it keeps each project's last {@link ExportRecord}
- * as the real store does, remembers every one it was asked to record, and holds no projects, since the window reads
- * those through the project service.
+ * as the real store does, remembers every one it was asked to record, and holds only the projects a test stores in
+ * it, since the window reads the others through the project service.
  */
 public final class RecordingProjectRepository implements ProjectRepository {
 
     private final Map<String, ExportRecord> last = new ConcurrentHashMap<>();
     private final List<ExportRecord> recorded = new CopyOnWriteArrayList<>();
+    private final Map<String, Project> projects = new ConcurrentHashMap<>();
     private volatile @Nullable AppError recordFailure;
+    private volatile @Nullable AppError findFailure;
+
+    /** Stores {@code project}, as a run that wrote it would, so that {@code find} answers it. */
+    public void holds(final Project project) {
+        projects.put(project.id(), Objects.requireNonNull(project, "project"));
+    }
+
+    /** Makes every later {@code find} fail with {@code error}. */
+    public void failFindWith(final AppError error) {
+        findFailure = Objects.requireNonNull(error, "error");
+    }
 
     /** Makes every later {@code recordExport} fail with {@code error}; {@code null} makes it succeed again. */
     public void failRecordingWith(@Nullable final AppError error) {
@@ -58,7 +70,11 @@ public final class RecordingProjectRepository implements ProjectRepository {
 
     @Override
     public Result<Optional<Project>> find(final String projectId) {
-        return Result.ok(Optional.empty());
+        final AppError failure = findFailure;
+        if (failure != null) {
+            return Result.err(failure);
+        }
+        return Result.ok(Optional.ofNullable(projects.get(projectId)));
     }
 
     @Override
@@ -69,17 +85,6 @@ public final class RecordingProjectRepository implements ProjectRepository {
     @Override
     public Result<List<Project>> all() {
         return Result.ok(List.of());
-    }
-
-    @Override
-    public Result<Optional<Project>> findByPair(
-            final String contentHash, @Nullable final String sourceLanguage, @Nullable final String targetLanguage) {
-        return Result.ok(Optional.empty());
-    }
-
-    @Override
-    public Result<Optional<Project>> findByNameKey(final String contentHash, final String nameKey) {
-        return Result.ok(Optional.empty());
     }
 
     @Override

@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Objects;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
@@ -27,17 +26,14 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.CountingIdSource;
-import ua.bookloom.pipeline.lexicon.LexiconServiceImpl;
 
 /** The real project service over the real documents and the in-memory repositories, with shortcuts the tests share. */
 final class ProjectWorld {
 
     final ProjectService service;
-    final LexiconServiceImpl lexiconService;
     final ProjectRepository projects;
     final SegmentRepository segments;
     final GlossaryRepository glossary;
-    final LexiconRepository lexicon;
     final RunRepository runs;
     final TmRepository tm;
 
@@ -48,11 +44,9 @@ final class ProjectWorld {
                     binder.bind(IdSource.class).toInstance(new CountingIdSource());
                 });
         service = injector.getInstance(ProjectServiceImpl.class);
-        lexiconService = injector.getInstance(LexiconServiceImpl.class);
         projects = injector.getInstance(ProjectRepository.class);
         segments = injector.getInstance(SegmentRepository.class);
         glossary = injector.getInstance(GlossaryRepository.class);
-        lexicon = injector.getInstance(LexiconRepository.class);
         runs = injector.getInstance(RunRepository.class);
         tm = injector.getInstance(TmRepository.class);
     }

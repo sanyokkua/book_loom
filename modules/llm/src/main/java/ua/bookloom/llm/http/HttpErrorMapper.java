@@ -183,11 +183,6 @@ public final class HttpErrorMapper {
                 .findFirst();
     }
 
-    /** Classifies a transport failure, preserving the cause internally and restoring interrupted status. */
-    public static AppError map(Throwable failure, ProviderConfig config, @Nullable String modelName) {
-        return map(failure, config, modelName, "UNKNOWN", "");
-    }
-
     static AppError map(
             Throwable failure, ProviderConfig config, @Nullable String modelName, String method, String path) {
         Objects.requireNonNull(failure, "failure");

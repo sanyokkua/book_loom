@@ -18,9 +18,6 @@ final class PreparationSlots {
 
     private static final Set<String> SHOWN = Set.of(EXAMPLES, "exampleReply");
 
-    /** The recurring-term reading, which names the target its rendering is written in. */
-    static final Slots LEXICON = new Slots(Set.of("term", "windows", TARGET_LANGUAGE), SHOWN);
-
     /** The name proposal. */
     static final Slots PRESCAN =
             new Slots(Set.of("candidates", TARGET_LANGUAGE), Set.of("existingTerms", EXAMPLES, "exampleReply"));
@@ -47,7 +44,6 @@ final class PreparationSlots {
     static @Nullable String kindOf(final PromptName name) {
         return switch (name) {
             case TERM_READING -> "termReading";
-            case LEXICON_READING -> "lexiconReading";
             case PRESCAN -> "prescan";
             case REVIEW_TERMS -> "reviewTerms";
             default -> null;

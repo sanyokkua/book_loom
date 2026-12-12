@@ -31,6 +31,7 @@ import ua.bookloom.ui.state.RunStateView;
 import ua.bookloom.ui.state.StateMirror;
 import ua.bookloom.ui.state.Throughput;
 import ua.bookloom.ui.state.TranslatingViewModel;
+import ua.bookloom.ui.theme.StyleClasses;
 
 /**
  * The open project in the window's title bar: its name, the state text of its run-state row, the stage chip while a
@@ -145,7 +146,7 @@ public final class RunStatusBar {
             part.setMinWidth(Region.USE_PREF_SIZE);
         }
         control.setId("shell-run-control");
-        control.getStyleClass().add("shell-title-button");
+        control.getStyleClass().add(StyleClasses.BTN_LINK);
         control.setContentDisplay(ContentDisplay.TEXT_ONLY);
         control.setMinWidth(Region.USE_PREF_SIZE);
         control.setOnAction(event -> press());
@@ -166,8 +167,8 @@ public final class RunStatusBar {
     }
 
     private void buildStageChip() {
-        name(stageChip, "shell-run-stage", "run-status-stage");
-        stageChip.getStyleClass().addAll("chip", "chip-info");
+        name(stageChip, "shell-run-stage", "run-status-text");
+        stageChip.getStyleClass().add("run-status-stage");
         Tips.install(messages, stageChip, MessageKey.SHELL_RUN_STAGE_TIP);
     }
 

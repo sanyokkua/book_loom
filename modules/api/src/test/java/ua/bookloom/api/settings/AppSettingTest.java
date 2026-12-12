@@ -18,7 +18,7 @@ class AppSettingTest {
         assertThat(AppSetting.LANGUAGE.defaultValue()).isNull();
         assertThat(AppSetting.TECHNICAL_DETAILS.defaultValue()).isFalse();
         assertThat(AppSetting.REVIEW_MODE.defaultValue()).isEqualTo(ReviewMode.UNATTENDED);
-        assertThat(AppSetting.DEFAULT_DIAL.defaultValue()).isEqualTo(QualityDial.BALANCED);
+        assertThat(AppSetting.DEFAULT_DIAL.defaultValue()).isNull();
         assertThat(AppSetting.OPEN_REVIEW_DESK.defaultValue()).isTrue();
         assertThat(AppSetting.KEEP_AWAKE.defaultValue()).isTrue();
         assertThat(AppSetting.REOPEN_LAST_PROJECT.defaultValue()).isTrue();
@@ -63,7 +63,12 @@ class AppSettingTest {
     void parse_badEnumValue_fallsBackToTheDefault(final String raw) {
         assertThat(AppSetting.THEME.parse(raw)).isEqualTo(ThemeSetting.SYSTEM);
         assertThat(AppSetting.REVIEW_MODE.parse(raw)).isEqualTo(ReviewMode.UNATTENDED);
-        assertThat(AppSetting.DEFAULT_DIAL.parse(raw)).isEqualTo(QualityDial.BALANCED);
+        assertThat(AppSetting.DEFAULT_DIAL.parse(raw)).isNull();
+    }
+
+    @Test
+    void parse_storedDial_isTakenInAnyCase() {
+        assertThat(AppSetting.DEFAULT_DIAL.parse(" max ")).isEqualTo(QualityDial.MAX);
     }
 
     @ParameterizedTest

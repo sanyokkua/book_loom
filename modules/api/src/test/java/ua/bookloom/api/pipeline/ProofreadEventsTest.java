@@ -22,7 +22,8 @@ class ProofreadEventsTest {
             "Ліна сказала.",
             ProofreadOutcome.KEPT,
             "",
-            List.of("gender ending against: Ліна — female"));
+            List.of("gender ending against: Ліна — female"),
+            false);
 
     @Test
     void forecast_negativeWindows_isRefused() {
@@ -36,12 +37,6 @@ class ProofreadEventsTest {
             final int round, final int rounds, final int windows, final int toRead) {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> new ProofreadRoundStarted(round, rounds, windows, toRead));
-    }
-
-    @ParameterizedTest(name = "round {0} is whole book: {1}")
-    @CsvSource({"1, false", "2, true"})
-    void roundStarted_round_isWholeBookOnlyForTheSecond(final int round, final boolean wholeBook) {
-        assertThat(new ProofreadRoundStarted(round, 2, 6, 6).isWholeBook()).isEqualTo(wholeBook);
     }
 
     @Test

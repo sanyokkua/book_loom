@@ -4,9 +4,9 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -53,8 +53,7 @@ public final class BookBriefViewModel {
     private final BriefLanguageFlags flags;
     private final NarratorNotice narratorNotice;
     private final StyleSuggestion style;
-    private final BriefPolicyKeys policyKeys;
-    private final BriefSummaries summaries;
+    private final @Nullable BriefLock lock;
 
     /**
      * Follows the open book's brief.
@@ -65,6 +64,7 @@ public final class BookBriefViewModel {
      * @param languages tells whether the chosen target language has tested translation rules
      * @param setup asks the model for a style, or {@code null} for a window with none
      * @param outcomes hears what each save was answered, so a refused language pair is asked about
+     * @param lock refuses every edit while the brief is read-only, or {@code null} where nothing locks it
      */
     @Inject
     public BookBriefViewModel(
@@ -73,7 +73,9 @@ public final class BookBriefViewModel {
             @BackgroundExecutor final ExecutorService executor,
             final LanguageSupport languages,
             final @Nullable SetupHelper setup,
-            final BriefSaveOutcomes outcomes) {
+            final BriefSaveOutcomes outcomes,
+            final @Nullable BriefLock lock) {
+        this.lock = lock;
         this.style = new StyleSuggestion(project, setup, (what, op) -> change(what, "applied", op));
         this.project = Objects.requireNonNull(project, "project");
         this.flags = new BriefLanguageFlags(languages);
@@ -81,12 +83,9 @@ public final class BookBriefViewModel {
                 Objects.requireNonNull(projects, "projects"),
                 Objects.requireNonNull(executor, "executor"),
                 Objects.requireNonNull(outcomes, "outcomes"));
-        this.policyKeys = new BriefPolicyKeys(languages, this::change);
-        this.summaries = new BriefSummaries(project, projects, executor, this::change);
         project.brief().addListener((observed, was, now) -> derive(now));
-        project.book().addListener((observed, was, now) -> saver.clearRechecked());
         derive(project.brief().get());
-        this.narratorNotice = new NarratorNotice(project, this::setNarratorPerson);
+        this.narratorNotice = new NarratorNotice(project, edit -> change("preselected narrator", "first person", edit));
         log.debug(
                 "book brief created, a book is already open: {}", project.book().get() != null);
     }
@@ -98,7 +97,7 @@ public final class BookBriefViewModel {
             final ExecutorService executor,
             final LanguageSupport languages,
             final @Nullable SetupHelper setup) {
-        this(project, projects, executor, languages, setup, BriefSaveOutcomes.NONE);
+        this(project, projects, executor, languages, setup, BriefSaveOutcomes.NONE, null);
     }
 
     /** A view model that offers no model-suggested style, for a window with no setup helper. */
@@ -108,15 +107,6 @@ public final class BookBriefViewModel {
             final ExecutorService executor,
             final LanguageSupport languages) {
         this(project, projects, executor, languages, null);
-    }
-
-    /**
-     * How many decided segments the last saved Brief change left with a finding to look at.
-     *
-     * @return a read-only property; 0 until a save says otherwise, and again when another book is opened
-     */
-    public ReadOnlyIntegerProperty rechecked() {
-        return saver.rechecked();
     }
 
     /**
@@ -209,8 +199,22 @@ public final class BookBriefViewModel {
      * @param tag a normalized language tag
      */
     public void setTargetLanguage(final String tag) {
+        setTargetLanguage(tag, stored -> {});
+    }
+
+    /**
+     * Chooses the target language for a caller that may act only once it is stored, as a run started from the answer.
+     *
+     * @param tag a normalized language tag
+     * @param answered hears, on the FX thread, the stored brief once the change was stored, or null when it was not
+     *     (no book, a read-only brief, a refused or failed save)
+     */
+    public void setTargetLanguage(final String tag, final Consumer<@Nullable BookBrief> answered) {
         Objects.requireNonNull(tag, "tag");
-        change("target language", tag, brief -> brief.withLanguages(brief.sourceLanguage(), tag));
+        Objects.requireNonNull(answered, "answered");
+        if (!change("target language", tag, null, b -> b.withLanguages(b.sourceLanguage(), tag), answered)) {
+            answered.accept(null);
+        }
     }
 
     /**
@@ -221,7 +225,7 @@ public final class BookBriefViewModel {
     public void setGenre(final String genre) {
         final String text = BriefRebuild.blankToNull(genre);
         log.trace("genre is now '{}'", text);
-        change("genre", text == null ? CLEARED : "set", BriefField.GENRE, brief -> brief.withGenre(text));
+        change("genre", text == null ? CLEARED : "set", BriefField.GENRE, brief -> brief.withGenre(text), null);
     }
 
     /**
@@ -236,7 +240,8 @@ public final class BookBriefViewModel {
                 "voice and era",
                 text == null ? CLEARED : "set",
                 BriefField.VOICE_ERA,
-                brief -> brief.withVoiceEra(text));
+                brief -> brief.withVoiceEra(text),
+                null);
     }
 
     /**
@@ -247,17 +252,18 @@ public final class BookBriefViewModel {
     public void setAudience(final String audience) {
         final String text = BriefRebuild.blankToNull(audience);
         log.trace("audience is now '{}'", text);
-        change("audience", text == null ? CLEARED : "set", BriefField.AUDIENCE, brief -> brief.withAudience(text));
+        change(
+                "audience",
+                text == null ? CLEARED : "set",
+                BriefField.AUDIENCE,
+                brief -> brief.withAudience(text),
+                null);
     }
 
-    /**
-     * Sets the register.
-     *
-     * @param register the register the translation is written in
-     */
+    /** Sets the register the translation is written in. */
     public void setRegister(final Register register) {
         Objects.requireNonNull(register, "register");
-        change("register", register.name(), BriefField.REGISTER, brief -> BriefRebuild.of(brief, register));
+        change("register", register.name(), BriefField.REGISTER, brief -> BriefRebuild.of(brief, register), null);
     }
 
     /** Sets how character and place names are rendered. */
@@ -324,69 +330,51 @@ public final class BookBriefViewModel {
         changeNarrator("narrator gender", gender.name(), narrator -> new Narrator(narrator.person(), gender));
     }
 
-    /**
-     * Sets a first-person narrator of the given gender in one change, as the Start translation question does.
-     *
-     * @param gender the narrator's gender
-     */
-    public void setFirstPersonNarrator(final Gender gender) {
-        Objects.requireNonNull(gender, "gender");
-        changeNarrator("first-person narrator", gender.name(), narrator -> new Narrator(NarratorPerson.FIRST, gender));
-    }
-
-    /**
-     * Sets the quality dial.
-     *
-     * @param dial the speed and quality choice
-     */
+    /** Sets the quality dial, the speed and quality choice. */
     public void setDial(final QualityDial dial) {
         Objects.requireNonNull(dial, "dial");
         change("quality dial", dial.name(), brief -> brief.withDial(dial));
     }
 
     private void change(final String field, final String value, final UnaryOperator<BookBrief> edit) {
-        change(field, value, null, edit);
+        change(field, value, null, edit, null);
     }
 
     private void changeNarrator(final String field, final String value, final UnaryOperator<Narrator> edit) {
-        change(field, value, BriefField.NARRATOR, brief -> brief.withNarrator(edit.apply(brief.narrator())));
+        change(field, value, BriefField.NARRATOR, brief -> brief.withNarrator(edit.apply(brief.narrator())), null);
     }
 
-    // A field the person edits is no longer a guess: it leaves the likely set whatever the edit made of it.
-    private void change(
+    // A field the person edits is no longer a guess: it leaves the likely set whatever the edit made of it. Answers
+    // whether a save was sent, which alone tells {@code answered} its outcome.
+    private boolean change(
             final String field,
             final String value,
             final @Nullable BriefField edited,
-            final UnaryOperator<BookBrief> edit) {
+            final UnaryOperator<BookBrief> edit,
+            final @Nullable Consumer<@Nullable BookBrief> answered) {
         final OpenedBook book = project.book().get();
         final BookBrief current = project.brief().get();
         if (book == null || current == null) {
             log.debug("{} not changed: no book is open", field);
-            return;
+            return false;
+        }
+        if (lock != null && lock.readOnly().get()) {
+            log.debug("{} not changed: the brief is read-only", field);
+            return false;
         }
         final BookBrief changed = BriefRebuild.confirmed(edit.apply(current), edited);
         log.debug("{} is now {}", field, value);
         if (changed.equals(current)) {
             log.debug("{} was already so; nothing is saved", field);
-            return;
+            return false;
         }
         project.replaceBrief(changed);
-        saver.enqueue(book.projectId(), changed);
+        saver.enqueue(book.projectId(), changed, answered);
+        return true;
     }
 
     private void derive(final @Nullable BookBrief brief) {
         flags.derive(brief);
-        policyKeys.derive(brief);
-    }
-
-    /** {@return the story shape and the Chapter summaries switch, with what turning the switch on costs} */
-    public BriefSummaries summaries() {
-        return summaries;
-    }
-
-    /** The apostrophe, quotation-mark, address and convention choices the target offers, and their setters. */
-    public BriefPolicyKeys policyKeys() {
-        return policyKeys;
     }
 
     /**

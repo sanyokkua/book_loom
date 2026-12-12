@@ -16,6 +16,7 @@ import ua.bookloom.ui.dialog.ConfirmPrompt;
 final class ReplaceCheck {
 
     private final ConfirmPrompt confirm;
+    private final Path home = Path.of(System.getProperty("user.home", ""));
 
     ReplaceCheck(final ConfirmPrompt confirm) {
         this.confirm = Objects.requireNonNull(confirm, "confirm");
@@ -32,7 +33,9 @@ final class ReplaceCheck {
         Objects.requireNonNull(replace, "replace");
         log.info("replace asked for {} paths", taken.size());
         log.debug("replace asked for {}", taken);
-        final String paths = taken.stream().map(Path::toString).collect(Collectors.joining("\n"));
+        final String paths = taken.stream()
+                .map(path -> ShortPath.of(path, home).displayText())
+                .collect(Collectors.joining("\n"));
         confirm.ask(
                 ConfirmPrompt.Question.REPLACE_EXISTING, List.of(taken.size()), List.of(taken.size(), paths), () -> {
                     log.info("replace answered yes for {} paths", taken.size());

@@ -89,26 +89,8 @@ final class ProjectDisposal {
         }
     }
 
-    /**
-     * Removes the project a replacing import replaces, once the import stored the new book; a book that was not stored
-     * keeps it, and an import that reset the same project keeps it too. Background thread.
-     *
-     * @param replacedId the project the person chose to replace
-     * @param createdId the project the import stored, or {@code null} when it stored none
-     */
-    void removeReplaced(final String replacedId, final @Nullable String createdId) {
-        if (createdId == null) {
-            log.warn("the new book was not stored: project {} is kept", replacedId);
-        } else if (createdId.equals(replacedId)) {
-            log.debug("the import reused project {}: nothing is removed", replacedId);
-        } else {
-            log.debug("project {} was created: project {} is removed", createdId, replacedId);
-            remove(replacedId);
-        }
-    }
-
     /** Removes a stored project on the calling thread, which must not be the FX thread. */
-    void remove(final String projectId) {
+    private void remove(final String projectId) {
         try {
             final AppError failure = projects.remove(projectId).error();
             if (failure != null) {

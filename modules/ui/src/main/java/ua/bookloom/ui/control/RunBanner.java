@@ -34,9 +34,10 @@ import ua.bookloom.ui.state.Tone;
  * The run's banner, pinned above the content on every screen while its run-state row has one (README L3): one banner
  * node whose words, role and actions are replaced in place, so a change of state moves nothing on screen.
  *
- * <p>Off Translating it also offers Go to Translating while that step is open and the banner leads nowhere else; a
- * finished run's banner shows on Translating only, an action that opens the screen on show is left out, and a banner
- * whose every action does so is not shown there. Each action
+ * <p>Off Translating it also offers Go to Translating while that step is open; a banner shows only on the screens its
+ * row names (a finished run's on Translating, a start that cannot happen on the two screens with a Start action), an
+ * action that opens the screen on show is left out, and a banner whose every action does so is not shown there. Each
+ * action
  * runs its own command: Try again now resumes, Skip flags the segments in flight and goes on, Open settings and Choose
  * another model open the settings, Show details opens the failure, which never opens by itself. FX thread only; the
  * row is worked out again on every tick of the run's clocks, so only a change of banner is logged.
@@ -54,8 +55,7 @@ public final class RunBanner {
     private static final Map<String, ViewNames> DESTINATIONS = Map.of(
             RunStateView.OPEN_SETTINGS, ViewNames.SETTINGS,
             RunStateView.CHOOSE_MODEL, ViewNames.SETTINGS,
-            RunStateView.GO_TRANSLATING, ViewNames.TRANSLATING,
-            RunStateView.GO_BRIEF, ViewNames.BOOK_BRIEF);
+            RunStateView.GO_TRANSLATING, ViewNames.TRANSLATING);
 
     private final RunStateSource runs;
     private final Navigator navigator;
@@ -63,7 +63,7 @@ public final class RunBanner {
     private final Messages messages;
     private final StepLocks locks;
     private final Map<String, Runnable> commands;
-    private final Banner banner = new Banner("translating-banner", Tone.INFO, "", "", "");
+    private final Banner banner = new Banner("translating-banner", Tone.INFO, "", "");
     private final HBox actionRow = new HBox(ACTION_SPACING);
     private final Map<String, Button> buttons = new HashMap<>();
     private final Map<Button, String> shownTips = new HashMap<>();
@@ -104,8 +104,7 @@ public final class RunBanner {
                 RunStateView.CHOOSE_MODEL, () -> navigator.navigate(ViewNames.SETTINGS),
                 RunStateView.SHOW_DETAILS, () -> showDetails(mirror.failure().get(), errors),
                 RunStateView.REVIEW_SEGMENTS, this::openReview,
-                RunStateView.GO_TRANSLATING, () -> navigator.navigate(ViewNames.TRANSLATING),
-                RunStateView.GO_BRIEF, () -> navigator.navigate(ViewNames.BOOK_BRIEF));
+                RunStateView.GO_TRANSLATING, () -> navigator.navigate(ViewNames.TRANSLATING));
         actionRow.setId("translating-banner-actions");
         actionRow.setAlignment(Pos.CENTER_LEFT);
         banner.addDetail(actionRow);
@@ -121,7 +120,7 @@ public final class RunBanner {
         final boolean onTranslating = navigator.currentView().get() == ViewNames.TRANSLATING;
         final @Nullable BannerView shown =
                 runs.projectOpen().get() ? runs.view().get().banner() : null;
-        if (shown == null || (shown.translatingOnly() && !onTranslating) || onlyLeadsHere(shown)) {
+        if (shown == null || !shown.where().isShownOn(navigator.currentView().get()) || onlyLeadsHere(shown)) {
             withdraw();
             return;
         }
@@ -130,7 +129,6 @@ public final class RunBanner {
             shownKey = shown.key();
         }
         banner.setRole(shown.role());
-        banner.setGlyph(shown.glyph());
         banner.setTitle(shown.title().in(messages));
         final RunStateView.Text text = shown.text();
         banner.setText(text == null ? "" : text.in(messages));
@@ -146,9 +144,8 @@ public final class RunBanner {
         banners.withdraw(KEY);
     }
 
-    // A banner whose every action leads to the screen on show (Go to Book Brief on the brief, Open settings on
-    // Settings)
-    // tells what to do there; on that screen it is only noise.
+    // A banner whose every action leads to the screen on show (Open settings on Settings) tells what to do there; on
+    // that screen it is only noise.
     private boolean onlyLeadsHere(final BannerView shown) {
         final boolean here =
                 !shown.actions().isEmpty() && shown.actions().stream().allMatch(this::leadsHere);
@@ -162,15 +159,11 @@ public final class RunBanner {
         return navigator.currentView().get() == DESTINATIONS.get(action.id());
     }
 
-    // A banner off Translating leads there, unless it leads to the brief instead or Translating is still closed.
+    // A banner off Translating leads there, unless Translating is still closed.
     private List<RunAction> actionsOf(final BannerView shown, final boolean onTranslating) {
         final List<RunAction> actions = new ArrayList<>(shown.actions());
         actions.removeIf(this::leadsHere);
-        final boolean leadsElsewhere =
-                shown.actions().stream().anyMatch(action -> RunStateView.GO_BRIEF.equals(action.id()));
-        if (!onTranslating
-                && !leadsElsewhere
-                && locks.lockReason(ViewNames.TRANSLATING).isEmpty()) {
+        if (!onTranslating && locks.lockReason(ViewNames.TRANSLATING).isEmpty()) {
             actions.add(new RunAction(
                     RunStateView.GO_TRANSLATING,
                     RunStateView.Text.of(MessageKey.RUN_ACTION_GO_TRANSLATING),

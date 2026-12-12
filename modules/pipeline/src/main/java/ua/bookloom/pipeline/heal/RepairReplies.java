@@ -9,8 +9,8 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ParsedReply;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ReplyKind;
+import ua.bookloom.pipeline.prompt.ParsedReply;
+import ua.bookloom.pipeline.prompt.ParsedReply.ReplyKind;
 import ua.bookloom.pipeline.run.PauseDecider;
 
 /**
@@ -26,7 +26,7 @@ public final class RepairReplies {
      * Classifies one self-heal call's outcome with the reader of the reply's shape the call asked for.
      *
      * @param reply the model call's result
-     * @param reader the non-null reader of the raw reply text: the single-target reader or a batch of one's
+     * @param reader the non-null reader of the raw reply text: a batch of one's
      * @return a usable rewrite, a malformed reply, or content that flags the segment now, each wrapped in
      *     {@link Result#ok}; the call's own error, unwrapped, when {@link PauseDecider#route(AppError)} does not flag
      *     it at once

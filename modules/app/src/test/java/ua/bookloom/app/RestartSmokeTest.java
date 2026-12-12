@@ -14,6 +14,7 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.app.bootstrap.ReviewModeResolver;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
@@ -84,6 +85,7 @@ class RestartSmokeTest {
                 NameOrigin.USER,
                 "Book",
                 Instant.parse("2026-01-01T00:00:00Z"),
-                Instant.parse("2026-01-02T00:00:00Z"));
+                Instant.parse("2026-01-02T00:00:00Z"),
+                PrepareState.none());
     }
 }

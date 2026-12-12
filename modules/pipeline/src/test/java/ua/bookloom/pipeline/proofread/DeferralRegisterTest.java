@@ -55,13 +55,28 @@ class DeferralRegisterTest {
                         term("Hale", "Хейл", false)));
     }
 
+    @Test
+    void termMinority_idMatchesTheIdOfTermChanged() {
+        final Deferral changed = DeferralRegister.termChanged(
+                        term("Hale", "Хейл", true),
+                        term("Hale", "Гейл", true),
+                        List.of(decided("s1", "Хейл пішов.")),
+                        null)
+                .getFirst();
+
+        final Deferral minority = DeferralRegister.termMinority(PROJECT, "s1", "Hale", "Хейл");
+
+        assertThat(minority).isEqualTo(changed);
+        assertThat(minority.reason()).isEqualTo(DeferralReason.TERM);
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("changesThatRecordNothing")
     void termChanged_changeThatDoesNotQualify_recordsNothing(
             final String description, final GlossaryEntry before, final GlossaryEntry after) {
         final List<SegmentRecord> decided = List.of(decided("ch01.xhtml:3", "Хейл пішов."));
 
-        assertThat(DeferralRegister.termChanged(before, after, decided)).isEmpty();
+        assertThat(DeferralRegister.termChanged(before, after, decided, null)).isEmpty();
     }
 
     @Test
@@ -72,7 +87,7 @@ class DeferralRegisterTest {
                 decided("ch01.xhtml:5", "Він пішов."));
 
         final List<Deferral> deferrals =
-                DeferralRegister.termChanged(term("Hale", "Хейл", false), term("Hale", "Гейл", true), decided);
+                DeferralRegister.termChanged(term("Hale", "Хейл", false), term("Hale", "Гейл", true), decided, null);
 
         assertThat(deferrals)
                 .containsExactly(new Deferral(
@@ -91,9 +106,10 @@ class DeferralRegisterTest {
         final List<SegmentRecord> decided = List.of(decided("ch01.xhtml:3", "Хейл і Мілтон пішли."));
         final List<Deferral> deferrals = new ArrayList<>();
 
-        deferrals.addAll(DeferralRegister.termChanged(term("Hale", "Хейл", true), term("Hale", "Гейл", true), decided));
         deferrals.addAll(
-                DeferralRegister.termChanged(term("Milton", "Мілтон", true), term("Milton", "Мілтен", true), decided));
+                DeferralRegister.termChanged(term("Hale", "Хейл", true), term("Hale", "Гейл", true), decided, null));
+        deferrals.addAll(DeferralRegister.termChanged(
+                term("Milton", "Мілтон", true), term("Milton", "Мілтен", true), decided, null));
 
         assertThat(deferrals)
                 .extracting(Deferral::segmentId, Deferral::waitingOn, Deferral::replacedRendering, Deferral::id)
@@ -110,7 +126,7 @@ class DeferralRegisterTest {
                 decided("ch01.xhtml:4", "Він пішов.").withUserTarget("Хейл сів.", "Хейл сів.");
 
         final List<Deferral> deferrals = DeferralRegister.termChanged(
-                term("Hale", "Хейл", true), term("Hale", "Гейл", true), List.of(editedAway, editedToHold));
+                term("Hale", "Хейл", true), term("Hale", "Гейл", true), List.of(editedAway, editedToHold), null);
 
         assertThat(deferrals).extracting(Deferral::segmentId).containsExactly("ch01.xhtml:4");
     }
@@ -120,7 +136,7 @@ class DeferralRegisterTest {
         final SegmentRecord pending = decided("ch01.xhtml:3", "x").withMachineTarget(null, null);
 
         assertThat(DeferralRegister.termChanged(
-                        term("Hale", "Хейл", true), term("Hale", "Гейл", true), List.of(pending)))
+                        term("Hale", "Хейл", true), term("Hale", "Гейл", true), List.of(pending), null))
                 .isEmpty();
     }
 

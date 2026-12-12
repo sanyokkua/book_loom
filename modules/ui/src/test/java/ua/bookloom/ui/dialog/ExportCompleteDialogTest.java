@@ -3,7 +3,6 @@ package ua.bookloom.ui.dialog;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -12,12 +11,10 @@ import org.junit.jupiter.api.Test;
 import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.ProofreadSummary;
 import ua.bookloom.api.pipeline.SourceFallback;
-import ua.bookloom.ui.ModalHost;
 import ua.bookloom.ui.RecordingFileRevealer;
 import ua.bookloom.ui.ShellTestBase;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.TooltipProbe;
-import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.ExportOutcome;
 import ua.bookloom.ui.state.FileRevealer;
 
@@ -26,7 +23,6 @@ class ExportCompleteDialogTest extends ShellTestBase {
 
     private static final Path BOOK = Path.of("/books/Frankenstein.uk.epub");
     private static final int SIZE = 958_464;
-    private static final double MAX_CARD_WIDTH = 720;
 
     private void show() {
         show(List.of(), ProofreadSummary.NONE);
@@ -34,7 +30,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
 
     private void show(final List<Path> sideFiles, final ProofreadSummary proofread) {
         final ExportReport report = new ExportReport(BOOK, 10, 0, 0, 0, 8, 2, sideFiles, 10, proofread, 0);
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
     }
 
     private boolean isShowing() {
@@ -54,7 +50,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
                 .contains(
                         "Export complete",
                         "Frankenstein.uk.epub was written and validated.",
-                        "/books/Frankenstein.uk.epub",
+                        "/\u200Bbooks\u00A0▸ Frankenstein.uk.epub",
                         "Re-opened and verified",
                         "936 KB",
                         "Close",
@@ -109,7 +105,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
         show(List.of(), new ProofreadSummary(12, 3));
 
         assertThat(textsUnder(required("export-complete-proofread")))
-                .contains("Proofread: 12 segments re-read, 3 waiting for you");
+                .contains("Proofread: 12 segments re-read, 3 worth a second look");
     }
 
     @Test
@@ -137,7 +133,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
                 List.of(
                         new SourceFallback("part0009.html:1", "ch12 · p02"),
                         new SourceFallback("part0009.html:5", "ch12 · p06")));
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
 
         final Label line = (Label) scene.getRoot().lookup("#export-complete-source-fallbacks-text");
         assertThat(line.getText())
@@ -165,7 +161,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
                         new SourceFallback("part0009.html:1", "ch12 · p02", SourceFallback.Reason.NO_TARGET),
                         new SourceFallback("part0009.html:5", "ch12 · p06", SourceFallback.Reason.NO_TARGET)),
                 List.of());
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
 
         final Label line = (Label) scene.getRoot().lookup("#export-complete-no-target-text");
         assertThat(line.getText())
@@ -194,7 +190,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
                 List.of(
                         new SourceFallback("part0009.html:1", "ch12 · p02"),
                         new SourceFallback("part0009.html:5", "ch12 · p06")));
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
 
         assertThat(((Label) required("export-complete-pending-text")).getText())
                 .isEqualTo("56 segments are still untranslated and were written in the source language");
@@ -298,7 +294,7 @@ class ExportCompleteDialogTest extends ShellTestBase {
                 ProofreadSummary.NONE,
                 0,
                 List.of(new SourceFallback("part0009.html:1", "ch12 · p02", SourceFallback.Reason.NO_TARGET)));
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
 
         final Label line = (Label) scene.getRoot().lookup("#export-complete-report");
         assertThat(line.getText())
@@ -321,45 +317,29 @@ class ExportCompleteDialogTest extends ShellTestBase {
                 10,
                 ProofreadSummary.NONE,
                 0);
-        onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(new ExportOutcome(report, SIZE)));
+        onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(new ExportOutcome(report, SIZE)));
 
         assertThat(scene.getRoot().lookup("#export-complete-report")).isNull();
     }
 
-    private static final Path LONG_BOOK = Path.of("/Users/someone/Documents/Translations/Glass Harbour — the second"
-            + " attempt/with a very long folder name that goes on and on/Glass Harbour.uk.epub");
+    // IF the closing paragraph touched the last row, THEN the summary would read as one more value of that row.
+    @Test
+    void show_proofreadSummary_sitsTenPixelsBelowTheLastRow() {
+        show(List.of(), new ProofreadSummary(12, 3));
 
-    private void showLongPathCopyingTo(final List<String> copied) {
-        final ExportReport report =
-                new ExportReport(LONG_BOOK, 10, 0, 0, 0, 8, 2, List.of(), 10, ProofreadSummary.NONE, 0);
-        final ExportCompleteDialog dialog = new ExportCompleteDialog(
-                injector.getInstance(ModalHost.class), injector.getInstance(Messages.class), revealer(), copied::add);
-        onFx(() -> dialog.show(new ExportOutcome(report, SIZE)));
+        final double gap = ThemeTestSupport.onFx(() -> {
+            final Node proofread = required("export-complete-proofread");
+            final Node size = textRow(required(ExportCompleteDialog.CARD_ID), "936 KB");
+            return proofread.localToScene(proofread.getBoundsInLocal()).getMinY()
+                    - size.localToScene(size.getBoundsInLocal()).getMaxY();
+        });
+        assertThat(gap).isGreaterThanOrEqualTo(10);
     }
 
-    // IF a long folder were cut off in its row, THEN only a hover would show where the book went; it wraps within the
-    // card instead, which stays no wider than its limit.
-    @Test
-    void show_longFolder_wrapsItsWholeTextWithinTheCard() {
-        showLongPathCopyingTo(new ArrayList<>());
-
-        final Label location = (Label) required("export-complete-location");
-        assertThat(location.getText()).isEqualTo(LONG_BOOK.toString());
-        assertThat(location.isWrapText()).isTrue();
-        assertThat(ThemeTestSupport.onFx(() ->
-                        required(ExportCompleteDialog.CARD_ID).getLayoutBounds().getWidth()))
-                .isLessThanOrEqualTo(MAX_CARD_WIDTH);
-    }
-
-    // IF the path could only be read, THEN a person could not paste it into a file manager or a message.
-    @Test
-    void copyPath_pressed_putsTheWholeFilePathOnTheClipboard() {
-        final List<String> copied = new ArrayList<>();
-        showLongPathCopyingTo(copied);
-
-        onFx(((Button) required("export-complete-copy"))::fire);
-
-        assertThat(copied).containsExactly(LONG_BOOK.toString());
-        assertThat(TooltipProbe.tipText(required("export-complete-copy"))).contains("clipboard");
+    private static Node textRow(final Node root, final String text) {
+        return root.lookupAll(".kv").stream()
+                .filter(row -> textsUnder(row).contains(text))
+                .reduce((first, last) -> last)
+                .orElseThrow();
     }
 }

@@ -9,6 +9,7 @@ import ua.bookloom.api.pipeline.ProofreadTally;
 import ua.bookloom.api.pipeline.TranslationJob;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.state.RunStateView.BannerView;
+import ua.bookloom.ui.state.RunStateView.BannerView.Where;
 import ua.bookloom.ui.state.RunStateView.RunAction;
 import ua.bookloom.ui.state.RunStateView.Text;
 
@@ -26,6 +27,8 @@ final class RunBanners {
 
     private static final String REACH = "reach";
     private static final String OTHER = "other";
+    // The select word of the waiting lines while the next try is under way.
+    private static final String TRYING_NOW = "now";
 
     static @Nullable BannerView of(final RunRow row, final RunStateInputs in) {
         return switch (row) {
@@ -38,21 +41,27 @@ final class RunBanners {
             case MODEL_MISSING -> modelMissing(in);
             case STUCK -> stuck(in);
             case FINISHED_TO_REVIEW -> finishedToReview(in);
-            case FINISHED_NONE -> finishedNone();
+            case FINISHED_NONE -> finishedNone(in);
             case FAILED -> failed();
         };
     }
 
-    private static BannerView finishedNone() {
-        return new BannerView(
-                "finishedNone", Tone.OK, "✓", Text.of(MessageKey.RUN_BANNER_FINISHED_NONE), null, List.of(), true);
+    private static BannerView finishedNone(final RunStateInputs in) {
+        final Text words = in.untranslated() > 0
+                ? Text.of(MessageKey.RUN_BANNER_FINISHED_UNTRANSLATED, in.untranslated(), 0)
+                : Text.of(MessageKey.RUN_BANNER_FINISHED_NONE);
+        return new BannerView("finishedNone", finishedTone(in), words, null, List.of(), Where.TRANSLATING);
+    }
+
+    // Paragraphs export writes in the source language are a warning, told as the other warnings are.
+    private static Tone finishedTone(final RunStateInputs in) {
+        return in.untranslated() > 0 ? Tone.WARN : Tone.OK;
     }
 
     private static BannerView failed() {
         return banner(
                 "failed",
                 Tone.ERR,
-                "⛔",
                 Text.of(MessageKey.RUN_BANNER_FAILED),
                 null,
                 List.of(action(
@@ -65,18 +74,21 @@ final class RunBanners {
         return banner(
                 "welcome",
                 Tone.INFO,
-                "↺",
                 Text.of(MessageKey.RUN_BANNER_WELCOME, in.decided(), in.total()),
                 welcomeText(in),
                 List.of());
     }
 
-    // A decided book continues with its Proofread stage, at the window it names, not at a segment.
+    // A decided book continues with its Proofread stage, not at a segment; the banner says how many windows were read.
     private static Text welcomeText(final RunStateInputs in) {
         final ProofreadTally proofread = in.proofread();
         return proofread == null
                 ? Text.of(MessageKey.RUN_BANNER_WELCOME_TEXT, RunStateView.orNone(in.continuesAt()))
-                : Text.of(MessageKey.RUN_BANNER_WELCOME_PROOFREAD, proofread.next(), proofread.windows());
+                : Text.of(
+                        MessageKey.RUN_BANNER_WELCOME_PROOFREAD,
+                        proofread.read(),
+                        proofread.windows(),
+                        proofread.windows() - proofread.read());
     }
 
     // "Cannot reach" only when nothing answered; a program that answered with an error or an unreadable reply is
@@ -87,7 +99,6 @@ final class RunBanners {
         return banner(
                 "waiting",
                 Tone.WARN,
-                "⏳",
                 Text.of(unreachable ? MessageKey.RUN_BANNER_WAITING : MessageKey.RUN_BANNER_PROGRAM_ERROR, provider),
                 Text.of(
                         unreachable ? MessageKey.RUN_BANNER_WAITING_TEXT : MessageKey.RUN_BANNER_PROGRAM_ERROR_TEXT,
@@ -101,7 +112,6 @@ final class RunBanners {
         return banner(
                 "gaveUp",
                 Tone.ERR,
-                "⛔",
                 Text.of(MessageKey.RUN_BANNER_GAVE_UP, provider, hoursGivenUp()),
                 Text.of(MessageKey.RUN_BANNER_GAVE_UP_TEXT, provider),
                 pausedOnErrorActions(in));
@@ -111,7 +121,6 @@ final class RunBanners {
         return banner(
                 "modelMissing",
                 Tone.ERR,
-                "⛔",
                 Text.of(MessageKey.RUN_BANNER_MODEL_MISSING, in.model().modelId()),
                 Text.of(MessageKey.RUN_BANNER_MODEL_MISSING_TEXT, in.model().provider()),
                 List.of(action(
@@ -127,53 +136,60 @@ final class RunBanners {
     private static BannerView banner(
             final String key,
             final Tone role,
-            final String glyph,
             final Text title,
             final @Nullable Text text,
             final List<RunAction> actions) {
-        return new BannerView(key, role, glyph, title, text, actions, false);
+        return new BannerView(key, role, title, text, actions, Where.EVERYWHERE);
     }
 
-    // The README's case is a missing AI model; a refusal or a failed preparation is told in its own words.
+    // The README's case is a missing AI model; a refusal or a failed preparation is told in its own words. Each shows
+    // on the two screens with a Start action only (design D23). A missing target language is never told here: both of
+    // those screens are locked without one, and Import asks for it at the press.
     private static BannerView cannotStart(final RunStateInputs in) {
         final RunAction settings = openSettings();
         return switch (in.notice()) {
             // A refusal can come after work was done (an export refused at the run's end), so it is not "cannot start".
             case RunNotice.Refused(var error) ->
-                banner(
+                new BannerView(
                         "refused",
                         Tone.WARN,
-                        "⚠",
                         Text.of(MessageKey.TRANSLATING_REFUSED_TITLE),
                         Text.of(MessageKey.RUN_BANNER_PLAIN, error),
-                        List.of());
+                        List.of(),
+                        Where.START_SCREENS);
             case RunNotice.ProviderError provider ->
-                cannotStartBanner(OTHER, Text.of(MessageKey.RUN_BANNER_PLAIN, provider.error()), List.of(settings));
-            case RunNotice.MissingInput(var which) -> {
-                final String token = which.token();
-                yield cannotStartBanner(
-                        token, Text.of(MessageKey.TRANSLATING_MISSING_TEXT, token), fixFor(which, settings));
-            }
-            case null -> {
-                final String token = RunNotice.Input.MODEL.token();
-                yield cannotStartBanner(token, Text.of(MessageKey.TRANSLATING_MISSING_TEXT, token), List.of(settings));
-            }
+                cannotStartBanner(
+                        OTHER,
+                        Text.of(MessageKey.RUN_BANNER_PLAIN, provider.error()),
+                        List.of(settings),
+                        Where.START_SCREENS);
+            case RunNotice.MissingInput(var which) -> missing(which, settings);
+            case null -> missing(RunNotice.Input.MODEL, settings);
         };
     }
 
-    // Each missing input leads to where it is supplied: the model to the settings, the target language to the brief.
+    private static BannerView missing(final RunNotice.Input which, final RunAction settings) {
+        final String token = which.token();
+        return cannotStartBanner(
+                token,
+                Text.of(MessageKey.TRANSLATING_MISSING_TEXT, token),
+                fixFor(which, settings),
+                Where.START_SCREENS);
+    }
+
+    // A missing model leads to the settings, where it is chosen; a book or a target language has no fix on a start
+    // screen (no project is open without a book, and both start screens are locked without a target).
     private static List<RunAction> fixFor(final RunNotice.Input which, final RunAction settings) {
         return switch (which) {
             case MODEL -> List.of(settings);
-            case TARGET_LANGUAGE ->
-                List.of(action(
-                        RunStateView.GO_BRIEF, MessageKey.RUN_ACTION_GO_BRIEF, MessageKey.RUN_ACTION_GO_BRIEF_TIP));
-            case BOOK -> List.of();
+            case TARGET_LANGUAGE, BOOK -> List.of();
         };
     }
 
-    private static BannerView cannotStartBanner(final String token, final Text text, final List<RunAction> actions) {
-        return banner("cannotStart", Tone.WARN, "⚠", Text.of(MessageKey.RUN_BANNER_CANNOT_START, token), text, actions);
+    private static BannerView cannotStartBanner(
+            final String token, final Text text, final List<RunAction> actions, final Where where) {
+        return new BannerView(
+                "cannotStart", Tone.WARN, Text.of(MessageKey.RUN_BANNER_CANNOT_START, token), text, actions, where);
     }
 
     private static BannerView pausedAfterError(final RunStateInputs in) {
@@ -182,7 +198,6 @@ final class RunBanners {
         return banner(
                 "pausedError",
                 Tone.ERR,
-                "⏸",
                 Text.of(MessageKey.RUN_BANNER_PAUSED_ERROR, provider, reach),
                 Text.of(MessageKey.RUN_BANNER_PAUSED_ERROR_TEXT, provider, reach),
                 pausedOnErrorActions(in));
@@ -195,7 +210,6 @@ final class RunBanners {
         return banner(
                 "stuck",
                 Tone.WARN,
-                "⏳",
                 Text.of(
                         MessageKey.RUN_BANNER_STUCK,
                         RunChips.stuckClock(in),
@@ -207,18 +221,22 @@ final class RunBanners {
     private static BannerView finishedToReview(final RunStateInputs in) {
         final RunAction review = new RunAction(
                 RunStateView.REVIEW_SEGMENTS,
-                Text.of(MessageKey.RUN_ACTION_REVIEW_SEGMENTS, in.toReview()),
+                in.doubted() > 0
+                        ? Text.of(
+                                MessageKey.RUN_ACTION_REVIEW_SEGMENTS_SPLIT, in.toReview(), in.flagged(), in.doubted())
+                        : Text.of(MessageKey.RUN_ACTION_REVIEW_SEGMENTS, in.toReview()),
                 false,
                 true,
                 Text.of(MessageKey.RUN_ACTION_REVIEW_SEGMENTS_TIP));
         return new BannerView(
                 "finishedReview",
-                Tone.OK,
-                "✓",
-                Text.of(MessageKey.RUN_BANNER_FINISHED_REVIEW, in.toReview()),
+                finishedTone(in),
+                in.untranslated() > 0
+                        ? Text.of(MessageKey.RUN_BANNER_FINISHED_UNTRANSLATED, in.untranslated(), in.toReview())
+                        : Text.of(MessageKey.RUN_BANNER_FINISHED_REVIEW, in.toReview()),
                 null,
                 List.of(review),
-                true);
+                Where.TRANSLATING);
     }
 
     private static List<RunAction> pausedOnErrorActions(final RunStateInputs in) {
@@ -248,7 +266,9 @@ final class RunBanners {
         return new RunAction(id, Text.of(label), false, true, Text.of(tip));
     }
 
+    // At zero the next try is under way and may take as long as the request's timeout: "0:00" would look stuck.
     private static String nextTry(final @Nullable RecoveryState recovery) {
-        return RunStateView.clock(Duration.ofSeconds(recovery == null ? 0 : recovery.secondsLeft()));
+        final long left = recovery == null ? 0 : recovery.secondsLeft();
+        return left == 0 ? TRYING_NOW : RunStateView.clock(Duration.ofSeconds(left));
     }
 }

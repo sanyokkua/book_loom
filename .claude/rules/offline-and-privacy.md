@@ -1,6 +1,6 @@
 # Offline & Privacy
 
-Scope: all modules — a cross-cutting invariant. Spec: `docs/spec_baseline/specification/03_NonFunctional/03_PRIVACY_AND_OFFLINE.md`. This is a Definition-of-Done gate for every change.
+Scope: all modules — a cross-cutting invariant. Spec: `docs/architecture/decisions.md#adr-0010--offline-network-policy`. This is a Definition-of-Done gate for every change.
 
 ## MUST
 

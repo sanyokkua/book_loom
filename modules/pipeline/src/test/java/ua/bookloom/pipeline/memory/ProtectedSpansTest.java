@@ -31,7 +31,7 @@ class ProtectedSpansTest {
 
     private static ProtectedMask mask(final String masked, final GlossaryEntry... glossary) {
         return ProtectedSpans.mask(
-                ProtectedSpansFixtures.segment(masked), "en", ForeignPassagePolicy.KEEP, List.of(glossary));
+                ProtectedSpansFixtures.segment(masked), "en", null, ForeignPassagePolicy.KEEP, List.of(glossary));
     }
 
     @Test
@@ -59,8 +59,8 @@ class ProtectedSpansTest {
     @MethodSource("textsThatStayAsWritten")
     void mask_textWithNoLockedWholeWordMatch_staysAsWritten(
             final String name, final String masked, final List<GlossaryEntry> glossary) {
-        final ProtectedMask mask =
-                ProtectedSpans.mask(ProtectedSpansFixtures.segment(masked), "en", ForeignPassagePolicy.KEEP, glossary);
+        final ProtectedMask mask = ProtectedSpans.mask(
+                ProtectedSpansFixtures.segment(masked), "en", null, ForeignPassagePolicy.KEEP, glossary);
 
         assertThat(mask.maskedText()).isEqualTo(masked);
         assertThat(mask.spans()).isEmpty();

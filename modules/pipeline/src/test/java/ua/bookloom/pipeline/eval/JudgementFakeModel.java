@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.llm.ChatRequest;
@@ -26,7 +27,8 @@ import ua.bookloom.pipeline.prompt.PromptName;
  * A model that judges a {@link JudgementBook} the way its gold says, for the offline proof of the judgement suites: the
  * brief reply quotes the sample it was given (the first words of its first passage, an "I" clause for a first-person
  * narrator, and the book's narrator quote when the sample holds one), and the review gives each listed term its gold
- * type and gender, citing every window. Under a seed in {@code wrongSeeds} it answers like an unstable model: a casual
+ * type and gender, citing every window; a term reading answers each window by the gold, quoting a pronoun of the gold
+ * gender that stands in the window's narration (as {@link NamesFakeModel} does). Under a seed in {@code wrongSeeds} it answers like an unstable model: a casual
  * register and every character's other gender.
  */
 final class JudgementFakeModel implements ChatModel {
@@ -35,6 +37,7 @@ final class JudgementFakeModel implements ChatModel {
     private static final Pattern FIRST_PERSON = Pattern.compile("(?<=\\s)I \\p{L}+");
     private static final Pattern TERM_LINE = Pattern.compile("(?m)^- (.+?) — ");
     private static final String ALL_WINDOWS = "[1,2,3,4,5,6]";
+    private static final String NONE = "none";
 
     private final JudgementBook book;
     private final Set<Integer> wrongSeeds;
@@ -62,6 +65,9 @@ final class JudgementFakeModel implements ChatModel {
         }
         if (format.equals(PromptName.SUGGEST_TARGETS.responseFormatName())) {
             return "{\"suggestions\":[]}";
+        }
+        if (format.equals(PromptName.TERM_READING.responseFormatName())) {
+            return reading(user, wrong);
         }
         if (format.equals(PromptName.BRIEF_SYNTHESIS.responseFormatName())) {
             return SynthesisReplies.of(
@@ -118,6 +124,34 @@ final class JudgementFakeModel implements ChatModel {
             case NEUTRAL -> "neutral";
             case CASUAL -> "casual";
         };
+    }
+
+    // The reading names its term on the line after the "[Term …]" header and numbers its windows "[n] text".
+    private String reading(final String user, final boolean wrong) {
+        final List<String> lines = user.lines().toList();
+        final int header = NamesFakeModel.indexOfPrefix(lines, "[Term");
+        final String term =
+                header < 0 || header + 1 >= lines.size() ? "" : NamesFakeModel.termOf(lines.get(header + 1));
+        final JudgementGold.Person gold = characters.get(term);
+        final List<String> answers = new ArrayList<>();
+        NamesFakeModel.windowsOf(lines).forEach((number, text) -> answers.add(windowAnswer(gold, number, text, wrong)));
+        return "{\"windows\":[" + String.join(",", answers) + "],\"speaking\":false,\"brand\":false}";
+    }
+
+    private static String windowAnswer(
+            final JudgementGold.@Nullable Person gold, final int number, final String text, final boolean wrong) {
+        if (gold == null) {
+            return NamesFakeModel.windowJson(
+                    number, text.lines().findFirst().orElse("").strip(), "word", "other", NONE);
+        }
+        final String gender = genderWord(gold.gender(), wrong);
+        final String quote = NamesFakeModel.pronounIn(text, gender);
+        return NamesFakeModel.windowJson(
+                number,
+                quote,
+                "name",
+                NamesFakeModel.kindWord(typeWord(gold.type())),
+                quote.equals(NONE) ? NONE : gender);
     }
 
     private List<String> verdicts(final String user, final boolean wrong) {

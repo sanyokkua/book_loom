@@ -10,15 +10,16 @@ import ua.bookloom.ui.state.MarkStatus;
 import ua.bookloom.ui.state.ReviewEditor;
 
 /**
- * The line under the translation editor that says what the formatting marks are for and, while one is missing or
- * doubled, which one and what to do; while the text is blank it says Save waits for words. It follows the editor's status and holds no state of its own; nothing is logged
- * because it is rewritten on every keystroke.
+ * The line under the source and translation boxes that says what the formatting marks are for and, while one is
+ * missing or doubled, which one and what to do; while the text is blank it says Save waits for words. It follows the
+ * editor's status and holds no state of its own; nothing is logged because it is rewritten on every keystroke.
  */
 final class ReviewMarkStrip extends Label {
 
     private static final String PROBLEM = "mark-strip-problem";
 
-    // The narrowest editor pane at the smallest window; a width the parents probe with (none, or near zero) wraps here.
+    // Narrower than the pair of boxes at the smallest window, so a width the parents probe with (none, or near zero)
+    // wraps here and never answers a height too small for the line.
     private static final double NOMINAL_WIDTH = 240;
 
     private final Messages messages;

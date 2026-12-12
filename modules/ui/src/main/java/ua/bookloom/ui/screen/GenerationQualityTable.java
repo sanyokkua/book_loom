@@ -25,8 +25,7 @@ import ua.bookloom.ui.i18n.QualityLabels;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class GenerationQualityTable {
 
-    private static final double[] WIDTHS = {5, 2, 2, 2};
-    private static final double GAP = 6;
+    private static final double[] WIDTHS = {2, 3, 3, 3};
     private static final List<QualityDial> DIALS = List.of(QualityDial.FAST, QualityDial.BALANCED, QualityDial.MAX);
 
     private record Row(String name, MessageKey label, Function<DialProfile, String> cell) {}
@@ -35,8 +34,6 @@ final class GenerationQualityTable {
         Objects.requireNonNull(messages, "messages");
         Objects.requireNonNull(words, "words");
         final GridPane grid = ReadOnlyGrid.of("generation-quality", WIDTHS);
-        grid.setHgap(GAP);
-        grid.setVgap(GAP);
         for (final QualityDial dial : DIALS) {
             grid.add(
                     cell(
@@ -50,6 +47,10 @@ final class GenerationQualityTable {
         for (int index = 0; index < rows.size(); index++) {
             addRow(grid, messages, words, rows.get(index), index + 1);
         }
+        final int last = rows.size();
+        grid.getChildren().stream()
+                .filter(cell -> GridPane.getRowIndex(cell) == last)
+                .forEach(cell -> cell.getStyleClass().add("quality-cell-last"));
         return grid;
     }
 
@@ -78,6 +79,10 @@ final class GenerationQualityTable {
         final Label label = new Label(text);
         label.setId(id);
         label.getStyleClass().add(style);
+        label.getStyleClass().add("quality-cell");
+        label.setMaxWidth(Double.MAX_VALUE);
+        // Each cell fills its row's height, so the dividers drawn under the cells of one row stand on one line.
+        label.setMaxHeight(Double.MAX_VALUE);
         label.setWrapText(true);
         return label;
     }

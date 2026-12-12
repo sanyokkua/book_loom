@@ -62,15 +62,15 @@ class TranslationJobQualityTest {
 
     @Test
     void run_missingTokenFast_flagsAfterTwoCalls() {
-        final ScriptedChatModel model = replies(MISSING_TOKEN, MISSING_TOKEN, "Вона пішла.");
+        final ScriptedChatModel model = replies(MISSING_TOKEN, MISSING_TOKEN, "Вона пішла.", MISSING_TOKEN);
         final TestProject project = project(
                 TestBooks.markdown(tempDir.resolve("Book.md"), "He opened the *old* door.\n\nShe left."),
                 brief("en", "uk"));
 
         report(job(project, model).run());
 
-        // Fast's one retry of lost marks is the plain draft again, naming no defect.
-        assertThat(formats(model)).containsExactly(DRAFT, DRAFT, DRAFT);
+        // Fast's one retry of lost marks is the plain draft again, naming no defect; the last draft makes none.
+        assertThat(formats(model)).containsExactly(DRAFT, DRAFT, DRAFT, DRAFT);
         assertThat(userMessage(model.requests().get(1)))
                 .contains("<s id=\"1\">He opened the ⟦g0⟧old⟦g1⟧ door.</s>")
                 .doesNotContain("[Defects to fix");
@@ -83,26 +83,29 @@ class TranslationJobQualityTest {
     void run_placeholderFailureBalanced_getsTheOneRepair() {
         // one word cannot hold the pair and keep text outside it, so no deterministic repair passes either
         final String reply = "Відчинив";
-        final ScriptedChatModel model = replies(reply, reply);
+        final ScriptedChatModel model = replies(reply, reply, reply);
         final TestProject project = project(
                 TestBooks.markdown(tempDir.resolve("Book.md"), "He opened the *old* door."),
                 brief("en", "uk", QualityDial.BALANCED));
 
         report(job(project, model).run());
 
-        assertThat(formats(model)).containsExactly(DRAFT, REPAIR);
+        // the last draft of the segment left with no translation is made with no repair
+        assertThat(formats(model)).containsExactly(DRAFT, REPAIR, DRAFT);
         assertThat(userMessage(model.requests().get(1))).contains("[Defects to fix]\n- markup");
         assertFlaggedWithMarkup(stored(project, "Book.md:0"));
     }
 
     @Test
     void run_refusalFast_isFlaggedWithNoCall() {
-        final ScriptedChatModel model = replies("I'm sorry, but I can't translate this text.");
+        final ScriptedChatModel model =
+                replies("I'm sorry, but I can't translate this text.", "I'm sorry, but I can't translate this text.");
         final TestProject project = project(ChunkRunFixtures.door(tempDir), brief("en", "uk"));
 
         report(job(project, model).run());
 
-        assertThat(formats(model)).containsExactly(DRAFT);
+        // the refusal flags it with no further call; the second call is its last draft
+        assertThat(formats(model)).containsExactly(DRAFT, DRAFT);
         assertThat(stored(project, "Book.txt:0"))
                 .extracting(SegmentRecord::status, SegmentRecord::machineTarget)
                 .containsExactly(SegmentStatus.FLAGGED, null);
@@ -110,12 +113,13 @@ class TranslationJobQualityTest {
 
     @Test
     void run_blankTarget_flaggedAfterTwoCalls() {
-        final ScriptedChatModel model = replies("", "  ");
+        final ScriptedChatModel model = replies("", "  ", "", "  ");
         final TestProject project = project(ChunkRunFixtures.door(tempDir), brief("en", "uk"));
 
         final JobReport report = report(job(project, model).run());
 
-        assertThat(formats(model)).containsExactly(DRAFT, "structural-repair");
+        // the draft and its one format re-ask, then the same two for the last draft
+        assertThat(formats(model)).containsExactly(DRAFT, "structural-repair", DRAFT, "structural-repair");
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:0", ErrorCode.validation));
         assertThat(stored(project, "Book.txt:0").findings())
                 .extracting(QaFinding::kind, QaFinding::severity, QaFinding::raisedBy)

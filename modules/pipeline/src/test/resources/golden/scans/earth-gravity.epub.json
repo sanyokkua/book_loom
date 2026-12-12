@@ -102,63 +102,6 @@
     "firstSentence" : "Earth remains in orbit around the Sun.",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ {
-    "term" : "dr",
-    "count" : 4,
-    "firstSentence" : "Dr. Eleanor Vance liked to begin every lecture with that sentence, and then with a pause long enough for somebody at the back to drop a pen.",
-    "aliases" : [ ]
-  } ],
-  "frequentWords" : [ {
-    "term" : "mass",
-    "count" : 19,
-    "firstSentence" : "Summary: Gravity is the force that attracts objects with mass toward one another.",
-    "aliases" : [ ]
-  }, {
-    "term" : "object",
-    "count" : 13,
-    "firstSentence" : "Every object with mass attracts every other object with mass.",
-    "aliases" : [ ]
-  }, {
-    "term" : "gravity",
-    "count" : 11,
-    "firstSentence" : "Summary: Gravity is the force that attracts objects with mass toward one another.",
-    "aliases" : [ ]
-  }, {
-    "term" : "weight",
-    "count" : 10,
-    "firstSentence" : "Weight describes the gravitational force acting on that mass.",
-    "aliases" : [ ]
-  }, {
-    "term" : "centre",
-    "count" : 7,
-    "firstSentence" : "Earth attracts objects toward its centre of mass .",
-    "aliases" : [ ]
-  }, {
-    "term" : "pendulum",
-    "count" : 7,
-    "firstSentence" : "Nell kept a diary during the night the Institute’s pendulum was moved to the observatory.",
-    "aliases" : [ ]
-  }, {
-    "term" : "back",
-    "count" : 6,
-    "firstSentence" : "Dr. Eleanor Vance liked to begin every lecture with that sentence, and then with a pause long enough for somebody at the back to drop a pen.",
-    "aliases" : [ ]
-  }, {
-    "term" : "gravitational",
-    "count" : 6,
-    "firstSentence" : "However, Earth has a mass of approximately , and because Earth is so massive, its gravitational attraction is strong enough to keep us on its surface.",
-    "aliases" : [ ]
-  }, {
-    "term" : "distance",
-    "count" : 6,
-    "firstSentence" : "Distance between the centres of mass",
-    "aliases" : [ ]
-  }, {
-    "term" : "night",
-    "count" : 6,
-    "firstSentence" : "Nell kept a diary during the night the Institute’s pendulum was moved to the observatory.",
-    "aliases" : [ ]
-  } ],
   "windows" : {
     "Earth" : {
       "count" : 25,
@@ -294,10 +237,6 @@
     }
   },
   "termEvidence" : {
-    "dr" : {
-      "count" : 4,
-      "examples" : [ "Dr. Eleanor Vance liked to begin every lecture with that sentence, and then with a pause long enough for somebody at the back to drop a pen.", "Her friends had called her Nell since school, and only Reyes still dared to argue with Dr. Vance in front of a lecture hall." ]
-    },
     "Earth" : {
       "count" : 25,
       "examples" : [ "On Earth, it keeps people, oceans, and the atmosphere close to the planet and causes unsupported objects to fall toward the ground.", "However, Earth has a mass of approximately , and because Earth is so massive, its gravitational attraction is strong enough to keep us on its surface." ]
@@ -311,25 +250,6 @@
       "examples" : [ "The Meridian Survey Institute sent its first gravity team to Harrow Vale in the spring, and Dr. Eleanor Vance led it.", "It was a dense brass weight, polished by a century of hands, that the Institute used to calibrate its gravimeters." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Earth",
-    "mentions" : 25
-  }, {
-    "term" : "Reyes",
-    "mentions" : 13
-  }, {
-    "term" : "Institute",
-    "mentions" : 9
-  }, {
-    "term" : "Vance",
-    "mentions" : 9
-  }, {
-    "term" : "Harrow Vale",
-    "mentions" : 7
-  }, {
-    "term" : "Nell",
-    "mentions" : 7
-  } ],
   "pronouns" : {
     "Earth" : {
       "female" : [ ],

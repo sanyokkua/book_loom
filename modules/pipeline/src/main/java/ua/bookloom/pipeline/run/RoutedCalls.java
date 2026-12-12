@@ -19,8 +19,7 @@ import ua.bookloom.api.pipeline.JobState;
 /**
  * Makes a run's calls until they answer, routing each error they answer by design D3: a stop or a pause aborting a
  * call, and a provider error the run pauses on, are answered by the job's boundaries, which either end the run or send
- * the call again once the person resumes. A draft, a unit's summary and a proofread window are all routed
- * here, so they pause and fail alike.
+ * the call again once the person resumes. A draft and a proofread window are both routed here, so they pause and fail alike.
  *
  * <p>Used from the job thread only.
  */
@@ -169,6 +168,7 @@ public final class RoutedCalls {
      *
      * @return never negative
      */
+    // test seam: per-segment pause counts stay bounded
     int heldPauseCounts() {
         return pauses.size();
     }
@@ -188,7 +188,7 @@ public final class RoutedCalls {
      * @return the failed end carrying it
      */
     static RunEnd failedBy(final AppError error) {
-        return new RunEnd(JobState.FAILED, error);
+        return new RunEnd(JobState.FAILED, error, null);
     }
 
     private <T> Optional<Step<T>> afterError(

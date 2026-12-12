@@ -69,8 +69,6 @@ public record ModelProfile(
         PROMPT_ONLY_START,
         /** No worked examples are sent. */
         EXAMPLES_OFF,
-        /** No hint about what the model may know is sent. */
-        NO_KNOWLEDGE_HINT,
         /** A schema string reply that stops at a straight quote is asked again without the schema. */
         QUOTE_CUTS_SCHEMA_STRING,
         /** The chat template writes the reasoning level itself. */

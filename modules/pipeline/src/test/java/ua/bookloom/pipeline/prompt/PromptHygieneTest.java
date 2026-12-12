@@ -34,12 +34,6 @@ class PromptHygieneTest {
                 .containsExactly("b", "a");
     }
 
-    @Test
-    void cleanText_fillerText_isNull() {
-        assertThat(PromptHygiene.cleanText("(none)")).isNull();
-        assertThat(PromptHygiene.cleanText("The book so far.")).isEqualTo("The book so far.");
-    }
-
     private static final Path PROMPTS = Path.of("src/main/resources/ua/bookloom/pipeline/prompt");
     // A template-tag, block, JSON or finished-sentence line may be followed by anything.
     private static final Pattern SKIPPED_LINE =

@@ -11,12 +11,14 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
@@ -33,22 +35,13 @@ import ua.bookloom.ui.state.TargetEdits;
  * kind's rows. The Why column exists only when some row has a reason, and a row without one shows a dash. Cells log
  * nothing, since they refresh on every scroll.
  */
+@Slf4j
 final class ResultRows {
 
     private static final String RESULTS_HEAD = "results-head";
 
     static final double ROW_HEIGHT = 40;
 
-    private static final double TERM_WIDTH = 150;
-    private static final double BADGE_WIDTH = 100;
-    private static final double VALUE_WIDTH = 200;
-    private static final double WHY_WIDTH = 170;
-    private static final double ACTION_WIDTH = 100;
-    private static final double SPACING = 8;
-    private static final double TARGET_MIN_WIDTH = 80;
-    private static final double REST_GAP = 4;
-    // A text column gives up to this share of its width in a narrow window; its whole text is its tooltip.
-    private static final double MIN_SHARE = 0.6;
     private static final String NO_REASON = "—";
     private static final String REVERTED_CHIP = "chip-neutral";
     private static final String REVERTED_ROW = "results-row-reverted";
@@ -60,6 +53,7 @@ final class ResultRows {
     private final ChangeResults results;
     private final TargetEdits edits;
     private final boolean hasReasons;
+    private final ResultColumns columns;
     // What the person typed, by row, so a cell scrolled away and back shows it again.
     private final Map<Long, String> typed = new HashMap<>();
 
@@ -68,6 +62,7 @@ final class ResultRows {
         this.results = Objects.requireNonNull(results, "results");
         this.edits = Objects.requireNonNull(edits, "edits");
         this.hasReasons = results.rows().stream().anyMatch(row -> row.reason() != null);
+        this.columns = new ResultColumns(hasReasons);
     }
 
     List<Object> items() {
@@ -155,27 +150,21 @@ final class ResultRows {
         };
     }
 
-    Node headings() {
-        final HBox heads = new HBox(SPACING);
-        heads.setId("results-columns");
-        heads.setPadding(new Insets(0, SPACING, 0, SPACING));
-        heads.getChildren().add(flexible(text(messages.get(MessageKey.RESULTS_COLUMN_TERM), TERM_WIDTH, RESULTS_HEAD)));
-        final Label change = text(messages.get(MessageKey.PROGRESS_RESULTS_COLUMN_CHANGE), BADGE_WIDTH, RESULTS_HEAD);
-        change.setMinWidth(BADGE_WIDTH);
-        heads.getChildren().add(change);
-        heads.getChildren()
-                .add(flexible(text(messages.get(MessageKey.RESULTS_COLUMN_BEFORE), VALUE_WIDTH, RESULTS_HEAD)));
-        heads.getChildren()
-                .add(flexible(text(messages.get(MessageKey.RESULTS_COLUMN_AFTER), VALUE_WIDTH, RESULTS_HEAD)));
+    /** The column headings, laid out by the rows' own width function; see {@link ResultColumns#followList}. */
+    Region headings() {
+        log.debug("results headings: {} columns, why column {}", columns.count(), hasReasons);
+        final List<Node> cells = new ArrayList<>(List.of(
+                head(MessageKey.RESULTS_COLUMN_TERM),
+                head(MessageKey.PROGRESS_RESULTS_COLUMN_CHANGE),
+                head(MessageKey.RESULTS_COLUMN_BEFORE),
+                head(MessageKey.RESULTS_COLUMN_AFTER),
+                new Region()));
         if (hasReasons) {
-            heads.getChildren()
-                    .add(flexible(text(messages.get(MessageKey.RESULTS_COLUMN_WHY), WHY_WIDTH, RESULTS_HEAD)));
+            cells.add(head(MessageKey.RESULTS_COLUMN_WHY));
         }
-        // The same action room as a row, so headings and rows share the width alike and stay aligned.
-        final Region action = new Region();
-        action.setPrefWidth(ACTION_WIDTH);
-        action.setMinWidth(Region.USE_PREF_SIZE);
-        heads.getChildren().add(action);
+        cells.add(new Region());
+        final ResultColumns.ColumnRow heads = new ResultColumns.ColumnRow(columns, cells.toArray(Node[]::new));
+        heads.setId("results-columns");
         return heads;
     }
 
@@ -183,20 +172,13 @@ final class ResultRows {
         return new ResultCell();
     }
 
-    private static Label text(final String text, final double width, final String styleClass) {
-        final Label label = new Label(text);
-        label.setPrefWidth(width);
-        label.setMinWidth(width * MIN_SHARE);
-        label.setMaxWidth(width);
-        label.getStyleClass().add(styleClass);
-        return label;
+    private Label head(final MessageKey words) {
+        return styled(new Label(messages.get(words)), RESULTS_HEAD);
     }
 
-    // A text column keeps its starting width as the least it asks for and takes its share of any room left.
-    private static <T extends Region> T flexible(final T column) {
-        column.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(column, Priority.ALWAYS);
-        return column;
+    private static Label styled(final Label label, final String... styleClasses) {
+        label.getStyleClass().addAll(styleClasses);
+        return label;
     }
 
     private static void show(final Label label, final String text) {
@@ -207,22 +189,23 @@ final class ResultRows {
     private final class ResultCell extends ListCell<Object> {
 
         private final Label heading = new Label();
-        private final Label term = flexible(text("", TERM_WIDTH, "glossary-term"));
+        private final Label term = styled(new Label(), "glossary-term");
         private final Label badge = new Label();
         private final HBox badgeBox = new HBox(badge);
-        private final Label before = flexible(text("", VALUE_WIDTH, "kv-value"));
-        private final Label after = flexible(text("", VALUE_WIDTH, "kv-value"));
+        private final Label before = styled(new Label(), "kv-value");
+        private final Label after = styled(new Label(), "kv-value");
         private final TextField target = new TextField();
-        private final Label rest = new Label();
-        private final HBox afterBox = new HBox(REST_GAP, after, target, rest);
-        private final Label why = flexible(text("", WHY_WIDTH, MUTED));
+        private final HBox afterBox = new HBox(after, target);
+        private final Label rest = styled(new Label(), MUTED, "results-tag");
+        private final Label why = styled(new Label(), MUTED, "results-why");
         private final Label reverted = new Label(messages.get(MessageKey.RESULTS_REVERTED));
         private final Button revert = Tips.installOnHover(
                 messages, new Button(messages.get(MessageKey.RESULTS_REVERT)), MessageKey.RESULTS_REVERT_TIP);
-        private final HBox row = new HBox(SPACING);
+        private final ResultColumns.ColumnRow row;
 
         ResultCell() {
             heading.getStyleClass().add("card-title");
+            heading.setPadding(new Insets(0, 0, 0, ResultColumns.PAD));
             reverted.getStyleClass().add(MUTED);
             revert.getStyleClass().add("btn-ghost");
             revert.setMinWidth(Region.USE_PREF_SIZE);
@@ -234,36 +217,39 @@ final class ResultRows {
             buildTarget();
             final HBox action = new HBox(revert, reverted);
             action.setAlignment(Pos.CENTER_RIGHT);
-            action.setPrefWidth(ACTION_WIDTH);
-            action.setMinWidth(Region.USE_PREF_SIZE);
-            row.setAlignment(Pos.CENTER_LEFT);
             badge.getStyleClass().add("chip");
-            badgeBox.setPrefWidth(BADGE_WIDTH);
-            badgeBox.setMinWidth(BADGE_WIDTH);
-            badgeBox.setMaxWidth(BADGE_WIDTH);
-            row.getChildren().addAll(term, badgeBox, before, afterBox);
-            if (hasReasons) {
-                row.getChildren().add(why);
-            }
-            row.getChildren().add(action);
-            row.setPadding(new Insets(0, SPACING, 0, SPACING));
+            badgeBox.getStyleClass().add("results-change");
+            badgeBox.setAlignment(Pos.CENTER_LEFT);
+            row = new ResultColumns.ColumnRow(
+                    columns,
+                    hasReasons
+                            ? new Node[] {term, badgeBox, before, afterBox, rest, why, action}
+                            : new Node[] {term, badgeBox, before, afterBox, rest, action});
             setText(null);
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         }
 
-        // The After column is one box: the value as words, or, for a row that has a target to give, the field with
-        // the row's other words beside it.
+        // The row fills the cell, so its columns are placed in the same width as the headings'.
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            if (getGraphic() == row) {
+                row.resizeRelocate(0, 0, getWidth(), getHeight());
+            }
+        }
+
+        // The After column is the value as words or, for a row that has a target to give, the field; the row's other
+        // words stand in the column after it, so every field has the column's width.
         private void buildTarget() {
+            afterBox.getStyleClass().add("results-after");
             afterBox.setAlignment(Pos.CENTER_LEFT);
-            afterBox.setPrefWidth(VALUE_WIDTH);
-            afterBox.setMinWidth(VALUE_WIDTH * MIN_SHARE);
-            flexible(afterBox);
             HBox.setHgrow(after, Priority.ALWAYS);
             HBox.setHgrow(target, Priority.ALWAYS);
+            after.setMaxWidth(Double.MAX_VALUE);
+            target.setMaxWidth(Double.MAX_VALUE);
             target.setId("results-target");
             target.setPromptText(messages.get(MessageKey.RESULTS_TARGET));
-            target.setMinWidth(TARGET_MIN_WIDTH);
             Tips.install(messages, target, MessageKey.RESULTS_TARGET_TIP);
-            rest.getStyleClass().add(MUTED);
             target.setOnAction(event -> {
                 commit();
                 event.consume();
@@ -338,7 +324,6 @@ final class ResultRows {
             target.setText(typed.getOrDefault(shown.id(), edit.target()));
             rest.setText(edit.rest().isEmpty() ? "" : "· " + edit.rest());
             rest.setVisible(!edit.rest().isEmpty());
-            rest.setManaged(rest.isVisible());
         }
 
         private void setEditing(final boolean editing) {
@@ -347,7 +332,6 @@ final class ResultRows {
             target.setVisible(editing);
             target.setManaged(editing);
             rest.setVisible(editing);
-            rest.setManaged(editing);
         }
     }
 }

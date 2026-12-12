@@ -7,6 +7,7 @@ import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.document.Segment;
 
@@ -29,6 +30,7 @@ import ua.bookloom.api.document.Segment;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Unmasker {
@@ -45,6 +47,7 @@ public final class Unmasker {
      */
     public static RestoredContent restore(BookFormat format, Segment segment, String target) {
         Objects.requireNonNull(format, "format");
+        log.debug("Restoring a target format={} segment={} chars={}", format, segment.id(), target.length());
         return restoreWith(escaperFor(format), segment, target);
     }
 
@@ -59,6 +62,7 @@ public final class Unmasker {
      * @return the restored text and where each mapped fragment landed in it; never null
      */
     public static RestoredContent restorePlain(Segment segment, String target) {
+        log.debug("Restoring a target as plain text segment={} chars={}", segment.id(), target.length());
         return restoreWith(UnaryOperator.identity(), segment, target);
     }
 
@@ -84,6 +88,7 @@ public final class Unmasker {
             last = matcher.end();
         }
         restored.append(escape.apply(target.substring(last)));
+        log.debug("Restored placeholders={} chars={}", fragmentRanges.size(), restored.length());
         return new RestoredContent(restored.toString(), fragmentRanges);
     }
 

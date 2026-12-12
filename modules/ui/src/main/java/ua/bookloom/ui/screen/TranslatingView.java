@@ -8,12 +8,9 @@ import java.util.Set;
 import java.util.function.Function;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ObservableValue;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -25,6 +22,7 @@ import ua.bookloom.api.pipeline.ReviewFilter;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.ui.Navigator;
 import ua.bookloom.ui.ViewNames;
+import ua.bookloom.ui.control.Banner;
 import ua.bookloom.ui.control.LiveCallPanel;
 import ua.bookloom.ui.control.StepFooter;
 import ua.bookloom.ui.control.Tips;
@@ -34,9 +32,7 @@ import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.ActivityKind;
 import ua.bookloom.ui.state.BlockedWords;
-import ua.bookloom.ui.state.BookBriefViewModel;
 import ua.bookloom.ui.state.BriefEstimate;
-import ua.bookloom.ui.state.BriefLock;
 import ua.bookloom.ui.state.CurrentProject;
 import ua.bookloom.ui.state.ReviewViewModel;
 import ua.bookloom.ui.state.RunState;
@@ -47,6 +43,7 @@ import ua.bookloom.ui.state.SleepHelp;
 import ua.bookloom.ui.state.StartAdvice;
 import ua.bookloom.ui.state.StateMirror;
 import ua.bookloom.ui.state.TechnicalDetails;
+import ua.bookloom.ui.state.Tone;
 import ua.bookloom.ui.state.TranslatingViewModel;
 
 /**
@@ -86,16 +83,9 @@ final class TranslatingView {
 
     /**
      * What the strip, the ready card and the live card read besides the mirror: the estimate before a start, the sleep
-     * help line, whether technical details are on, and the brief and lock the ready card's Chapter
-     * summaries switch shares with the Book Brief.
+     * help line, whether technical details are on, and the language advice under the model row.
      */
-    record Reads(
-            BriefEstimate estimate,
-            SleepHelp sleep,
-            TechnicalDetails technical,
-            StartAdvice advice,
-            BookBriefViewModel brief,
-            BriefLock lock) {}
+    record Reads(BriefEstimate estimate, SleepHelp sleep, TechnicalDetails technical, StartAdvice advice) {}
 
     static Node build(
             final TranslatingViewModel viewModel,
@@ -144,7 +134,7 @@ final class TranslatingView {
         return screen;
     }
 
-    // Before any run: what Start will do, with the Book Brief's own Chapter summaries switch.
+    // Before any run: what Start will do.
     private static Node readyCard(
             final TranslatingViewModel viewModel,
             final StateMirror mirror,
@@ -159,9 +149,11 @@ final class TranslatingView {
                 current,
                 exits.runs().view(),
                 messages,
-                StartAdviceLines.readyLanguageLine(reads.advice(), messages, names),
-                new ChapterSummariesSwitch(
-                        "translating-ready-summaries", false, reads.brief(), reads.lock(), messages));
+                StartAdviceLines.readyLanguageLine(reads.advice(), messages, names));
+    }
+
+    private static boolean deciding(final RunState state) {
+        return state == RunState.RUNNING || state == RunState.PAUSING || state == RunState.STOPPING;
     }
 
     private static TranslatingSummaryStrip.Inputs stripInputs(
@@ -171,13 +163,18 @@ final class TranslatingView {
                 exits.runs().decidedSegments(),
                 exits.runs().totalSegments(),
                 reads.estimate().estimate(),
-                // The desk's count, or the run's own flagged rows while the desk has not counted them yet.
+                // The desk's count, or the run's own flagged rows while the run decides and the desk has not counted
+                // them yet; once the run is settled the desk alone counts, so a segment accepted there leaves the
+                // count.
                 Bindings.createIntegerBinding(
-                        () -> Math.max(
-                                exits.review().flaggedCount().get(),
-                                mirror.live().flaggedQueue().size()),
+                        () -> deciding(mirror.runState().get())
+                                ? Math.max(
+                                        exits.review().flaggedCount().get(),
+                                        mirror.live().flaggedQueue().size())
+                                : exits.review().flaggedCount().get(),
                         exits.review().flaggedCount(),
-                        mirror.live().flaggedQueue()),
+                        mirror.live().flaggedQueue(),
+                        mirror.runState()),
                 () -> exits.desk().open(ReviewFilter.ALL_FLAGGED));
     }
 
@@ -188,16 +185,28 @@ final class TranslatingView {
             final StateMirror mirror,
             final SleepHelp sleep,
             final Messages messages) {
-        final VBox head = new VBox(CARD_SPACING, heldNote(viewModel, messages), sleepLine(mirror, sleep, messages));
+        final Node note = heldNote(viewModel, messages);
+        final Node line = sleepLine(mirror, sleep, messages);
+        final VBox head = new VBox(CARD_SPACING, note, line);
         head.setId("translating-head");
+        // An empty box still takes the screen's gap above the first card.
+        Visibility.bind(
+                head,
+                Bindings.createBooleanBinding(
+                        () -> note.isVisible() || line.isVisible(), note.visibleProperty(), line.visibleProperty()));
         return head;
     }
 
     private static Node sleepLine(final StateMirror mirror, final SleepHelp sleep, final Messages messages) {
-        final HBox line = new HBox(CARD_SPACING, sleepText(sleep, messages), closeButton(sleep, messages));
-        line.setId("translating-help-sleep");
-        line.setAlignment(Pos.CENTER_LEFT);
-        line.getStyleClass().addAll("banner", "banner-info");
+        final Banner line = new Banner("translating-help-sleep", Tone.INFO, "", "");
+        line.bindText(Bindings.createStringBinding(
+                () -> messages.get(
+                        sleep.keepAwake().get()
+                                ? MessageKey.TRANSLATING_HELP_SLEEP
+                                : MessageKey.TRANSLATING_HELP_SLEEP_OFF),
+                sleep.keepAwake()));
+        // The words take the width the close button leaves, so it stands at the note's right edge (D-15).
+        line.addTrailing(closeButton(sleep, messages));
         Visibility.bind(
                 line,
                 Bindings.createBooleanBinding(
@@ -206,22 +215,6 @@ final class TranslatingView {
                         sleep.shown(),
                         mirror.runState()));
         return line;
-    }
-
-    private static Label sleepText(final SleepHelp sleep, final Messages messages) {
-        final Label text = new Label();
-        text.setGraphic(new FontIcon(Feather.INFO));
-        text.setWrapText(true);
-        text.getStyleClass().add("banner-text");
-        text.textProperty()
-                .bind(Bindings.createStringBinding(
-                        () -> messages.get(
-                                sleep.keepAwake().get()
-                                        ? MessageKey.TRANSLATING_HELP_SLEEP
-                                        : MessageKey.TRANSLATING_HELP_SLEEP_OFF),
-                        sleep.keepAwake()));
-        HBox.setHgrow(text, Priority.ALWAYS);
-        return text;
     }
 
     private static Button closeButton(final SleepHelp sleep, final Messages messages) {
@@ -248,7 +241,8 @@ final class TranslatingView {
                 exits.runs().view(),
                 mirror.live().waitingCall(),
                 mirror.activityLog(),
-                reads.technical().property());
+                reads.technical().property(),
+                mirror.live().prepareSteps());
         return new LiveCallPanel(sources, columnNames, exits.sections(), exits.dialogs()::showCalls, messages);
     }
 
@@ -315,7 +309,7 @@ final class TranslatingView {
         final TranslatingDialogs dialogs = exits.dialogs();
         return Map.of(
                 RunStateView.START,
-                () -> dialogs.narrator().startAfterAsking(viewModel::start),
+                viewModel::start,
                 RunStateView.RESUME,
                 viewModel::resume,
                 RunStateView.PAUSE,

@@ -48,6 +48,7 @@ final class ModelThinkingSection {
         this.messages = Objects.requireNonNull(messages, "messages");
         box.setId("models-thinking");
         offers.setId("models-thinking-offers");
+        offers.getStyleClass().add("hint");
         sends.setId("models-thinking-sends");
         sends.getStyleClass().add("hint");
         sends.setText(messages.get(MessageKey.SETTINGS_MODELS_THINKING_SENDS));

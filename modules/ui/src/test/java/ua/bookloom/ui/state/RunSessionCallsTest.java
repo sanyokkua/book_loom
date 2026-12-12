@@ -6,14 +6,11 @@ import static ua.bookloom.ui.ThemeTestSupport.onFx;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.llm.TokenUsage;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.ModelCallFinished;
 import ua.bookloom.api.pipeline.ModelCallStarted;
-import ua.bookloom.api.pipeline.PauseReason;
-import ua.bookloom.api.pipeline.Paused;
 
 /** What a run's model calls show: the request it waits on, how the server answers, the pause and the live row's parts. */
 class RunSessionCallsTest extends LiveSessionTestBase {
@@ -124,27 +121,6 @@ class RunSessionCallsTest extends LiveSessionTestBase {
         tick(session);
 
         assertThat(connection().failuresRecently()).isZero();
-    }
-
-    // IF the pause named neither the segment nor the call, THEN the banner could not say what Retry now repeats.
-    @Test
-    void pauseOnError_publishesTheSegmentTheFailedCallAndThePausesSpent() {
-        final RunSession session = session();
-        session.onEvent(started("s-2", LOCATOR, "Text."));
-        session.onEvent(failed(2, ErrorCode.timeout));
-
-        session.onEvent(new Paused(
-                PauseReason.ON_ERROR,
-                AppError.of(ErrorCode.timeout, "Timed out", "The model did not answer."),
-                progress(1, 0, 2),
-                "s-2",
-                2,
-                2));
-        tick(session);
-
-        final PauseNotice notice = onFx(() -> mirror.review().pauseNotice().get());
-        assertThat(notice).isEqualTo(new PauseNotice(ErrorCode.timeout, LOCATOR, CallKind.PROOFREAD, 2, 2));
-        assertThat(notice.isLastPause()).isTrue();
     }
 
     private static ModelCallStarted judgeAttempt(final int attempt, final int of) {

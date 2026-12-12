@@ -7,8 +7,8 @@ enum DocKind {
     /** The glossary with the terms removed from it ({@link GlossaryDocument}). */
     GLOSSARY("glossary"),
 
-    /** The recurring-term lexicon with the terms removed from it ({@link LexiconDocument}). */
-    LEXICON("lexicon"),
+    /** Which Prepare steps the project has finished ({@link ua.bookloom.api.project.PrepareState}). */
+    PREPARE("prepare"),
 
     /** The run started last. */
     RUN("run"),
@@ -20,13 +20,7 @@ enum DocKind {
      * One fixed prompt frame ({@link ua.bookloom.api.project.PromptFrame}); a project holds one row per distinct frame,
      * its kind this key, a colon and the frame's hash.
      */
-    PROMPT_FRAME("promptFrame"),
-
-    /**
-     * One chapter's summary ({@link ua.bookloom.api.project.ChapterSummary}); a project holds one row per chapter, its
-     * kind this key, a colon and the chapter key.
-     */
-    CHAPTER_SUMMARY("chapterSummary");
+    PROMPT_FRAME("promptFrame");
 
     private final String key;
 

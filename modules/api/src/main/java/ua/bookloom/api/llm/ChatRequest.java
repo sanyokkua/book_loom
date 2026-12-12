@@ -155,6 +155,7 @@ public record ChatRequest(
      * @param size the source size, or null when the call does not say
      * @return a copy with {@code source} replaced and every other field unchanged
      */
+    // test seam: gives a fixture request a source size so the reasoning-reserve rules can be tested
     public ChatRequest withSource(@Nullable SourceSize size) {
         final Copy copy = new Copy(this);
         copy.source = size;
@@ -245,7 +246,8 @@ public record ChatRequest(
     }
 
     /**
-     * Copies this request for a retry after a timeout, so the retry is not the identical request that stalled.
+     * Copies this request for a retry (after a timeout, or of a draft cut off by length), so the retry is not the
+     * identical request that stalled or was cut.
      *
      * @param retrySeed the seed the retry samples with
      * @param retryCap the retry's output cap, or null when the request had none; positive when set

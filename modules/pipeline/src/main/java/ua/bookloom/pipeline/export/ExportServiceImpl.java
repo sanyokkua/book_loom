@@ -67,8 +67,31 @@ public final class ExportServiceImpl implements ExportService {
                     opened != null);
             return Result.ok(ExportOpenWork.NONE);
         }
-        return ProofreadInputs.read(parts(ExportMoveOperation.nio()), found.get(), opened)
-                .map(inputs -> OpenWork.of(inputs.book(), inputs.records(), inputs.open()));
+        final ExportParts read = parts(ExportMoveOperation.nio());
+        return ProofreadInputs.read(read, found.get(), opened)
+                .map(inputs -> OpenWork.of(
+                        inputs.book(),
+                        inputs.records(),
+                        inputs.open(),
+                        untranslated(found.get(), opened, inputs, read)));
+    }
+
+    // The paragraphs export would write in the source language, by the call the writer makes; a book with no target
+    // language chosen has none yet.
+    private static int untranslated(
+            final Project project, final Document opened, final ProofreadInputs inputs, final ExportParts read) {
+        if (project.brief().targetLanguage() == null) {
+            log.debug("export openWork project={} untranslated=0: no target language", project.id());
+            return 0;
+        }
+        final EffectiveTargets targets = EffectiveTargets.ofStored(project, opened, inputs.records(), read.documents());
+        log.debug(
+                "export openWork project={} noTarget={} sourceFallbacks={} candidates={}",
+                project.id(),
+                targets.noTarget().size(),
+                targets.sourceFallbacks().size(),
+                targets.candidates().size());
+        return targets.untranslated();
     }
 
     private Result<ExportJob> newExportWith(
@@ -117,7 +140,6 @@ public final class ExportServiceImpl implements ExportService {
                 moves,
                 deferrals,
                 stores.glossary(),
-                stores.runs(),
-                stores.lexicon());
+                stores.runs());
     }
 }

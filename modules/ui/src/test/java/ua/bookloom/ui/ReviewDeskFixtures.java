@@ -55,7 +55,6 @@ public final class ReviewDeskFixtures {
                                 "[Earlier]",
                                 PromptSection.Origin.USER,
                                 List.of("one line → перший раніший рядок", "two lines → другий раніший рядок"))),
-                List.of(),
                 false);
         return ReviewFixtures.view("ch02.xhtml:6", "ch2 · p06", SegmentStatus.FLAGGED, List.of(), null, context);
     }
@@ -68,7 +67,6 @@ public final class ReviewDeskFixtures {
         final ContextSnapshot context = new ContextSnapshot(
                 "f00d",
                 List.of(new PromptSection("mapItems", "[Names]", PromptSection.Origin.USER, List.of("Hale → Гейл"))),
-                List.of(),
                 true);
         return ReviewFixtures.withFrame(
                 ReviewFixtures.view("ch05.xhtml:11", "ch5 · p12", SegmentStatus.FLAGGED, List.of(), null, context),

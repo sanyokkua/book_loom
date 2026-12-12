@@ -81,10 +81,12 @@ class ModelFormSaveTest extends ModelFormTestBase {
 
         save();
 
-        assertThat(stored(GEMMA).speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds))
-                .hasValue(2.5);
-        assertThat(stored(GEMMA).speedOf(CallKind.DRAFT).map(MeasuredSpeed::from))
-                .hasValue(MeasuredFrom.RUN);
+        assertThat(stored(GEMMA).secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(2.5);
+        assertThat(stored(GEMMA).secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::from)
+                .isEqualTo(MeasuredFrom.RUN);
         assertThat(stored(GEMMA).maxOutput()).isEqualTo(300);
     }
 

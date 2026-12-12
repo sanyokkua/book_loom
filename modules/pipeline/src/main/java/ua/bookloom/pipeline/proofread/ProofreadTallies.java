@@ -21,7 +21,6 @@ import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.pipeline.DialProfiles;
@@ -55,7 +54,6 @@ public final class ProofreadTallies implements ProofreadProgress {
     private final ProjectRepository projects;
     private final SegmentRepository segments;
     private final GlossaryRepository glossary;
-    private final LexiconRepository lexicon;
     private final DeferralRepository deferrals;
     private final DialProfiles profiles;
 
@@ -149,18 +147,17 @@ public final class ProofreadTallies implements ProofreadProgress {
         }
         final String projectId = project.id();
         return glossary.all(projectId)
-                .flatMap(entries -> lexicon.all(projectId)
-                        .flatMap(terms -> deferrals.open(projectId).map(waiting -> {
-                            final Map<String, SegmentRecord> byId = byId(records);
-                            final List<Deferral> left = unsettled(waiting, byId, entries, project, target);
-                            final Story story = new Story(
-                                    new MarkList.Book(brief, document, entries, terms),
-                                    byId,
-                                    segmentsOf(document),
-                                    BookMap.of(entries, terms, brief, document.units()),
-                                    batchSize);
-                            return rounds(story, MarkList.of(story.book(), records, left), coverage);
-                        })));
+                .flatMap(entries -> deferrals.open(projectId).map(waiting -> {
+                    final Map<String, SegmentRecord> byId = byId(records);
+                    final List<Deferral> left = unsettled(waiting, byId, entries, project, target);
+                    final Story story = new Story(
+                            new MarkList.Book(brief, document, entries),
+                            byId,
+                            segmentsOf(document),
+                            new BookMap(entries),
+                            batchSize);
+                    return rounds(story, MarkList.of(story.book(), records, left), coverage);
+                }));
     }
 
     // The run settles these before it lists the marks, so the tally lists the marks without them too.
@@ -196,18 +193,23 @@ public final class ProofreadTallies implements ProofreadProgress {
                 story);
     }
 
-    // Counted as the stage counts a Continue: the windows the round holds now, those already read with the
-    // fingerprint they have now, and the first one left.
+    // Counted as the stage counts its round (RoundCount): the windows the round holds now and those it read that a
+    // kept rewrite answered away, those already read, and the first one left.
     private static Optional<ProofreadTally> left(
             final int round, final List<ProofreadWindow> windows, final Story story) {
         final List<ProofreadWindow> unread =
                 windows.stream().filter(window -> !isRead(round, window, story)).toList();
-        log.debug("Proofread tally round={} windows={} left={}", round, windows.size(), unread.size());
+        log.debug("Proofread tally round={} planned={} left={}", round, windows.size(), unread.size());
         if (unread.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(new ProofreadTally(
-                round, windows.size(), windows.size() - unread.size(), windows.indexOf(unread.getFirst()) + 1));
+        final RoundCount count = RoundCount.of(
+                round,
+                windows,
+                unread,
+                story.byId(),
+                List.copyOf(story.segments().keySet()));
+        return Optional.of(new ProofreadTally(round, count.windows(), count.read(), count.next()));
     }
 
     private static boolean isRead(final int round, final ProofreadWindow window, final Story story) {

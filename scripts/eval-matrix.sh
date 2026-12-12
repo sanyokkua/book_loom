@@ -7,21 +7,35 @@
 # this script in scripts/gradle-lock.sh, or it waits for itself.
 # --suite book --book-file <path> --out-dir <dir> (BookRunEvalTest) translates one whole book and writes its outputs to <dir>
 # (BOOKLOOM_EVAL_SUITE=book, BOOKLOOM_EVAL_BOOK_FILE, BOOKLOOM_EVAL_OUT_DIR); it prints no table. Default timeout 24 h.
+# <dir> holds book text, so it must lie under the git-ignored .temporary_context/ (the script and the Java tests refuse
+# any other place, inside the checkout or outside it: every output stays inside the repository, as AGENTS.md says).
+# --suite panel --panel panel-en-uk|panel-ru-uk --out-dir <dir> (PanelEvalTest) runs both arms of the fixed real-book blind
+# panel, the app's production chain and a bare ask by the same model, and writes them to the eval history as the runs
+# panel-app and panel-plain (label = the panel id). It needs BOOKLOOM_PANEL_DIR (the owner folder holding
+# <panel>/book.<ext> and sample.json; checked first, before any model work) and passes BOOKLOOM_EVAL_PANEL and
+# BOOKLOOM_EVAL_OUT_DIR on; it prints no table, default timeout 24 h. Read the runs with scripts/eval-score.py blind
+# --complete and panel (docs/evaluation/panel.md). BOOKLOOM_LOG_LEVEL=TRACE raises the test log, which lands in
+# modules/pipeline/build/test-logs/test-<worker>.log.
+# --suite cal (JudgeCalibrationEvalTest) runs the local judge over the cal-1 items of the splits BOOKLOOM_EVAL_CAL_SPLITS
+# names (default dev); BOOKLOOM_EVAL_MODEL is the judge (default gemma4:26b-mlx), BOOKLOOM_EVAL_JUDGE_THINK=on turns its
+# thinking on, BOOKLOOM_EVAL_RUBRIC_FILE names a rubric being tuned. Score it with `eval-score.py calibrate --judge latest:cal`.
+# --suite bare-names (BareNamesEvalTest) asks the invented bare names of eval/datasets/bare-names through the production
+# name-knowledge stage and scores the rule; BOOKLOOM_EVAL_MODEL and BOOKLOOM_EVAL_REPEATS apply, no floor is asserted.
+# --suite proofread-judge (ProofreadJudgeEvalTest) has the judge compare two mini runs' Proofread rewrites pairwise:
+# BOOKLOOM_EVAL_JUDGE_A and BOOKLOOM_EVAL_JUDGE_B are the two runs' report.json files and BOOKLOOM_EVAL_JUDGE_OUT the JSON
+# file written (absolute paths); BOOKLOOM_EVAL_MODEL is the judge. These four print no table; their runs are in the history.
 # QUICK (15j.J16): --quick (BOOKLOOM_EVAL_QUICK=1) runs the fast subsets: the default suite sends only the ten cases of
 # QuickEval.PROMPT_CASES and skips the defects corpus, realrun only the cases marked "quick": true, names one invented book
 # (BOOKLOOM_EVAL_BOOK, mayday unless you set it), and sequence is replaced by mini (the script says so). --book-file <path>
 # builds a temporary one-file corpus directory (the book and its <name>.gold.json beside it) for BOOKLOOM_CORPUS_DIR, so
 # the names and gold suites run one owner book. The loop above it: scripts/probe.sh (one case), --quick, --suite mini, then
-# one full run per suite, and the 26b once at the end of a change (docs/DEVELOPMENT.md, "The fast loop").
-#   scripts/eval-matrix.sh [--only PREFIX] [--table-only] [--models "ollama:gemma4:e4b-mlx lmstudio:google/gemma-4-e4b"] [--all-models] [--quick] [--book-file PATH] [--out-dir DIR]
-#                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book] [--batch-sizes 4,8]
-#                          [--repeats K] [--pair en-uk|ru-uk] [--baseline-of SHA] [--summaries on|off]
+# one full run per suite, and the 26b once at the end of a change (docs/evaluation/eval-suites.md, "The fast loop").
+#   scripts/eval-matrix.sh [--only PREFIX] [--table-only] [--models "ollama:gemma4:e4b-nvfp4 lmstudio:google/gemma-4-e4b"] [--all-models] [--quick] [--book-file PATH] [--out-dir DIR]
+#                          [--langs all|fr,de,...] [--names transliterate|translate|keep_original] [--suite batch|realrun|sequence|prescan|terms|setup|retry|replay|recall|stability|gold|names|coref|mini|article|book|panel|cal|bare-names|proofread-judge] [--batch-sizes 4,8]
+#                          [--repeats K] [--pair en-uk|ru-uk] [--baseline-of SHA] [--panel panel-en-uk|panel-ru-uk]
 # Thinking is decided per model from its profile (redesign task 6.7), so the matrix has no reasoning switch. Batches go out
 # in one JSON format (redesign task 2.3: no format, notes or related-pairs switch is left).
 # Set BOOKLOOM_EVAL_LABEL to name the arm's side in the run's history folder.
-# --summaries on|off (BOOKLOOM_EVAL_CHAPTER_SUMMARIES, arm 6) forces the brief's chapter-summaries switch in the mini and
-# sequence runs; unset leaves it to the story shape, which those briefs leave unread, so summaries are on. The mini and
-# sequence reports carry, per repeat, what the chapter-summary gate kept and dropped (`summaryGate`).
 # --langs runs the per-language
 # mini-corpora (eval/languages/<tag>.json) instead of the English -> Ukrainian case set. --suite batch runs the batch
 # draft A/B instead (consecutive cases, sized as a job sizes its batches unless --batch-sizes fixes the sweep, through the JSON batch protocol; reports end in
@@ -46,26 +60,26 @@
 # The window is the model's reported context length capped at 16384 (as a run does) unless BOOKLOOM_EVAL_WINDOW is set.
 # --suite prescan|terms|setup|retry runs the model-call stages the other suites never reach (A4), each through
 # its production class on small invented fixtures (eval/stages/*.json; reports end in -<suite>.json): prescan = the glossary
-# name scan, terms = the recurring-term choice and the glossary review, setup = the file-name and Book Brief suggestions,
+# name scan, terms = the glossary review, setup = the file-name and Book Brief suggestions,
 # retry = the review desk's Retry.
 # One row per model and suite: share of cases right, calls, failed and repeated calls, refused answers.
 # --suite replay sends the calls of a real run's trace log again (BOOKLOOM_EVAL_REPLAY_LOG=<bookloom-trace.log[.gz]>; see
-# docs/DEVELOPMENT.md, replay): BOOKLOOM_EVAL_REPLAY_MODE=raw|fast, _MAX_BYTES, _LIMIT, _TARGET pass through the environment.
+# docs/evaluation/eval-suites.md, replay): BOOKLOOM_EVAL_REPLAY_MODE=raw|fast, _MAX_BYTES, _LIMIT, _TARGET pass through the environment.
 # --suite recall needs no model (15h.E2): it reads the owner's exported books under BOOKLOOM_RECALL_DIR (outside the
-# repository; docs/DEVELOPMENT.md, recall suite), runs every deterministic check and the final audit on each aligned
+# repository; docs/evaluation/eval-suites.md, recall suite), runs every deterministic check and the final audit on each aligned
 # segment, and prints recall and precision per detector and per defect class against each book's gold.jsonl. --models
 # is ignored; the report is build/reports/promptEval/recall.json.
 # --suite stability (15h.E3) runs the Book Brief suggestion and the glossary name review on one committed fixture book
 # (BOOKLOOM_EVAL_BOOK=<id>|all, default front-matter-converter) once per seed (BOOKLOOM_EVAL_SEEDS, default 1,2,3) for
 # every model, and prints each field's agreement across the seeds (target 80 % or more), its accuracy against the
 # book's gold, and the agreement of all models' answers pooled. --suite gold scores the same two steps on the owner's
-# books (BOOKLOOM_CORPUS_DIR holding <name>.gold.json files; docs/DEVELOPMENT.md, judgement evals).
-# --suite names (15i.E1) runs Names & style end to end (scan, prescan, review, translate, then the lexicon's scan, model
-# scan, review and suggest) through GlossaryService and LexiconService on the nine committed invented books
+# books (BOOKLOOM_CORPUS_DIR holding <name>.gold.json files; docs/evaluation/eval-suites.md, judgement evals).
+# --suite names (15i.E1) runs Names & style end to end (scan, prescan, review, translate) through GlossaryService
+# on the nine committed invented books
 # (BOOKLOOM_EVAL_BOOK=<id>|all) and, when BOOKLOOM_CORPUS_DIR is set, on every <name>.gold.json there (reports end in
 # -names.json). One row per model and book: gender % over the characters with five or more mentions, wrong-but-verified
 # genders, type %, the share of person clusters with one gender, spellings per cluster, junk kept, real names lost,
-# recurring terms right, calls and minutes. The per-model timeout defaults to 5400 s, as for sequence.
+# calls and minutes. The per-model timeout defaults to 5400 s, as for sequence.
 # --suite coref (15i.E2 with 15i.N4) sends each invented coreference window (eval/coref/windows.json) as one term-reading
 # call and scores the gender votes the reading keeps (reports end in -coref.json): one row per model with the windows
 # read right, the wrong votes, the abstentions and the wrong-vote rate (the gate is at most 5 %, else that model's votes
@@ -73,7 +87,7 @@
 # --suite mini (15j.J15) runs the invented 33-block EPUB (eval/datasets/mini-en/book.json, one block per defect seen so far) through the
 # names pass, the translation job, and scores each expectation of eval/datasets/mini-en/expectations.json
 # (reports end in -mini-<policy>.json): one row per model with the expectations met, the segments flagged, the calls and the
-# seconds, then the defects that missed. Measured: see docs/DEVELOPMENT.md. --names transliterate|translate|keep_original (default
+# seconds, then the defects that missed. Measured: see docs/evaluation/eval-suites.md. --names transliterate|translate|keep_original (default
 # transliterate, BOOKLOOM_EVAL_NAMES) is the brief's name policy and decides what the three brand expectations demand;
 # BOOKLOOM_EVAL_DIAL and BOOKLOOM_EVAL_WINDOW pass through.
 # --suite article (redesign 1.11, ArticleEvalTest) runs the English article of eval/datasets/article-gravity/ (Markdown,
@@ -92,7 +106,7 @@
 # Run single-flight and unattended, in this order, from a checkout whose src/main is that behaviour plus the group-1 seams.
 # The dial is BOOKLOOM_EVAL_DIAL (FAST, BALANCED or MAX; there is no --dial flag) and passes through. MODEL_TIMEOUT (seconds)
 # is raised because the default of 1500 s for mini (5400 s for sequence, per narrator mode) is too short for K = 3 repeats.
-# The first model of scripts/eval-models.txt is gemma4:e4b-mlx; the 26b is named with --models. The history label of a run is
+# The first model of scripts/eval-models.txt is gemma4:e4b-nvfp4 (the same model the committed baselines call gemma4:e4b-mlx); the 26b is named with --models. The history label of a run is
 # <pair>-<dial>-<policy> (sequence: en-uk-<dial>-<narrator>), so no two of these runs overwrite each other.
 #   export MODEL_TIMEOUT=14400
 #   for DIAL in FAST BALANCED MAX; do
@@ -106,13 +120,14 @@
 #   done
 # Then write each run into a committed baseline file (RUN is a glob over the history folder names; the model's ':' and '/'
 # are '_' there; refuses a run that is not version 2, has owner data or has no baselineOf):
-#   python3 scripts/eval-score.py baseline '*-mini-gemma4_e4b-mlx-ru-uk-balanced-TRANSLITERATE' \
-#     --out modules/pipeline/src/test/resources/eval/baseline/mini-ru-uk-gemma4_e4b-mlx-balanced.json
-#   (the same for mini-en-uk, each dial; sequence: '*-sequence-gemma4_e4b-mlx-en-uk-balanced-unset' and
-#    .../sequence-en-uk-gemma4_e4b-mlx-balanced.json; the 26b: model gemma4_26b-mlx.)
+#   python3 scripts/eval-score.py baseline '*-mini-gemma4_e4b-nvfp4-ru-uk-balanced-TRANSLITERATE' \
+#     --out modules/pipeline/src/test/resources/eval/baseline/mini-ru-uk-gemma4_e4b-nvfp4-balanced.json
+#   (the same for mini-en-uk, each dial; sequence: '*-sequence-gemma4_e4b-nvfp4-en-uk-balanced-unset' and
+#    .../sequence-en-uk-gemma4_e4b-nvfp4-balanced.json; the 26b: model gemma4_26b-mlx. The committed *_e4b-mlx-*
+#    baselines are the same model under its old tag.)
 # Gradle's output is kept in build/eval-matrix/<model>-<narrator>.log; its key lines are shown when a model fails.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 2
 
 OLLAMA_URL=${OLLAMA_URL:-http://localhost:11434}
 LMSTUDIO_URL=${LMSTUDIO_URL:-http://localhost:1234/v1}
@@ -122,7 +137,7 @@ LANGS=""
 SUITE=""
 BATCH_SIZES=""
 NAMES_POLICY=transliterate
-NARRATOR=unset
+NARRATOR="unset"
 NARRATOR_GENDER=male
 REPEATS=""
 PAIR=""
@@ -136,6 +151,22 @@ MODELS=$(grep -vE '^\s*(#|$)' scripts/eval-models.txt | head -n 1 | entries)
 QUICK=0
 BOOK_FILE=""
 OUT_DIR=""
+PANEL=""
+
+# The exports of a book run hold book text: the out dir is made, made absolute and exported, and it must lie under the
+# repository's git-ignored .temporary_context/ (the Java tests refuse any other place).
+check_out_dir() {
+  local repo abs
+  repo=$(pwd -P)
+  abs=$(python3 -I -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' "$OUT_DIR") || exit 2
+  case "$abs/" in
+    "$repo/.temporary_context/"*) ;;
+    *) echo "--out-dir $OUT_DIR is not under $repo/.temporary_context/; use a folder there (the exports hold book text)" >&2; exit 2 ;;
+  esac
+  mkdir -p "$abs" || exit 2
+  BOOKLOOM_EVAL_OUT_DIR=$(cd "$abs" && pwd -P) || exit 2
+  export BOOKLOOM_EVAL_OUT_DIR
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -145,6 +176,9 @@ while [ $# -gt 0 ]; do
     --quick) QUICK=1; shift ;;
     --book-file) BOOK_FILE=$2; shift 2 ;;
     --out-dir) OUT_DIR=$2; shift 2 ;;
+    --panel)
+      case "$2" in panel-en-uk|panel-ru-uk) PANEL=$2 ;; *) echo "--panel takes panel-en-uk or panel-ru-uk, not $2" >&2; exit 2 ;; esac
+      shift 2 ;;
     --table-only) TABLE_ONLY=1; shift ;;
     --langs) LANGS=$2; shift 2 ;;
     --suite) SUITE=$2; shift 2 ;;
@@ -159,14 +193,21 @@ while [ $# -gt 0 ]; do
       case "$2" in en-uk|ru-uk) PAIR=$2 ;; *) echo "--pair takes en-uk or ru-uk, not $2" >&2; exit 2 ;; esac
       shift 2 ;;
     --baseline-of) BASELINE_OF=$2; shift 2 ;;
-    --summaries)
-      case "$2" in on|off) export BOOKLOOM_EVAL_CHAPTER_SUMMARIES=$2 ;; *) echo "--summaries takes on or off, not $2" >&2; exit 2 ;; esac
-      shift 2 ;;
     *) echo "unknown argument $1" >&2; exit 2 ;;
   esac
 done
 
-[ -n "${BOOKLOOM_EVAL_CHAPTER_SUMMARIES:-}" ] && echo "-- chapter summaries: BOOKLOOM_EVAL_CHAPTER_SUMMARIES=$BOOKLOOM_EVAL_CHAPTER_SUMMARIES"
+# The panel suite fails fast, before any model, lms, ollama or gradle work.
+if [ "$SUITE" = panel ] && [ "$TABLE_ONLY" = 0 ]; then
+  [ -n "${BOOKLOOM_PANEL_DIR:-}" ] || { echo "--suite panel needs BOOKLOOM_PANEL_DIR (the owner folder holding <panel>/book.<ext> and sample.json)" >&2; exit 2; }
+  [ -n "$PANEL" ] || { echo "--suite panel needs --panel panel-en-uk or panel-ru-uk" >&2; exit 2; }
+  [ -d "$BOOKLOOM_PANEL_DIR" ] || { echo "BOOKLOOM_PANEL_DIR is not a directory: $BOOKLOOM_PANEL_DIR" >&2; exit 2; }
+  [ -n "$OUT_DIR" ] || { echo "--suite panel needs --out-dir (under .temporary_context/)" >&2; exit 2; }
+  BOOKLOOM_PANEL_DIR=$(cd "$BOOKLOOM_PANEL_DIR" && pwd -P) || exit 2
+  export BOOKLOOM_PANEL_DIR
+  export BOOKLOOM_EVAL_PANEL=$PANEL
+  check_out_dir
+fi
 
 if [ "$QUICK" = 1 ]; then
   export BOOKLOOM_EVAL_QUICK=1
@@ -179,7 +220,8 @@ fi
 if [ -n "$BOOK_FILE" ]; then
   [ -f "$BOOK_FILE" ] || { echo "--book-file: no such file $BOOK_FILE" >&2; exit 2; }
   BOOK_FILE=$(cd "$(dirname "$BOOK_FILE")" && pwd)/$(basename "$BOOK_FILE")
-  CORPUS_TMP=$(mktemp -d)
+  mkdir -p build/tmp
+  CORPUS_TMP=$(mktemp -d "$PWD/build/tmp/eval-corpus.XXXXXX")
   trap 'rm -rf "$CORPUS_TMP"' EXIT
   ln -s "$BOOK_FILE" "$CORPUS_TMP/$(basename "$BOOK_FILE")"
   gold="${BOOK_FILE%.*}.gold.json"
@@ -193,14 +235,19 @@ fi
 
 if [ "$SUITE" = book ]; then
   { [ -n "$BOOK_FILE" ] && [ -n "$OUT_DIR" ]; } || { echo "--suite book needs --book-file and --out-dir" >&2; exit 2; }
-  mkdir -p "$OUT_DIR"
-  export BOOKLOOM_EVAL_OUT_DIR=$(cd "$OUT_DIR" && pwd)
+  check_out_dir
   MATRIX_TESTS='*BookRunEvalTest'
 fi
+case "$SUITE" in
+  panel) MATRIX_TESTS='*PanelEvalTest' ;;
+  cal) MATRIX_TESTS='*JudgeCalibrationEvalTest' ;;
+  bare-names) MATRIX_TESTS='*BareNamesEvalTest' ;;
+  proofread-judge) MATRIX_TESTS='*ProofreadJudgeEvalTest' ;;
+esac
 export MATRIX_TESTS="${MATRIX_TESTS:-}"
 
 REPORTS=modules/pipeline/build/reports/promptEval
-if [ "$SUITE" = book ]; then DEFAULT_TIMEOUT=86400; elif [ "$SUITE" = sequence ] || [ "$SUITE" = names ] || [ "$SUITE" = article ]; then DEFAULT_TIMEOUT=5400; else DEFAULT_TIMEOUT=1500; fi
+if [ "$SUITE" = book ] || [ "$SUITE" = panel ]; then DEFAULT_TIMEOUT=86400; elif [ "$SUITE" = sequence ] || [ "$SUITE" = names ] || [ "$SUITE" = article ]; then DEFAULT_TIMEOUT=5400; else DEFAULT_TIMEOUT=1500; fi
 
 # One (suite x model) Gradle run with its watchdog; it runs under scripts/gradle-lock.sh (see gradle_locked), so the
 # timeout counts only the time Gradle really holds the lock, not the wait in the queue.
@@ -341,10 +388,10 @@ if sys.argv[2] == "sequence":
         g = lambda k, r=r: r.get(k, 0)
         print("%-30s %-6s %-8s %5d %7.2f %6d %7d %7d %6d %6d %6d %5.1f%% %7d %6.1f%% %6.2f %7.2f" % (r.get("model", "?"), r.get("narrator", "?"), r.get("dial", "?"), g("segments"), g("renderingsPerTerm"), g("nameVariants"), g("genderSlips"), g("englishLeftovers"), g("quoteFailures"), g("asciiQuotes"), g("mixedScript"), 100.0 * g("flagged") / max(1, g("segments")), g("flaggedWithoutTarget"), 100 * g("batchFallbackRate"), g("callsPerSegment"), g("secondsPerSegment")))
     print()
-    print("%-30s %-6s %7s %7s %8s %8s %8s %8s %8s %8s  %s" % ("model", "narr", "hard0", "leaked", "revTrunc", "claimed", "domin%", "learned", "cover", "LTCR-1", "per term: distinct renderings (dominant share)"))
+    print("%-30s %-6s %7s %7s %8s %8s %8s  %s" % ("model", "narr", "hard0", "leaked", "revTrunc", "domin%", "LTCR-1", "per term: distinct renderings (dominant share)"))
     for r in runs:
-        print("%-30s %-6s %7d %7d %8d %8d %7.0f%% %8d %7.0f%% %7.1f%%  %s" % (r.get("model", "?"), r.get("narrator", "?"), r.get("hardGateFailuresRound0", 0), r.get("leakedProtocol", 0), r.get("reviewerTruncated", 0), r.get("termClaimedWrong", 0), 100 * r.get("dominantShareMean", 0), r.get("learned", 0), 100 * r.get("learnedCoverage", 0), 100 * r.get("ltcr1", 0), " ".join("%s=%d(%.0f%%)" % (t.get("term", "?"), t.get("distinct", 0), 100 * t.get("dominantShare", 0)) for t in r.get("terms", []))))
-    print("(rend/tm: mean distinct renderings per fixture term, 1.00 is ideal; gender: narrator slips in the first-person chapters; hard0: segments whose first round failed a hard gate; claimed: terms sharing a learned rendering; LTCR-1: the share of a term's or name's later occurrences that carry the rendering its first one had, DelTA's consistency metric)")
+        print("%-30s %-6s %7d %7d %8d %7.0f%% %7.1f%%  %s" % (r.get("model", "?"), r.get("narrator", "?"), r.get("hardGateFailuresRound0", 0), r.get("leakedProtocol", 0), r.get("reviewerTruncated", 0), 100 * r.get("dominantShareMean", 0), 100 * r.get("ltcr1", 0), " ".join("%s=%d(%.0f%%)" % (t.get("term", "?"), t.get("distinct", 0), 100 * t.get("dominantShare", 0)) for t in r.get("terms", []))))
+    print("(rend/tm: mean distinct renderings per fixture term, 1.00 is ideal; gender: narrator slips in the first-person chapters; hard0: segments whose first round failed a hard gate; LTCR-1: the share of a term's or name's later occurrences that carry the rendering its first one had, DelTA's consistency metric)")
     sys.exit(0)
 if sys.argv[2] == "article":
     print("%-36s %-6s %-8s %5s %6s %7s %7s %6s %8s  %s" % ("model", "target", "dial", "segs", "flag", "flag%", "spans%", "calls", "seconds", "lost spans"))
@@ -352,15 +399,18 @@ if sys.argv[2] == "article":
         print("%-36s %-6s %-8s %5d %6d %6.1f%% %6.1f%% %6d %8.0f  %s" % (r.get("model", "?"), r.get("target", "?"), r.get("dial", "?"), r.get("segments", 0), r.get("flagged", 0), 100 * r.get("flaggedRate", 0), 100 * r.get("protectedSpansKept", 0), r.get("calls", 0), r.get("elapsedSeconds", 0), " ".join(r.get("protectedSpansLost", []))))
     sys.exit(0)
 if sys.argv[2] == "names":
-    print("%-30s %-32s %7s %6s %6s %9s %6s %5s %5s %9s %5s %6s %7s" % ("model", "book", "gender", "wrongV", "type", "cluster1G", "spell", "junk", "lost", "termsOK", "promo", "calls", "minutes"))
+    print("%-30s %-32s %7s %6s %6s %9s %6s %5s %5s %6s %7s" % ("model", "book", "gender", "wrongV", "type", "cluster1G", "spell", "junk", "lost", "calls", "minutes"))
     for r in (r for r in reports if r.get("suite") == "names"):
         for b in r["books"]:
             s = b.get("score")
             if s is None:
                 print("%-30s %-32s error %s" % (r["model"][-30:], b["book"][-32:], b.get("error")))
                 continue
-            print("%-30s %-32s %6.0f%% %6d %5.0f%% %8.0f%% %6d %5d %5d %4d/%-4d %5d %6d %7.1f" % (r["model"][-30:], b["book"][-32:], 100 * s["genderAccuracy"], s["wrongButVerified"], 100 * s["typeAccuracy"], 100 * s["clusterRate"], max(s["spellings"].values(), default=0), s["junkKept"], s["realNamesLost"], s["recurringKept"], s["recurringKept"] + s["recurringDropped"], s.get("recurringPromoted", 0), s["calls"], s["minutes"]))
-    print("(gender: share of characters with five or more mentions that ended with the gold gender; wrongV: a wrong gender not marked suggested; cluster1G: person clusters holding one gender; spell: most spellings of one person's name, 1 is ideal; junk: gold junk left in the glossary; lost: real names missing; termsOK: gold recurring terms kept of those to keep; promo: of the ones not kept, how many became glossary entries)")
+            print("%-30s %-32s %6.0f%% %6d %5.0f%% %8.0f%% %6d %5d %5d %6d %7.1f" % (r["model"][-30:], b["book"][-32:], 100 * s["genderAccuracy"], s["wrongButVerified"], 100 * s["typeAccuracy"], 100 * s["clusterRate"], max(s["spellings"].values(), default=0), s["junkKept"], s["realNamesLost"], s["calls"], s["minutes"]))
+    print("(gender: share of characters with five or more mentions that ended with the gold gender; wrongV: a wrong gender not marked suggested; cluster1G: person clusters holding one gender; spell: most spellings of one person's name, 1 is ideal; junk: gold junk left in the glossary; lost: real names missing)")
+    sys.exit(0)
+if sys.argv[2] in ("cal", "bare-names", "proofread-judge", "panel"):
+    print("%s runs written to the eval history; read them with scripts/eval-score.py" % sys.argv[2])
     sys.exit(0)
 if sys.argv[2] == "book":
     print("book run finished; its outputs are in the --out-dir")
@@ -434,7 +484,7 @@ if sys.argv[2] in STAGES:
         for r in fields:
             print("%-36s " % r["model"] + " ".join("%*s" % (len(n), "n/a" if r["perField"].get(n) is None else "%.0f%%" % (100 * r["perField"][n])) for n in names))
     sys.exit(0)
-rows = [r for r in reports if r.get("suite") not in ("batch", "realrun", "sequence", "recall", "stability", "gold", "names", "coref", "mini", "article", "book") + STAGES]
+rows = [r for r in reports if r.get("suite") not in ("batch", "realrun", "sequence", "recall", "stability", "gold", "names", "coref", "mini", "article", "book", "cal", "bare-names", "proofread-judge", "panel-app", "panel-plain") + STAGES]
 cols = ["parse", "gate", "script", "marker", "injection"]
 print("%-36s %-8s " % ("model", "rules") + " ".join("%7s" % c[:7] for c in cols) + "  ok")
 for r in rows:

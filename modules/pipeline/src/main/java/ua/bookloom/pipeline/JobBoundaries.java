@@ -120,12 +120,12 @@ final class JobBoundaries implements RunBoundaries {
         forgetSkip();
         final BoundaryDecision decision = control.failureBoundary(error);
         if (decision.cancelled()) {
-            return Optional.of(new RunEnd(JobState.CANCELLED, null));
+            return Optional.of(new RunEnd(JobState.CANCELLED, null, null));
         }
         final PauseReason reason = decision.pauseReason();
         if (reason == null) {
             log.debug("Ending the run on a provider error code={}: pausing on an error is off", error.code());
-            return Optional.of(new RunEnd(JobState.FAILED, error));
+            return Optional.of(new RunEnd(JobState.FAILED, error, null));
         }
         JobPauseLogger.recoveryPause(error, reason, progress);
         // A pause the person asked for is theirs even when an error arrived with it: only an error pause wakes itself.
@@ -146,8 +146,7 @@ final class JobBoundaries implements RunBoundaries {
             final JobProgress progress,
             final FailingStep step,
             final boolean automatic) {
-        return new Paused(
-                reason, error, progress, step.segmentId(), step.pauses(), step.pausesBeforeFlagging(), automatic);
+        return new Paused(reason, error, progress, step.segmentId(), automatic);
     }
 
     private void forgetSkip() {
@@ -158,7 +157,7 @@ final class JobBoundaries implements RunBoundaries {
 
     private Optional<RunEnd> honor(final BoundaryDecision decision, final JobProgress progress) {
         if (decision.cancelled()) {
-            return Optional.of(new RunEnd(JobState.CANCELLED, null));
+            return Optional.of(new RunEnd(JobState.CANCELLED, null, null));
         }
         final PauseReason reason = decision.pauseReason();
         if (reason == null) {
@@ -174,14 +173,14 @@ final class JobBoundaries implements RunBoundaries {
         final String segmentId = paused.error() == null ? paused.segmentId() : null;
         final Result<Integer> flushed = pending.flush();
         if (flushed.isErr()) {
-            return Optional.of(new RunEnd(JobState.FAILED, Objects.requireNonNull(flushed.error(), ERROR)));
+            return Optional.of(new RunEnd(JobState.FAILED, Objects.requireNonNull(flushed.error(), ERROR), null));
         }
         recorder.paused();
         emit.accept(paused);
         final PauseWait wait = automatic ? recovery.await(paused) : control.awaitPause();
         if (wait == PauseWait.CANCELLED) {
             log.info("Translation job stopped after pause reason={}", paused.reason());
-            return Optional.of(new RunEnd(JobState.CANCELLED, null));
+            return Optional.of(new RunEnd(JobState.CANCELLED, null, null));
         }
         log.info("Translation job resumed after pause reason={}", paused.reason());
         recorder.resumed();
@@ -196,7 +195,7 @@ final class JobBoundaries implements RunBoundaries {
     private Optional<RunEnd> reread(final String segmentId) {
         final Result<Optional<SegmentRecord>> read = segments.find(projectId, segmentId);
         if (read.isErr()) {
-            return Optional.of(new RunEnd(JobState.FAILED, Objects.requireNonNull(read.error(), ERROR)));
+            return Optional.of(new RunEnd(JobState.FAILED, Objects.requireNonNull(read.error(), ERROR), null));
         }
         final Optional<SegmentRecord> record = Objects.requireNonNull(read.data(), "record");
         log.debug(

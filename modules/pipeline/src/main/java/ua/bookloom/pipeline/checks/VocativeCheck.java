@@ -7,14 +7,14 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.pipeline.glossary.KeyTermScan;
+import ua.bookloom.pipeline.glossary.StopWords;
 import ua.bookloom.pipeline.lexicon.AlternationGuard;
 
 /**
  * Whether a glossary name the source calls out — set off by a comma at the start or end of a sentence, {@code Dane, you
  * never listen} / {@code you never listen, Dane?} — is still in the target. A name in that position is the easiest to
  * lose: the sentence reads whole without it, so no length check notices. The name may be declined, so the target is
- * held to the same stem match the lexicon uses. Blocking.
+ * held to the stem match of {@link ua.bookloom.pipeline.lexicon.TermMatch}. Blocking.
  */
 @Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
@@ -60,7 +60,7 @@ final class VocativeCheck {
     private static boolean isCalledOutName(
             final String term, final String rendering, final String source, @Nullable final String sourceLanguage) {
         return isName(term)
-                && !KeyTermScan.isTitle(term, sourceLanguage)
+                && !StopWords.isTitle(term, sourceLanguage)
                 && !rendering.isEmpty()
                 && isCalledOut(source, term);
     }
@@ -73,7 +73,8 @@ final class VocativeCheck {
                 .toList();
     }
 
-    // Only a capitalised term is a name: a title or a common word (master, sir) is the lexicon's, and its drift is not
+    // Only a capitalised term is a name: a title or a common word (master, sir) is no glossary name, and its drift is
+    // not
     // a loss.
     private static boolean isName(final String term) {
         return !term.isEmpty() && Character.isUpperCase(term.codePointAt(0));

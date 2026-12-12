@@ -174,19 +174,6 @@ class GlossaryGenderOriginServiceTest {
                 .containsExactly(tuple(TermType.CHARACTER, Gender.FEMALE, was));
     }
 
-    // IF an import dropped the "first-name list already tried" flag, THEN a gender the person reset to unknown would be
-    // suggested again at the next run start.
-    @Test
-    void importCsv_rowWithUnknownGender_overAGenderThePersonResetKeepsTheTriedFlag() throws IOException {
-        service.add(holding(Origin.USER, Gender.MALE, "Wren").withGender(Gender.UNKNOWN));
-
-        service.importCsv(PROJECT, write(HEADER, "Wren,,character,unknown,false"));
-
-        assertThat(service.entries(PROJECT).data())
-                .extracting(GlossaryEntry::gender, GlossaryEntry::genderOrigin, GlossaryEntry::genderSeedTried)
-                .containsExactly(tuple(Gender.UNKNOWN, null, true));
-    }
-
     // The file keeps today's five columns and no origin: the origin of an export is lost, and every gender read back
     // is the person's.
     @Test

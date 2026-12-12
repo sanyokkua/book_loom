@@ -21,7 +21,7 @@ class ProtectedSpansAutoSourceTest {
     private static ProtectedMask autoMask(
             final String masked, final @Nullable String pairLanguage, final ForeignPassagePolicy policy) {
         final List<PlaceholderPair> pairs = List.of(ProtectedSpansFixtures.pair(0, 1, pairLanguage));
-        return ProtectedSpans.mask(ProtectedSpansFixtures.segment(masked, pairs), null, policy, List.of());
+        return ProtectedSpans.mask(ProtectedSpansFixtures.segment(masked, pairs), null, null, policy, List.of());
     }
 
     // IF a Cyrillic run in a Latin book reached the model, THEN it would be translated although the book marks it.
@@ -83,7 +83,7 @@ class ProtectedSpansAutoSourceTest {
         final List<PlaceholderPair> pairs = List.of(ProtectedSpansFixtures.pair(0, 1, null));
 
         final ProtectedMask mask = ProtectedSpans.mask(
-                ProtectedSpansFixtures.segment(masked, pairs), "en", ForeignPassagePolicy.KEEP, List.of());
+                ProtectedSpansFixtures.segment(masked, pairs), "en", null, ForeignPassagePolicy.KEEP, List.of());
 
         assertThat(mask.maskedText()).isEqualTo(masked);
     }

@@ -33,6 +33,8 @@ class TranslatingSummaryStripEstimateTest {
                 142,
                 0,
                 0,
+                0,
+                0,
                 new ModelChoice("Ollama", "gemma4:e4b", true),
                 Controls.of(RunState.IDLE, false, false),
                 null,

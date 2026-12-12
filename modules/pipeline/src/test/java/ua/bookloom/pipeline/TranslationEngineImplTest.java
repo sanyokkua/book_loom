@@ -29,7 +29,6 @@ import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.persistence.memory.InMemoryProviderConfigs;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
 
 /** Covers the public engine boundary: the job it creates runs over the stored project it is asked for. */
@@ -136,8 +135,7 @@ class TranslationEngineImplTest {
                 new RunChecks(
                         TranslationJobTestSupport.qualityLoop(),
                         Guice.createInjector(new DocumentModule()).getInstance(SentenceSplitter.class),
-                        ProofreadFixture.over(project),
-                        WordValidator.none()),
+                        ProofreadFixture.over(project)),
                 new RunPacing(Clock.systemUTC(), new UuidIdSource(), RecoveryTimer.REAL),
                 new RunLogSources(CallLedger.none(), providers));
     }

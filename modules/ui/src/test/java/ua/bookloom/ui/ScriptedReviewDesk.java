@@ -20,7 +20,6 @@ import ua.bookloom.api.pipeline.ReviewCounts;
 import ua.bookloom.api.pipeline.ReviewDesk;
 import ua.bookloom.api.pipeline.ReviewFilter;
 import ua.bookloom.api.pipeline.SegmentView;
-import ua.bookloom.api.pipeline.SuspiciousSegment;
 import ua.bookloom.api.pipeline.TitleOrigin;
 import ua.bookloom.api.project.SegmentRecord;
 
@@ -40,6 +39,7 @@ public final class ScriptedReviewDesk implements ReviewDesk {
     private volatile @Nullable Result<ReviewCounts> countsView;
     private volatile @Nullable OriginalTitle originalTitleView;
     private volatile @Nullable CountDownLatch acceptGate;
+    private volatile @Nullable CountDownLatch countsGate;
     private final CountDownLatch acceptEntered = new CountDownLatch(1);
     private volatile @Nullable CountDownLatch retryGate;
     private final List<JobEvent> retryAnnouncements = new CopyOnWriteArrayList<>();
@@ -96,6 +96,19 @@ public final class ScriptedReviewDesk implements ReviewDesk {
     /** Lets the held {@code retry} answer; a no-op when none is held. */
     public void releaseRetry() {
         final CountDownLatch held = retryGate;
+        if (held != null) {
+            held.countDown();
+        }
+    }
+
+    /** From now on {@code counts} blocks before it answers until {@link #releaseCounts()}, as a whole-book read would. */
+    public void holdCounts() {
+        countsGate = new CountDownLatch(1);
+    }
+
+    /** Lets the held {@code counts} answer; a no-op when none is held. */
+    public void releaseCounts() {
+        final CountDownLatch held = countsGate;
         if (held != null) {
             held.countDown();
         }
@@ -204,17 +217,13 @@ public final class ScriptedReviewDesk implements ReviewDesk {
 
     @Override
     public Result<ReviewCounts> counts(final String projectId) {
+        await(countsGate);
         final Result<ReviewCounts> view = countsView;
         if (view != null) {
             calls.add("counts(" + projectId + ")");
             return view;
         }
         return answer("counts(" + projectId + ")");
-    }
-
-    @Override
-    public Result<List<SuspiciousSegment>> audit(final String projectId) {
-        return answer("audit(" + projectId + ")");
     }
 
     private static void await(final @Nullable CountDownLatch held) {

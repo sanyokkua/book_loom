@@ -5,9 +5,11 @@ import static ua.bookloom.ui.ThemeTestSupport.onFx;
 import com.google.inject.Injector;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.TabPane;
 import org.testfx.util.WaitForAsyncUtils;
+import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.ModelSettings;
 import ua.bookloom.api.llm.ProviderVerifier;
 import ua.bookloom.api.llm.TemperatureChoice;
@@ -71,13 +73,14 @@ final class SettingsPreparations {
         WaitForAsyncUtils.waitForFxEvents();
     }
 
-    /** Selects the Models tab over one stored model and waits until the model is read. */
+    /** Makes one stored model the current one, selects the Models tab and waits until the model is read. */
     void openTheModelsTab() throws TimeoutException {
         awaitProviders();
         ((ScriptedModelSettings) injector.getInstance(ModelSettingsRepository.class))
                 .put(ModelSettings.defaults("ollama", "gemma4:e4b"));
         final ModelForm form = injector.getInstance(ModelForm.class);
         onFx(() -> {
+            injector.getInstance(SettingsViewModel.class).adopt(new ModelSelection("ollama", "gemma4:e4b"));
             final TabPane tabs =
                     (TabPane) injector.getInstance(AppShellView.class).root().lookup("#settings-tabs");
             tabs.getSelectionModel().select(1);
@@ -116,12 +119,22 @@ final class SettingsPreparations {
         WaitForAsyncUtils.waitForFxEvents();
     }
 
-    /** Opens the connection details, the way Change model does. */
-    void openTheFold() {
+    /** Chooses a model of the saved provider and opens the connection details, so the facts stand under the picker. */
+    void openTheFold() throws TimeoutException {
+        awaitProviders();
         onFx(() -> {
+            injector.getInstance(SettingsViewModel.class).adopt(new ModelSelection("ollama", "gemma4:e4b"));
             injector.getInstance(ProviderForm.class).openFoldAt(ProviderForm.Spot.MODEL);
             return null;
         });
+        WaitForAsyncUtils.waitFor(
+                WAIT_SECONDS,
+                TimeUnit.SECONDS,
+                () -> onFx(() -> {
+                    final Node found =
+                            injector.getInstance(AppShellView.class).root().lookup("#models-found");
+                    return found != null && found.isVisible();
+                }));
         WaitForAsyncUtils.waitForFxEvents();
     }
 

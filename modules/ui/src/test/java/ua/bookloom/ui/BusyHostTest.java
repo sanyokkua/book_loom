@@ -14,6 +14,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
@@ -106,16 +107,17 @@ class BusyHostTest extends ShellTestBase {
 
     // IF the dialog did not read the tracker, THEN the person would see a spinner with nothing said about the work.
     @Test
-    void card_workWithProgressAndDetails_showsStepFractionAndDetails() throws TimeoutException {
+    void card_workWithStepTextAndDetails_showsStepAndDetails() throws TimeoutException {
         final ActivityTracker.Handle export = begin(ActivityKind.EXPORT, true);
         onFx(() -> {
-            export.progress(1, 4, "Checking paragraphs");
+            export.indeterminate("Checking paragraphs");
             export.details(List.of(new Activity.Detail("Model", "gemma"), new Activity.Detail("File", "b.epub")));
         });
         awaitCard();
 
         assertThat(text("progress-purpose")).isEqualTo("Checking paragraphs");
-        assertThat(((ProgressBar) required("progress-bar")).getProgress()).isEqualTo(0.25);
+        assertThat(((ProgressBar) required("progress-bar")).getProgress())
+                .isEqualTo(ProgressIndicator.INDETERMINATE_PROGRESS);
         assertThat(text("progress-details")).isEqualTo("Model gemma · File b.epub");
     }
 

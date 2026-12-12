@@ -25,7 +25,7 @@ import ua.bookloom.ui.state.BookBriefViewModel;
 import ua.bookloom.ui.state.NamesStyleViewModel;
 
 /**
- * The one button above both cards of Names &amp; style that prepares the names and the recurring terms in one pass,
+ * The one button above the glossary of Names &amp; style that prepares the names in one pass,
  * with "Confirm suggested genders" beside it, and the plan's estimate for the brief's dial under it. While it runs the
  * shared progress dialog shows the progress, and that dialog's Cancel is the pass's Stop; the pass changes nothing when
  * stopped. The estimate is asked of the port again when a change of the dial has been saved, since the port reads the

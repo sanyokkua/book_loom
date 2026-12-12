@@ -28,7 +28,6 @@ final class WindowBlocks {
             body.addAll(lines.suggested());
             section(sections, words.get(BlockWords.MAP_SUGGESTED), body);
         }
-        section(sections, words.get(BlockWords.MAP_LEXICON), lines.lexicon());
         return String.join("\n\n", sections);
     }
 

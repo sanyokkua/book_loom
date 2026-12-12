@@ -26,18 +26,6 @@ public final class TypographyNormalizer {
     private static final Pattern THREE_DOTS = Pattern.compile("\\.{3}");
 
     /**
-     * Normalises one target text.
-     *
-     * @param maskedText a target with its {@code ⟦gN⟧} tokens in place
-     * @param targetLanguage the BCP 47 tag of the language the text is written in; a language with no line in the
-     *     typography and quote tables gets the neutral treatment, which leaves quote marks alone
-     * @return the text and what was changed in it; the same text with nothing counted when it was already right
-     */
-    public static Normalisation normalise(final String maskedText, final String targetLanguage) {
-        return normalise("", maskedText, targetLanguage);
-    }
-
-    /**
      * Normalises one target text, with its source at hand for the speech rewrites that compare the two.
      *
      * @param maskedSource the segment's masked source; empty when unknown, which turns off the rewrites that need it
@@ -47,29 +35,10 @@ public final class TypographyNormalizer {
      */
     public static Normalisation normalise(
             final String maskedSource, final String maskedText, final String targetLanguage) {
-        return normalise(maskedSource, maskedText, targetLanguage, TypographyChoices.DEFAULTS);
-    }
-
-    /**
-     * Normalises one target text with the Brief's apostrophe and quote-style keys applied.
-     *
-     * @param maskedSource the segment's masked source; empty when unknown, which turns off the rewrites that need it
-     * @param maskedText a target with its {@code ⟦gN⟧} tokens in place
-     * @param targetLanguage the BCP 47 tag of the language the text is written in
-     * @param choices the Brief's keys; a null key falls back to the language's own default
-     * @return the text and what was changed in it
-     */
-    public static Normalisation normalise(
-            final String maskedSource,
-            final String maskedText,
-            final String targetLanguage,
-            final TypographyChoices choices) {
         Objects.requireNonNull(maskedSource, "maskedSource");
         Objects.requireNonNull(maskedText, "maskedText");
         Objects.requireNonNull(targetLanguage, "targetLanguage");
-        Objects.requireNonNull(choices, "choices");
-        final TypographyRules rules =
-                TypographyRules.forLanguage(targetLanguage).with(choices);
+        final TypographyRules rules = TypographyRules.forLanguage(targetLanguage);
         final Edit stress = StressStrip.apply(maskedText, targetLanguage);
         final Edit quotes = QuoteStyler.apply(stress.text(), rules.quotes());
         final Edit spaces = OutsideTokens.replaceAll(quotes.text(), spacePattern(rules), "");

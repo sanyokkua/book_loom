@@ -27,16 +27,25 @@ class ResponsiveGuardTest {
     private static final Pattern DOUBLE_CONSTANT = Pattern.compile("static final double (\\w+)\\s*=");
     private static final List<String> THRESHOLD_PARTS = List.of("BREAKPOINT", "SIDE_BY_SIDE");
     private static final List<String> THRESHOLD_ENDINGS = List.of("_BELOW", "_AT");
-    private static final Map<String, String> SIZING_ONLY = Map.of(
-            "control/LayoutClass.java", "the one responsive mechanism",
-            "control/Wrapped.java", "gives a wrapping label the height of its lines; changes no arrangement",
-            "control/Overrun.java", "shows a tooltip while a label is cut; changes no arrangement",
-            "ModalHost.java", "sizes the dialog card to the window",
-            "BusyHost.java", "sizes the progress card to the window",
-            "control/LiveCallPanel.java", "the list takes a fixed share of its split",
-            "screen/ReviewDeskCard.java", "the list takes a fixed share of its split",
-            "screen/StructureSegmentCell.java", "wraps a segment's text at the cell's width",
-            "screen/TermTables.java", "lets a table narrower than its columns' minimums scroll across; no arrangement");
+    private static final Map<String, String> SIZING_ONLY = Map.ofEntries(
+            Map.entry("control/LayoutClass.java", "the one responsive mechanism"),
+            Map.entry("control/Wrapped.java", "gives a wrapping label the height of its lines; changes no arrangement"),
+            Map.entry("control/Overrun.java", "shows a tooltip while a label is cut; changes no arrangement"),
+            Map.entry("ModalHost.java", "sizes the dialog card to the window"),
+            Map.entry("BusyHost.java", "sizes the progress card to the window"),
+            Map.entry("screen/ReviewDeskCard.java", "the list takes a fixed share of its split"),
+            Map.entry("screen/StructureSegmentCell.java", "wraps a segment's text at the cell's width"),
+            Map.entry(
+                    "screen/TermTables.java",
+                    "lets a table narrower than its columns' minimums scroll across; no arrangement"),
+            Map.entry(
+                    "screen/RenderingsFold.java",
+                    "the header beside the fold's arrow takes the fold's width; no arrangement"),
+            Map.entry(
+                    "control/BannerSlot.java", "leaves the content's scroll bar width out of its own; no arrangement"),
+            Map.entry(
+                    "control/ResultColumns.java",
+                    "keeps the results headings clear of the list's scroll bar width; no arrangement"));
 
     // IF a screen measured a width and switched its own layout, THEN two widgets would decide the same thing two ways.
     @Test

@@ -13,9 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.CallKind;
-import ua.bookloom.pipeline.glossary.LexiconReadingSchema;
 import ua.bookloom.pipeline.glossary.NameKnowledgeSchema;
-import ua.bookloom.pipeline.glossary.TermChoiceSchema;
 import ua.bookloom.pipeline.glossary.TermReadingSchema;
 import ua.bookloom.pipeline.setup.BookKnowledgeSchema;
 import ua.bookloom.pipeline.setup.BriefSuggestionSchema;
@@ -78,16 +76,6 @@ public enum PromptName {
             null,
             new Slots(Set.of("instruction"), Set.of("rules"))),
 
-    /** The Fast dial's choice among recurring words (15i.N7): keep or drop, a batch of candidates a call. */
-    TERM_CHOICE(
-            "term-choice",
-            CallKind.TERM_CHOICE,
-            "term-choice",
-            TermChoiceSchema.SCHEMA,
-            new Temperatures(0.1, null),
-            null,
-            new Slots(Set.of(TERMS), Set.of())),
-
     /**
      * The most probable gender and kind of bare names, with no book text (design D5): a batch of names a call, at
      * temperature zero because the same name must get the same answer.
@@ -149,9 +137,6 @@ public enum PromptName {
     /** The reading of one glossary term in numbered windows from across the book (15i.N4); one term per call. */
     TERM_READING(PreparationSlots.reading("windows"), "term-reading", TermReadingSchema.SCHEMA),
 
-    /** The reading of one recurring term in numbered windows from across the book (15i.N7); one term per call. */
-    LEXICON_READING(PreparationSlots.LEXICON, "lexicon-reading", LexiconReadingSchema.SCHEMA),
-
     /** At Max, one term's disagreeing reading calls summed up in one call (15i.N5). */
     TERM_SUMMARY(new Slots(Set.of("term", "calls"), Set.of()), "term-summary", TermReadingSchema.SUMMARY),
 
@@ -189,21 +174,7 @@ public enum PromptName {
             SuggestTargetsSchema.SCHEMA,
             new Temperatures(0.1, null),
             null,
-            new Slots(Set.of(TERMS, TARGET_LANGUAGE, "nameRule"), Set.of(STYLE_SHEET, EXAMPLES, LANGUAGE_RULES))),
-
-    /**
-     * The summary of one finished chapter (design D10), an analysis call: the chapter's source, or one part of a long
-     * chapter with the part before it summarised, and the names the chapter holds, answered with two or three sentences
-     * in the target language.
-     */
-    CHAPTER_SUMMARY(
-            "chapter-summary",
-            CallKind.CHAPTER_SUMMARY,
-            ChapterSummarySchema.FORMAT_NAME,
-            ChapterSummarySchema.SCHEMA,
-            new Temperatures(0.2, null),
-            null,
-            new Slots(Set.of("chapterSource", TARGET_LANGUAGE), Set.of("mapLines", "previousPart", "correction")));
+            new Slots(Set.of(TERMS, TARGET_LANGUAGE, "nameRule"), Set.of(STYLE_SHEET, EXAMPLES, LANGUAGE_RULES)));
 
     /**
      * The temperatures of a call.
@@ -281,11 +252,6 @@ public enum PromptName {
             throw new IllegalArgumentException(name() + " has no lower temperature");
         }
         return lowerTemperature;
-    }
-
-    /** Whether the {@code examples} slot holds name-suggestion examples rather than translation examples. */
-    boolean showsNameExamples() {
-        return this == SUGGEST_TARGETS;
     }
 
     /** The system template's slots, or empty when the call reuses another call's system message. */

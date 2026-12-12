@@ -47,8 +47,6 @@
     "firstSentence" : "He took Ysolde’s bag and led her up the Lantern Road.",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ ],
-  "frequentWords" : [ ],
   "windows" : {
     "Corvin" : {
       "count" : 11,
@@ -163,22 +161,6 @@
       "examples" : [ "Ysolde stepped off the boat at Marrow Quay.", "The road to Marrow Quay is long.”" ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Corvin",
-    "mentions" : 11
-  }, {
-    "term" : "Ysolde",
-    "mentions" : 9
-  }, {
-    "term" : "Marrow Quay",
-    "mentions" : 5
-  }, {
-    "term" : "Lantern Road",
-    "mentions" : 3
-  }, {
-    "term" : "Pell",
-    "mentions" : 3
-  } ],
   "pronouns" : {
     "Corvin" : {
       "female" : [ "she" ],

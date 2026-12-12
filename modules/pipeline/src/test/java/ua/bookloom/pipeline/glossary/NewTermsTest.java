@@ -119,7 +119,7 @@ class NewTermsTest {
     }
 
     private static Result<List<GlossaryEntry>> newTerms(final BookSlice book, final GlossaryRepository repository) {
-        return FrequencyScan.newTerms(PROJECT, book.index(), book.ordinals(), "en", repository);
+        return FrequencyScan.newTerms(PROJECT, book.index(), book.ordinals(), "en", null, repository);
     }
 
     private static BookSlice namesBook() {

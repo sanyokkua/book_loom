@@ -131,6 +131,7 @@ public final class StorageController {
         log.debug("building the storage area");
         final TwoColumns pair = new TwoColumns(projectsCard, logsCard, LayoutClass.Width.REGULAR);
         pair.setId("storage-two-columns");
+        pair.setMaxWidth(SettingsWidths.OUTER);
         columns.getChildren().setAll(pair);
         buildProjects();
         buildLogs();

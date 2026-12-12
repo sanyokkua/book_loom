@@ -32,16 +32,6 @@ final class BriefCards {
     private static final double MARK_GAP = 6;
 
     static VBox card(final String id, final Messages messages, final MessageKey title, final Node... body) {
-        return card(id, messages, title, false, body);
-    }
-
-    /** A card with its heading, and the tag that says nothing reads it yet when {@code unused}. */
-    static VBox card(
-            final String id,
-            final Messages messages,
-            final MessageKey title,
-            final boolean unused,
-            final Node... body) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(messages, "messages");
         Objects.requireNonNull(title, "title");
@@ -53,11 +43,6 @@ final class BriefCards {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         final HBox header = new HBox(heading, spacer);
         header.setAlignment(Pos.CENTER_LEFT);
-        if (unused) {
-            final Label tag = new Label(messages.get(MessageKey.BRIEF_SOON));
-            tag.getStyleClass().add("tag-note");
-            header.getChildren().add(tag);
-        }
         final VBox card = new VBox(CARD_SPACING, header);
         card.getChildren().addAll(body);
         card.setId(id);

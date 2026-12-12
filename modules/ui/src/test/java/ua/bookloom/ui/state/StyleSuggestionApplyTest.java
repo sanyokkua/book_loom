@@ -38,6 +38,8 @@ class StyleSuggestionApplyTest extends ExportViewModelTestBase {
 
     private final ScriptedSetupAssistant assistant = new ScriptedSetupAssistant();
 
+    private SetupHelper setup;
+
     private static final BriefSuggestion SCIENCE_FICTION = new BriefSuggestion(
             "science fiction",
             Register.FORMAL_LITERARY,
@@ -53,20 +55,16 @@ class StyleSuggestionApplyTest extends ExportViewModelTestBase {
     @BeforeEach
     void openTheBookWithAHelper() {
         openBook(dir.resolve("Frankenstein.epub"), BookFixtures.frankensteinImport());
-        brief = onFx(() -> new BookBriefViewModel(
-                current,
-                projects,
+        setup = onFx(() -> new SetupHelper(
+                assistant,
+                models,
+                settings,
                 new DirectExecutor(),
-                tag -> true,
-                new SetupHelper(
-                        assistant,
-                        models,
-                        settings,
-                        new DirectExecutor(),
-                        activities,
-                        capabilities,
-                        new HiddenWork(activities, new RecordingToasts(), new Messages((LocaleProvider)
-                                () -> Locale.ENGLISH)))));
+                activities,
+                capabilities,
+                new HiddenWork(
+                        activities, new RecordingToasts(), new Messages((LocaleProvider) () -> Locale.ENGLISH))));
+        brief = onFx(() -> new BookBriefViewModel(current, projects, new DirectExecutor(), tag -> true, setup));
         onFx(() -> {
             settings.model().set("gemma3:12b");
             return null;
@@ -86,13 +84,14 @@ class StyleSuggestionApplyTest extends ExportViewModelTestBase {
         return onFx(() -> brief.brief().get());
     }
 
-    private PendingSuggestion pending() {
-        return onFx(() -> brief.styleSuggestion().pending().get());
+    // The held answer is the offer the results dialog shows: Apply and Cancel are its two actions.
+    private boolean held() {
+        return onFx(() -> setup.heldOffer(ActivityKind.SUGGEST_STYLE).isPresent());
     }
 
     private void applyHeld() {
         onFx(() -> {
-            brief.styleSuggestion().apply();
+            setup.heldOffer(ActivityKind.SUGGEST_STYLE).orElseThrow().apply().run();
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();
@@ -100,7 +99,7 @@ class StyleSuggestionApplyTest extends ExportViewModelTestBase {
 
     private void discardHeld() {
         onFx(() -> {
-            brief.styleSuggestion().discard();
+            setup.heldOffer(ActivityKind.SUGGEST_STYLE).orElseThrow().discard().run();
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();
@@ -116,8 +115,7 @@ class StyleSuggestionApplyTest extends ExportViewModelTestBase {
 
         ask();
 
-        assertThat(pending()).isNotNull();
-        assertThat(pending().suggestion()).isEqualTo(SCIENCE_FICTION);
+        assertThat(held()).isTrue();
         assertThat(stored()).isEqualTo(before);
         assertThat(projects.briefs()).hasSize(savesBefore);
     }
@@ -139,7 +137,7 @@ class StyleSuggestionApplyTest extends ExportViewModelTestBase {
         assertThat(written.narrator().person()).isEqualTo(NarratorPerson.THIRD);
         assertThat(projects.briefs()).hasSize(savesBefore + 1);
         assertThat(projects.briefs().getLast()).isEqualTo(written);
-        assertThat(pending()).isNull();
+        assertThat(held()).isFalse();
     }
 
     // IF the answer were merged against the brief as it was when asked, THEN a field edited meanwhile would be undone.
@@ -192,7 +190,7 @@ class StyleSuggestionApplyTest extends ExportViewModelTestBase {
 
         discardHeld();
 
-        assertThat(pending()).isNull();
+        assertThat(held()).isFalse();
         assertThat(stored()).isEqualTo(before);
         assertThat(projects.briefs()).hasSize(savesBefore);
         assertThat(onFx(() -> brief.styleSuggestion().outcome().get().kind()))
@@ -206,7 +204,7 @@ class StyleSuggestionApplyTest extends ExportViewModelTestBase {
 
         ask();
 
-        assertThat(pending()).isNull();
+        assertThat(held()).isFalse();
         assertThat(onFx(() -> brief.styleSuggestion().outcome().get().kind()))
                 .isEqualTo(StyleSuggestionOutcome.Kind.FAILED);
     }
@@ -218,7 +216,7 @@ class StyleSuggestionApplyTest extends ExportViewModelTestBase {
 
         ask();
 
-        assertThat(pending()).isNull();
+        assertThat(held()).isFalse();
         assertThat(stored().genre()).isEqualTo(BookBrief.defaults("en").genre());
     }
 
@@ -230,7 +228,7 @@ class StyleSuggestionApplyTest extends ExportViewModelTestBase {
 
         openBook(dir.resolve("Other.epub"), BookFixtures.frankensteinImport());
 
-        assertThat(pending()).isNull();
+        assertThat(held()).isFalse();
     }
 
     // IF the outcome outlived the book, THEN a second project would open saying a suggestion was applied to it.

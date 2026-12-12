@@ -21,6 +21,7 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -41,9 +42,8 @@ import ua.bookloom.ui.state.FileChooserPort;
 import ua.bookloom.ui.state.NamesStyleViewModel;
 
 /**
- * One of the two equal cards of Names &amp; style, the Glossary and the Recurring terms: a title, the toolbar (search,
- * + Add, Scan, Review, Translate with Stop while one runs, Import, Export) and a table. Both are built from this class,
- * so the two lists look and behave the same and only their columns, words and services differ.
+ * The Glossary card of Names &amp; style: a title, the toolbar (search, + Add, Scan, Review, Translate with Stop while
+ * one runs, Import, Export) and a table.
  *
  * <p>The toolbar is a {@link PriorityRow}: a card too narrow for all of it moves Import and Export into a three-dot
  * menu first, then Review and Translate, and narrows the search field only down to a floor, so it stays on one line
@@ -75,20 +75,11 @@ final class TermTableCard<R> extends VBox {
     record Phrase(MessageKey caption, MessageKey tip) {}
 
     /**
-     * A link that opens a short explanation under the note.
-     *
-     * @param link the catalogue entry of the link's caption
-     * @param text the catalogue entry of the explanation
-     */
-    record Help(MessageKey link, MessageKey text) {}
-
-    /**
      * The words of a card.
      *
      * @param titleId the id of the title label
      * @param title the card's heading
      * @param note the line under the heading, or {@code null} for none
-     * @param help the "How it works" link under the note and the text it opens, or {@code null} for none
      * @param add + Add
      * @param importFile Import
      * @param exportFile Export
@@ -101,7 +92,6 @@ final class TermTableCard<R> extends VBox {
             String titleId,
             MessageKey title,
             @Nullable MessageKey note,
-            @Nullable Help help,
             Phrase add,
             Phrase importFile,
             Phrase exportFile,
@@ -158,6 +148,7 @@ final class TermTableCard<R> extends VBox {
     private final FileChooserPort files;
     private final String id;
     private final Toolbar bar;
+    private final TableView<R> table;
     private @Nullable Button scan;
 
     TermTableCard(
@@ -178,10 +169,15 @@ final class TermTableCard<R> extends VBox {
         final TextField search = search();
         getChildren().addAll(CardHeading.of(messages, id, texts, rows.items()));
         final PriorityRow tools = toolbar(search, texts, rows.marks());
-        getChildren()
-                .addAll(tools, blockedNote(), TermTables.of(messages, id, search, texts, rows, emptyActions(texts)));
+        table = TermTables.of(messages, id, search, texts, rows, emptyActions(texts));
+        getChildren().addAll(tools, blockedNote(), table);
         setId(id + "-card");
         getStyleClass().add("card");
+    }
+
+    /** {@return the card's table, its rows filtered and sorted as shown} */
+    TableView<R> table() {
+        return table;
     }
 
     /**
@@ -239,11 +235,16 @@ final class TermTableCard<R> extends VBox {
     private static void keepHeaderWhole(final TableColumn<?, ?> column, final Label caption, final double minWidth) {
         column.minWidthProperty()
                 .bind(Bindings.createDoubleBinding(
-                        () -> Math.max(minWidth, Math.ceil(caption.prefWidth(-1) + HEADER_ROOM)),
+                        () -> Math.max(minWidth, headerMin(caption)),
                         caption.textProperty(),
                         caption.fontProperty(),
                         caption.paddingProperty(),
                         caption.skinProperty()));
+    }
+
+    /** The width that holds a header's words whole, with the room its padding and sort arrow take. */
+    static double headerMin(final Label caption) {
+        return Math.ceil(caption.prefWidth(-1) + HEADER_ROOM);
     }
 
     // Says why the model actions are off while other model work (a run, an export, a provider test) is under way.
@@ -325,7 +326,7 @@ final class TermTableCard<R> extends VBox {
         more.setGraphic(new Label(MORE_GLYPH));
         more.setId(id + "-more");
         more.setAccessibleText(messages.get(MessageKey.NAMES_STYLE_MORE));
-        more.getStyleClass().addAll("btn-ghost", "menu-more");
+        more.getStyleClass().addAll("btn-ghost", "menu-more", "menu-more-bare");
         // At the right edge of its card, a menu opening to the right ran past the window; it opens towards it.
         more.setPopupSide(Side.LEFT);
         more.setMinWidth(Region.USE_PREF_SIZE);

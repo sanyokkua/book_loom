@@ -15,6 +15,7 @@ import ch.qos.logback.core.rolling.RollingFileAppender;
 import ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy;
 import ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy;
 import ch.qos.logback.core.spi.FilterReply;
+import ch.qos.logback.core.util.Duration;
 import ch.qos.logback.core.util.FileSize;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -75,24 +76,10 @@ public final class LoggingBootstrap {
     // 20 MB active plus four gzip archives: a whole long run's TRACE in a bounded footprint.
     private static final String TRACE_MAX_FILE_SIZE = "20MB";
     private static final int TRACE_ARCHIVES = 4;
+    private static final int SIZE_CHECK_SECONDS = 1;
 
     private LoggingBootstrap() {
         // Static entry point only.
-    }
-
-    /**
-     * Points logging at the resolved directory with only the ordinary file; the detailed log stays off.
-     *
-     * @param logDir the resolved, already-created log directory
-     * @param devConsole whether to add a console appender as well
-     * @param resolvedLevel immutable level metadata resolved before application startup
-     * @return {@code true} when the real Logback binding was configured, {@code false} when the SLF4J provider did
-     *     not resolve at all
-     * @see #configure(Path, boolean, ResolvedLogLevel, ResolvedTraceFile, Supplier)
-     */
-    public static boolean configure(Path logDir, boolean devConsole, ResolvedLogLevel resolvedLevel) {
-        final ResolvedTraceFile off = new ResolvedTraceFile(false, ResolvedTraceFile.Source.DEFAULT, null);
-        return configure(logDir, devConsole, resolvedLevel, off, () -> "");
     }
 
     /**
@@ -287,15 +274,24 @@ public final class LoggingBootstrap {
         rolling.setMaxIndex(TRACE_ARCHIVES);
         rolling.start();
 
-        final SizeBasedTriggeringPolicy<ILoggingEvent> trigger = new SizeBasedTriggeringPolicy<>();
-        trigger.setContext(context);
-        trigger.setMaxFileSize(FileSize.valueOf(TRACE_MAX_FILE_SIZE));
-        trigger.start();
-
         appender.setRollingPolicy(rolling);
-        appender.setTriggeringPolicy(trigger);
+        appender.setTriggeringPolicy(sizeTrigger(context, TRACE_MAX_FILE_SIZE));
         appender.start();
         return appender;
+    }
+
+    /**
+     * Rolls a file once it passes {@code maxSize}, its size looked at every second. Logback looks once a minute by
+     * default: a minute of TRACE lines then grows the file far past its cap, and the fixed window gzips it under the
+     * appender's lock, which stalls every thread that logs meanwhile — the FX thread included — for seconds.
+     */
+    static SizeBasedTriggeringPolicy<ILoggingEvent> sizeTrigger(final LoggerContext context, final String maxSize) {
+        final SizeBasedTriggeringPolicy<ILoggingEvent> trigger = new SizeBasedTriggeringPolicy<>();
+        trigger.setContext(context);
+        trigger.setMaxFileSize(FileSize.valueOf(maxSize));
+        trigger.setCheckIncrement(Duration.buildBySeconds(SIZE_CHECK_SECONDS));
+        trigger.start();
+        return trigger;
     }
 
     /**

@@ -25,6 +25,8 @@ final class RunInputs {
     private @Nullable WaitingCall waiting;
     private int decided = 74;
     private int toReview = 6;
+    private int doubted;
+    private int untranslated;
     private int inFlight = 4;
     private ModelChoice model = OLLAMA;
     private @Nullable Controls controls;
@@ -46,6 +48,17 @@ final class RunInputs {
 
     RunInputs toReview(final int count) {
         toReview = count;
+        return this;
+    }
+
+    /** How many of the segments to review are audit doubts rather than flagged ones; default none. */
+    RunInputs doubted(final int count) {
+        doubted = count;
+        return this;
+    }
+
+    RunInputs untranslated(final int count) {
+        untranslated = count;
         return this;
     }
 
@@ -82,6 +95,13 @@ final class RunInputs {
         controls = status == RecoveryWaiting.Status.WAITING
                 ? Controls.waitingForProvider()
                 : Controls.of(RunState.PAUSED, false, false);
+        return this;
+    }
+
+    /** Paused on {@code code}, the wait for the AI program in {@code status}, its next try under way. */
+    RunInputs recoveryTryingNow(final RecoveryWaiting.Status status, final ErrorCode code) {
+        recovery(status, code);
+        recovery = new RecoveryState(status, 3, LocalTime.of(9, 30), null, null, 0);
         return this;
     }
 
@@ -133,6 +153,8 @@ final class RunInputs {
                 decided,
                 142,
                 toReview,
+                doubted,
+                untranslated,
                 inFlight,
                 model,
                 offered,

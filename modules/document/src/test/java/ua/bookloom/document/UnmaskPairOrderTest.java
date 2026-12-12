@@ -45,7 +45,14 @@ class UnmaskPairOrderTest {
                         List.of(pair(0, 1)),
                         List.of(),
                         GateRule.TEXT_OUTSIDE_PAIRS),
-                Arguments.of("⟦g0⟧Whole line.⟦g1⟧", "⟦g0⟧Увесь рядок.⟦g1⟧", List.of(pair(0, 1)), List.of(), null));
+                Arguments.of("⟦g0⟧Whole line.⟦g1⟧", "⟦g0⟧Увесь рядок.⟦g1⟧", List.of(pair(0, 1)), List.of(), null),
+                // Only no-break spaces stand outside the pairs: nobody can see or type them, so they are no text.
+                Arguments.of(
+                        "⟦g0⟧Chapter 5:⟦g1⟧\u00a0\u00a0\u00a0⟦g2⟧Title⟦g3⟧",
+                        "⟦g0⟧Розділ 5:⟦g1⟧   ⟦g2⟧Назва⟦g3⟧",
+                        List.of(pair(0, 1), pair(2, 3)),
+                        List.of(),
+                        null));
     }
 
     private static Stream<Arguments> orderCases() {

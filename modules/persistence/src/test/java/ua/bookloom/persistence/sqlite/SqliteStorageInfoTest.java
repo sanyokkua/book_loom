@@ -27,6 +27,7 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.TermType;
 
@@ -287,6 +288,7 @@ class SqliteStorageInfoTest {
                 NameOrigin.USER,
                 "Book",
                 Instant.parse("2026-01-01T00:00:00Z"),
-                Instant.parse("2026-01-02T00:00:00Z"));
+                Instant.parse("2026-01-02T00:00:00Z"),
+                PrepareState.none());
     }
 }

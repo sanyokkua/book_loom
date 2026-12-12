@@ -31,6 +31,20 @@ public sealed interface ImportState {
     }
 
     /**
+     * The chosen book waits for the open project's run to stop: one translation runs at a time, so the book opens as
+     * a new project only once that run has stopped.
+     *
+     * @param fileName the name of the file waiting to be opened
+     */
+    record Stopping(String fileName) implements ImportState {
+
+        /** Rejects a missing file name. */
+        public Stopping {
+            Objects.requireNonNull(fileName, FILE_NAME);
+        }
+    }
+
+    /**
      * A book was opened and is reported.
      *
      * @param card what the inspection and the profile found

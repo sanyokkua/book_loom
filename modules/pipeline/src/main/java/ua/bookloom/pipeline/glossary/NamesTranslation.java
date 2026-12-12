@@ -69,20 +69,10 @@ final class NamesTranslation {
             final String language = book.frame().analysisLanguage();
             return scans.suggestFor(open, context, book, calls, rejected)
                     .flatMap(suggestions -> ReviewCommit.apply(
-                            glossary,
-                            projectId,
-                            new ReviewCommit.Answers(List.of(), List.of(), suggestions),
-                            language,
-                            book.story().visibleTexts()))
-                    .flatMap(report -> afterSuggestions(glossary, projectId, book, reviewed)
-                            .map(marked -> report));
+                            glossary, projectId, new ReviewCommit.Answers(List.of(), List.of(), suggestions), language))
+                    .flatMap(report -> FormCollapse.collapse(
+                                    glossary, projectId, book.frame().analysisLanguage())
+                            .map(collapsed -> report));
         });
-    }
-
-    // With the suggested targets written, a form two new names share can be folded, and the names to ask are marked.
-    private static Result<Integer> afterSuggestions(
-            final GlossaryRepository glossary, final String projectId, final Book book, final Reviewed reviewed) {
-        return FormCollapse.collapse(glossary, projectId, book.frame().analysisLanguage())
-                .flatMap(collapsed -> MeaningQuestions.mark(glossary, projectId, reviewed.readings(), book.names()));
     }
 }

@@ -150,6 +150,11 @@ final class StructureBrowser {
         final TreeView<StructureNode> tree = new TreeView<>(root);
         tree.setId("structure-tree");
         tree.getStyleClass().add("structure-tree");
+        final boolean flat = root.getChildren().stream().allMatch(TreeItem::isLeaf);
+        log.debug("structure tree of {} chapter(s), flat {}", roots.size(), flat);
+        if (flat) {
+            tree.getStyleClass().add("structure-tree-flat");
+        }
         tree.setShowRoot(false);
         tree.setEditable(false);
         tree.setCellFactory(view -> new StructureNodeCell(messages, numbers));

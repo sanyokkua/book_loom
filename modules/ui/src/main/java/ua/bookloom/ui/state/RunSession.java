@@ -14,7 +14,6 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.pipeline.BatchStarted;
 import ua.bookloom.api.pipeline.BriefSampleRead;
 import ua.bookloom.api.pipeline.CallSnapshotUpdated;
-import ua.bookloom.api.pipeline.ChapterSummaryKept;
 import ua.bookloom.api.pipeline.ContextAssembled;
 import ua.bookloom.api.pipeline.Finished;
 import ua.bookloom.api.pipeline.JobEvent;
@@ -212,7 +211,6 @@ final class RunSession implements JobListener {
         Objects.requireNonNull(release, "release");
         final RunOutcomes.Outcome outcome = RunOutcomes.outcomeOf(result);
         RunOutcomes.logEnded(outcome, lastSeen.get());
-        deskReads.publishSourceKept();
         publishLock.lock();
         try {
             terminal = true;
@@ -229,6 +227,8 @@ final class RunSession implements JobListener {
         } finally {
             publishLock.unlock();
         }
+        // After the outcome: the desk reads the whole book, seconds on a real one, and the run is over meanwhile.
+        deskReads.publishSourceKept();
     }
 
     // The seconds per timed draft of this run, or null when no draft was timed.
@@ -263,9 +263,12 @@ final class RunSession implements JobListener {
             case ContextAssembled _, Finished _, BatchStarted _, BriefSampleRead _ ->
                 log.trace("{} not shown by the run session", event.getClass().getSimpleName());
             case CallSnapshotUpdated(var snapshot) -> locked(() -> liveCalls.snapshot(snapshot));
-            case StepsPlanned planned -> locked(() -> progress.planned(planned));
+            case StepsPlanned planned ->
+                locked(() -> {
+                    progress.planned(planned);
+                    stages.step(planned);
+                });
             case StepChanged changed -> onStep(changed);
-            case ChapterSummaryKept kept -> onSummaryKept(kept);
             case ProofreadForecast forecast -> locked(() -> stages.forecast(forecast));
             case ProofreadRoundStarted round -> locked(() -> stages.round(round).ifPresent(this::queue));
             case ProofreadWindowRead read -> locked(() -> queue(stages.windowRead(read)));
@@ -292,20 +295,16 @@ final class RunSession implements JobListener {
 
     private void onStep(final StepChanged changed) {
         log.trace("{} step {} is {}", changed.kind(), changed.index(), changed.state());
-        locked(() -> progress.changed(changed, clock.instant()));
+        locked(() -> {
+            progress.changed(changed, clock.instant());
+            stages.step(changed);
+        });
     }
 
     private void onModelCallFinished(final ModelCallFinished finished) {
         locked(() -> {
             throughputMeter.finished(finished);
             queue(calls.finished(finished));
-        });
-    }
-
-    private void onSummaryKept(final ChapterSummaryKept kept) {
-        locked(() -> {
-            liveCalls.summaryKept(kept);
-            queue(feed.summaryKept(kept));
         });
     }
 

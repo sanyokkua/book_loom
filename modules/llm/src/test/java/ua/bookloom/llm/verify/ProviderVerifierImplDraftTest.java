@@ -41,6 +41,7 @@ import ua.bookloom.api.llm.VerificationPolicy;
 import ua.bookloom.api.llm.VerificationReport;
 import ua.bookloom.api.llm.VerificationStage;
 import ua.bookloom.llm.LlmModule;
+import ua.bookloom.llm.ProviderConfigCopies;
 import ua.bookloom.llm.engine.EngineDetector;
 import ua.bookloom.llm.engine.EngineFacts;
 import ua.bookloom.llm.engine.EngineRegistry;
@@ -106,7 +107,7 @@ class ProviderVerifierImplDraftTest {
         final VerificationReport report = report(verifier(Map.of(KEY_VARIABLE, KEY_VALUE))
                 .verify(openAiDraft("draft-remote"), MODEL_ID, VerificationPolicy.PREFLIGHT));
 
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
         assertThat(configs.find("draft-remote")).isEmpty();
     }
 
@@ -122,7 +123,7 @@ class ProviderVerifierImplDraftTest {
         final VerificationReport report =
                 report(verifier.verify(openAiDraft("remote"), MODEL_ID, VerificationPolicy.PREFLIGHT));
 
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
         assertThat(configs.find("remote")).contains(saved);
         assertThat(Objects.requireNonNull(factory, "factory").create(saved)).isSameAs(cachedBefore);
     }
@@ -146,18 +147,19 @@ class ProviderVerifierImplDraftTest {
         server.stubFor(get(urlEqualTo("/api/version")).willReturn(okJson("{\"version\":\"0.6.0\"}")));
         server.stubFor(get(urlEqualTo("/catalog/tags")).willReturn(okJson("{\"models\":[{\"name\":\"test-model\"}]}")));
         server.stubFor(post(urlEqualTo("/api/chat")).willReturn(okJson(OLLAMA_CHAT_REPLY)));
-        final ProviderConfig draft = new ProviderConfig(
+        final ProviderConfig draft = ProviderConfigCopies.withModelsPath(
+                new ProviderConfig(
                         "draft-ollama",
                         ProviderKind.OLLAMA,
                         URI.create(server.baseUrl()),
                         Duration.ofSeconds(2),
-                        Duration.ofSeconds(3))
-                .withModelsPath("/catalog/tags");
+                        Duration.ofSeconds(3)),
+                "/catalog/tags");
 
         final VerificationReport report =
                 report(verifier(Map.of()).verify(draft, MODEL_ID, VerificationPolicy.PREFLIGHT));
 
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
         server.verify(1, getRequestedFor(urlEqualTo("/catalog/tags")));
         server.verify(0, getRequestedFor(urlEqualTo("/api/tags")));
     }
@@ -165,13 +167,14 @@ class ProviderVerifierImplDraftTest {
     // IF the rules refuse the draft, THEN verification is a validation error and no request is sent.
     @Test
     void verifyDraft_invalidConfig_isValidationErrorWithoutRequest() {
-        final ProviderConfig invalid = new ProviderConfig(
+        final ProviderConfig invalid = ProviderConfigCopies.withChatPath(
+                new ProviderConfig(
                         "draft-ollama",
                         ProviderKind.OLLAMA,
                         URI.create(server.baseUrl()),
                         Duration.ofSeconds(2),
-                        Duration.ofSeconds(3))
-                .withChatPath("/custom/chat");
+                        Duration.ofSeconds(3)),
+                "/custom/chat");
 
         final Result<VerificationReport> result =
                 verifier(Map.of()).verify(invalid, MODEL_ID, VerificationPolicy.PREFLIGHT);
@@ -361,14 +364,16 @@ class ProviderVerifierImplDraftTest {
     }
 
     private ProviderConfig openAiDraft(String id) {
-        return new ProviderConfig(
-                        id,
-                        ProviderKind.OPENAI_COMPATIBLE,
-                        URI.create(server.baseUrl() + "/v1"),
-                        Duration.ofSeconds(2),
-                        Duration.ofSeconds(3))
-                .withAuth(ProviderAuth.BEARER)
-                .withCredentialRef(KEY_VARIABLE);
+        return ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(
+                        new ProviderConfig(
+                                id,
+                                ProviderKind.OPENAI_COMPATIBLE,
+                                URI.create(server.baseUrl() + "/v1"),
+                                Duration.ofSeconds(2),
+                                Duration.ofSeconds(3)),
+                        ProviderAuth.BEARER),
+                KEY_VARIABLE);
     }
 
     private ProviderVerifierImpl verifier(Map<String, String> env) {

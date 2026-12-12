@@ -17,12 +17,11 @@ import org.junit.jupiter.params.provider.EnumSource;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.pipeline.RunRequest;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
 
 /**
- * Arm 5b kept the flat batch schema: in both dialects a batch over a recurring lexicon term carries no key-terms block
+ * Arm 5b kept the flat batch schema: in both dialects a batch carries no key-terms block
  * and asks for no {@code terms}, on the wire.
  */
 class FlatBatchSchemaWireMockTest {
@@ -41,7 +40,7 @@ class FlatBatchSchemaWireMockTest {
 
     @ParameterizedTest
     @EnumSource(ProviderKind.class)
-    void run_recurringTermInBatch_sendsNoKeyTermsBlockAndNoTerms(final ProviderKind kind) {
+    void run_batch_sendsNoKeyTermsBlockAndNoTerms(final ProviderKind kind) {
         final String body = firstBatchBody(kind);
 
         assertThat(body)
@@ -53,7 +52,6 @@ class FlatBatchSchemaWireMockTest {
     private String firstBatchBody(final ProviderKind kind) {
         final Path book = TestBooks.markdown(tempDir.resolve("Book.md"), String.join("\n\n", SOURCES) + "\n");
         final TestProject project = project(book, brief("en", "uk"));
-        project.stores().lexicon().put(LexiconEntry.of(project.id(), "master"));
         try (WireMockProvider provider = new WireMockProvider(kind)) {
             provider.stubAlways(provider.reply(
                     items(

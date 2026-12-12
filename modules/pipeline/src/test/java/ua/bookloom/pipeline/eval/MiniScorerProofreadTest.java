@@ -130,7 +130,6 @@ class MiniScorerProofreadTest {
                 new Calls(1, 1, 1),
                 Duration.ofSeconds(1),
                 List.of(),
-                SummaryGateTally.NONE,
                 List.of(reads));
     }
 }

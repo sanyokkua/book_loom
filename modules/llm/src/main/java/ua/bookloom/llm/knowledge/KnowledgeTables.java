@@ -29,14 +29,4 @@ public record KnowledgeTables(String dataVersion, Map<String, QuantRow> quantRow
     public Optional<QuantRow> quantRow(String token) {
         return Optional.ofNullable(quantRows.get(token.toUpperCase(java.util.Locale.ROOT)));
     }
-
-    /**
-     * Finds a language row by its key.
-     *
-     * @param key the row key
-     * @return the row, or empty when the table has none
-     */
-    public Optional<LanguageRow> languageRow(String key) {
-        return languageRows.stream().filter(row -> row.key().equals(key)).findFirst();
-    }
 }

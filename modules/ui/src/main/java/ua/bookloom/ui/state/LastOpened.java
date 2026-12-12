@@ -6,7 +6,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Date;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import ua.bookloom.ui.i18n.MessageKey;
@@ -37,9 +36,6 @@ public final class LastOpened {
         if (day.equals(today.minusDays(1))) {
             return messages.get(MessageKey.PROJECTS_WHEN_YESTERDAY);
         }
-        // The date pattern formats in the JVM's zone, so the day is handed over as that zone's midnight.
-        return messages.get(
-                MessageKey.PROJECTS_WHEN_DATE,
-                Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        return messages.get(MessageKey.PROJECTS_WHEN_DATE, Messages.icuDay(day));
     }
 }

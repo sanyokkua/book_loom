@@ -32,7 +32,6 @@ class TranslatingReadyLanguageLineTest extends TranslatingScreenTestBase {
                 .models(models)
                 .engine(engine)
                 .glossary(glossary)
-                .lexicon(lexicon)
                 .namesPass(namesPass)
                 .reviewDesk(desk)
                 .capabilities(capabilities)

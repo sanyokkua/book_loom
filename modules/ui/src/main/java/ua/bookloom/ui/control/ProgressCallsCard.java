@@ -41,7 +41,10 @@ final class ProgressCallsCard extends ModalCard {
         header(title, purpose).getStyleClass().add("progress-header");
         setContent(body());
         final Button button = button(
-                messages.get(MessageKey.COMMON_CLOSE), ButtonBar.ButtonData.CANCEL_CLOSE, "calls-close", "btn-primary");
+                messages.get(MessageKey.COMMON_CLOSE),
+                ButtonBar.ButtonData.CANCEL_CLOSE,
+                "calls-close",
+                "btn-secondary");
         Tips.install(messages, button, MessageKey.COMMON_CLOSE_TIP);
         button.setOnAction(event -> {
             log.info("calls: close pressed");
@@ -53,6 +56,7 @@ final class ProgressCallsCard extends ModalCard {
 
     private Node body() {
         final ProgressStepList calls = new ProgressStepList(model, messages, true);
+        calls.getStyleClass().add("progress-pane");
         VBox.setVgrow(calls, Priority.ALWAYS);
         final ScrollPane detail = new ScrollHost(new ProgressStepDetail(model, messages));
         detail.getStyleClass().add("progress-detail-scroll");

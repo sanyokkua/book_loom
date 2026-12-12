@@ -15,21 +15,18 @@ class ContextSnapshotTest {
             new PromptSection("previousPairs", "[Previous]", PromptSection.Origin.USER, List.of("Ніч була тиха."));
 
     @Test
-    void constructor_listsMutatedAfterConstruction_doNotChangeTheSnapshot() {
+    void constructor_sectionsMutatedAfterConstruction_doNotChangeTheSnapshot() {
         final List<PromptSection> sections = new ArrayList<>(List.of(PREVIOUS));
-        final List<String> keys = new ArrayList<>(List.of("ch1:0"));
-        final ContextSnapshot snapshot = new ContextSnapshot("ab12", sections, keys, false);
+        final ContextSnapshot snapshot = new ContextSnapshot("ab12", sections, false);
 
         sections.clear();
-        keys.add("ch2:0");
 
         assertThat(snapshot.sections()).containsExactly(PREVIOUS);
-        assertThat(snapshot.chapterSummaryKeys()).containsExactly("ch1:0");
     }
 
     @Test
     void noCall_holdsNoFrameNoSectionsAndIsNoRetry() {
-        assertThat(ContextSnapshot.noCall()).isEqualTo(new ContextSnapshot("", List.of(), List.of(), false));
+        assertThat(ContextSnapshot.noCall()).isEqualTo(new ContextSnapshot("", List.of(), false));
     }
 
     @Test

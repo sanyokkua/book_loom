@@ -28,19 +28,8 @@
      "source": "Nobody in the house was asleep.",
      "target": "Ніхто в домі не спав."
     }
-   ],
-   "lexicon": [
-    {
-     "term": "master",
-     "rendering": "господар"
-    },
-    {
-     "term": "imp",
-     "rendering": "імп"
-    }
    ]
   },
-  "expectTerms": true,
   "replies": [
    {
     "shape": "CORRECT",
@@ -71,7 +60,7 @@
     "fixedBy": null
    }
   ],
-  "rationale": "a lexicon with master and imp makes the batch ask for terms; three reply shapes of the real run: clean, the terms JSON leaked into a target as «terms»: {…}}, { and a code fence left in a target"
+  "rationale": "three reply shapes of the real run: clean, the terms JSON leaked into a target as «terms»: {…}}, { and a code fence left in a target"
  },
  {
   "id": "batch-context-lexicon",
@@ -102,19 +91,8 @@
      "target": "Лише одне вікно на верхньому поверсі світилося."
     }
    ],
-   "summary": "Раніше: Нелл і хлопчик прийшли до дому господаря серед ночі.",
-   "lexicon": [
-    {
-     "term": "master",
-     "rendering": "господар"
-    },
-    {
-     "term": "imp",
-     "rendering": "імп"
-    }
-   ]
+   "summary": "Раніше: Нелл і хлопчик прийшли до дому господаря серед ночі."
   },
-  "expectTerms": true,
   "replies": [
    {
     "shape": "CORRECT",
@@ -131,6 +109,6 @@
     "fixedBy": null
    }
   ],
-  "rationale": "previous pairs, a rolling summary, a lexicon block and a glossary name in one batch"
+  "rationale": "previous pairs, a rolling summary and a glossary name in one batch"
  }
 ]

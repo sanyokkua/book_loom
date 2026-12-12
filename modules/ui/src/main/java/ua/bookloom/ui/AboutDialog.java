@@ -84,7 +84,7 @@ final class AboutDialog {
                                 messages.get(MessageKey.COMMON_CLOSE),
                                 ButtonBar.ButtonData.CANCEL_CLOSE,
                                 CLOSE_ID,
-                                "btn-primary"),
+                                "btn-secondary"),
                         MessageKey.COMMON_CLOSE_TIP)
                 .setOnAction(event -> modalHost.hide());
         return card;

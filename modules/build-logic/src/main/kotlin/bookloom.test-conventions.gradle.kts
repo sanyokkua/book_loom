@@ -2,7 +2,7 @@
 //
 // Fixing the stack here means no later change re-argues which assertion library or mocking framework to use, and
 // no module hand-rolls its own JUnit Platform wiring
-// (docs/spec_baseline/specification/04_Build_and_Release/06_TESTING_STRATEGY.md#test-types).
+// (docs/development/testing.md#testing).
 //
 // Owns design decision D5: `liveLocal`, `promptEval` and `visual` are kept out of `check` by the TASK GRAPH and by
 // nothing else. See the exclusion block below for why that distinction is load-bearing.
@@ -87,6 +87,11 @@ dependencies {
 // today that is `:app`'s `archTest`, which must be subject to exactly the same tag exclusions as `test`. A rule
 // that only ever configured the default task would leave a second, unfiltered execution path open.
 tasks.withType<Test>().configureEach {
+    // A test result is never stored in or loaded from the build cache: the platform font the fit tests measure with is
+    // an undeclared input, so a cached green could hide a red on a new runner image. Gradle's ordinary up-to-date
+    // check is untouched, so a second local run with unchanged inputs still reports UP-TO-DATE.
+    outputs.doNotCacheIf("tests always run") { true }
+
     // The local-only tagged tasks are registered below and configure `includeTags` for their own tag. They must NOT
     // also receive the exclusions: both actions mutate the same `JUnitPlatformOptions`, exclusion beats inclusion
     // in JUnit's filter algebra, and `liveLocal` would then match nothing — forever, and silently.
@@ -123,6 +128,13 @@ tasks.withType<Test>().configureEach {
     // A storage read or write on a thread named "JavaFX Application Thread" throws instead of only warning
     // (`ua.bookloom.persistence.sqlite.SqliteDatabase`), so a UI test that blocks the FX thread on storage fails.
     systemProperty("bookloom.storage.failOnFxThread", "true")
+
+    // `@TempDir` and every other temp file of a test land in this task's own `build/tmp/<task>` folder, not the
+    // system temp folder: `./gradlew clean` removes them and nothing collects outside the checkout.
+    systemProperty("java.io.tmpdir", temporaryDir.absolutePath)
+    // That folder is inside the repository, so `git` run in a test's temp folder would find the repository above it.
+    // Git's own ceiling stops its search at the folder, so a temp folder is "not a repository", as on the system temp.
+    environment("GIT_CEILING_DIRECTORIES", temporaryDir.absolutePath)
 
     // A tag-partitioned suite legitimately matches zero tests: `:api` has no `visual` test and never will, and on
     // a machine with no local model EVERY `liveLocal` case is skipped. Gradle's default would turn that into a

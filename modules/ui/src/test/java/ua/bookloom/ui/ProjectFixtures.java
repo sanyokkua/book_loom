@@ -18,6 +18,7 @@ import ua.bookloom.api.pipeline.ProjectSummary;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.ExportRecord;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.RunRecord;
 import ua.bookloom.ui.state.ProjectRow;
@@ -67,7 +68,8 @@ public final class ProjectFixtures {
                 origin,
                 "Earth Gravity",
                 Instant.parse("2026-10-01T10:00:00Z"),
-                opened);
+                opened,
+                PrepareState.none());
     }
 
     /** A summary of {@link #BOOK_SEGMENTS} segments with the given decisions, latest run and last export. */

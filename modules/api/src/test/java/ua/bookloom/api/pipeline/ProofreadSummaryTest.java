@@ -21,6 +21,11 @@ class ProofreadSummaryTest {
     }
 
     @Test
+    void constructor_moreToReviewThanWaiting_isRejected() {
+        assertThatIllegalArgumentException().isThrownBy(() -> new ProofreadSummary(0, 2, List.of(), 0, 0, 3));
+    }
+
+    @Test
     void constructor_twoCounts_waitsOnNoGender() {
         final ProofreadSummary summary = new ProofreadSummary(12, 3);
 

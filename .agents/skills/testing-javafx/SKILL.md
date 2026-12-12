@@ -3,8 +3,8 @@ name: testing-javafx
 description: >-
   Use when writing tests for BookLoom — choosing the test tier (unit, persistence,
   provider-WireMock both dialects, golden round-trip, pipeline e2e, UI widget/screen/state,
-  UI-matches-mockup conformance, i18n, smoke, and the local-only liveLocal / promptEval /
-  visual tagged sets), using JUnit 5
+  UI conformance, i18n, smoke, and the local-only liveLocal / promptEval /
+  visual / corpus / soak tagged sets), using JUnit 5
   + AssertJ, WireMock for the LLM HTTP seam, TestFX on JavaFX 26's built-in headless platform for UI, the
   test-naming convention, coverage targets, and running `./gradlew test`. Covers what to test where and keeping the offline
   invariant.
@@ -26,9 +26,9 @@ what it proves; the test was observed red before the implementation (ADR-0032).
 
 ## When NOT to use
 
-- Do NOT hit a real network or a real model in the automated suite — the LLM seam is WireMock
-  only; the offline invariant must hold (no unsolicited network calls). The one exception is the
-  `liveLocal` set, which is env-gated, manual, and excluded from CI/`check`.
+- Do NOT hit a real network or a real model in the automated suite — the LLM seam is WireMock only
+  (`.claude/rules/testing.md`) and the offline invariant holds (`.claude/rules/offline-and-privacy.md`). The
+  one exception is the local-only tagged sets, which are env-gated, manual, and excluded from CI/`check`.
 - Do NOT use Testcontainers — SQLite is embedded; use a temp DB file or `:memory:`.
 - Do NOT put JavaFX/TestFX in a core-module test — only `:ui` (and `:app`) touch FX.
 - Do NOT assert on private internals when the requirement is a public contract (P3) —
@@ -40,7 +40,7 @@ what it proves; the test was observed red before the implementation (ADR-0032).
 
 | Tier | Scope | Tools |
 |---|---|---|
-| Unit | one class, ports faked | JUnit 5, AssertJ, hand-written fakes (Mockito 5 is on the classpath and unused by policy) |
+| Unit | one class, ports faked | JUnit 5, AssertJ, hand-written fakes (Mockito is bundled and unused by policy; see `.claude/rules/testing.md`) |
 | Persistence integration | repository ports + in-memory adapters (ADR-0034) and SQLite adapters (ADR-0043); real DB with the schema applied | JUnit 5, temp SQLite / `:memory:` |
 | Provider integration | provider + HTTP, both dialects | JUnit 5, WireMock (LLM) |
 | Pipeline e2e | small whole book through the engine | JUnit 5, stub/WireMock provider |
@@ -48,21 +48,21 @@ what it proves; the test was observed red before the implementation (ADR-0032).
 | Golden | per-format document round-trip canonical equality (DD-43; TXT exact bytes) | JUnit 5 over fixtures |
 | UI widget | one control's state + bindings | TestFX, built-in headless platform |
 | UI screen/state | each screen's enumerated states/dialogs | TestFX, built-in headless platform |
-| UI conformance | matches the mockup: structure, palette tokens, coverage checklist (P6) | TestFX, built-in headless platform |
+| UI conformance | structure, palette tokens, a case for every reachable screen | TestFX, built-in headless platform |
 | i18n | EN default + UK bundle completeness, locale selection, planned DB switch | JUnit 5 over resource bundles |
 | Smoke | app boots (injector + two-phase init, temp SQLite with the schema applied); jpackage image launches | JUnit 5 (boot), packaging matrix |
 | Live-local (`liveLocal`) | real prompt/request/response vs real servers | JUnit 5, real Ollama + LM Studio (env-gated, NOT CI) |
-| Prompt eval (`promptEval`) | production prompt builder vs real model, embedding-scored rubric | JUnit 5, real local model (env-gated, NOT CI) |
+| Prompt eval (`promptEval`) | production prompt builder vs real local model | JUnit 5, real local model (env-gated, NOT CI) |
 | Visual (`visual`) | pinned-env snapshot + tolerant diff of key screens × themes | TestFX snapshot (nightly/on-demand, NOT the merge gate) |
 
-Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_and_Release/06_TESTING_STRATEGY.md`.
+Full taxonomy and CI-vs-local split: `docs/development/testing.md`.
 
 ## Workflow
 
 1. **Pick the tier from the scenario pattern.** P1 Given/When/Then and P2 state transition ->
    unit/integration; P3 contract -> assert the `Result`/`ErrorCode` shape; P4 rendering ->
    TestFX control-state; P5 guard/negative -> pair with an `EC-` id; P6 visual reference ->
-   TestFX screenshot matching the mockup screen/state/theme.
+   TestFX structure and palette-token assertions, then a look at the running app in both themes.
 2. **Name the test and say what it proves.** `method_state_expected`, plus — when the name is
    not enough — one plain-language comment line above the method:
    `// IF the placeholder multiset of the target differs from the source, THEN the chunk`
@@ -73,7 +73,7 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
 4. **Mock the LLM with WireMock — BOTH dialects.** Stub the OpenAI-compatible endpoints
    (`/v1/chat/completions`, `/v1/models`) AND the Ollama-native endpoints (`/api/chat`,
    `/api/tags`, `/api/show`) to exercise: request shape per dialect (nullable-param omission,
-   `num_ctx` on the Ollama `options` block, reasoning low/off); response handling
+   `num_ctx` on the Ollama `options` block, the reasoning field per the model profile); response handling
    (`<think>`-stripping and code-fence/preamble sanitization, tolerant parse with unknown
    fields ignored + missing defaulted, the single repair retry, the plain-text fallback);
    the three-stage verification; discovery fallback to manual model-ID entry; retry on typed
@@ -106,9 +106,8 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
      populated-vs-empty, each dialog in the modal host) and assert the expected controls,
      banners, and empty states.
    - **Conformance (P6):** back a **screen/state coverage checklist** (one entry per screen +
-     enumerated state/dialog/toast/banner/empty-state) with a proving test each, plus a
-     **mockup-vs-checklist diff meta-test** (a surface in the mockup but not the checklist
-     fails, and vice versa). Use **structural** look-ups (control present, mapped JavaFX
+     enumerated state/dialog/toast/banner/empty-state) with a proving test each, plus the
+     coverage test that fails when a reachable screen has no conformance case. Use **structural** look-ups (control present, mapped JavaFX
      type) with "**wired**" asserted **behaviourally**, not by inspecting bindings:
      property → node (drive the viewmodel property / `publish*` and assert the node
      updates) and node → command (fire the control with TestFX and assert the viewmodel
@@ -136,11 +135,10 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
     change, add a `liveLocal`-tagged test against a real local Ollama + LM Studio; env-gate it
     (`assumeTrue` / `@EnabledIfEnvironmentVariable` on e.g. `BOOKLOOM_LIVE_OLLAMA_URL`,
     `BOOKLOOM_LIVE_LMSTUDIO_URL`) so it skips when unconfigured. Wire it via JUnit tags: the
-    default `Test` task `excludeTags("liveLocal", "promptEval", "visual")`; separate
-    `./gradlew liveLocal` / `promptEval` / `visual` tasks `includeTags(...)` their own tag
-    and are NOT in `check`. Prompt evals (`promptEval`) score the production prompt builder
-    against a real local model with an embedding scorer — embeddings exist only in that
-    test harness, never in the app runtime.
+    default `Test` task excludes the five local-only tags (`liveLocal`, `promptEval`, `visual`, `corpus`,
+    `soak`; `modules/build-logic/src/main/kotlin/bookloom.test-conventions.gradle.kts`); a separate task per tag
+    (`./gradlew liveLocal` etc.) `includeTags(...)` its own tag and is NOT in `check`. Prompt evals
+    (`promptEval`) run the production prompt builder against a real local model; no embedding model is involved.
 12. **Guard boundaries with ArchUnit:** `fx-free-core`, `dependency-direction`,
     `ports-not-concretes`, `no-http-in-core-except-llm`, `no-sql-in-core-except-persistence`,
     `api-is-framework-free`, `records-first`, `bootstrap-no-static-logger`,
@@ -175,7 +173,7 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
 ## Running
 
 - `./gradlew test` — full automated suite including headless TestFX (CI runs the same);
-  excludes `liveLocal`, `promptEval`, and `visual`.
+  excludes the five local-only tags (`liveLocal`, `promptEval`, `visual`, `corpus`, `soak`).
 - pre-push runs the full mechanical gate (`./gradlew clean build check spotlessCheck`),
   identical to CI's quality job — not a faster subset (`lefthook.yml`).
 - `./gradlew liveLocal` — the local-only live-provider set against a real Ollama + LM Studio;
@@ -183,12 +181,11 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
 
 ## Reference index
 
-- In-repo authorities: `docs/spec_baseline/specification/04_Build_and_Release/06_TESTING_STRATEGY.md` (the
-  full test taxonomy + CI-vs-local split), `docs/spec_baseline/specification/04_Build_and_Release/02_QUALITY_GATES.md`,
-  `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md` (screens/states/dialogs for the
-  conformance checklist), `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md` (both client
-  dialects + response handling), `docs/spec_baseline/specification/02_Architecture/02_MODULES_AND_LAYERING.md`
-  (ArchUnit rules), `docs/spec_baseline/specification/02_Architecture/09_ERROR_HANDLING.md`.
+- In-repo authorities: `docs/development/testing.md` (the
+  full test taxonomy + CI-vs-local split), `docs/development/quality-and-ci.md`,
+  `docs/architecture/ui.md` (screens/states for the conformance checklist),
+  `docs/pipeline/llm-providers.md` (both client dialects + response handling),
+  `docs/architecture/overview.md` (ArchUnit rules, the error envelope).
 
 ## Mandatory validation checklist
 
@@ -196,22 +193,21 @@ Full taxonomy and CI-vs-local split: `docs/spec_baseline/specification/04_Build_
       that test was red before the implementation.
 - [ ] Every edge case the change touches has a test.
 - [ ] The correct tier is used for each scenario pattern (P1..P6).
-- [ ] LLM interactions use WireMock only, stubbing BOTH the OpenAI-compatible and Ollama-native
-      endpoints; response handling (`<think>`-strip, tolerant parse, repair, text fallback) is
-      covered; no real network in the automated suite; offline invariant intact.
+- [ ] LLM interactions follow `.claude/rules/testing.md` (WireMock, both dialects); no real network in the
+      automated suite.
 - [ ] Persistence uses the repository contract tests over the in-memory adapters (ADR-0034)
       and the SQLite adapters (ADR-0043, temp file / `:memory:` with the schema applied; Flyway
       only from the first release); no Testcontainers.
 - [ ] Document golden round-trip (per format, canonical-equal; TXT exact bytes) and a
       pipeline e2e (accepted/flagged + first-PENDING resume + same-format export) exist.
-- [ ] Core-module tests are FX-free; UI widget, screen/state, and mockup-conformance tests are
+- [ ] Core-module tests are FX-free; UI widget, screen/state, and conformance tests are
       TestFX headless, with palette-token/looked-up-colour and coverage-checklist
       assertions.
 - [ ] i18n: `messages_en` + `messages_uk` key sets identical, OS-locale first-start selection;
       the `ui.language` DB switch is planned, not yet built.
 - [ ] Smoke: app boots (injector + two-phase init, temp SQLite with the schema applied) and jpackage image
       launches headlessly.
-- [ ] `liveLocal`/`promptEval`/`visual` tests (if added) are env-gated, skip when
+- [ ] Local-only tagged tests (if added) are env-gated, skip when
       unconfigured, and excluded from `check`/CI; a11y checks are advisory, not gating.
 - [ ] ArchUnit boundary tests are green.
 - [ ] JaCoCo branch ~80% on core met; `:ui` and `liveLocal` excluded.

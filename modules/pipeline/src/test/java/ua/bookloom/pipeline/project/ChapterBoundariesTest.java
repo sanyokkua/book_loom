@@ -118,8 +118,8 @@ class ChapterBoundariesTest {
                         ChapterBoundaries.Chapter::segmentCount,
                         ChapterBoundaries.Chapter::pseudo)
                 .containsExactly(tuple("book.md:0", 1, 0, 15, false), tuple("book.md:15", 2, 15, 13, false));
-        assertThat(chapters.sameChapter("book.md:7", "book.md:9")).isTrue();
-        assertThat(chapters.sameChapter("book.md:14", "book.md:15")).isFalse();
+        assertThat(chapters.chapterOf("book.md:7")).isEqualTo(chapters.chapterOf("book.md:9"));
+        assertThat(chapters.chapterOf("book.md:14")).isNotEqualTo(chapters.chapterOf("book.md:15"));
     }
 
     @Test

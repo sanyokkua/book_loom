@@ -19,7 +19,6 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.FxTestBase;
 import ua.bookloom.ui.ScriptedChatModelFactory;
 import ua.bookloom.ui.ScriptedGlossaryService;
-import ua.bookloom.ui.ScriptedLexiconService;
 import ua.bookloom.ui.ScriptedNamesPass;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.i18n.Messages;
@@ -61,7 +60,7 @@ class NamesStyleConfirmGendersTest extends FxTestBase {
     private void useViewModelIn(final Locale locale) {
         final Injector injector = UiTestInjector.create(locale);
         vm = onFx(() -> new NamesStyleViewModel(
-                new NamesServices(glossary, new ScriptedLexiconService(), new ScriptedNamesPass()),
+                new NamesServices(glossary, new ScriptedNamesPass()),
                 new ModelAccess(ScriptedChatModelFactory.ok(), injector.getInstance(SettingsViewModel.class)),
                 new DirectExecutor(),
                 injector.getInstance(Messages.class),
@@ -174,7 +173,7 @@ class NamesStyleConfirmGendersTest extends FxTestBase {
                         "e6", PROJECT, "Ember", "Ембер", TermType.CHARACTER, Gender.UNKNOWN, false)
                 .withSuggestedGender(Gender.FEMALE);
         final GlossaryEntry embers =
-                GlossaryEntry.of("e7", PROJECT, "Embers", "Ембер", TermType.CHARACTER, Gender.FEMALE, false);
+                GlossaryEntry.of("e7", PROJECT, "Embers", "Ембер", TermType.CHARACTER, Gender.UNKNOWN, false);
         glossary.willAnswer(Result.ok(List.of(ember, embers)));
         run(() -> vm.show(PROJECT));
         glossary.willAnswer(Result.ok(ember.withGender(Gender.FEMALE)));

@@ -6,7 +6,6 @@ import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.pipeline.PromptSection;
 import ua.bookloom.api.pipeline.SegmentView;
-import ua.bookloom.api.project.AppliedEdit;
 import ua.bookloom.api.project.ContextSnapshot;
 import ua.bookloom.api.project.ProofreadOutcome;
 import ua.bookloom.api.project.ProofreadVerdict;
@@ -46,6 +45,26 @@ public final class ReviewFixtures {
                 null);
     }
 
+    public static SegmentView metadata(
+            final String id, final SegmentStatus status, final String source, final String target) {
+        return new SegmentView(
+                id,
+                "title",
+                SegmentKind.METADATA_TITLE,
+                status,
+                source,
+                source,
+                target,
+                null,
+                null,
+                List.of(),
+                null,
+                SegmentPath.DRAFT,
+                false,
+                null,
+                null);
+    }
+
     /** The run's fixed frame a draft was sent with, as the desk joins it from the stored copy. */
     public static final List<PromptSection> FRAME = List.of(
             new PromptSection("role", "", PromptSection.Origin.SYSTEM, List.of("You translate a book.")),
@@ -62,7 +81,6 @@ public final class ReviewFixtures {
                                 "[Previous]",
                                 PromptSection.Origin.USER,
                                 List.of("Earlier in the text. → Раніше в тексті."))),
-                List.of(),
                 false);
     }
 
@@ -134,19 +152,6 @@ public final class ReviewFixtures {
                 "ch9 · p03",
                 SegmentStatus.FLAGGED,
                 List.of(new QaFinding("language", Severity.MEDIUM, "Looks Russian", "script")),
-                null,
-                null);
-    }
-
-    /** A flagged segment the reviewer fixed in place with one gender edit and could not fix in another place. */
-    public static SegmentView withAppliedEdit() {
-        return view(
-                "ch11.xhtml:8",
-                "ch11 · p09",
-                SegmentStatus.FLAGGED,
-                List.of(
-                        new AppliedEdit("gender", "Вона втомився", "Вона втомилася").toFinding(),
-                        new AppliedEdit("invented-word", "абракадабра ", "").toFinding()),
                 null,
                 null);
     }
@@ -308,6 +313,33 @@ public final class ReviewFixtures {
                 SegmentPath.DRAFT,
                 false,
                 before.context(),
+                null);
+    }
+    /**
+     * A flagged segment whose source and target are {@code count} short lines, the first opening with a formatting mark
+     * so the readable view is shown.
+     */
+    public static SegmentView ofLines(final int count) {
+        final StringBuilder text = new StringBuilder("⟦g0⟧line 1");
+        for (int line = 2; line <= count; line++) {
+            text.append("\nline ").append(line);
+        }
+        final String masked = text.toString();
+        return new SegmentView(
+                "ch09.xhtml:" + count,
+                "ch9 · p0" + count,
+                SegmentKind.PARAGRAPH,
+                SegmentStatus.FLAGGED,
+                masked,
+                masked.replace("⟦g0⟧", ""),
+                masked,
+                null,
+                null,
+                List.of(),
+                null,
+                SegmentPath.DRAFT,
+                false,
+                null,
                 null);
     }
 }

@@ -28,11 +28,8 @@ import ua.bookloom.pipeline.prompt.BatchSchema;
  *
  * <p>An outcome added with {@link #answerTo(String, Result)} answers only a request whose response format has that
  * name — a translate-family call is also found under {@code draft}, {@code repair} or {@code structural-repair} by its
- * kind — and every other request takes the next outcome added with {@link #answer(Result)}. A chapter-summary
- * request never takes from that general queue: a test that scripts none under {@code chapter_summary} gets a
- * {@code validation} error for it, so a multi-chapter run's summary call never eats a draft's reply and the run, which
- * only warns about a summary it could not keep, goes on. A proofread request no test scripted under {@code proofread}
- * is answered {@code {"unchanged":true}}, so a Balanced or Max run's Proofread windows never eat a draft's reply.
+ * kind — and every other request takes the next outcome added with {@link #answer(Result)}. A proofread request no test scripted under {@code proofread}
+ * is answered {@code {"edits":[]}}, so a Balanced or Max run's Proofread windows never eat a draft's reply.
  */
 public final class ScriptedChatModel implements ChatModel {
 
@@ -41,7 +38,6 @@ public final class ScriptedChatModel implements ChatModel {
     private static final String REPAIR = "repair";
     private static final String REASK = "structural-repair";
     private static final Pattern ITEM = Pattern.compile("<s id=\"[^\"]+\">");
-    private static final String CHAPTER_SUMMARY = "chapter_summary";
     private static final String PROOFREAD = "proofread";
 
     private final ConcurrentLinkedDeque<Supplier<Result<ChatResponse>>> outcomes = new ConcurrentLinkedDeque<>();
@@ -71,6 +67,23 @@ public final class ScriptedChatModel implements ChatModel {
         return this;
     }
 
+    /** Makes this model declare a profile of the given size class, as a profiled real model would. */
+    public ScriptedChatModel withTier(final ModelProfile.Tier tier) {
+        final ModelProfile base = profile;
+        profile = new ModelProfile(
+                base.reasoning(),
+                base.markupFilters(),
+                base.systemRole(),
+                base.quirks(),
+                base.sampling(),
+                base.thinking(),
+                base.context(),
+                base.templateOverhead(),
+                base.batchSize(),
+                tier);
+        return this;
+    }
+
     @Override
     public ModelProfile profile() {
         return profile;
@@ -79,6 +92,20 @@ public final class ScriptedChatModel implements ChatModel {
     public ScriptedChatModel answer(final Result<ChatResponse> result) {
         Objects.requireNonNull(result, "result");
         outcomes.addLast(() -> result);
+        return this;
+    }
+
+    /**
+     * Scripts the next general answer to run {@code before} first, so a test can change what the job will read while
+     * the call is out, as the person can while a run is paused on it.
+     */
+    public ScriptedChatModel answerAfter(final Runnable before, final Result<ChatResponse> result) {
+        Objects.requireNonNull(before, "before");
+        Objects.requireNonNull(result, "result");
+        outcomes.addLast(() -> {
+            before.run();
+            return result;
+        });
         return this;
     }
 
@@ -147,11 +174,7 @@ public final class ScriptedChatModel implements ChatModel {
                 return byName;
             }
             if (PROOFREAD.equals(name)) {
-                return () -> Result.ok(new ChatResponse("{\"unchanged\":true}", FinishReason.STOP));
-            }
-            if (CHAPTER_SUMMARY.equals(name)) {
-                return () -> Result.err(
-                        AppError.of(ErrorCode.validation, "Not scripted", "No chapter summary was scripted."));
+                return () -> Result.ok(new ChatResponse("{\"edits\":[]}", FinishReason.STOP));
             }
         }
         return outcomes.removeFirst();

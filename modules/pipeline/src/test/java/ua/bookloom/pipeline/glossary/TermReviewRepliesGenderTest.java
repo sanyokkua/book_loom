@@ -2,9 +2,10 @@ package ua.bookloom.pipeline.glossary;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static ua.bookloom.pipeline.glossary.ReadingFixtures.NO_TALLY;
+import static ua.bookloom.pipeline.glossary.ReadingFixtures.tally;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -21,10 +22,9 @@ import ua.bookloom.pipeline.glossary.TermReviewReplies.Verdict;
 
 /**
  * A model's gender is verified only when the book agrees (15i.N1): most of the windows it cites hold a pronoun of that
- * gender, and the book-wide pronoun tally does not favour the other gender (three or more opposing pronouns at 60 % or
- * more of the counted ones). Otherwise the gender is a suggestion, and against a favoured tally the suggestion is the
- * tally's gender. The windows are written as a string, one letter each: F a window whose pronoun the code gave the
- * name as feminine, M masculine, - none.
+ * gender. A book-wide pronoun count never overrules it (design D6). Otherwise the gender is the model's, as a
+ * suggestion. The windows are written as a string, one letter each: F a window whose pronoun the code gave the name as
+ * feminine, M masculine, - none.
  */
 class TermReviewRepliesGenderTest {
 
@@ -60,94 +60,33 @@ class TermReviewRepliesGenderTest {
             })
     void read_citedWindows_verifyOnlyWhenMostOfThemShowTheGender(
             final String shown, final String cited, final boolean expectedVerified) {
-        final Verdict verdict = read("female", cited, windows(shown), tally(3, 1));
+        final Verdict verdict = read("female", cited, windows(shown), NO_TALLY);
 
         assertThat(verdict.genderVerified()).isEqualTo(expectedVerified);
         assertThat(verdict.gender()).isEqualTo(Gender.FEMALE);
     }
 
-    // The tally of the whole book can veto four matching windows: a favoured tally (three or more opposing pronouns at
-    // 60 % or more of the counted ones) turns the model's gender into the tally's, unverified; a tally below either
-    // bound does not. Rows are the she and he counts for a model that says female.
-    // IF two opposing pronouns counted as favouring, THEN a name with a stray "he" could never be verified.
-    @ParameterizedTest
-    @CsvSource({
-        "5, 9, MALE,   false", // the misattributed-she shape: she x5, he x9 (64 %)
-        "2, 6, MALE,   false", // 75 %
-        "2, 3, MALE,   false", // exactly 60 % with three opposing: favours
-        "6, 9, MALE,   false", // exactly 60 % of fifteen
-        "0, 3, MALE,   false",
-        "3, 4, FEMALE, true", // 57 %: below the share
-        "7, 9, FEMALE, true", // 56 %
-        "1, 2, FEMALE, true", // 67 % but only two opposing: below the count
-        "0, 2, FEMALE, true",
-        "5, 2, FEMALE, true", // the tally agrees
-        "0, 0, FEMALE, true" // no pronouns at all: nothing opposes
-    })
-    void read_fourMatchingWindows_areOverruledOnlyByAFavouredTally(
-            final int she, final int he, final Gender expected, final boolean expectedVerified) {
-        final Verdict verdict = read("female", "[1,2,3,4]", windows("FFFF"), tally(she, he));
-
-        assertThat(verdict.gender()).isEqualTo(expected);
-        assertThat(verdict.genderVerified()).isEqualTo(expectedVerified);
-    }
-
-    // IF only the female side were guarded, THEN a man's tally could never veto a model's "male" on a she-name.
+    // A cited window that shows too little is a suggestion that keeps the model's gender.
     @Test
-    void read_maleVerdictAgainstAFemaleFavouredTally_isTheTallysFemaleSuggestion() {
-        final Verdict verdict = read("male", "[1,2,3,4]", windows("MMMM"), tally(6, 1));
+    void read_oneCitedWindowOfFour_isASuggestionOfTheModelsGender() {
+        final Verdict verdict = read("female", "[1]", windows("FFFF"), NO_TALLY);
 
-        assertThat(verdict.gender()).isEqualTo(Gender.FEMALE);
-        assertThat(verdict.genderVerified()).isFalse();
+        assertThat(verdict).extracting(Verdict::gender, Verdict::genderVerified).containsExactly(Gender.FEMALE, false);
     }
 
-    // The misattributed-she shape exactly: four windows with the other woman's "she", she x5, he x9, model FEMALE.
-    // IF the windows alone verified, THEN the man ends FEMALE and verified, as in the owner's 26b run.
+    // IF "unknown" were swapped for the windows' gender, THEN the code would invent a verdict the model never gave.
     @Test
-    void read_misattributedSheShape_endsMaleSuggested() {
-        final Verdict verdict = read("female", "[1,2,3,4]", windows("FFFF"), tally(5, 9));
-
-        assertThat(verdict).extracting(Verdict::gender, Verdict::genderVerified).containsExactly(Gender.MALE, false);
-    }
-
-    // A cited window that shows too little is a suggestion that keeps the model's gender; a favoured tally replaces it
-    // even then.
-    @ParameterizedTest
-    @CsvSource({"0, 0, FEMALE", "3, 1, FEMALE", "2, 6, MALE"})
-    void read_oneCitedWindowOfFour_isASuggestionOfTheModelsGenderUnlessTheTallyFavoursTheOther(
-            final int she, final int he, final Gender expected) {
-        final Verdict verdict = read("female", "[1]", windows("FFFF"), tally(she, he));
-
-        assertThat(verdict.gender()).isEqualTo(expected);
-        assertThat(verdict.genderVerified()).isFalse();
-    }
-
-    // IF "unknown" were swapped for the tally's gender, THEN the code would invent a verdict the model never gave.
-    @Test
-    void read_unknownGenderAgainstAFavouredTally_staysUnknownAndUnverified() {
-        final Verdict verdict = read("unknown", "[1,2]", windows("MM"), tally(0, 9));
+    void read_unknownGender_staysUnknownAndUnverified() {
+        final Verdict verdict = read("unknown", "[1,2]", windows("MM"), NO_TALLY);
 
         assertThat(verdict.gender()).isEqualTo(Gender.UNKNOWN);
         assertThat(verdict.genderVerified()).isFalse();
     }
 
-    // The commit side: a man who has no gender yet takes the tally's gender as a suggestion, not a verified one.
+    // Two of three cited windows are a verified gender on an entry with no gender yet.
     @Test
-    void guessed_misattributedSheVerdictOnAnUnknownGender_writesMaleSuggested() {
-        final GlossaryEntry now = entry();
-        final Verdict verdict = read("female", "[1,2,3,4]", windows("FFFF"), tally(5, 9));
-
-        final GlossaryEntry after = ReviewCommit.guessed(now, verdict);
-
-        assertThat(after)
-                .extracting(GlossaryEntry::gender, GlossaryEntry::genderOrigin)
-                .containsExactly(Gender.MALE, Origin.LIKELY);
-    }
-
-    // Two of three cited windows and a neutral tally are a verified gender on an entry with no gender yet.
-    @Test
-    void guessed_twoOfThreeCitedWindowsAndNeutralTally_writesFemaleVerified() {
-        final Verdict verdict = read("female", "[1,2,3]", windows("FFM-"), tally(3, 2));
+    void guessed_twoOfThreeCitedWindows_writesFemaleVerified() {
+        final Verdict verdict = read("female", "[1,2,3]", windows("FFM-"), NO_TALLY);
 
         final GlossaryEntry after = ReviewCommit.guessed(entry(), verdict);
 
@@ -156,24 +95,11 @@ class TermReviewRepliesGenderTest {
                 .containsExactly(Gender.FEMALE, Origin.BOOK);
     }
 
-    // IF the tally's gender were written over a gender the person set, THEN a favoured tally would undo a choice.
-    @Test
-    void guessed_tallyFavouredAgainstAPersonsGender_leavesThePersonsGender() {
-        final GlossaryEntry persons = entry().withGender(Gender.FEMALE);
-        final Verdict verdict = read("female", "[1,2,3,4]", windows("FFFF"), tally(1, 9));
-
-        final GlossaryEntry after = ReviewCommit.guessed(persons, verdict);
-
-        assertThat(after)
-                .extracting(GlossaryEntry::gender, GlossaryEntry::genderOrigin)
-                .containsExactly(Gender.FEMALE, Origin.USER);
-    }
-
-    // A person's male gender also survives a verified-looking female verdict from a book whose tally agrees with it.
+    // A person's male gender also survives a verified female verdict.
     @Test
     void guessed_verifiedFemaleVerdictOnAPersonsMaleGender_leavesThePersonsGender() {
         final GlossaryEntry persons = entry().withGender(Gender.MALE);
-        final Verdict verdict = read("female", "[1,2]", windows("FF"), tally(4, 0));
+        final Verdict verdict = read("female", "[1,2]", windows("FF"), NO_TALLY);
 
         assertThat(verdict.genderVerified()).isTrue();
         assertThat(ReviewCommit.guessed(persons, verdict))
@@ -181,9 +107,9 @@ class TermReviewRepliesGenderTest {
                 .containsExactly(Gender.MALE, Origin.USER);
     }
 
-    // Every verdict of a batch is judged on its own term's windows and tally.
+    // Every verdict of a batch is judged on its own term's windows.
     @Test
-    void read_twoTermsInOneBatch_eachIsJudgedAgainstItsOwnTally() {
+    void read_twoTermsInOneBatch_eachIsJudgedOnItsOwnWindows() {
         final GlossaryEntry corin = entry();
         final GlossaryEntry mara =
                 GlossaryEntry.of("e2", PROJECT, "Mara", null, TermType.CHARACTER, Gender.UNKNOWN, false);
@@ -197,12 +123,20 @@ class TermReviewRepliesGenderTest {
                 reply,
                 Map.of("corin", corin, "mara", mara),
                 Map.of(
-                        "Corin", new Evidence(9, windows("FF"), tally(1, 8)),
-                        "Mara", new Evidence(9, windows("FF"), tally(8, 1))));
+                        "Corin", new Evidence(9, windows("MM"), NO_TALLY),
+                        "Mara", new Evidence(9, windows("FF"), NO_TALLY)));
 
         assertThat(verdicts)
                 .extracting(verdict -> verdict.entry().term(), Verdict::gender, Verdict::genderVerified)
-                .containsExactly(tuple("Corin", Gender.MALE, false), tuple("Mara", Gender.FEMALE, true));
+                .containsExactly(tuple("Corin", Gender.FEMALE, false), tuple("Mara", Gender.FEMALE, true));
+    }
+
+    // The windows the model cites show its claim; a whole-book count the other way no longer overrules it (design D6).
+    @Test
+    void genderCall_citedWindowsShowClaim_tallyOpposes_staysVerified() {
+        final Verdict verdict = read("male", "[1,2]", windows("MM"), tally(3, 0));
+
+        assertThat(verdict).extracting(Verdict::gender, Verdict::genderVerified).containsExactly(Gender.MALE, true);
     }
 
     private static GlossaryEntry entry() {
@@ -231,10 +165,5 @@ class TermReviewRepliesGenderTest {
             case 'M' -> Gender.MALE;
             default -> null;
         };
-    }
-
-    // The code's whole-book tally: this many "she" and this many "he" after the name.
-    private static PronounGender.Evidence tally(final int she, final int he) {
-        return new PronounGender.Evidence(Collections.nCopies(she, "she"), Collections.nCopies(he, "he"));
     }
 }

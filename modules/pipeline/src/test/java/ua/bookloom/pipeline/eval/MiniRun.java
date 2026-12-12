@@ -26,7 +26,6 @@ import ua.bookloom.api.project.SegmentRecord;
  * @param calls the model calls made by the names pass, the translation and the consistency pass
  * @param elapsed the wall time of the three phases
  * @param sent every call the run made, with the usage each reply reported, for the per-case records
- * @param summaryGate what the chapter-summary gate kept and dropped
  * @param proofread what the Proofread stage decided for each segment it read, as the job left it (before the
  *     consistency pass); empty when no window was read
  */
@@ -39,7 +38,6 @@ record MiniRun(
         Calls calls,
         Duration elapsed,
         List<StageProbe.Call> sent,
-        SummaryGateTally summaryGate,
         List<Proofread> proofread) {
 
     private static final Pattern TOKEN = Pattern.compile("⟦[^⟧]*⟧");
@@ -53,7 +51,7 @@ record MiniRun(
             final List<String> errors,
             final Calls calls,
             final Duration elapsed) {
-        this(policy, end, outcomes, glossary, errors, calls, elapsed, List.of(), SummaryGateTally.NONE, List.of());
+        this(policy, end, outcomes, glossary, errors, calls, elapsed, List.of(), List.of());
     }
 
     /**
@@ -161,7 +159,6 @@ record MiniRun(
         glossary = List.copyOf(glossary);
         errors = List.copyOf(errors);
         sent = List.copyOf(sent);
-        Objects.requireNonNull(summaryGate, "summaryGate");
         proofread = List.copyOf(proofread);
     }
 }

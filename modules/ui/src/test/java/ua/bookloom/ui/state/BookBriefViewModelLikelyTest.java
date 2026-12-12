@@ -6,9 +6,10 @@ import static ua.bookloom.ui.ThemeTestSupport.onFx;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.BriefField;
 import ua.bookloom.api.project.Gender;
-import ua.bookloom.api.project.Narrator;
+import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Register;
 import ua.bookloom.ui.BookFixtures;
@@ -58,16 +59,9 @@ class BookBriefViewModelLikelyTest extends BookBriefViewModelTestBase {
     }
 
     @Test
-    void setFirstPersonNarrator_and_setNarratorPerson_leaveTheLikelySet() {
+    void setNarratorPerson_leavesTheLikelySetOnlyOfTheNarrator() {
         change(() -> brief.setNarratorPerson(NarratorPerson.THIRD));
         assertThat(likely()).doesNotContain(BriefField.NARRATOR);
-    }
-
-    @Test
-    void adoptNarrator_settledNarrator_leavesTheLikelySet() {
-        change(() -> brief.styleSuggestion().adoptNarrator(new Narrator(NarratorPerson.FIRST, Gender.MALE)));
-
-        assertThat(likely()).doesNotContain(BriefField.NARRATOR).contains(BriefField.GENRE);
     }
 
     // IF an unrelated edit cleared the marks, THEN a guess about the genre would read as confirmed.
@@ -76,5 +70,16 @@ class BookBriefViewModelLikelyTest extends BookBriefViewModelTestBase {
         change(() -> brief.setBalance(10));
 
         assertThat(likely()).isEqualTo(ALL);
+    }
+
+    // IF a rebuild dropped the likely set, THEN changing a name policy would turn a guess into a decision.
+    @Test
+    void rebuild_anyChange_keepsTheLikelySet() {
+        final BookBrief held = BookBrief.defaults("en").withLikely(ALL);
+
+        final BookBrief rebuilt = BriefRebuild.of(BriefRebuild.of(held, Register.CASUAL), NamePolicy.KEEP_ORIGINAL);
+
+        assertThat(rebuilt.register()).isEqualTo(Register.CASUAL);
+        assertThat(rebuilt.likely()).isEqualTo(ALL);
     }
 }

@@ -47,8 +47,8 @@ class RetryDraftReviewModeTest {
             return next;
         });
 
-        retry.retry(desk.projectId(), FLAGGED_ID, null, false, RetryDraftTest.passing());
-        retry.retry(desk.projectId(), FLAGGED_ID, null, false, RetryDraftTest.passing());
+        retry.retry(desk.projectId(), FLAGGED_ID, null, false, RetryDraftTest.passing(), event -> {});
+        retry.retry(desk.projectId(), FLAGGED_ID, null, false, RetryDraftTest.passing(), event -> {});
 
         assertThat(given).containsExactly(ReviewMode.UNATTENDED, ReviewMode.MANUAL);
     }

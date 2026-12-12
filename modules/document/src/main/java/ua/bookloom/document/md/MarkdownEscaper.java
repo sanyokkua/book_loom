@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.BlockQuote;
 import org.commonmark.node.BulletList;
 import org.commonmark.node.Emphasis;
@@ -79,6 +80,7 @@ import ua.bookloom.document.mask.FragmentRange;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class MarkdownEscaper {
@@ -111,12 +113,14 @@ public final class MarkdownEscaper {
         Objects.requireNonNull(fragmentRanges, "fragmentRanges");
         Objects.requireNonNull(sourceText, "sourceText");
         Objects.requireNonNull(kind, "kind");
+        logStart(candidate, fragmentRanges, kind);
         final List<String> sourceMultiset = MarkdownStructureCheck.constructMultiset(sourceText);
         String text = candidate;
         final List<int[]> ranges = copyOf(fragmentRanges);
         for (int round = 0; round < MAX_ESCAPE_ROUNDS; round++) {
             final List<String> candidateMultiset = MarkdownStructureCheck.constructMultiset(text);
             if (candidateMultiset.equals(sourceMultiset)) {
+                log.debug("Construct multisets agree after rounds={}", round);
                 return text;
             }
             final Node root = MarkdownReader.parser().parse(text);
@@ -124,11 +128,22 @@ public final class MarkdownEscaper {
             collectGroups(root, text, groups);
             final DelimiterGroup group = firstActionableGroup(groups, ranges, candidateMultiset, sourceMultiset, kind);
             if (group == null) {
+                log.debug("No escapable construct left after rounds={}", round);
                 return text;
             }
+            log.debug("Round {} escapes construct={} deletion={}", round, group.constructName(), group.deletion());
             text = applyGroup(text, group, ranges);
         }
+        log.debug("The escape budget of {} rounds is spent", MAX_ESCAPE_ROUNDS);
         return text;
+    }
+
+    private static void logStart(String candidate, List<FragmentRange> fragmentRanges, SegmentKind kind) {
+        log.debug(
+                "Escaping model-introduced Markdown kind={} chars={} fragments={}",
+                kind,
+                candidate.length(),
+                fragmentRanges.size());
     }
 
     /** A mutable working copy: the escape rounds shift these ranges in place as backslashes are inserted or deleted. */
@@ -250,6 +265,9 @@ public final class MarkdownEscaper {
             List<DelimiterGroup> groups, String constructName, int[] positions, String text) {
         for (final int position : positions) {
             if (position >= text.length() || !AsciiPunctuation.isPunctuation(text.charAt(position))) {
+                log.debug(
+                        "Construct {} has a position that cannot be escaped; left for the structure check",
+                        constructName);
                 return;
             }
         }
@@ -267,6 +285,8 @@ public final class MarkdownEscaper {
         final int @Nullable [] positions = HardLineBreakDeletion.positionsToDelete(hardLineBreak, text);
         if (positions != null) {
             groups.add(new DelimiterGroup("HardLineBreak", positions, true));
+        } else {
+            log.debug("A hard line break has no deletable position; left for the structure check");
         }
     }
 

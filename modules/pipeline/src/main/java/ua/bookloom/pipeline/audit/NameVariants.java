@@ -36,19 +36,6 @@ final class NameVariants {
     private static final int MIN_NAME_LETTERS = 4;
 
     /**
-     * Finds the names spelled more than one way.
-     *
-     * @param glossary the non-null glossary entries of the project
-     * @param targets the non-null display text of each audited segment's target, by segment id, in document order
-     * @param targetLanguage the non-null target language tag, whose voicing pairs fold the spellings
-     * @return the findings by the segment that carries them; never null, empty when every name has one spelling
-     */
-    static Map<String, List<QaFinding>> find(
-            final List<GlossaryEntry> glossary, final Map<String, String> targets, final String targetLanguage) {
-        return find(glossary, targets, Map.of(), targetLanguage);
-    }
-
-    /**
      * Finds the names spelled more than one way, counting a word only in a segment whose source names the term and
      * never when it is a common word the targets also write in lower case.
      *

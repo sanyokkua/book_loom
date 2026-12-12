@@ -36,7 +36,6 @@ import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.pipeline.QualityDial;
-import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.document.DocumentModule;
@@ -159,8 +158,8 @@ class OversizedSegmentTest {
         final Segment segment = segments(text).getFirst();
         final UppercasingModel model = new UppercasingModel();
 
-        final Result<DraftOutcome> result =
-                translator(model).translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET);
+        final Result<DraftOutcome> result = translator(model)
+                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET, false);
 
         assertThat(segment.masked()).hasSize(10_399);
         assertThat(TokenEstimator.estimate(segment.masked(), "en")).isEqualTo(2917);
@@ -184,7 +183,7 @@ class OversizedSegmentTest {
         final Segment segment = segments(SENTENCE.repeat(400).stripTrailing()).getFirst();
 
         final DraftOutcome.Drafted drafted = DraftStepFixtures.drafted(translator(new UppercasingModel())
-                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET));
+                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET, false));
 
         assertThat(drafted.inPieces()).isTrue();
     }
@@ -194,7 +193,7 @@ class OversizedSegmentTest {
         final Segment segment = segments("The sea was calm tonight.").getFirst();
 
         final DraftOutcome.Drafted drafted = DraftStepFixtures.drafted(translator(new UppercasingModel())
-                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET));
+                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET, false));
 
         assertThat(drafted.inPieces()).isFalse();
     }
@@ -206,8 +205,8 @@ class OversizedSegmentTest {
         final Segment segment = segments(text).getFirst();
         final UppercasingModel model = new UppercasingModel();
 
-        final Result<DraftOutcome> result =
-                translator(model).translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET);
+        final Result<DraftOutcome> result = translator(model)
+                .translateSplit(segment, null, ProtectedMask.none(segment.masked()), splitter, BUDGET, false);
 
         assertThat(segment.masked()).contains("⟦g0⟧Ends here. Starts there.⟦g1⟧");
         assertThat(model.textBodies()).hasSizeGreaterThan(1);
@@ -223,7 +222,7 @@ class OversizedSegmentTest {
         final UppercasingModel model = new UppercasingModel();
 
         final Result<DraftOutcome> result = translator(model)
-                .translateSplit(huge, previousPair(huge), ProtectedMask.none(huge.masked()), splitter, BUDGET);
+                .translateSplit(huge, previousPair(huge), ProtectedMask.none(huge.masked()), splitter, BUDGET, false);
 
         assertThat(huge.id()).isEqualTo("Book.md:1");
         assertThat(model.requests()).hasSize(1);
@@ -243,10 +242,9 @@ class OversizedSegmentTest {
                         List.of(new WindowPair("Book.md:0", "First short paragraph.", "Попередній абзац.")),
                         TranslatePlanner.focusOf(huge.id(), huge.masked()),
                         null),
-                BookMap.of(List.of(), List.of(), BookBrief.defaults("en").withLanguages("en", "uk")),
+                new BookMap(List.of()),
                 List.of(),
-                Map.of(),
-                List.of());
+                Map.of());
     }
 
     private List<Segment> segments(final String content) {

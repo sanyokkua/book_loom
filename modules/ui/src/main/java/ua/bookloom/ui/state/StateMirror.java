@@ -139,20 +139,7 @@ public final class StateMirror {
     }
 
     /**
-     * Resets every figure, the log, the failure, the report and the written file for a fresh run, names the book it
-     * runs on, and shows it running.
-     *
-     * @param fileName the non-null name of the book file the run translates
-     * @param mode the dial and review mode the title bar names, or {@code null} when the caller names none
-     */
-    public void publishRunStarted(final String fileName, final @Nullable RunMode mode) {
-        Objects.requireNonNull(fileName, "fileName");
-        log.debug("publishing run started on {} with mode {}", fileName, mode);
-        Platform.runLater(() -> resetTo(null, fileName, mode, RunState.RUNNING));
-    }
-
-    /**
-     * As {@link #publishRunStarted(String, RunMode)}, naming the stored project the run translates.
+     * Shows a run as started on a stored project: the state is running, the figures and the log are reset.
      *
      * @param projectId the non-null id of the project the run belongs to
      * @param fileName the non-null name of the book file the run translates
@@ -213,17 +200,6 @@ public final class StateMirror {
     }
 
     /**
-     * Shows how a run ended.
-     *
-     * @param state the terminal state
-     * @param report the terminal report, or {@code null} when the run returned none
-     * @param error the error that ended the run, or {@code null} for an outcome that is not a failure
-     */
-    public void publishOutcome(final RunState state, final @Nullable JobReport report, final @Nullable AppError error) {
-        publishOutcome(state, report, error, () -> {});
-    }
-
-    /**
      * Shows how a run ended, running {@code beforeApply} on the FX thread first.
      *
      * <p>The hook runs in the same FX task that shows the terminal state, so once an observer sees that state, the
@@ -235,7 +211,7 @@ public final class StateMirror {
      * @param error the error that ended the run, or {@code null} for an outcome that is not a failure
      * @param beforeApply runs on the FX thread before the properties change; must not throw
      */
-    void publishOutcome(
+    public void publishOutcome(
             final RunState state,
             final @Nullable JobReport report,
             final @Nullable AppError error,

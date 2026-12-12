@@ -34,7 +34,8 @@ TIMEOUT_SECONDS="${SMOKE_TIMEOUT_SECONDS:-90}"
 
 # A temp data dir, and it is not optional: the developer's real data directory may hold a lock belonging to an
 # actually-running BookLoom, and a smoke that fought it would fail for a reason unrelated to the code under test.
-SMOKE_DATA_DIR="$(mktemp -d "${TMPDIR:-/tmp}/bookloom-smoke.XXXXXX")"
+mkdir -p "${REPO_ROOT}/build/tmp"
+SMOKE_DATA_DIR="$(mktemp -d "${REPO_ROOT}/build/tmp/bookloom-smoke.XXXXXX")"
 cleanup() {
     rm -rf "${SMOKE_DATA_DIR}"
 }

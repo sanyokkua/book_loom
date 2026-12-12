@@ -86,7 +86,7 @@ class InventedTokenRecoveryTest {
                 ProtectedSpans.gate(Map.of(segment.id(), mask), GateFunction.of(documents, BookFormat.EPUB));
         final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
                         gate, (kind, segmentId, request) -> model.chat(request), BookFormat.EPUB, "uk", "en")
-                .translate(segment, null, mask);
+                .translateSplit(segment, null, mask, DraftStepFixtures.NEVER_SPLITS, Integer.MAX_VALUE, false);
         return DraftStepFixtures.drafted(result);
     }
 

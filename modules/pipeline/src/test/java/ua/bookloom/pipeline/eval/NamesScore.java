@@ -16,7 +16,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TermType;
 
@@ -24,8 +23,7 @@ import ua.bookloom.api.project.TermType;
  * What Names &amp; style left of a book, scored against its gold (15i.E1): the gender of every person (a gold entry of
  * type {@link TermType#CHARACTER}) the book mentions at least {@link #MIN_MENTIONS} times (a wrong gender with the origin verified is "wrong but verified",
  * the worst kind), the type of every gold character, whether the written forms of one person (a gold cluster id)
- * agree on one gender and one spelling of the name, the junk a scan left, the real names it lost and the recurring
- * terms it kept and dropped.
+ * agree on one gender and one spelling of the name, the junk a scan left, the real names it lost.
  *
  * <p>Rules the numbers follow. A mention is a whole-word, case-sensitive occurrence of the gold term in a paragraph. A
  * gold character with no glossary entry counts as wrong for gender and type. A gold name (a character or a {@code
@@ -50,11 +48,6 @@ import ua.bookloom.api.project.TermType;
  * @param spellings the distinct spellings of each cluster's name, by cluster id
  * @param junkKept how many gold junk terms are in the glossary
  * @param lostNames the gold characters and {@code keep} names no entry holds, each once as the gold writes it
- * @param recurringKept how many gold recurring terms to keep are in the lexicon
- * @param recurringDropped how many gold recurring terms to keep are not in the lexicon
- * @param recurringPromoted how many of those dropped ended as glossary entries instead: a word the book writes in
- *     lower case that a reading took for a name (15i.N7), so they read as lost here and as junk there
- * @param recurringJunkKept how many gold recurring terms to drop are in the lexicon
  * @param calls the model calls the run sent
  * @param minutes the run's time in minutes
  */
@@ -70,10 +63,6 @@ record NamesScore(
         Map<String, Integer> spellings,
         int junkKept,
         List<String> lostNames,
-        int recurringKept,
-        int recurringDropped,
-        int recurringPromoted,
-        int recurringJunkKept,
         int calls,
         double minutes) {
 
@@ -96,12 +85,11 @@ record NamesScore(
     }
 
     /**
-     * Scores a final glossary and lexicon against the gold.
+     * Scores a final glossary against the gold.
      *
      * @param gold the gold of the book
      * @param paragraphs the book's paragraphs, which give the mention counts
      * @param glossary the glossary after the run
-     * @param lexicon the lexicon after the run
      * @param calls the model calls the run sent
      * @param elapsed the run's time
      * @return the score
@@ -110,7 +98,6 @@ record NamesScore(
             final JudgementGold gold,
             final List<String> paragraphs,
             final List<GlossaryEntry> glossary,
-            final List<LexiconEntry> lexicon,
             final int calls,
             final Duration elapsed) {
         Objects.requireNonNull(gold, "gold");
@@ -118,7 +105,6 @@ record NamesScore(
         final Map<String, GlossaryEntry> byTerm = indexByName(glossary);
         final int[] characters = scoreCharacters(gold, String.join("\n", paragraphs), byTerm);
         final Map<String, List<JudgementGold.Person>> clusters = clustersOf(gold);
-        final int[] recurring = scoreRecurring(gold, glossary, lexicon);
         return new NamesScore(
                 characters[0],
                 characters[1],
@@ -135,10 +121,6 @@ record NamesScore(
                         .filter(junk -> glossary.stream().anyMatch(e -> e.term().equals(junk)))
                         .count(),
                 lostNames(gold, glossary),
-                recurring[0],
-                recurring[1],
-                recurring[3],
-                recurring[2],
                 calls,
                 elapsed.toMillis() / MILLIS_PER_MINUTE);
     }
@@ -179,7 +161,7 @@ record NamesScore(
         return spellings.values().stream().mapToInt(Integer::intValue).max().orElse(0);
     }
 
-    /** Whether nothing is wrong: every gender, type and cluster right, no junk, no lost name, no recurring error. */
+    /** Whether nothing is wrong: every gender, type and cluster right, no junk and no lost name. */
     boolean isClean() {
         return genderCorrect == eligible
                 && wrongButVerified == 0
@@ -187,9 +169,7 @@ record NamesScore(
                 && clustersWithOneGender == clusters
                 && maxSpellings() <= 1
                 && junkKept == 0
-                && lostNames.isEmpty()
-                && recurringDropped == 0
-                && recurringJunkKept == 0;
+                && lostNames.isEmpty();
     }
 
     /** The score as one JSON object, numbers rounded to three decimals. */
@@ -213,10 +193,6 @@ record NamesScore(
                 + ",\"spellings\":" + spelled
                 + ",\"junkKept\":" + junkKept
                 + ",\"realNamesLost\":" + realNamesLost()
-                + ",\"recurringKept\":" + recurringKept
-                + ",\"recurringDropped\":" + recurringDropped
-                + ",\"recurringPromoted\":" + recurringPromoted
-                + ",\"recurringJunkKept\":" + recurringJunkKept
                 + ",\"calls\":" + calls
                 + ",\"minutes\":" + round(minutes) + "}";
     }
@@ -340,28 +316,6 @@ record NamesScore(
         return Stream.concat(gold.characters().stream().map(JudgementGold.Person::term), gold.keep().stream())
                 .filter(name -> !held.contains(lower(name)) && seen.add(lower(name)))
                 .toList();
-    }
-
-    /** Recurring terms kept, dropped and junk kept, in that order. */
-    // Kept, dropped, junk kept and promoted (dropped from the lexicon, held by the glossary), in that order.
-    private static int[] scoreRecurring(
-            final JudgementGold gold, final List<GlossaryEntry> glossary, final List<LexiconEntry> lexicon) {
-        final Set<String> held =
-                lexicon.stream().map(entry -> lower(entry.term())).collect(Collectors.toSet());
-        final Set<String> named =
-                glossary.stream().map(entry -> lower(entry.term())).collect(Collectors.toSet());
-        int kept = 0;
-        int dropped = 0;
-        int junk = 0;
-        int promoted = 0;
-        for (final JudgementGold.Recurring term : gold.recurringTerms()) {
-            final boolean isHeld = held.contains(lower(term.term()));
-            kept += term.keep() && isHeld ? 1 : 0;
-            dropped += term.keep() && !isHeld ? 1 : 0;
-            junk += !term.keep() && isHeld ? 1 : 0;
-            promoted += term.keep() && !isHeld && named.contains(lower(term.term())) ? 1 : 0;
-        }
-        return new int[] {kept, dropped, junk, promoted};
     }
 
     private static String lower(final String text) {

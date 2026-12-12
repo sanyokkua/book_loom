@@ -4,7 +4,7 @@ description: >-
   Use when authoring or reviewing an OpenSpec change under `openspec/changes/` for
   BookLoom — writing EARS requirements with a `Source:` block, concrete scenarios,
   and sentence-level `tasks.md` checkboxes. Covers the R1-R4 authoring standard (ADR-0016 as
-  amended by ADR-0032), when to set `skip_specs: true`, the 16 capability names, when a
+  amended by ADR-0032), when to set `skip_specs: true`, the 17 capability names, when a
   `design.md` is warranted, and the propose -> validate -> apply -> archive loop. Replaces
   the retired story-and-traceability workflow.
 allowed-tools: Read, Write, Bash, Glob, Grep
@@ -13,8 +13,8 @@ allowed-tools: Read, Write, Bash, Glob, Grep
 # OpenSpec Change Authoring
 
 An `openspec/changes/<name>/` directory is the unit of tracked work (ADR-0016). The
-specification under `docs/spec_baseline/specification/` is the reference; a change translates its `FR-*`
-clauses into EARS requirements, concrete scenarios, and an implementation checklist.
+built app is described by `docs/` and `openspec/specs/`; a change turns what it adds into EARS requirements,
+concrete scenarios, and an implementation checklist.
 
 **The one rule everything else serves:** every artifact must be readable **without opening
 another file**. An ID is a *citation*, never a *payload*. A bare `FR-DOC-04` standing alone
@@ -29,12 +29,13 @@ as the content of a requirement, a scenario, or a task is a defect.
 ## When NOT to use
 
 - Do NOT record a spec deviation somewhere else: when the shipped code legitimately differs
-  from a clause, fix the clause in the same change. A decision that is costly to reverse is a
-  **new ADR** under `docs/spec_baseline/adr/` (use the `adr-authoring` skill).
+  from a page or clause, fix it in the same change. A decision that is costly to reverse is written in the
+  change's `design.md` and, in the same change, added to `docs/architecture/decisions.md` as the next
+  `ADR-00NN` section with what would prove it wrong.
 - Do NOT hand-edit `openspec/specs/**` — it is written by `openspec archive`. The exception
   is fixing a leftover `TBD` Purpose placeholder.
 - Do NOT reopen an archived change; follow-up work is a new change.
-- Do NOT reintroduce retired machinery: story files, `docs/traceability.yaml`, a `trace` /
+- Do NOT reintroduce retired machinery: story files, a traceability YAML file, a `trace` /
   trace-validation Gradle task, or a `Proves: STORY-NNN-AC-N` marker.
 
 ## The loop
@@ -65,7 +66,7 @@ split.
 
 ## R2 — Every requirement carries a `Source:` block
 
-Two halves, both required: the ids **with real in-repo anchors**, and an
+Two halves, both required: where it comes from (a `research/` or `design.md` anchor of the change, a `docs/` page, or a decision in `docs/architecture/decisions.md`), and an
 **"In plain words:"** sentence saying what it means and why it matters.
 
 ## R3 — Concrete scenarios, four hashes
@@ -86,7 +87,7 @@ IF the two multisets differ in any way — a placeholder missing, added, or dupl
 the system SHALL fail the chunk with a `validation` error, and SHALL NOT unmask, repair, or
 silently reconcile the difference.
 
-**Source:** FR-DOC-05, FR-QA-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`, `#fr-qa`).
+**Source**: `docs/pipeline/quality-gates.md`.
 In plain words: the model may rewrite the words, never the inline structure. This is the one
 gate that no confidence score and no judge verdict can override.
 
@@ -129,8 +130,8 @@ count is a claim, the red-then-green test and the running app are the evidence.
 
 ## Capabilities and `skip_specs`
 
-Use only the 16 kebab-case capability names in `openspec/config.yaml` /
-`CHANGE_BACKLOG.md#capability-map`; a new one requires an ADR first. Check
+Use only the 17 kebab-case capability names in `openspec/config.yaml` /
+the folders of `openspec/specs/`; a new one is recorded in `docs/architecture/decisions.md` first. Check
 `openspec/specs/` before calling a capability NEW — if the folder exists it is MODIFIED and
 needs a delta spec whose MODIFIED requirement blocks carry the **entire** original content,
 not a fragment.
@@ -151,12 +152,10 @@ artifact where class names, library names, and module paths belong.
 ## Reference index
 
 - `openspec/config.yaml` — the rules that steer generation, plus project context.
-- `docs/spec_baseline/adr/ADR-0016-openspec-delivery-tracking.md` — R1–R4 and the superseded spec clauses;
-  `ADR-0032-tests-are-the-evidence.md` — why there are no test markers or coverage script.
-- `docs/spec_baseline/adr/ADR-0017-infrastructure-first-delivery-order.md` — the five stages.
-- `docs/spec_baseline/implementation_plan/CHANGE_BACKLOG.md` — the ordered backlog and capability map.
+- `docs/architecture/decisions.md` — the decisions: ADR-0032 (why there are no test markers or coverage script),
+  the retired ADR-0016 and ADR-0017, and the DD table.
+- `docs/README.md#retired-specification-ids` — what an old `FR-*`/`NFR-*`/`DD-*` id meant.
 - `AGENTS.md` — the Definition of Done.
-- `docs/spec_baseline/specification/00_Foundation/05_SPEC_INDEX.md` — resolve any `FR-*`/`NFR-*`/`DD-*`.
 
 ## Mandatory validation checklist
 
@@ -164,12 +163,12 @@ artifact where class names, library names, and module paths belong.
 - [ ] Every requirement has a `Source:` block with resolvable anchors **and** a plain-words gloss.
 - [ ] Every scenario uses concrete values and exactly four hashes; every requirement has ≥1.
 - [ ] No class/library/method name appears in a `spec.md` — those belong in `design.md`.
-- [ ] Capability names come from the 16-name map; NEW vs MOD checked against `openspec/specs/`.
+- [ ] Capability names come from the 17-name map; NEW vs MOD checked against `openspec/specs/`.
 - [ ] A new capability's delta opens with a real `## Purpose` (50+ characters).
 - [ ] Every `tasks.md` checkbox is a sentence with module and spec pointer; final group is the green gate.
 - [ ] `skip_specs: true` is set **iff** there is genuinely no user-observable behaviour.
 - [ ] `openspec validate <change> --strict` is clean.
-- [ ] No spec file under `docs/spec_baseline/specification/**` was touched.
+- [ ] A page under `docs/` that describes changed behaviour was updated in the same change.
 - [ ] No retired machinery reintroduced (story file, generated traceability yaml, trace tasks, `Proves:` marker).
 
 ## Gotchas
@@ -183,4 +182,4 @@ artifact where class names, library names, and module paths belong.
   main spec directly.
 - **A `Source:` block that is only ids is incomplete** — it is exactly the anti-pattern the
   standard exists to prevent.
-- **Invented capability names fragment the ledger.** Use the 16-name map.
+- **Invented capability names fragment the ledger.** Use the 17-name map.

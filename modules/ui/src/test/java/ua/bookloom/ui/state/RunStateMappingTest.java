@@ -10,6 +10,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
+import ua.bookloom.api.pipeline.JobStage;
+import ua.bookloom.api.pipeline.ProofreadCoverage;
 import ua.bookloom.api.pipeline.ProofreadTally;
 import ua.bookloom.api.pipeline.RecoveryWaiting;
 import ua.bookloom.ui.control.StateMarker.Meaning;
@@ -226,6 +228,20 @@ class RunStateMappingTest {
         assertThat(view.chip().word().in(ENGLISH)).isEqualTo("Ollama reports an error");
     }
 
+    // IF the countdown read 0:00 while the next try was under way, THEN it would look stuck for as long as the try
+    // took.
+    @Test
+    void banner_waitingWithTheNextTryUnderWay_saysItIsTryingNow() {
+        final BannerView banner = RunInputs.in(RunState.PAUSED)
+                .recoveryTryingNow(RecoveryWaiting.Status.WAITING, ErrorCode.unreachable)
+                .view()
+                .banner();
+
+        assertThat(Objects.requireNonNull(Objects.requireNonNull(banner).text()).in(ENGLISH))
+                .isEqualTo(
+                        "Check that Ollama is running and this computer can reach it. BookLoom is trying again now.");
+    }
+
     @Test
     void banner_waitingForOllama_namesTheProgramTheNextTryAndTheRealCount() {
         final BannerView banner = RunInputs.in(RunState.PAUSED)
@@ -237,7 +253,8 @@ class RunStateMappingTest {
         assertThat(banner.title().in(ENGLISH)).isEqualTo("BookLoom cannot reach Ollama");
         assertThat(banner.text()).isNotNull();
         assertThat(banner.text().in(ENGLISH))
-                .isEqualTo("Is the Ollama app open? BookLoom tries again by itself in 0:12.");
+                .isEqualTo(
+                        "Check that Ollama is running and this computer can reach it. BookLoom tries again by itself in 0:12.");
         assertThat(banner.actions().get(1).label().in(ENGLISH)).isEqualTo("Skip these 4 segments");
     }
 
@@ -268,7 +285,7 @@ class RunStateMappingTest {
                 RunInputs.in(RunState.COMPLETED).decided(142).view().banner();
 
         assertThat(banner).isNotNull();
-        assertThat(banner.translatingOnly()).isTrue();
+        assertThat(banner.where()).isEqualTo(BannerView.Where.TRANSLATING);
     }
 
     // IF a refused run read as a failed translation, THEN a refusal in place would offer the failure's details.
@@ -360,7 +377,22 @@ class RunStateMappingTest {
                 .view();
 
         assertThat(view.row()).isEqualTo(RunRow.READY_TO_CONTINUE);
-        assertThat(view.liveLine().in(ENGLISH)).isEqualTo("Continues with Proofread at window 41 of 120.");
+        assertThat(view.liveLine().in(ENGLISH))
+                .isEqualTo("Proofread has read 40 of 120 windows; Continue translation reads the other 80 windows.");
         assertThat(toolbar(view)).contains("start:Continue translation:on");
+    }
+
+    // IF the live line said "Now translating." while the brief and the names are prepared, THEN the person would look
+    // for paragraphs that are not being translated yet.
+    @Test
+    void liveLine_runningInPrepare_saysPreparing() {
+        final RunStateView view = RunInputs.in(RunState.RUNNING)
+                .stage(new RunStage(JobStage.PREP, ProofreadCoverage.MARKED_AND_DOUBTFUL, 0))
+                .view();
+
+        assertThat(view.liveLine().in(ENGLISH))
+                .isEqualTo("Preparing the book: the brief and the names come before the first paragraph.");
+        assertThat(view.liveLine().in(new Messages((LocaleProvider) () -> Locale.forLanguageTag("uk"))))
+                .isEqualTo("Підготовка книги: опис та імена — перед першим абзацом.");
     }
 }

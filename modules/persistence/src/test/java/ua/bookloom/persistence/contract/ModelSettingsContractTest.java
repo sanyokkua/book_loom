@@ -106,8 +106,12 @@ public abstract class ModelSettingsContractTest {
 
         final ModelSettings found = repository().find("ollama", "gemma").data().orElseThrow();
 
-        assertThat(found.speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(0.8);
-        assertThat(found.speedOf(CallKind.DRAFT).map(MeasuredSpeed::from)).hasValue(MeasuredFrom.RUN);
+        assertThat(found.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(0.8);
+        assertThat(found.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::from)
+                .isEqualTo(MeasuredFrom.RUN);
     }
 
     @Test
@@ -195,8 +199,8 @@ public abstract class ModelSettingsContractTest {
         repository().update("ollama", "gemma", s -> s.withMeasuredSpeed(CallKind.DRAFT, 0.8, MeasuredFrom.RUN));
 
         final ModelSettings found = repository().find("ollama", "gemma").data().orElseThrow();
-        assertThat(found.speedOf(CallKind.DRAFT)).hasValue(new MeasuredSpeed(0.8, MeasuredFrom.RUN));
-        assertThat(found.speedOf(CallKind.PROOFREAD)).hasValue(new MeasuredSpeed(6.0, MeasuredFrom.RUN));
+        assertThat(found.secondsPerCall()).containsEntry(CallKind.DRAFT, new MeasuredSpeed(0.8, MeasuredFrom.RUN));
+        assertThat(found.secondsPerCall()).containsEntry(CallKind.PROOFREAD, new MeasuredSpeed(6.0, MeasuredFrom.RUN));
     }
 
     // IF Send again dropped more than the named row, THEN the other refusals and the settings would be lost with it.
@@ -219,13 +223,14 @@ public abstract class ModelSettingsContractTest {
                         ThinkingOverride.RECOMMENDED,
                         SamplingOverride.profileDefault()));
 
-        repository().update("ollama", "gemma", stored -> stored.withoutRefusal("temperature"));
+        repository().update("ollama", "gemma", stored -> stored.withoutRefusal("temperature", null));
 
         assertThat(repository().find("ollama", "gemma").data()).hasValueSatisfying(found -> {
             assertThat(found.refused()).containsExactly(topP);
             assertThat(found.contextWindow()).isEqualTo(8192);
-            assertThat(found.speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds))
-                    .hasValue(2.5);
+            assertThat(found.secondsPerCall().get(CallKind.DRAFT))
+                    .extracting(MeasuredSpeed::seconds)
+                    .isEqualTo(2.5);
         });
     }
 
@@ -249,6 +254,8 @@ public abstract class ModelSettingsContractTest {
 
         final ModelSettings found = repository().find("ollama", "gemma").data().orElseThrow();
         assertThat(found.refused()).extracting(RefusedSetting::name).containsExactly("top_p");
-        assertThat(found.speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(0.9);
+        assertThat(found.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(0.9);
     }
 }

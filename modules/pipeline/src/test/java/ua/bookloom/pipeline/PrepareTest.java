@@ -56,6 +56,5 @@ class PrepareTest {
         final List<GlossaryEntry> glossary = Objects.requireNonNull(
                 project.stores().glossary().all(project.id()).data(), "glossary");
         assertThat(glossary).extracting(GlossaryEntry::term).contains("Светловод");
-        assertThat(glossary).extracting(GlossaryEntry::meaningChoice).containsOnlyNulls();
     }
 }

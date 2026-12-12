@@ -15,7 +15,7 @@ import ua.bookloom.ui.BookFixtures;
 import ua.bookloom.ui.TooltipProbe;
 
 /**
- * The notice on the tone card that the source is told in the first person: shown while the narrator's gender is not
+ * The notice on the tone card that the narrator's gender is not stated for a book told as "I": shown while it is not
  * chosen, hidden otherwise, and never a change the person did not make beyond preselecting "first person".
  */
 class BookBriefNarratorNoticeTest extends BookBriefScreenTestBase {
@@ -32,8 +32,8 @@ class BookBriefNarratorNoticeTest extends BookBriefScreenTestBase {
 
         assertThat(isShown(NOTICE)).isTrue();
         assertThat(((Label) required(NOTICE)).getText())
-                .isEqualTo("The book is narrated in the first person — choose the narrator's gender.");
-        assertThat(TooltipProbe.tipText(required(NOTICE))).contains("Pick Male or Female");
+                .isEqualTo("The narrator's gender is not stated. Set it under Who tells the story if you know it.");
+        assertThat(TooltipProbe.tipText(required(NOTICE))).contains("You can leave it unset");
     }
 
     @Test
@@ -118,6 +118,6 @@ class BookBriefNarratorNoticeTest extends BookBriefScreenTestBase {
         useLocale(Locale.forLanguageTag("uk"));
         openWith(BookFixtures.firstPersonHint());
 
-        assertThat(((Label) required(NOTICE)).getText()).startsWith("Книга розповідається від першої особи");
+        assertThat(((Label) required(NOTICE)).getText()).startsWith("Стать оповідача не вказано");
     }
 }

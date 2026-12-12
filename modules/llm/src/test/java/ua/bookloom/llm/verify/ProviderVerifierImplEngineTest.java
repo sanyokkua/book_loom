@@ -117,7 +117,7 @@ class ProviderVerifierImplEngineTest {
         final VerificationReport report =
                 report(verifier.verify(new ModelSelection("llama", MODEL_ID), VerificationPolicy.CONNECTION));
 
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
         assertThat(stored("llama").engine()).isEqualTo(ServerEngine.LLAMA_CPP);
         assertThat(stored("llama").engineVersion()).isEqualTo("b11669");
     }

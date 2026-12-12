@@ -7,7 +7,6 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import org.jspecify.annotations.Nullable;
 
 /**
  * The no-garbage rule for what a prompt is given besides its instructions: an empty value, a placeholder such as
@@ -46,15 +45,5 @@ public final class PromptHygiene {
             }
         }
         return List.copyOf(kept);
-    }
-
-    /**
-     * A single optional text with its filler removed.
-     *
-     * @param text the text, or null when there is none
-     * @return the text, or null when it is null, blank or filler
-     */
-    public static @Nullable String cleanText(@Nullable final String text) {
-        return text == null || isFiller(text) ? null : text;
     }
 }

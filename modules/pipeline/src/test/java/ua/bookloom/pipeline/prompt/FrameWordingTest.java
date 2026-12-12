@@ -28,9 +28,9 @@ class FrameWordingTest {
                         "rule.address",
                         "rule.numbers",
                         "rule.inflect",
-                        "reminder.dialogue",
                         "reminder.narrator",
                         "illustration.label");
+        assertThat(generic.stringPropertyNames()).doesNotContain("reminder.dialogue");
         assertThat(generic.getProperty("rule.inflect")).contains("decline them to fit, keep the stem");
         assertThat(generic.getProperty("reminder.marks")).isEqualTo("Keep every ⟦…⟧ mark exactly once.");
         assertThat(generic.getProperty("illustration.label")).contains("{target}");

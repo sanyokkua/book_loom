@@ -61,19 +61,6 @@ final class SuggestionReplies {
         String suggestionRefusal(GlossaryEntry entry, String rendering);
     }
 
-    /** A judge that leaves every rendering to the script rules. */
-    private static final Judge OPEN = new Judge() {
-        @Override
-        public Standing standing(final GlossaryEntry entry, final String rendering) {
-            return Standing.OPEN;
-        }
-
-        @Override
-        public @Nullable String suggestionRefusal(final GlossaryEntry entry, final String rendering) {
-            return null;
-        }
-    };
-
     /**
      * The model's suggestion for one entry. The reply's gender is not read: a small model answered "neuter" for every
      * place and thing (gemma4:e4b, 2026-10-02) and a person's gender from one example sentence (15h.A2), and the
@@ -149,12 +136,8 @@ final class SuggestionReplies {
         OPEN(""),
         /** A copy of the source across scripts: refused and asked once more. */
         COPY("it is the source spelling, not a rendering"),
-        /** It does not open as the name transliterates: refused and asked once more. */
-        LETTERS("it does not begin the way the name sounds"),
         /** It leaves out a capitalised word of the name: refused and asked once more. */
         LOST_WORD("it leaves out a word of the name"),
-        /** It holds a letter the target language does not use: refused and asked once more. */
-        ALPHABET("it has a letter the target language does not use"),
         /** It is a case form of a name that ends in a consonant, not the dictionary form: refused, asked once more. */
         OBLIQUE("it is a case form, not the dictionary form"),
         /** It changes an identifier, which stays as written: refused and asked once more. */
@@ -205,28 +188,6 @@ final class SuggestionReplies {
      * @param why why it was refused, in the words the retry's line quotes
      */
     record Refusal(GlossaryEntry entry, String rendering, String why) {}
-
-    /**
-     * Reads a reply against the batch it answers.
-     *
-     * @param mapper the mapper the tolerant reader uses
-     * @param replyText the model's reply
-     * @param batch the batch's entries by their {@link GlossaryKeys} key
-     * @param sourceScript the script the names are written in, when a target in that script must be refused; null
-     *     when any script is acceptable
-     * @param targetScript the script the target language is written in, when every letter of a target must belong to
-     *     it (a model sometimes answers in Arabic or copies the Latin name); null when it is not known
-     * @return the suggestions kept; empty when the reply holds none or is unreadable
-     */
-    static List<Suggestion> read(
-            final ObjectMapper mapper,
-            final String replyText,
-            final Map<String, GlossaryEntry> batch,
-            @Nullable final Script sourceScript,
-            @Nullable final Script targetScript) {
-        return read(mapper, replyText, batch, sourceScript, targetScript, OPEN, UnaryOperator.identity())
-                .kept();
-    }
 
     /**
      * Reads a reply against the batch it answers, and sets aside the renderings the rules refuse for a retry.

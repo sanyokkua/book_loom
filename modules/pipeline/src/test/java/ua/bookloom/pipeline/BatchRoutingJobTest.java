@@ -115,9 +115,12 @@ class BatchRoutingJobTest {
     void skipSegment_whilePausedOnABatchCall_flagsOnlyTheFirstSegmentAndBatchesTheRest() {
         final ScriptedChatModel model = new ScriptedChatModel()
                 .answerTo(BATCH, failure(ErrorCode.upstream))
-                .answerTo(BATCH, batchReply(items(entry("1", T1), entry("2", T2), entry("3", T3))));
+                .answerTo(BATCH, batchReply(items(entry("1", T1), entry("2", T2), entry("3", T3))))
+                // the last draft of the skipped paragraph is a batch of one
+                .answer(batchReply(items(entry("1", T0))));
         final TestProject project = fourParagraphs();
         final TranslationJobImpl translation = batchedJob(project, model);
+        final List<FlaggedSegment> flags = FlagEvents.announcedBy(translation);
         final LinkedBlockingQueue<Paused> pauses = ChunkRunFixtures.pauses(translation);
         translation.pauseAt(Set.of(PausePoint.ON_ERROR));
         final ExecutorService workers = executor();
@@ -127,9 +130,9 @@ class BatchRoutingJobTest {
         translation.skipSegment();
         final JobReport report = report(await(run));
 
-        assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.md:0", ErrorCode.upstream));
-        assertThat(formats(model)).containsExactly(BATCH, BATCH);
-        assertThat(report.accepted()).isEqualTo(3);
+        assertThat(flags).containsExactly(new FlaggedSegment("Book.md:0", ErrorCode.upstream));
+        assertThat(formats(model)).containsExactly(BATCH, BATCH, DRAFT);
+        assertThat(report.accepted()).isEqualTo(4);
     }
 
     // IF a re-ask for left-out ids were not a step of its own, THEN the extra call would not count in the bar.

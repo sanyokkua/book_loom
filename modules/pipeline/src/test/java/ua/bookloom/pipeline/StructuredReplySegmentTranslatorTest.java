@@ -21,6 +21,7 @@ import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.pipeline.heal.DraftOutcome;
+import ua.bookloom.pipeline.memory.ProtectedMask;
 
 /** Covers recovery and one-repair handling for structured replies at the document boundary. */
 class StructuredReplySegmentTranslatorTest {
@@ -43,7 +44,14 @@ class StructuredReplySegmentTranslatorTest {
                 "Here is {\"items\":[{\"id\":\"1\",\"target\":\"Він відчинив ⟦g0⟧старі⟦g1⟧ двері.\"}]}",
                 "{\"items\":[{\"id\":\"1\",\"target\":\"Він відчинив ⟦g0⟧старі⟦g1⟧ двері.\"}]}");
 
-        final Result<DraftOutcome> result = translator(documents, model).translate(segment);
+        final Result<DraftOutcome> result = translator(documents, model)
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(DraftStepFixtures.drafted(result).restoredTarget()).isNotNull();
         assertThat(DraftStepFixtures.drafted(result).restoredTarget()).isEqualTo("Він відчинив *старі* двері.");
@@ -60,7 +68,14 @@ class StructuredReplySegmentTranslatorTest {
                         "{\"items\":[{\"id\":\"1\",\"target\":\"Він відчинив ⟦g0⟧старі⟦g1⟧ двері.\"}]}",
                         FinishReason.STOP)));
 
-        final Result<DraftOutcome> result = translator(documents, model).translate(segment);
+        final Result<DraftOutcome> result = translator(documents, model)
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(DraftStepFixtures.drafted(result).restoredTarget()).isNotNull();
         assertThat(model.requests()).hasSize(2);
@@ -80,8 +95,14 @@ class StructuredReplySegmentTranslatorTest {
                 .answer(Result.ok(new ChatResponse("{\"target\":", FinishReason.STOP)));
         final AtomicBoolean unmaskCalled = new AtomicBoolean();
 
-        final Result<DraftOutcome> result =
-                translator(unmaskRecordingPort(documents, unmaskCalled), model).translate(segment);
+        final Result<DraftOutcome> result = translator(unmaskRecordingPort(documents, unmaskCalled), model)
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(DraftStepFixtures.flaggedAtOnce(result))
                 .extracting(AppError::code)
@@ -97,7 +118,14 @@ class StructuredReplySegmentTranslatorTest {
                 .answer(Result.ok(new ChatResponse("{\"items\":[{\"id\":\"1\",\"target\":\"\"}]}", FinishReason.STOP)))
                 .answer(Result.ok(new ChatResponse("{\"target\":", FinishReason.STOP)));
 
-        final Result<DraftOutcome> result = translator(documents, model).translate(segment);
+        final Result<DraftOutcome> result = translator(documents, model)
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(DraftStepFixtures.flaggedAtOnce(result))
                 .extracting(AppError::code)

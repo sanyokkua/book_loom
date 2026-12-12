@@ -34,7 +34,7 @@ public final class InMemoryGlossaryRepository implements GlossaryRepository {
         Objects.requireNonNull(entry, "entry");
         try {
             final ProjectGlossary glossary = store.glossary(entry.projectId());
-            if (glossary.holderOf(entry).isPresent()) {
+            if (!glossary.add(entry)) {
                 log.debug(
                         "Glossary add refused as duplicate projectId={} termLength={}",
                         entry.projectId(),
@@ -44,8 +44,6 @@ public final class InMemoryGlossaryRepository implements GlossaryRepository {
                         "Duplicate glossary term",
                         "That term already exists in this project's glossary, ignoring case."));
             }
-            glossary.put(entry);
-            GlossaryIndex.keysOf(entry).forEach(glossary.removedKeys()::remove);
             log.debug(
                     "Glossary term added projectId={} entryId={} termLength={}",
                     entry.projectId(),
@@ -62,11 +60,10 @@ public final class InMemoryGlossaryRepository implements GlossaryRepository {
         Objects.requireNonNull(entry, "entry");
         try {
             final ProjectGlossary glossary = store.glossary(entry.projectId());
-            if (!glossary.byId().containsKey(entry.id())) {
+            if (!glossary.replace(entry)) {
                 log.debug("Glossary update refused as unknown projectId={} entryId={}", entry.projectId(), entry.id());
                 return Result.err(unknownEntry(entry.projectId(), entry.id()));
             }
-            glossary.put(entry);
             log.debug("Glossary term replaced projectId={} entryId={}", entry.projectId(), entry.id());
             return Result.ok(entry);
         } catch (Exception cause) {
@@ -95,10 +92,9 @@ public final class InMemoryGlossaryRepository implements GlossaryRepository {
         Objects.requireNonNull(entryId, "entryId");
         try {
             final ProjectGlossary glossary = store.glossary(projectId);
-            final Optional<GlossaryEntry> removed = glossary.removeById(entryId);
-            removed.ifPresent(entry -> glossary.removedKeys().addAll(GlossaryIndex.keysOf(entry)));
-            log.debug("Glossary remove projectId={} entryId={} removed={}", projectId, entryId, removed.isPresent());
-            return Result.ok(removed.isPresent());
+            final boolean removed = glossary.remove(entryId);
+            log.debug("Glossary remove projectId={} entryId={} removed={}", projectId, entryId, removed);
+            return Result.ok(removed);
         } catch (Exception cause) {
             return Result.err(internalError(cause));
         }

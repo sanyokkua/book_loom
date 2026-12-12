@@ -3,8 +3,8 @@ package ua.bookloom.pipeline;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.pipeline.prompt.CallDescriptor;
-import ua.bookloom.pipeline.prompt.DraftReplyParser.ParsedReply;
 import ua.bookloom.pipeline.prompt.DraftStep;
+import ua.bookloom.pipeline.prompt.ParsedReply;
 
 /**
  * How a draft step's requests are made and its replies read. A run plans them through the context builder as a batch
@@ -41,6 +41,16 @@ interface DraftPrompts {
      * @return the translation, or the diagnostic of a reply outside the contract
      */
     ParsedReply parse(String reply, DraftAttempt attempt);
+
+    /**
+     * Reads a reply cut off by length: as {@link #parse} does, and a reply that is no whole JSON object but starts with
+     * one is read entry by entry, so a last entry that ran away after its closing quote still counts.
+     *
+     * @param reply the non-null raw reply
+     * @param attempt the non-null draft it answers
+     * @return the translation, or the diagnostic of a reply that holds none
+     */
+    ParsedReply parseCut(String reply, DraftAttempt attempt);
 
     /** Reads a repair reply, as {@link #parse} does with the repair's tolerance of edge control codes. */
     ParsedReply parseRepair(String reply, DraftAttempt attempt);

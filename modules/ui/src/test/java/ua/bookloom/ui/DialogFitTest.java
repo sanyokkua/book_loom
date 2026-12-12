@@ -6,10 +6,17 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.Labeled;
+import javafx.scene.control.TextInputControl;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,13 +29,14 @@ import ua.bookloom.ui.control.ProgressDialog;
 import ua.bookloom.ui.dialog.ConfirmPrompt;
 import ua.bookloom.ui.dialog.ConfirmPrompt.Question;
 import ua.bookloom.ui.dialog.ContinueDialog;
-import ua.bookloom.ui.dialog.FormCard;
-import ua.bookloom.ui.dialog.ModalCard;
+import ua.bookloom.ui.dialog.LeaveDialog;
 import ua.bookloom.ui.dialog.ModelPickDialog;
 import ua.bookloom.ui.dialog.ModelPickProviders;
 import ua.bookloom.ui.dialog.RenameDialog;
-import ua.bookloom.ui.i18n.MessageKey;
+import ua.bookloom.ui.dialog.TargetLanguageDialog;
+import ua.bookloom.ui.dialog.TranslateIntoDialog;
 import ua.bookloom.ui.i18n.Messages;
+import ua.bookloom.ui.state.BookGroup;
 import ua.bookloom.ui.state.ChangeKind;
 import ua.bookloom.ui.state.ChangeOperation;
 import ua.bookloom.ui.state.ChangeOrigin;
@@ -38,6 +46,7 @@ import ua.bookloom.ui.state.ChangeSection;
 import ua.bookloom.ui.state.EditableTarget;
 import ua.bookloom.ui.state.LiveCalls;
 import ua.bookloom.ui.state.ProjectNameRules;
+import ua.bookloom.ui.state.ProjectRow;
 import ua.bookloom.ui.state.ResultsView;
 
 /**
@@ -115,9 +124,13 @@ class DialogFitTest extends ShellTestBase {
                                         List.of("gemma4:e4b", "qwen3:8b", "llama3.1:8b"),
                                         model -> {},
                                         () -> {})),
+                opener(
+                        "target language",
+                        test -> test.injector
+                                .getInstance(TargetLanguageDialog.class)
+                                .ask("en", List.of("uk"), tag -> {}, () -> {})),
                 opener("rename", DialogFitTest::askRename),
                 opener("results with names to give a target", DialogFitTest::showResults),
-                opener("genders to confirm", DialogFitTest::askGenders),
                 opener("about", test -> ((javafx.scene.control.Button) test.required("shell-about")).fire()));
     }
 
@@ -159,20 +172,6 @@ class DialogFitTest extends ShellTestBase {
                 ChangeOrigin.MODEL,
                 ChangeSection.NAMES,
                 new EditableTarget("e" + id, target, rest));
-    }
-
-    // The card the character-genders question raises when every character has a suggested gender; only its heading and
-    // its first paragraph matter to the fit, so no character rows are listed.
-    private static void askGenders(final DialogFitTest test) {
-        final Messages messages = test.injector.getInstance(Messages.class);
-        final FormCard card = new FormCard(
-                test.injector.getInstance(ModalHost.class),
-                messages,
-                "genders-fit-card",
-                ModalCard.Size.WIDE,
-                messages.get(MessageKey.DIALOG_GENDERS_SUGGESTED_TITLE));
-        card.text(messages.get(MessageKey.DIALOG_GENDERS_SUGGESTED_TEXT, 4));
-        card.show();
     }
 
     private static void askRename(final DialogFitTest test) {
@@ -217,6 +216,125 @@ class DialogFitTest extends ShellTestBase {
                 FitMatrix.cases(confirmOpener(LONGEST_UKRAINIAN), "uk", FitMatrix.SLOW_SIZES));
     }
 
+    private static final double MOST_UNDER_THE_TITLE = 20;
+    private static final Map<String, Double> GAPS = new ConcurrentHashMap<>();
+
+    private static Stream<Named<Consumer<DialogFitTest>>> gapOpeners() {
+        return Stream.of(
+                        cardOpeners(),
+                        Stream.of(
+                                confirmOpener(LONGEST_UKRAINIAN),
+                                opener("translate into", DialogFitTest::askTranslateInto),
+                                opener(
+                                        "leave with work running",
+                                        test -> test.injector
+                                                .getInstance(LeaveDialog.class)
+                                                .ask("the names pass", () -> {}, () -> {}))))
+                .flatMap(stream -> stream);
+    }
+
+    private static void askTranslateInto(final DialogFitTest test) {
+        final Project project = ProjectFixtures.project(
+                "p-uk",
+                ProjectFixtures.BOOK_FILE,
+                ProjectFixtures.BOOK_HASH,
+                "en",
+                "uk",
+                NameOrigin.AUTO,
+                "Earth Gravity · EN → UK",
+                OPENED);
+        final ProjectRow row = ProjectFixtures.row(project, 0, null);
+        final BookGroup group = new BookGroup(
+                ProjectFixtures.BOOK_HASH,
+                "Earth Gravity",
+                ProjectFixtures.BOOK_FILE,
+                project.format(),
+                ProjectFixtures.BOOK_SEGMENTS,
+                List.of(row));
+        test.injector
+                .getInstance(TranslateIntoDialog.class)
+                .ask(
+                        group,
+                        new ProjectNameRules(Set.of(), "Earth Gravity · EN → UK", true),
+                        (target, name) -> {},
+                        () -> {});
+    }
+
+    // IF a card kept a hole under its title, or kept a different hole than the others, THEN the first line of every
+    // dialog would start at its own height and the eye would hunt for it.
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("gapOpeners")
+    void dialog_everyDialog_firstBodyLineStartsAtTheSameYUnderTheTitle(
+            final Consumer<DialogFitTest> open, final org.junit.jupiter.api.TestInfo info) {
+        useLocale(Locale.ENGLISH);
+        resizeScene(1280, 800);
+        onFx(() -> open.accept(this));
+
+        final double gap = ThemeTestSupport.onFx(this::gapUnderTheTitle);
+
+        GAPS.put(info.getDisplayName(), gap);
+        assertThat(gap).as("px under the title's bottom, all so far: %s", GAPS).isBetween(0.0, MOST_UNDER_THE_TITLE);
+    }
+
+    @AfterAll
+    static void allGaps_areOneValue() {
+        final double spread = GAPS.values().stream().mapToDouble(d -> d).max().orElse(0)
+                - GAPS.values().stream().mapToDouble(d -> d).min().orElse(0);
+        // A card with a subtitle ends its header on a smaller line than one with a title only: its text box is 2 px
+        // taller.
+        assertThat(spread).as("spread of the gaps %s", GAPS).isLessThan(2.5);
+    }
+
+    private double gapUnderTheTitle() {
+        final Node header = scene.getRoot().lookup(".dialog-h");
+        final Node last = ((Parent) header)
+                .getChildrenUnmodifiable().stream()
+                        .filter(Node::isVisible)
+                        .reduce((a, b) -> b)
+                        .orElseThrow();
+        final Node line = firstLine(scene.getRoot().lookup(".dialog-body"));
+        final Node lastText = textOf(last);
+        return minY(line) - lastText.localToScene(lastText.getBoundsInLocal()).getMaxY();
+    }
+
+    // The topmost text line of the body, whatever order its parent keeps its children in (a tab pane lists its content
+    // before its tab strip).
+    private static Node firstLine(final Node root) {
+        final List<Node> lines = new java.util.ArrayList<>();
+        collectLines(root, lines);
+        return lines.stream()
+                .min(Comparator.comparingDouble(DialogFitTest::minY))
+                .orElseThrow();
+    }
+
+    private static void collectLines(final Node node, final List<Node> into) {
+        if (!node.isVisible()) {
+            return;
+        }
+        if (node instanceof javafx.scene.control.TabPane) {
+            into.add(node.lookup(".tab-header-area"));
+        }
+        if (node instanceof TextInputControl) {
+            into.add(node);
+        } else if (node instanceof Labeled labeled
+                && labeled.getText() != null
+                && !labeled.getText().isBlank()) {
+            into.add(textOf(node));
+        }
+        if (node instanceof Parent parent) {
+            parent.getChildrenUnmodifiable().forEach(child -> collectLines(child, into));
+        }
+    }
+
+    private static Node textOf(final Node labeled) {
+        final Node text = labeled.lookup(".text");
+        return text == null ? labeled : text;
+    }
+
+    private static double minY(final Node node) {
+        return node.localToScene(node.getBoundsInLocal()).getMinY();
+    }
+
     // IF a Ukrainian button or sentence were cut, or the card ran past the window, THEN the answer could not be read
     // or given.
     @ParameterizedTest(name = "{0} in {1} at {2}")
@@ -250,16 +368,15 @@ class DialogFitTest extends ShellTestBase {
         assertThat(halfHidden).as("buttons a scroll edge cuts in half").isEmpty();
     }
 
-    // IF a heading's text node had no effect, THEN macOS drew its last bold letter clipped to the measured box
-    // ("Genders
-    // to confirm" lost the edge of its m; a snapshot cannot show it, only the screen does). The paint-nothing effect
-    // that cures it must stay on every card heading's text node.
+    // IF a heading's text node had no effect, THEN macOS drew its last bold letter clipped to the measured box (a
+    // card heading once lost the edge of its last "m"; a snapshot cannot show it, only the screen does). The
+    // paint-nothing effect that cures it must stay on every card heading's text node.
     @ParameterizedTest
     @MethodSource("headingLanguages")
-    void heading_ofTheGendersCard_textNodeCarriesTheUnclipEffect(final String language) {
+    void heading_ofTheRenameCard_textNodeCarriesTheUnclipEffect(final String language) {
         useLocale(Locale.forLanguageTag(language));
         resizeScene(1024, 700);
-        onFx(() -> askGenders(this));
+        onFx(() -> askRename(this));
 
         final javafx.scene.effect.Effect effect = ThemeTestSupport.onFx(() -> {
             final javafx.scene.control.Label heading =

@@ -17,7 +17,6 @@ import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -53,7 +52,6 @@ final class ProviderTestView {
 
     private static final double BODY_SPACING = 12;
     private static final double RAW_HEIGHT = 360;
-    private static final double METRICS_WIDTH = 230;
     private static final double COLUMN_SPACING = 14;
     // The live time is shown in tenths of a second, so the card is redrawn a little faster than that.
     private static final javafx.util.Duration TICK = javafx.util.Duration.millis(100);
@@ -68,7 +66,7 @@ final class ProviderTestView {
     private @Nullable Button stop;
     private final ModalCard card = new ModalCard(ModalCard.Size.XL);
     private final Label title = ModalCard.title("");
-    private final Banner verdict = new Banner("test-verdict", Tone.INFO, Messages.ELLIPSIS, "", "");
+    private final Banner verdict = new Banner("test-verdict", Tone.INFO, "", "");
     private final Label requestLine = new Label();
     private final Button copyCurl = new Button();
     private final HBox requestRow = new HBox(10);
@@ -76,7 +74,7 @@ final class ProviderTestView {
     private final TextArea response = raw("test-response");
     private final Button copyBody = new Button();
     private final Button copyResponse = new Button();
-    private final VBox metrics = new VBox();
+    private final ProviderTestFigures figures = new ProviderTestFigures();
     private final Map<VerificationStage, Button> tabs = new EnumMap<>(VerificationStage.class);
     private final InvalidationListener onRunner = observed -> refresh();
     private VerificationStage stage;
@@ -147,7 +145,7 @@ final class ProviderTestView {
         final HBox columns = new HBox(
                 COLUMN_SPACING,
                 pane(MessageKey.SETTINGS_TEST_BODY, body, copyBody, "test-copy-body", () -> detail.rawBody()),
-                metricsPane(),
+                figures.node(),
                 pane(
                         MessageKey.SETTINGS_TEST_RESPONSE,
                         response,
@@ -155,6 +153,7 @@ final class ProviderTestView {
                         "test-copy-response",
                         () -> detail.rawResponse()));
         columns.getStyleClass().add("test-columns");
+        VBox.setVgrow(columns, Priority.ALWAYS);
         card.setContent(new VBox(BODY_SPACING, verdict, checks.node(), requestRow, columns));
         buildFooter();
     }
@@ -192,19 +191,10 @@ final class ProviderTestView {
         top.getStyleClass().add("test-pane-head");
         final VBox pane = new VBox(6, top, area);
         pane.getStyleClass().add("test-pane");
+        VBox.setVgrow(area, Priority.ALWAYS);
         HBox.setHgrow(pane, Priority.ALWAYS);
         pane.setMinWidth(0);
         pane.setPrefWidth(0);
-        return pane;
-    }
-
-    private VBox metricsPane() {
-        metrics.setId("test-metrics");
-        final VBox pane = new VBox(6, metrics);
-        pane.getStyleClass().add("test-pane");
-        pane.setMinWidth(METRICS_WIDTH);
-        pane.setPrefWidth(METRICS_WIDTH);
-        pane.setMaxWidth(METRICS_WIDTH);
         return pane;
     }
 
@@ -306,7 +296,7 @@ final class ProviderTestView {
         followClock(runningTest != null);
         copyBody.setDisable(detail.rawBody().isEmpty());
         copyResponse.setDisable(detail.rawResponse().isEmpty());
-        showMetrics();
+        figures.show(detail.metrics());
         showTabs(chips);
     }
 
@@ -352,31 +342,7 @@ final class ProviderTestView {
                     case ERR -> Tone.ERR;
                     case INFO -> Tone.INFO;
                 });
-        verdict.setGlyph(
-                switch (detail.severity()) {
-                    case OK -> "✓";
-                    case WARN -> "!";
-                    case ERR -> "✕";
-                    case INFO -> Messages.ELLIPSIS;
-                });
         verdict.setText(detail.verdict());
-    }
-
-    private void showMetrics() {
-        final List<Node> rows = detail.metrics().stream().map(this::metricRow).toList();
-        metrics.getChildren().setAll(rows);
-    }
-
-    private Node metricRow(final TestDetail.Metric metric) {
-        final Label key = new Label(metric.label());
-        key.getStyleClass().add("kv-key");
-        final Label value = new Label(metric.value());
-        value.setId("test-metric-" + metric.name());
-        value.getStyleClass().add("kv-value");
-        value.setWrapText(true);
-        final HBox row = new HBox(8, key, value);
-        row.getStyleClass().add("kv");
-        return row;
     }
 
     private void showTabs(final List<StageChip> chips) {

@@ -56,10 +56,6 @@ public record ModelFacts(
         boolean reasoningMandatory,
         List<String> languages) {
 
-    private static final String COMPLETION = "completion";
-    private static final String EMBEDDINGS = "embeddings";
-    private static final String EMBEDDING = "embedding";
-
     public ModelFacts {
         Objects.requireNonNull(capabilities, "capabilities");
         Objects.requireNonNull(thinkingOptions, "thinkingOptions");
@@ -193,6 +189,7 @@ public record ModelFacts(
      * @param codes the codes as written; never null
      * @return a copy with {@code languages} replaced and every other fact unchanged
      */
+    // test seam: gives fixture facts declared languages for the language advisor
     public ModelFacts withLanguages(final List<String> codes) {
         return new ModelFacts(
                 architecture,
@@ -215,19 +212,6 @@ public record ModelFacts(
                 maxCompletionTokens,
                 reasoningMandatory,
                 codes);
-    }
-
-    /**
-     * What kind of model the server's own words show it to be.
-     *
-     * @return {@link ModelKind#EMBEDDING} when its type is embeddings or its capabilities are given but lack
-     *     completion, else {@link ModelKind#LLM} (a vision model is still a chat model)
-     */
-    public ModelKind kind() {
-        if (EMBEDDINGS.equals(type) || EMBEDDING.equals(type)) {
-            return ModelKind.EMBEDDING;
-        }
-        return !capabilities.isEmpty() && !capabilities.contains(COMPLETION) ? ModelKind.EMBEDDING : ModelKind.LLM;
     }
 
     private static void requirePositive(final @Nullable Integer value, final String name) {

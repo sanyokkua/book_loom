@@ -156,12 +156,7 @@ final class BriefLanguagesCard {
 
     private static Banner sameLanguage(final Messages messages, final BookBriefViewModel viewModel) {
         return Visibility.bind(
-                new Banner(
-                        "brief-languages-same",
-                        Tone.WARN,
-                        ImportViews.WARNING_GLYPH,
-                        "",
-                        messages.get(MessageKey.BRIEF_LANGUAGES_SAME)),
+                new Banner("brief-languages-same", Tone.WARN, "", messages.get(MessageKey.BRIEF_LANGUAGES_SAME)),
                 viewModel.sameLanguage());
     }
 

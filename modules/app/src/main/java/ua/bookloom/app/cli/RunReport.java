@@ -10,33 +10,47 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ModelSelection;
+import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobProgress;
 import ua.bookloom.api.pipeline.JobReport;
+import ua.bookloom.api.pipeline.RenderingReport;
 import ua.bookloom.api.pipeline.SourceFallback;
 import ua.bookloom.api.pipeline.SuspiciousSegment;
 import ua.bookloom.api.project.BookBrief;
-import ua.bookloom.pipeline.RenderingConsistency;
+import ua.bookloom.pipeline.CallKindTotals;
 
 /**
  * The command's JSON summary of one run, for a script or a person comparing runs: what was translated with what, how
  * long each phase took, how the run ended and why, every flagged segment with its reason, each outage waited through,
- * the names review, what the export wrote and the accepted segments the final audit doubts. It holds counts, ids, codes and timings only — never book text.
+ * the Prepare stage's calls, what the export wrote, the accepted segments the final audit doubts and the rendering report. It
+ * holds counts, ids, codes and timings only — never book text — except the rendering report's section, which names
+ * each reported glossary term and its renderings, as the command's printed lines do.
  */
 @Slf4j
 final class RunReport {
 
     private static final String REASON = "reason";
     private static final String SEGMENT_ID = "segmentId";
+
+    private static final Set<CallKind> BRIEF_KINDS =
+            Set.of(CallKind.BRIEF_SUGGESTION, CallKind.BOOK_KNOWLEDGE, CallKind.BRIEF_SYNTHESIS);
+    private static final Set<CallKind> NAMES_KINDS =
+            Set.of(CallKind.TERM_READING, CallKind.NAME_KNOWLEDGE, CallKind.REVIEW_TERMS, CallKind.SUGGEST_TARGETS);
 
     private static final double MILLIS_PER_SECOND = 1000.0;
 
@@ -74,17 +88,6 @@ final class RunReport {
         timings.put(name + "Seconds", seconds(took));
     }
 
-    void names(NameReview.Counts counts) {
-        final ObjectNode names = root.putObject("namesReview");
-        names.put("found", counts.scanned());
-        names.put("removed", counts.removed());
-        names.put("typed", counts.updated());
-        names.put("suggested", counts.suggested());
-        names.put("accepted", counts.accepted());
-        names.put("rejected", counts.rejected());
-        names.put("failed", counts.error());
-    }
-
     void run(Result<JobReport> result, UnattendedRun watch) {
         final ObjectNode run = root.putObject("run");
         run.put("stoppedBecause", watch.stopReason());
@@ -92,6 +95,7 @@ final class RunReport {
         timings.put("modelSeconds", seconds(watch.modelTime()));
         stageTimes(watch);
         modelCallsByKind(watch);
+        prepare(watch);
         recovery(watch);
         flagged(watch);
         progress(run, watch.lastProgress());
@@ -114,22 +118,6 @@ final class RunReport {
         }
     }
 
-    /**
-     * Records how consistently the run kept its recurring terms: how many terms it tracked, how many it saw used, how
-     * many renderings it saw per term used (1.0 is one rendering each), how many terms were written two ways, how many
-     * renderings were learned by co-occurrence and the share of those terms' occurrences that carry them.
-     */
-    void lexicon(RenderingConsistency consistency) {
-        final ObjectNode lexicon = root.putObject("lexicon");
-        lexicon.put("terms", consistency.terms());
-        lexicon.put("used", consistency.used());
-        lexicon.put("renderings", consistency.renderings());
-        lexicon.put("distinctRenderingsPerTerm", consistency.distinctPerTerm());
-        lexicon.put("conflicted", consistency.conflicted());
-        lexicon.put("learned", consistency.learned());
-        lexicon.put("learnedCoverage", consistency.learnedCoverage());
-    }
-
     void export(ExportReport report, boolean partial) {
         final ObjectNode export = root.putObject("export");
         export.put("partial", partial);
@@ -149,6 +137,63 @@ final class RunReport {
                     .put("locator", fallback.locator())
                     .put(REASON, fallback.reason().name());
         }
+    }
+
+    /**
+     * Writes the run's rendering report into the file and words the lines the command prints: the summary, then one
+     * line per split row and per row without a rendering.
+     *
+     * @param report the report counted when the run's Proofread stage ended, or null for a run that did not complete
+     * @return the lines to print; never null, empty when there is no report
+     */
+    List<String> renderings(@Nullable RenderingReport report) {
+        if (report == null) {
+            log.debug("translate command renderings: the run has no report");
+            return List.of();
+        }
+        final ObjectNode node = root.putObject("renderings");
+        node.put("agreed", report.count(RenderingReport.State.AGREED));
+        node.put("split", report.count(RenderingReport.State.SPLIT));
+        node.put("none", report.count(RenderingReport.State.NONE));
+        node.put("dash", report.dashParagraphs());
+        node.put("quotes", report.quoteParagraphs());
+        node.put("fixed", report.fixedParagraphs());
+        node.put("notFixed", report.notFixedParagraphs());
+        final ArrayNode rows = node.putArray("rows");
+        report.rows().forEach(row -> renderingRow(rows.addObject(), row));
+        final List<String> lines = new ArrayList<>();
+        lines.add("renderings agreed=" + report.count(RenderingReport.State.AGREED) + " split="
+                + report.count(RenderingReport.State.SPLIT) + " none=" + report.count(RenderingReport.State.NONE)
+                + " dash=" + report.dashParagraphs() + " quotes=" + report.quoteParagraphs() + " fixed="
+                + report.fixedParagraphs() + " notFixed=" + report.notFixedParagraphs());
+        report.rows().stream().map(RunReport::rowLine).flatMap(Optional::stream).forEach(lines::add);
+        log.debug(
+                "translate command renderings rows={} printed={}", report.rows().size(), lines.size());
+        return lines;
+    }
+
+    private static void renderingRow(ObjectNode node, RenderingReport.Row row) {
+        node.put("term", row.term());
+        node.put("kind", row.kind().name());
+        node.put("paragraphs", row.paragraphs());
+        node.put("state", row.state().name());
+        final ArrayNode renderings = node.putArray("renderings");
+        row.renderings()
+                .forEach(rendering ->
+                        renderings.addObject().put("text", rendering.text()).put("count", rendering.count()));
+    }
+
+    // An agreed row needs no decision, so only a split row and a row without a rendering get a line.
+    private static Optional<String> rowLine(RenderingReport.Row row) {
+        return switch (row.state()) {
+            case AGREED -> Optional.empty();
+            case SPLIT ->
+                Optional.of("renderings split " + row.term() + ": "
+                        + row.renderings().stream()
+                                .map(rendering -> rendering.text() + " " + rendering.count())
+                                .collect(Collectors.joining(" · ")));
+            case NONE -> Optional.of("renderings none " + row.term() + ": paragraphs=" + row.paragraphs());
+        };
     }
 
     /** Records what the final audit doubts: how many accepted segments, and for each its id, locator and checks. */
@@ -212,6 +257,31 @@ final class RunReport {
             totals.meanFirstToken().ifPresent(mean -> node.put("meanFirstTokenSeconds", seconds(mean)));
             totals.prefillShare().ifPresent(share -> node.put("prefillShare", share));
         });
+    }
+
+    // The Prepare stage's two steps, read off the call kinds each makes; both are always written, zeros under
+    // --code-prepare.
+    private void prepare(UnattendedRun watch) {
+        final ObjectNode prepare = root.putObject("prepare");
+        prepareStep(prepare.putObject("brief"), watch, BRIEF_KINDS);
+        prepareStep(prepare.putObject("names"), watch, NAMES_KINDS);
+    }
+
+    private static void prepareStep(ObjectNode node, UnattendedRun watch, Set<CallKind> kinds) {
+        int calls = 0;
+        int failed = 0;
+        Duration elapsed = Duration.ZERO;
+        for (final Map.Entry<CallKind, CallKindTotals.Totals> entry :
+                watch.kindTotals().totals().entrySet()) {
+            if (kinds.contains(entry.getKey())) {
+                calls += entry.getValue().attempts();
+                failed += entry.getValue().failed();
+                elapsed = elapsed.plus(entry.getValue().elapsed());
+            }
+        }
+        node.put("calls", calls);
+        node.put("failed", failed);
+        node.put("seconds", seconds(elapsed));
     }
 
     private void recovery(UnattendedRun watch) {

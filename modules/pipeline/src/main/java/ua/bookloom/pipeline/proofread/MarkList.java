@@ -23,16 +23,17 @@ import ua.bookloom.api.document.UnitRole;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.ProofreadOutcome;
 import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
+import ua.bookloom.api.project.Severity;
 import ua.bookloom.pipeline.DisplayText;
 import ua.bookloom.pipeline.audit.AuditFindings;
 import ua.bookloom.pipeline.qa.CheckLevel;
 import ua.bookloom.pipeline.qa.CheckLevels;
+import ua.bookloom.pipeline.qa.CheckName;
 
 /**
  * The proofread mark list, built by code over every decided story segment (design D15 "Order"): tier 1 holds the
@@ -53,16 +54,14 @@ public final class MarkList {
      * @param brief the non-null Book Brief, whose target language, narrator and kept kinds the list reads
      * @param document the non-null opened book, whose body units are the story
      * @param glossary the non-null glossary entries as they are now
-     * @param lexicon the non-null recurring terms as they are now
      */
-    public record Book(BookBrief brief, Document document, List<GlossaryEntry> glossary, List<LexiconEntry> lexicon) {
+    public record Book(BookBrief brief, Document document, List<GlossaryEntry> glossary) {
 
         /** Rejects a missing part and copies the lists. */
         public Book {
             Objects.requireNonNull(brief, "brief");
             Objects.requireNonNull(document, "document");
             glossary = List.copyOf(Objects.requireNonNull(glossary, "glossary"));
-            lexicon = List.copyOf(Objects.requireNonNull(lexicon, "lexicon"));
         }
     }
 
@@ -82,7 +81,6 @@ public final class MarkList {
         records.forEach(record -> byId.put(record.segmentId(), record));
         final Map<String, List<ArrivedGender>> arrived = arrivedFacts(book, open);
         final Set<SegmentKind> kept = book.brief().alsoTranslate().keptKinds();
-        final MarkDetectors.MapNow map = new MarkDetectors.MapNow(book.glossary(), book.lexicon());
         final String language = Objects.requireNonNull(book.brief().targetLanguage(), "target language");
         final List<Mark> marks = new ArrayList<>();
         for (final Segment segment : storySegments(book.document())) {
@@ -90,7 +88,7 @@ public final class MarkList {
             if (record != null && isFocusable(record, kept)) {
                 final List<ArrivedGender> facts = arrived.getOrDefault(segment.id(), List.of());
                 final List<String> marked = marked(record, facts);
-                final List<String> doubtful = doubtful(record, segment, map, language);
+                final List<String> doubtful = doubtful(record, segment, book, language);
                 facts.forEach(fact -> doubtful.remove(MarkDetectors.genderEndingReason(fact.name(), fact.gender())));
                 markOf(segment.id(), marked, doubtful).ifPresent(marks::add);
             }
@@ -100,7 +98,8 @@ public final class MarkList {
     }
 
     /**
-     * The segments that hold a mark no window has dealt with: never read, or read with the rewrite refused. This is
+     * The segments that hold a mark no window and no person has dealt with: never read, or read with the rewrite
+     * refused, and not reviewed by the person. This is
      * what the export counts as waiting on the person and what the review desk lists, so both read it here. A book
      * whose target language is not chosen yet has no decided segment, so it has no open mark.
      *
@@ -121,14 +120,19 @@ public final class MarkList {
         records.forEach(record -> byId.putIfAbsent(record.segmentId(), record));
         final Set<String> unread = of(book, records, open).stream()
                 .map(Mark::segmentId)
-                .filter(id -> isUnread(byId.get(id)))
+                .filter(id -> isOpen(byId.get(id)))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         log.debug("Open marks={} of records={}", unread.size(), records.size());
         return unread;
     }
 
-    // Every mark is of a stored record, so a missing one never reaches here; it would count as unread.
-    private static boolean isUnread(final @Nullable SegmentRecord record) {
+    // Every mark is of a stored record, so a missing one never reaches here; it would count as unread. The person's
+    // own edit is still read by a window, but it is their decision, so it waits on no one and is not open.
+    private static boolean isOpen(final @Nullable SegmentRecord record) {
+        if (record != null && record.reviewed()) {
+            log.debug("Open marks: a reviewed segment is not open segmentId={}", record.segmentId());
+            return false;
+        }
         final ProofreadVerdict verdict = record == null ? null : record.proofread();
         return verdict == null || verdict.outcome() == ProofreadOutcome.REJECTED;
     }
@@ -193,14 +197,31 @@ public final class MarkList {
     }
 
     private static List<String> doubtful(
-            final SegmentRecord record, final Segment segment, final MarkDetectors.MapNow map, final String language) {
+            final SegmentRecord record, final Segment segment, final Book book, final String language) {
         final List<String> reasons = new ArrayList<>();
         record.findings().stream()
                 .filter(finding -> CheckLevels.of(finding) == CheckLevel.NOTE)
+                .filter(finding -> !isCodeRepairNote(finding))
                 .forEach(finding -> reasons.add(noteReason(finding)));
         final String target = DisplayText.of(Objects.requireNonNull(maskedTarget(record), "masked target"));
-        reasons.addAll(MarkDetectors.find(map, DisplayText.of(segment.masked()), target, language));
+        reasons.addAll(MarkDetectors.find(
+                book.glossary(),
+                DisplayText.of(segment.masked()),
+                target,
+                language,
+                book.brief().sourceLanguage()));
         return reasons;
+    }
+
+    // The code already repaired a normalised quote or a restored placeholder, so a note about it names no defect.
+    private static boolean isCodeRepairNote(final QaFinding finding) {
+        final boolean repair = finding.severity() == Severity.LOW
+                && (finding.raisedBy().equals(CheckName.TYPOGRAPHY.raisedBy())
+                        || finding.raisedBy().equals(CheckName.PLACEHOLDER.raisedBy()));
+        if (repair) {
+            log.debug("Mark list: a code-repair note is no reason raisedBy={}", finding.raisedBy());
+        }
+        return repair;
     }
 
     private static String noteReason(final QaFinding finding) {

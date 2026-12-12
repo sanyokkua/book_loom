@@ -16,7 +16,6 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.document.DocumentModule;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.eval.ExportedBooks;
 
 /**
@@ -47,7 +46,7 @@ class ExportedBookAuditToolTest {
         final String from = System.getenv().getOrDefault("BOOKLOOM_AUDIT_FROM", "en");
         final String to = System.getenv().getOrDefault("BOOKLOOM_AUDIT_TO", "uk");
         final BookBrief brief = withTarget(BookBrief.defaults(from), to);
-        final FinalAudit.Book book = new FinalAudit.Book(brief, original, glossary(), WordValidator.none());
+        final FinalAudit.Book book = new FinalAudit.Book(brief, original, glossary());
 
         final Map<String, List<QaFinding>> doubted = FinalAudit.scan(book, ExportedBooks.recordsOf(original, written));
         final List<SuspiciousSegment> suspicious = FinalAudit.named(doubted, original);

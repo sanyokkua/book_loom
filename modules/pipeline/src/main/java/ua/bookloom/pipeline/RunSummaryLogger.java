@@ -18,7 +18,6 @@ import ua.bookloom.api.llm.TokenUsage;
 import ua.bookloom.api.pipeline.BatchStarted;
 import ua.bookloom.api.pipeline.BriefSampleRead;
 import ua.bookloom.api.pipeline.CallSnapshotUpdated;
-import ua.bookloom.api.pipeline.ChapterSummaryKept;
 import ua.bookloom.api.pipeline.ContextAssembled;
 import ua.bookloom.api.pipeline.Finished;
 import ua.bookloom.api.pipeline.JobEvent;
@@ -124,7 +123,6 @@ final class RunSummaryLogger {
                     StepsPlanned _,
                     StepChanged _,
                     BriefSampleRead _,
-                    ChapterSummaryKept _,
                     ProofreadForecast _,
                     ProofreadRoundStarted _,
                     ProofreadWindowRead _ -> {}
@@ -206,6 +204,7 @@ final class RunSummaryLogger {
     }
 
     /** How many call times are held for the percentile; never more than {@link #PERCENTILE_WINDOW}. */
+    // test seam: the call times held for the next summary line stay bounded
     int heldCallTimes() {
         return recentMillis.size();
     }

@@ -14,6 +14,7 @@ import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
+import ua.bookloom.api.pipeline.RenderingReport;
 import ua.bookloom.api.project.SegmentCounts;
 import ua.bookloom.api.project.SegmentRecord;
 
@@ -36,6 +37,7 @@ public final class RunReports {
      * @param format the non-null book format
      * @param end the non-null terminal state the run reached
      * @param error the error of a Failed run, or null
+     * @param renderings the rendering report of a Completed run, or null
      * @return the report; when the counts cannot be read the report is Failed with that read error and no counts
      */
     public static JobReport of(
@@ -43,7 +45,8 @@ public final class RunReports {
             final String projectId,
             final BookFormat format,
             final JobState end,
-            @Nullable final AppError error) {
+            @Nullable final AppError error,
+            @Nullable final RenderingReport renderings) {
         Objects.requireNonNull(stores, "stores");
         Objects.requireNonNull(projectId, "projectId");
         Objects.requireNonNull(format, "format");
@@ -59,12 +62,13 @@ public final class RunReports {
                     "Could not read the project's counts for the report project={} code={}",
                     projectId,
                     unreadable.code());
-            return new JobReport(format, JobState.FAILED, 0, 0, 0, List.of(), unreadable);
+            return new JobReport(format, JobState.FAILED, 0, 0, 0, List.of(), unreadable, null);
         }
         return build(
                 format,
                 end,
                 error,
+                renderings,
                 Objects.requireNonNull(counts.data(), "counts"),
                 Objects.requireNonNull(flagged.data(), "flagged"));
     }
@@ -73,6 +77,7 @@ public final class RunReports {
             final BookFormat format,
             final JobState end,
             @Nullable final AppError error,
+            @Nullable final RenderingReport renderings,
             final SegmentCounts counts,
             final List<SegmentRecord> flagged) {
         final int segments = counts.pending() + counts.accepted() + counts.revised() + counts.flagged();
@@ -87,6 +92,13 @@ public final class RunReports {
                 counts.flagged(),
                 error == null ? null : error.code());
         return new JobReport(
-                format, end, segments, counts.accepted() + counts.revised(), counts.flagged(), reasons, error);
+                format,
+                end,
+                segments,
+                counts.accepted() + counts.revised(),
+                counts.flagged(),
+                reasons,
+                error,
+                renderings);
     }
 }

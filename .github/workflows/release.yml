@@ -1,0 +1,159 @@
+# Release: a tag of one of four forms on master builds the five archives and publishes them with SHA256SUMS.
+# It runs no test and starts no image (owner decision); `verify.yml` already did both for every commit that reached
+# master. `workflow_dispatch` and a pull request touching the packaging files run the same jobs as a dry run that
+# publishes nothing.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-alpha[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-beta[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-RC[0-9]+'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build, without the leading v.
+        default: 1.0.0-RC0
+  pull_request:
+    branches: [master]
+    paths:
+      - .github/workflows/release.yml
+      - .github/workflows/package.yml
+      - scripts/package-*
+      - scripts/jpackage-common.sh
+      - .github/release-notes.md
+
+# A tag run is never cancelled; a newer dry run of the same pull request replaces the older one.
+concurrency:
+  group: ${{ github.event_name == 'push' && format('release-{0}', github.run_id) || format('{0}-{1}', github.workflow, github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check-tag:
+    name: Check the tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.tag.outputs.full }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      # The ancestor check needs the history of master, so it is the one reason to fetch everything.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The tag globs above only filter; this repeats the check, and `v0.*` is refused here.
+      - name: Check the tag form
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = push ]; then
+            tag="$GITHUB_REF_NAME"
+          elif [ "$EVENT" = workflow_dispatch ]; then
+            tag="v$INPUT_VERSION"
+          else
+            tag=v1.0.0-RC0
+          fi
+          re='^v[1-9][0-9]*\.[0-9]+\.[0-9]+(-(alpha|beta|RC)[0-9]+)?$'
+          [[ "$tag" =~ $re ]] || { echo "::error::'$tag' is not a release tag"; exit 1; }
+          full="${tag#v}"
+          prerelease=false
+          [[ "$full" == *-* ]] && prerelease=true
+          echo "tag=$tag full=$full prerelease=$prerelease"
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+      - name: Require the tagged commit to be on master
+        if: github.event_name == 'push'
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+
+  package:
+    name: Package
+    needs: check-tag
+    uses: ./.github/workflows/package.yml
+    with:
+      version: ${{ needs.check-tag.outputs.full }}
+      smoke: false
+      retention-days: 1
+
+  publish:
+    name: Publish
+    needs: [check-tag, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      FULL: ${{ needs.check-tag.outputs.full }}
+      PRERELEASE: ${{ needs.check-tag.outputs.prerelease }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Needed for `.github/release-notes.md`.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release
+          pattern: bookloom-*
+          merge-multiple: true
+
+      - name: Check the five names and write SHA256SUMS
+        working-directory: release
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            "BookLoom-$FULL-linux-aarch64.tar.gz" \
+            "BookLoom-$FULL-linux-x86_64.tar.gz" \
+            "BookLoom-$FULL-macos-aarch64.tar.gz" \
+            "BookLoom-$FULL-macos-x86_64.tar.gz" \
+            "BookLoom-$FULL-windows-x86_64.zip" > ../expected.txt
+          printf '%s\n' * | LC_ALL=C sort > ../found.txt
+          diff ../expected.txt ../found.txt
+          sha256sum -- BookLoom-* > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Keep the files of a dry run
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-dry-run
+          path: release/*
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Print the release command of a dry run
+        if: github.event_name != 'push'
+        run: |
+          test -f .github/release-notes.md || { echo "::error::.github/release-notes.md is missing"; exit 1; }
+          flag=""
+          [ "$PRERELEASE" = true ] && flag=" --prerelease"
+          echo "would run: gh release create v$FULL --draft --verify-tag --generate-notes --notes-file .github/release-notes.md$flag"
+
+      # Draft first, public only after the files are attached.
+      - name: Create the draft release
+        if: github.event_name == 'push'
+        run: |
+          flag=()
+          [ "$PRERELEASE" = true ] && flag=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
+            --notes-file .github/release-notes.md "${flag[@]}"
+
+      - name: Upload the files
+        if: github.event_name == 'push'
+        run: gh release upload "$GITHUB_REF_NAME" release/*
+
+      - name: Publish the release
+        if: github.event_name == 'push'
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false

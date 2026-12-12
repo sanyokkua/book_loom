@@ -7,8 +7,6 @@ import java.util.List;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import ua.bookloom.api.AppError;
-import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.DocumentPort;
@@ -17,6 +15,7 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.Unit;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
@@ -72,14 +71,17 @@ final class StoredBooks {
             final Instant now) {
         final String name = ProjectNames.automatic(title, brief.sourceLanguage(), brief.targetLanguage());
         return new Project(
-                id, source, document.format(), document.contentHash(), brief, name, NameOrigin.AUTO, title, now, now);
-    }
-
-    static AppError nothingToContinue() {
-        return AppError.of(
-                ErrorCode.validation,
-                "There is no earlier translation to continue",
-                "This file has no stored project, or its content changed since it was imported; import it again.");
+                id,
+                source,
+                document.format(),
+                document.contentHash(),
+                brief,
+                name,
+                NameOrigin.AUTO,
+                title,
+                now,
+                now,
+                PrepareState.none());
     }
 
     static List<SegmentRecord> pendingRecords(final String projectId, final Document document) {

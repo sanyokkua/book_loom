@@ -9,6 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -22,6 +23,7 @@ import org.jsoup.parser.Tag;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class XhtmlParser {
@@ -41,6 +43,7 @@ final class XhtmlParser {
      *     syntax pinned ({@code 03_DOCUMENT_MODEL.md#xml-round-trip-config})
      */
     static Document parse(byte[] content, String baseUri) {
+        log.debug("Parsing XHTML entry={} bytes={}", baseUri, content.length);
         final Charset charset = detectCharset(content);
         final String decoded = withoutByteOrderMark(new String(content, charset));
         final Document doc =
@@ -58,6 +61,7 @@ final class XhtmlParser {
      * character can still be told apart from a reference such as a decimal line-feed reference, which is left for jsoup to decode.
      */
     private static String normalizeAttributeWhitespace(String xhtml) {
+        log.debug("Normalising attribute whitespace chars={}", xhtml.length());
         final TagScanner scanner = new TagScanner(xhtml);
         final StringBuilder normalized = new StringBuilder();
         int copied = 0;
@@ -83,7 +87,9 @@ final class XhtmlParser {
      * the mark back as part of the source's own prolog, so dropping it here keeps it written exactly once.
      */
     private static String withoutByteOrderMark(String decoded) {
-        return !decoded.isEmpty() && decoded.charAt(0) == '\uFEFF' ? decoded.substring(1) : decoded;
+        final boolean marked = !decoded.isEmpty() && decoded.charAt(0) == '\uFEFF';
+        log.debug("Byte-order mark at the start of the document={}", marked);
+        return marked ? decoded.substring(1) : decoded;
     }
 
     /**
@@ -101,9 +107,11 @@ final class XhtmlParser {
      *     an explicit open/close pair; unaffected otherwise
      */
     private static String expandSelfClosedNonVoidElement(String xhtml) {
+        log.debug("Expanding self-closed non-void elements chars={}", xhtml.length());
         final TagScanner scanner = new TagScanner(xhtml);
         final StringBuilder expanded = new StringBuilder();
         int copied = 0;
+        int expandedCount = 0;
         int open = scanner.nextTag(0);
         while (open >= 0) {
             final TagScanner.SelfClosed element = scanner.selfClosedAt(open);
@@ -119,10 +127,12 @@ final class XhtmlParser {
                             .append(element.name())
                             .append('>');
                     copied = resume;
+                    expandedCount++;
                 }
             }
             open = scanner.nextTag(resume);
         }
+        log.debug("Expanded self-closed non-void elements count={}", expandedCount);
         return expanded.append(xhtml, copied, xhtml.length()).toString();
     }
 
@@ -153,6 +163,9 @@ final class XhtmlParser {
      * @param doc the freshly parsed tree to normalize before this class pins the output syntax
      */
     private static void clearSeenSelfCloseOnNonVoidElements(Document doc) {
+        log.debug(
+                "Clearing the self-close mark on non-void tags elements={}",
+                doc.getAllElements().size());
         for (final Element element : doc.getAllElements()) {
             final Tag tag = element.tag();
             if (!tag.isEmpty()) {
@@ -166,11 +179,15 @@ final class XhtmlParser {
         final String prolog = new String(content, 0, probeLength, StandardCharsets.US_ASCII);
         final Matcher matcher = ENCODING_DECLARATION.matcher(prolog);
         if (!matcher.find()) {
+            log.debug("No encoding declaration in the prolog; using {}", DEFAULT_CHARSET);
             return DEFAULT_CHARSET;
         }
         try {
-            return Charset.forName(matcher.group(1));
+            final Charset declared = Charset.forName(matcher.group(1));
+            log.debug("Encoding declared in the prolog charset={}", declared);
+            return declared;
         } catch (IllegalCharsetNameException | UnsupportedCharsetException _) {
+            log.debug("Declared encoding {} is not usable; using {}", matcher.group(1), DEFAULT_CHARSET);
             return DEFAULT_CHARSET;
         }
     }

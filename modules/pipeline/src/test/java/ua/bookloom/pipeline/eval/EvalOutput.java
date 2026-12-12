@@ -2,6 +2,7 @@ package ua.bookloom.pipeline.eval;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -127,6 +128,36 @@ final class EvalOutput {
             return Optional.empty();
         }
         return Optional.of(asked.isEmpty() ? repoRoot.resolve(HISTORY_DEFAULT) : Path.of(asked));
+    }
+
+    /**
+     * Whether a directory that will hold exported book text may be used: only under the checkout's git-ignored
+     * {@code .temporary_context/}, never elsewhere inside it where a commit could pick the text up, and never outside
+     * it, since all work output stays inside the repository.
+     */
+    static boolean isSafeForBookText(final Path dir, final Path repoRoot) {
+        final Path root = real(repoRoot);
+        final Path target = real(dir);
+        final boolean safe = target.startsWith(root.resolve(".temporary_context"));
+        log.debug("Book-text folder {} resolved to {} against {}: safe={}", dir, target, root, safe);
+        return safe;
+    }
+
+    // Symlinks resolve on the deepest ancestor that exists; the part that does not exist yet is appended unchanged.
+    private static Path real(final Path path) {
+        final Path absolute = path.toAbsolutePath().normalize();
+        Path existing = absolute;
+        while (existing != null && !Files.exists(existing)) {
+            existing = existing.getParent();
+        }
+        if (existing == null) {
+            return absolute;
+        }
+        try {
+            return existing.toRealPath().resolve(existing.relativize(absolute)).normalize();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static void put(final Path dir, final String name, final String text, final String json)

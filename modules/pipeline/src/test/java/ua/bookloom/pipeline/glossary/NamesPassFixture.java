@@ -17,13 +17,11 @@ import java.util.Objects;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.document.DocumentModule;
@@ -71,7 +69,6 @@ final class NamesPassFixture {
     final StepClock clock = new StepClock();
     final Injector injector;
     final GlossaryRepository glossary;
-    final LexiconRepository lexicon;
 
     NamesPassFixture() {
         this(binder -> {});
@@ -87,7 +84,6 @@ final class NamesPassFixture {
                 new ReviewModeTestModule(),
                 new CallLedgerTestModule());
         glossary = injector.getInstance(GlossaryRepository.class);
-        lexicon = injector.getInstance(LexiconRepository.class);
     }
 
     NamesPass pass() {
@@ -161,19 +157,8 @@ final class NamesPassFixture {
         return this;
     }
 
-    /** A recurring word to be dropped, and one the person gave a rendering. */
-    NamesPassFixture seedTerms() {
-        lexicon.put(LexiconEntry.of(PROJECT, "ferry"));
-        lexicon.put(LexiconEntry.of(PROJECT, "anvil").withChosen("ковадло"));
-        return this;
-    }
-
     List<GlossaryEntry> glossaryNow() {
         return Objects.requireNonNull(glossary.all(PROJECT).data());
-    }
-
-    List<LexiconEntry> lexiconNow() {
-        return Objects.requireNonNull(lexicon.all(PROJECT).data());
     }
 
     static List<String> body() {

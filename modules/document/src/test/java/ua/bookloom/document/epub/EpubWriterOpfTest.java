@@ -81,7 +81,7 @@ class EpubWriterOpfTest {
                 .writeTo(epub);
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("opf-out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("opf-out.epub"), null, "uk");
         return entryContent(output, "OEBPS/content.opf");
     }
 

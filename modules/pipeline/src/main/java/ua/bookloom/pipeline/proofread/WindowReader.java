@@ -244,7 +244,7 @@ final class WindowReader {
         }
         final List<WindowVerdicts.Read> reads = reads(question, answer, reading);
         final WindowVerdicts.Decided decided =
-                stamped(question, reading.verdicts().decide(reads, answer.changes(), question.fingerprint()), reading);
+                stamped(question, reading.verdicts().decide(reads, answer.edits(), question.fingerprint()), reading);
         final Optional<RunEnd> failed = committed(window, decided);
         if (failed.isPresent()) {
             return failed;
@@ -253,13 +253,14 @@ final class WindowReader {
         emit.accept(WindowNotice.of(question, decided, reading.locators()));
         steps.ended(StepKind.PROOFREAD, question.key(), StepResult.DONE);
         log.info(
-                "Proofread window decided round={} window={} focus={} verdicts={} proposals={} deferralsResolved={}",
+                "Proofread window decided round={} window={} focus={} verdicts={} proposals={} deferralsResolved={} equalScoreKept={}",
                 question.round(),
                 window.label(),
                 reads.size(),
                 decided.counts(),
                 decided.proposals().size(),
-                decided.resolved().size());
+                decided.resolved().size(),
+                decided.equalScored().size());
         return Optional.empty();
     }
 
@@ -270,8 +271,7 @@ final class WindowReader {
                         reading.segment(id),
                         reading.record(id),
                         question.texts().current(id),
-                        question.window().reasons().getOrDefault(id, List.of()),
-                        question.round() == WindowFingerprint.ROUND_WHOLE_BOOK))
+                        question.window().reasons().getOrDefault(id, List.of())))
                 .toList();
     }
 
@@ -304,7 +304,8 @@ final class WindowReader {
                         .toList(),
                 decided.proposals(),
                 decided.resolved(),
-                decided.counts());
+                decided.counts(),
+                decided.equalScored());
     }
 
     private static SegmentRecord restamped(final SegmentRecord record, final String was, final String now) {
@@ -331,6 +332,6 @@ final class WindowReader {
         }
         final AppError error = Objects.requireNonNull(committed.error(), "error");
         log.debug("Proofread window {} not committed code={}", window.label(), error.code());
-        return Optional.of(new RunEnd(JobState.FAILED, error));
+        return Optional.of(new RunEnd(JobState.FAILED, error, null));
     }
 }

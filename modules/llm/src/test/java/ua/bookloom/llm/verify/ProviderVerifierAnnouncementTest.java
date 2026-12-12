@@ -36,6 +36,7 @@ import ua.bookloom.api.llm.VerificationPolicy;
 import ua.bookloom.api.llm.VerificationReport;
 import ua.bookloom.api.llm.VerificationStage;
 import ua.bookloom.llm.LlmModule;
+import ua.bookloom.llm.ProviderConfigCopies;
 import ua.bookloom.llm.engine.EngineDetector;
 import ua.bookloom.llm.engine.EngineFacts;
 import ua.bookloom.llm.engine.EngineRegistry;
@@ -131,7 +132,7 @@ class ProviderVerifierAnnouncementTest {
         assertThat(announced.requestBody()).contains("\"model\":\"test-model\"");
         assertThat(announced.httpStatus()).isZero();
         assertThat(announced.responseBody()).isEmpty();
-        assertThat(report.isPassed()).isTrue();
+        assertThat(report.stages()).extracting(stage -> stage.status().name()).doesNotContain("FAILED");
     }
 
     // IF the OpenAI-compatible dialect announced after the reply, THEN the two dialects would differ in the card.
@@ -289,7 +290,8 @@ class ProviderVerifierAnnouncementTest {
     }
 
     private ProviderConfig openAiDraft() {
-        return openAiPlainDraft().withAuth(ProviderAuth.BEARER).withCredentialRef(KEY_VARIABLE);
+        return ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(openAiPlainDraft(), ProviderAuth.BEARER), KEY_VARIABLE);
     }
 
     private ProviderVerifierImpl verifier(final Map<String, String> env) {

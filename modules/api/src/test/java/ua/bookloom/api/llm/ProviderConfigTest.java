@@ -58,13 +58,8 @@ class ProviderConfigTest {
 
     @Test
     void withers_carryEveryOtherField() {
-        final ProviderConfig full = providerConfig()
-                .withDisplayName("Mine")
-                .withAuth(ProviderAuth.API_KEY)
+        final ProviderConfig full = fullConfig()
                 .withApiKeyHeader("X-Api-Key")
-                .withCredentialRef("MY_KEY")
-                .withModelsPath("/m")
-                .withChatPath("/c")
                 .withHeaders(Map.of("Accept", "x"))
                 .withCustomModels(List.of("a", "b"));
 
@@ -212,6 +207,28 @@ class ProviderConfigTest {
         assertThatNullPointerException()
                 .isThrownBy(() -> new ProviderConfig(
                         "local", ProviderKind.OLLAMA, URI.create("http://localhost"), Duration.ofSeconds(1), null));
+    }
+
+    // Every field a wither does not set, set apart from the defaults, so a wither that drops one is seen.
+    private static ProviderConfig fullConfig() {
+        return new ProviderConfig(
+                "local",
+                ProviderKind.OLLAMA,
+                URI.create("http://localhost:11434"),
+                Duration.ofSeconds(3),
+                Duration.ofSeconds(40),
+                "Mine",
+                ProviderAuth.API_KEY,
+                null,
+                "MY_KEY",
+                "/m",
+                "/c",
+                Map.of(),
+                List.of(),
+                ServerEngine.OLLAMA,
+                null,
+                null,
+                false);
     }
 
     private static ProviderConfig providerConfig() {

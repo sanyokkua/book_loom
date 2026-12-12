@@ -46,12 +46,12 @@ class TranslatingScreenErrorTest extends TranslatingScreenTestBase {
     private void onTheShell() {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         WaitForAsyncUtils.waitForFxEvents();
     }
 
     private void failRun(final AppError error) {
-        mirror().publishOutcome(RunState.FAILED, null, error);
+        mirror().publishOutcome(RunState.FAILED, null, error, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
     }
 
@@ -84,10 +84,6 @@ class TranslatingScreenErrorTest extends TranslatingScreenTestBase {
                 .getFill());
     }
 
-    private ViewNames currentView() {
-        return ThemeTestSupport.onFx(() -> navigator.currentView().get());
-    }
-
     private void assertNoDialogOrErrorToast() {
         assertThat(optional("error-card")).isNull();
         assertThat(scene.getRoot().lookupAll(".toast-err")).isEmpty();
@@ -105,7 +101,8 @@ class TranslatingScreenErrorTest extends TranslatingScreenTestBase {
         pauseOnError(UNREACHABLE);
 
         assertThat(labelText("translating-banner-title")).isEqualTo("Paused. Ollama could not be reached.");
-        assertThat(labelText("translating-banner-text")).isEqualTo("Open Ollama, then press Resume.");
+        assertThat(labelText("translating-banner-text"))
+                .isEqualTo("Check that Ollama is running and this computer can reach it, then press Resume.");
         assertThat(required("translating-banner").getStyleClass())
                 .contains("banner", "banner-err")
                 .doesNotContain("banner-info", "banner-warn");
@@ -338,7 +335,7 @@ class TranslatingScreenErrorTest extends TranslatingScreenTestBase {
         onTheShell();
         publish(RunState.RUNNING);
 
-        mirror().publishOutcome(RunState.STOPPED, null, null);
+        mirror().publishOutcome(RunState.STOPPED, null, null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("shell-run-state")).startsWith("Stopped at");
@@ -353,7 +350,7 @@ class TranslatingScreenErrorTest extends TranslatingScreenTestBase {
         onTheShell();
         publish(RunState.RUNNING);
 
-        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null);
+        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("shell-run-state")).startsWith("Stopped at");

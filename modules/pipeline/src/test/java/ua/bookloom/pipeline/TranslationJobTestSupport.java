@@ -28,12 +28,11 @@ import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
+import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.persistence.TmRepository;
 import ua.bookloom.api.pipeline.ImportedBook;
 import ua.bookloom.api.pipeline.JobEvent;
@@ -49,7 +48,6 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.batch.BatchDrafter;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.heal.QualityLoop;
 import ua.bookloom.pipeline.project.OpenProjects;
 import ua.bookloom.pipeline.project.ProjectServiceImpl;
@@ -66,7 +64,7 @@ final class TranslationJobTestSupport {
             Guice.createInjector(new DocumentModule()).getInstance(SentenceSplitter.class);
     private static final ConcurrentLinkedQueue<ExecutorService> EXECUTORS = new ConcurrentLinkedQueue<>();
 
-    /** A book imported through a real {@code ProjectServiceImpl} over in-memory repositories, with the deferral store. */
+    /** A book imported through a real {@code ProjectServiceImpl}, with the deferral store. */
     record TestProject(String id, RunStores stores, DocumentPort documents, DeferralRepository deferrals) {}
 
     static TestProject project(final Path book, final BookBrief brief) {
@@ -94,9 +92,8 @@ final class TranslationJobTestSupport {
                 injector.getInstance(RunRepository.class),
                 injector.getInstance(GlossaryRepository.class),
                 injector.getInstance(TmRepository.class),
-                injector.getInstance(SummaryRepository.class),
-                injector.getInstance(LexiconRepository.class),
-                injector.getInstance(PromptFrameRepository.class));
+                injector.getInstance(PromptFrameRepository.class),
+                injector.getInstance(SettingsRepository.class));
         final ProjectServiceImpl service = ProjectServices.service(
                 injector, documents, stores.projects(), stores.segments(), stores.openProjects());
         final Result<ImportedBook> importResult = service.create(book);
@@ -217,7 +214,7 @@ final class TranslationJobTestSupport {
                 new RunRequest(projectId, mode, null, MODEL_NAME, new ModelSelection("scripted-provider", MODEL_NAME)),
                 new JobTools(project.documents(), model, new ObjectMapper(), new PromptTemplates()),
                 project.stores(),
-                new RunChecks(qualityLoop(), SPLITTER, ProofreadFixture.over(project), WordValidator.none()),
+                new RunChecks(qualityLoop(), SPLITTER, ProofreadFixture.over(project)),
                 new RunPacing(
                         Clock.systemUTC(),
                         new UuidIdSource(),
@@ -276,9 +273,12 @@ final class TranslationJobTestSupport {
         return replies(draft).answerTo(ChunkRunFixtures.REPAIR, ChunkRunFixtures.target(repair));
     }
 
-    /** A reply cut off by the length limit, which the run flags as {@code validation} without a repair call. */
+    /**
+     * A reply cut off by the length limit, which the run flags as {@code validation} without a repair call; script it
+     * twice, because a cut single draft is asked once more.
+     */
     static Result<ChatResponse> cutOffReply() {
-        return Result.ok(new ChatResponse(targetReply("HE OPENED"), FinishReason.LENGTH));
+        return Result.ok(new ChatResponse("{\"items\":[{\"id\":\"1\",\"target\":\"HE OPEN", FinishReason.LENGTH));
     }
 
     /** A translate-family reply of one item; see {@link TestReplies#targetReply(String)}. */

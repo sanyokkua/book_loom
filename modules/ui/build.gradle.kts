@@ -29,7 +29,7 @@ dependencies {
     implementation(libs.ikonli.feather.pack)
 }
 
-// The token-catalogue test reads the mockup's light block to prove the stylesheet carries exactly its roles. It is a
+// The token-catalogue test reads the old mockup's light block to prove the stylesheet carries exactly its roles. It is a
 // declared input (relative path sensitivity) so editing the mockup re-runs the test instead of reusing a stale
 // UP-TO-DATE result, and its location is handed over as a property rather than guessed from the working directory.
 class MockupPathArgument(
@@ -38,7 +38,7 @@ class MockupPathArgument(
     override fun asArguments(): Iterable<String> = listOf("-Dbookloom.mockup=${mockup.absolutePath}")
 }
 
-val mockupHtml = rootProject.layout.projectDirectory.file("docs/spec_baseline/specification/mockups/ui-mockup.html")
+val mockupHtml = layout.projectDirectory.file("src/test/mockup/ui-mockup.html")
 
 tasks.withType<Test>().configureEach {
     inputs.file(mockupHtml).withPropertyName("mockupHtml").withPathSensitivity(PathSensitivity.RELATIVE)

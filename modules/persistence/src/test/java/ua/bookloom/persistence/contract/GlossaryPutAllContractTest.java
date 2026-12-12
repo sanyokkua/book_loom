@@ -11,7 +11,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.PlaceKind;
 import ua.bookloom.api.project.TargetState;
@@ -75,7 +74,6 @@ public abstract class GlossaryPutAllContractTest extends ProjectFindersContractT
         assertThat(stored.targetOrigin()).isEqualTo(Origin.BOOK);
         assertThat(stored.placeKind()).isEqualTo(PlaceKind.RIVER);
         assertThat(stored.meaning()).isEqualTo("a note");
-        assertThat(stored.meaningChoice()).isEqualTo(MeaningChoice.PENDING);
     }
 
     private static GlossaryEntry lemma() {
@@ -93,10 +91,8 @@ public abstract class GlossaryPutAllContractTest extends ProjectFindersContractT
                 Origin.RULE,
                 Gender.MALE,
                 Origin.LIKELY,
-                true,
                 false,
                 "a note",
-                MeaningChoice.PENDING,
                 null,
                 0);
     }

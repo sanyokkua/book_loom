@@ -62,6 +62,7 @@ final class ProgressRequestList extends VBox {
 
     private void wire() {
         list.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> choosing());
+        list.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> choosing());
         list.addEventFilter(KeyEvent.KEY_PRESSED, event -> choosing());
         list.getSelectionModel().selectedItemProperty().addListener((observed, was, chosen) -> {
             if (personGesture && chosen != null) {
@@ -75,14 +76,25 @@ final class ProgressRequestList extends VBox {
                 list.scrollTo(model.requestRows().size() - 1);
             }
         });
-        model.activity().addListener((observed, was, activity) -> list.refresh());
+        model.activity().addListener((observed, was, activity) -> redraw());
         show(model.focusedRequest().get());
     }
 
-    // The flag spans the dispatch of the press, during which the list's own handlers select the row.
+    // The flag spans the dispatch of the press, or of the release: a cell selects on the release when the press was
+    // synthesized (touch) or hit the row already chosen, and by then the press's flag has been cleared.
     private void choosing() {
         personGesture = true;
         Platform.runLater(() -> personGesture = false);
+    }
+
+    // The lines are drawn again in place: list.refresh() would rebuild the cells, so a release that selects (a tap,
+    // or a press on the chosen row) would land on a discarded cell and choose nothing.
+    private void redraw() {
+        list.lookupAll(".list-cell").forEach(cell -> {
+            if (cell instanceof RequestCell row) {
+                row.draw();
+            }
+        });
     }
 
     private void show(final @Nullable StepEntry followed) {
@@ -100,7 +112,7 @@ final class ProgressRequestList extends VBox {
      */
     void tick(final Instant at) {
         now = Objects.requireNonNull(at, "at");
-        list.refresh();
+        redraw();
     }
 
     private final class RequestCell extends ListCell<StepEntry> {
@@ -117,7 +129,12 @@ final class ProgressRequestList extends VBox {
         @Override
         protected void updateItem(final @Nullable StepEntry request, final boolean empty) {
             super.updateItem(request, empty);
-            if (empty || request == null) {
+            draw();
+        }
+
+        private void draw() {
+            final @Nullable StepEntry request = getItem();
+            if (isEmpty() || request == null) {
                 setText(null);
                 return;
             }

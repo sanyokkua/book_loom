@@ -53,7 +53,7 @@ class ProgressCallsModeTest extends ProgressWorkTestBase {
                 false,
                 MessageKey.ACTIVITY_TRANSLATION,
                 AT,
-                new Activity.Progress(null, null, List.of(), null, LiveCalls.EMPTY, log),
+                new Activity.Progress(null, List.of(), LiveCalls.EMPTY, log),
                 false,
                 false);
         return new ProgressDialogModel(activity, new LedgerFigures(), ProgressDialogModel.Mode.SIMPLE, () -> AT);

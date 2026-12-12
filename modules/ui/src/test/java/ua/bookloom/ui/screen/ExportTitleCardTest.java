@@ -22,6 +22,7 @@ import ua.bookloom.api.pipeline.SegmentView;
 import ua.bookloom.api.pipeline.TitleOrigin;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.ui.BookFixtures;
+import ua.bookloom.ui.ReviewFixtures;
 import ua.bookloom.ui.ScriptedReviewDesk;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.TooltipProbe;
@@ -39,26 +40,6 @@ class ExportTitleCardTest extends TranslatingScreenTestBase {
         return (ScriptedReviewDesk) injector.getInstance(ReviewDesk.class);
     }
 
-    private static SegmentView metadata(
-            final String id, final SegmentStatus status, final String source, final String target) {
-        return new SegmentView(
-                id,
-                "title",
-                SegmentKind.METADATA_TITLE,
-                status,
-                source,
-                source,
-                target,
-                null,
-                null,
-                List.of(),
-                null,
-                SegmentPath.DRAFT,
-                false,
-                null,
-                null);
-    }
-
     private void showExport() throws TimeoutException {
         projects.on(EPUB, Result.ok(BookFixtures.frankensteinImport()));
         openImport();
@@ -68,8 +49,10 @@ class ExportTitleCardTest extends TranslatingScreenTestBase {
     }
 
     private void scriptTranslatedBook() {
-        desk().willAnswerSegment(metadata("aux:title", SegmentStatus.ACCEPTED, "Amber Tide", "Бурштиновий Приплив"));
-        desk().willAnswerSegment(metadata("aux:creator:0", SegmentStatus.ACCEPTED, "Ann Hale", "Анна Гейл"));
+        desk().willAnswerSegment(ReviewFixtures.metadata(
+                "aux:title", SegmentStatus.ACCEPTED, "Amber Tide", "Бурштиновий Приплив"));
+        desk().willAnswerSegment(
+                        ReviewFixtures.metadata("aux:creator:0", SegmentStatus.ACCEPTED, "Ann Hale", "Анна Гейл"));
     }
 
     // IF the rows did not read the stored segments, THEN the model's rendering could not be checked before export.
@@ -89,7 +72,7 @@ class ExportTitleCardTest extends TranslatingScreenTestBase {
     // IF a person could type before the title exists, THEN the edit would have no stored segment to land in.
     @Test
     void card_titleNotTranslatedYet_fieldIsDisabledAndEmptyWithTheHint() throws TimeoutException {
-        desk().willAnswerSegment(metadata("aux:title", SegmentStatus.PENDING, "Amber Tide", ""));
+        desk().willAnswerSegment(ReviewFixtures.metadata("aux:title", SegmentStatus.PENDING, "Amber Tide", ""));
         showExport();
 
         awaitFx(() -> ((Label) required("export-book-title-original")).getText().equals("Amber Tide"));
@@ -104,7 +87,7 @@ class ExportTitleCardTest extends TranslatingScreenTestBase {
     // IF the author row vanished, THEN a person could not tell a book with no author from a card that failed to load.
     @Test
     void card_bookWithoutAuthor_saysTheBookNamesNoAuthor() throws TimeoutException {
-        desk().willAnswerSegment(metadata("aux:title", SegmentStatus.ACCEPTED, "Amber Tide", "Бурштин"));
+        desk().willAnswerSegment(ReviewFixtures.metadata("aux:title", SegmentStatus.ACCEPTED, "Amber Tide", "Бурштин"));
         showExport();
 
         awaitFx(() -> ((TextField) required("export-book-title")).getText().equals("Бурштин"));
@@ -186,7 +169,7 @@ class ExportTitleCardTest extends TranslatingScreenTestBase {
     void card_titleOfEachOrigin_showsItsReasonLine(
             final TitleOrigin origin, final String reason, final @Nullable String segmentId) throws TimeoutException {
         desk().willAnswerOriginalTitle(new OriginalTitle("Amber Tide", origin, segmentId));
-        desk().willAnswerSegment(metadata("aux:title", SegmentStatus.ACCEPTED, "Amber Tide", "Бурштин"));
+        desk().willAnswerSegment(ReviewFixtures.metadata("aux:title", SegmentStatus.ACCEPTED, "Amber Tide", "Бурштин"));
         showExport();
 
         awaitFx(() -> ((Label) required("export-book-title-reason")).getText().equals(reason));

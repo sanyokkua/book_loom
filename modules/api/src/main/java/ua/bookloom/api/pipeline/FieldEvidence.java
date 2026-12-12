@@ -48,15 +48,6 @@ public record FieldEvidence(Basis basis, List<String> quotes, int agreeing, int 
     }
 
     /**
-     * Whether every passage read gave the value.
-     *
-     * @return {@code true} if every passage agreed, {@code false} otherwise
-     */
-    public boolean isAgreed() {
-        return agreeing == samples;
-    }
-
-    /**
      * Whether the field holds the suggested value rather than the neutral one it falls back to.
      *
      * @return {@code true} unless the field is {@link Basis#UNCERTAIN}; a {@link Basis#LIKELY} field holds a value

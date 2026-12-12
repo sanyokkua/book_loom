@@ -32,14 +32,14 @@ import ua.bookloom.pipeline.run.JobModelCalls;
  * The prompt eval: the fixed case set through the production prompt builders against a real local Ollama model,
  * measured before any repair a run would make. Local-only — {@code ./gradlew :pipeline:promptEval} with
  * {@code BOOKLOOM_EVAL_URL} (for example {@code http://localhost:11434}; with {@code BOOKLOOM_EVAL_PROVIDER=lmstudio} the OpenAI-compatible {@code http://localhost:1234/v1}), and optionally
- * {@code BOOKLOOM_EVAL_MODEL} (default {@code gemma4:e4b-mlx}) and {@code BOOKLOOM_EVAL_QUICK=1} (the nine cases of {@link QuickEval#PROMPT_CASES}) and {@code BOOKLOOM_EVAL_ONLY} (a case-name prefix, such
+ * {@code BOOKLOOM_EVAL_MODEL} (default {@code gemma4:e4b-nvfp4}) and {@code BOOKLOOM_EVAL_QUICK=1} (the nine cases of {@link QuickEval#PROMPT_CASES}) and {@code BOOKLOOM_EVAL_ONLY} (a case-name prefix, such
  * as {@code suggest}, to run only those cases); skipped when the URL is unset. The table is written to
  * {@code build/reports/promptEval/<model>.txt}.
  *
  * <p>{@code BOOKLOOM_EVAL_LANGS} (a comma list of tags, or {@code all}) runs the per-language mini-corpora under
  * {@code eval/languages/} instead. With
  * {@code BOOKLOOM_EVAL_SUITE=batch} this test is skipped and {@link BatchEvalTest} runs instead, with {@code BOOKLOOM_EVAL_SUITE=realrun}
- * {@link RealRunTest} does, and with {@code BOOKLOOM_EVAL_SUITE=sequence} {@link SequenceEvalTest} does, and with {@code prescan}, {@code terms}, {@code setup}, {@code consistency} or {@code retry} {@link StageEvalTest} does, and with {@code stability} or {@code gold} {@link JudgementEvalTest} does, and with {@code names} {@link NamesEvalTest} does, and with {@code coref} {@link CorefEvalTest} does, and with {@code mini} {@link MiniEvalTest} does.
+ * {@link RealRunTest} does, and with {@code BOOKLOOM_EVAL_SUITE=sequence} {@link SequenceEvalTest} does, and with {@code prescan}, {@code terms}, {@code setup} or {@code retry} {@link StageEvalTest} does, and with {@code stability} or {@code gold} {@link JudgementEvalTest} does, and with {@code names} {@link NamesEvalTest} does, and with {@code coref} {@link CorefEvalTest} does, and with {@code mini} {@link MiniEvalTest} does.
  *
  * <p>The requests are the app's: {@link PromptEvalRunner} and {@link BatchEvalRunner} build them with the run's own
  * request factory over an {@link EvalProject}, and every call goes through {@link JobModelCalls}, which sizes it to the
@@ -51,11 +51,10 @@ import ua.bookloom.pipeline.run.JobModelCalls;
 @EnabledIfEnvironmentVariable(named = "BOOKLOOM_EVAL_URL", matches = ".+")
 @DisabledIfEnvironmentVariable(
         named = "BOOKLOOM_EVAL_SUITE",
-        matches =
-                "batch|words|realrun|sequence|prescan|terms|setup|consistency|retry|replay|stability|gold|names|coref|mini|book")
+        matches = "batch|words|realrun|sequence|prescan|terms|setup|retry|replay|stability|gold|names|coref|mini|book")
 class PromptEvalTest {
 
-    static final String DEFAULT_MODEL = "gemma4:e4b-mlx";
+    static final String DEFAULT_MODEL = "gemma4:e4b-nvfp4";
     static final String PROVIDER_ID = "eval";
     private static final List<String> LANGUAGES =
             List.of("en", "ru", "uk", "fr", "hr", "pl", "cs", "sl", "sk", "es", "pt", "de");

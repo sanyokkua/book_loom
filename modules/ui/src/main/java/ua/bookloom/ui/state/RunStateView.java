@@ -7,6 +7,7 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.pipeline.ProofreadTally;
+import ua.bookloom.ui.ViewNames;
 import ua.bookloom.ui.control.DurationText;
 import ua.bookloom.ui.control.StateMarker;
 import ua.bookloom.ui.i18n.ErrorWords;
@@ -63,8 +64,6 @@ public record RunStateView(
     public static final String REVIEW_SEGMENTS = "translating-review-segments";
     /** Shows Translating from a banner on another screen. */
     public static final String GO_TRANSLATING = "translating-go-translating";
-    /** Shows the Book Brief, where a missing target language is chosen. */
-    public static final String GO_BRIEF = "translating-go-brief";
 
     /** The value a text argument takes when it is not known, which the catalogue's {@code select} words. */
     static final String NONE = "none";
@@ -116,17 +115,24 @@ public record RunStateView(
                 Text.of(MessageKey.RUN_TITLE_PAUSED, in.percent());
             case STOPPING -> Text.of(MessageKey.RUN_TITLE_STOPPING);
             case STOPPED -> stopped(in);
-            case FINISHED_TO_REVIEW, FINISHED_NONE -> Text.of(MessageKey.RUN_TITLE_FINISHED);
+            case FINISHED_TO_REVIEW, FINISHED_NONE -> finished(in);
             case FAILED -> Text.of(MessageKey.RUN_TITLE_FAILED);
         };
     }
 
-    // Stopped during Proofread, every segment is decided: the window Continue reads first says how far it is.
+    // The number is export's own decision, so the title names what the file will hold before it is written.
+    private static Text finished(final RunStateInputs in) {
+        return in.untranslated() > 0
+                ? Text.of(MessageKey.RUN_TITLE_FINISHED_UNTRANSLATED, in.untranslated())
+                : Text.of(MessageKey.RUN_TITLE_FINISHED);
+    }
+
+    // Stopped during Proofread, every segment is decided: the windows read say how far it is.
     private static Text stopped(final RunStateInputs in) {
         final ProofreadTally proofread = in.proofread();
         return proofread == null
                 ? Text.of(MessageKey.RUN_TITLE_STOPPED, in.percent())
-                : Text.of(MessageKey.RUN_TITLE_STOPPED_PROOFREAD, proofread.next(), proofread.windows());
+                : Text.of(MessageKey.RUN_TITLE_STOPPED_PROOFREAD, proofread.read(), proofread.windows());
     }
 
     static Object orNone(final @Nullable String value) {
@@ -224,28 +230,45 @@ public record RunStateView(
      *
      * @param key the row's banner name ("waiting"), stable for tests and the slot
      * @param role its colour role
-     * @param glyph the mark before the words
      * @param title the first line
      * @param text the second line, or {@code null}
      * @param actions its actions, left to right
-     * @param translatingOnly whether it shows on the Translating screen only (a finished run's banner)
+     * @param where the screens it shows on
      */
     public record BannerView(
-            String key,
-            Tone role,
-            String glyph,
-            Text title,
-            @Nullable Text text,
-            List<RunAction> actions,
-            boolean translatingOnly) {
+            String key, Tone role, Text title, @Nullable Text text, List<RunAction> actions, Where where) {
 
         /** Rejects a missing part and freezes the actions. */
         public BannerView {
             Objects.requireNonNull(key, "key");
             Objects.requireNonNull(role, "role");
-            Objects.requireNonNull(glyph, "glyph");
             Objects.requireNonNull(title, "title");
             actions = List.copyOf(Objects.requireNonNull(actions, "actions"));
+            Objects.requireNonNull(where, "where");
+        }
+
+        /** The screens a banner shows on (design D23): a warning stands only where the person can act on it. */
+        public enum Where {
+            /** Every screen: a run at work or held on an error concerns the person wherever they are. */
+            EVERYWHERE,
+            /** Translating only: a finished run's banner, which would otherwise follow the person long after it mattered. */
+            TRANSLATING,
+            /** The two screens with a Start action: a start that lacks the AI model, or was refused. */
+            START_SCREENS;
+
+            /**
+             * Whether a banner of this place shows on a screen.
+             *
+             * @param view the screen on show, or {@code null} before the first is shown
+             * @return {@code true} if it shows there, {@code false} otherwise
+             */
+            public boolean isShownOn(final @Nullable ViewNames view) {
+                return switch (this) {
+                    case EVERYWHERE -> true;
+                    case TRANSLATING -> view == ViewNames.TRANSLATING;
+                    case START_SCREENS -> view == ViewNames.NAMES_STYLE || view == ViewNames.TRANSLATING;
+                };
+            }
         }
     }
 }

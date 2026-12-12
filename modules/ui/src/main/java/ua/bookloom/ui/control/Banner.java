@@ -1,6 +1,9 @@
 package ua.bookloom.ui.control;
 
 import java.util.Objects;
+import javafx.beans.InvalidationListener;
+import javafx.beans.value.ObservableValue;
+import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -9,22 +12,27 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import ua.bookloom.ui.state.Tone;
 
 /**
- * A message strip: a glyph, a title and a text, in one of four roles, with room for extra detail and one optional
- * action.
+ * A message strip: the icon of its role, a title and a text, in one of four roles, with room for extra detail and
+ * actions.
  *
- * <p>The role is never the only carrier of meaning, because every banner also has its glyph and its words. The
- * setters replace the words and the role in place, so a live banner changes without moving anything on screen. The
- * title and text nodes are addressable as {@code <id>-title} and {@code <id>-text}.
+ * <p>The role is never the only carrier of meaning, because every banner also has its icon and its words. The setters
+ * replace the words and the role in place, so a live banner changes without moving anything on screen. The title and
+ * text nodes are addressable as {@code <id>-title} and {@code <id>-text}. The title is bold only over a text: a title
+ * that stands alone is a whole sentence and is set in the regular weight.
  */
+@Slf4j
 public final class Banner extends HBox {
 
-    private static final double TEXT_SPACING = 3;
+    private static final double TEXT_SPACING = 4;
     private static final String FAMILY = "banner";
+    private static final PseudoClass ALONE = PseudoClass.getPseudoClass("alone");
 
-    private final Label icon = new Label();
+    private final BannerMark mark;
     private final Label title = Wrapped.label("", "banner-title");
     private final Label text = Wrapped.label("", "banner-text");
     private final VBox column = new VBox(TEXT_SPACING, title, text);
@@ -34,29 +42,32 @@ public final class Banner extends HBox {
      * Builds the banner.
      *
      * @param id the node id
-     * @param role the look
-     * @param glyph the mark drawn before the words
-     * @param title the bold first line
-     * @param text the second line
+     * @param role the look, and with it the icon
+     * @param title the first line, bold when a text follows; empty for none
+     * @param text the second line; empty for none
      */
-    public Banner(final String id, final Tone role, final String glyph, final String title, final String text) {
+    public Banner(final String id, final Tone role, final String title, final String text) {
         Objects.requireNonNull(id, "id");
         this.role = Objects.requireNonNull(role, "role");
-        icon.getStyleClass().add("banner-icon");
-        // The words wrap; the glyph never gives way to them (squeezed, it showed as "…" in a narrow dialog).
-        icon.setMinWidth(Region.USE_PREF_SIZE);
+        mark = new BannerMark(role);
         setId(id);
         this.title.setId(id + "-title");
         this.text.setId(id + "-text");
+        // The words stand at the top of their labels, where the mark measures their first line.
+        this.title.setAlignment(Pos.TOP_LEFT);
+        this.text.setAlignment(Pos.TOP_LEFT);
         setAlignment(Pos.TOP_LEFT);
         getStyleClass().addAll(FAMILY, role.styleClass(FAMILY));
         // The words take the width the banner has and wrap in it, so a long line grows the banner instead of being cut.
         HBox.setHgrow(column, Priority.ALWAYS);
         column.setMinWidth(0);
-        getChildren().addAll(icon, column);
-        setGlyph(glyph);
+        getChildren().addAll(mark, column);
+        final InvalidationListener arrange = observed -> arrange();
+        this.title.textProperty().addListener(arrange);
+        this.text.textProperty().addListener(arrange);
         setTitle(title);
         setText(text);
+        arrange();
         // A banner that appears on a screen already shown eases in, so the eye is drawn to it without a jump.
         visibleProperty().addListener((observed, was, now) -> {
             if (now && getScene() != null) {
@@ -66,7 +77,7 @@ public final class Banner extends HBox {
     }
 
     /**
-     * Replaces the look.
+     * Replaces the look and the icon.
      *
      * @param newRole the role to paint
      */
@@ -75,6 +86,10 @@ public final class Banner extends HBox {
         final boolean changed = newRole != role;
         getStyleClass().remove(role.styleClass(FAMILY));
         getStyleClass().add(newRole.styleClass(FAMILY));
+        mark.setTone(newRole);
+        if (changed) {
+            log.debug("banner {} turns from {} to {}", getId(), role, newRole);
+        }
         role = newRole;
         if (changed && getScene() != null && isVisible()) {
             Motion.settle(this);
@@ -82,23 +97,12 @@ public final class Banner extends HBox {
     }
 
     /**
-     * Replaces the mark.
-     *
-     * @param glyph the new mark
-     */
-    public void setGlyph(final String glyph) {
-        icon.setText(Objects.requireNonNull(glyph, "glyph"));
-    }
-
-    /**
-     * Replaces the first line.
+     * Replaces the first line; a blank one takes no room.
      *
      * @param value the new title
      */
     public void setTitle(final String value) {
         title.setText(Objects.requireNonNull(value, "value"));
-        title.setVisible(!value.isBlank());
-        title.setManaged(!value.isBlank());
     }
 
     /**
@@ -108,8 +112,17 @@ public final class Banner extends HBox {
      */
     public void setText(final String value) {
         text.setText(Objects.requireNonNull(value, "value"));
-        text.setVisible(!value.isBlank());
-        text.setManaged(!value.isBlank());
+    }
+
+    /**
+     * Makes the second line follow a value, for a text that changes with the state it tells about.
+     *
+     * @param value the words; a {@code null} or blank value takes no room
+     */
+    public void bindText(final ObservableValue<@Nullable String> value) {
+        Objects.requireNonNull(value, "value");
+        log.debug("banner {} text follows a value", getId());
+        text.textProperty().bind(value);
     }
 
     /**
@@ -122,24 +135,6 @@ public final class Banner extends HBox {
     }
 
     /**
-     * Adds an action button under the text.
-     *
-     * @param id the button's node id
-     * @param label the visible, already translated text
-     * @param action what pressing it does
-     * @return the button, shown; the caller may hide it with {@link Visibility#show(javafx.scene.Node, boolean)}
-     */
-    public Button addAction(final String id, final String label, final Runnable action) {
-        Objects.requireNonNull(action, "action");
-        final Button button = new Button(Objects.requireNonNull(label, "label"));
-        button.setId(Objects.requireNonNull(id, "id"));
-        button.getStyleClass().add("btn-secondary");
-        button.setOnAction(event -> action.run());
-        column.getChildren().add(button);
-        return button;
-    }
-
-    /**
      * Adds an action button at the banner's right edge, level with its first line.
      *
      * @param id the button's node id
@@ -148,14 +143,45 @@ public final class Banner extends HBox {
      * @return the button, shown
      */
     public Button addTrailingAction(final String id, final String label, final Runnable action) {
+        final Button button = button(id, label, action);
+        addTrailing(button);
+        return button;
+    }
+
+    /**
+     * Adds a node at the banner's right edge, after the words, which keeps its own width.
+     *
+     * @param node the node, such as a close button
+     */
+    public void addTrailing(final Node node) {
+        Objects.requireNonNull(node, "node");
+        if (node instanceof Region region) {
+            region.setMinWidth(Region.USE_PREF_SIZE);
+        }
+        getChildren().add(node);
+    }
+
+    private static Button button(final String id, final String label, final Runnable action) {
         Objects.requireNonNull(action, "action");
         final Button button = new Button(Objects.requireNonNull(label, "label"));
         button.setId(Objects.requireNonNull(id, "id"));
         button.getStyleClass().add("btn-secondary");
-        button.setMinWidth(Region.USE_PREF_SIZE);
         button.setOnAction(event -> action.run());
-        HBox.setHgrow(column, Priority.ALWAYS);
-        getChildren().add(button);
         return button;
+    }
+
+    // Each line shows only with words; the mark stands beside the first line shown; a title alone is not bold.
+    private void arrange() {
+        final boolean hasTitle = hasWords(title);
+        final boolean hasText = hasWords(text);
+        Visibility.show(title, hasTitle);
+        Visibility.show(text, hasText);
+        mark.follow(hasTitle ? title : text);
+        title.pseudoClassStateChanged(ALONE, hasTitle && !hasText);
+    }
+
+    private static boolean hasWords(final Label label) {
+        final String words = label.getText();
+        return words != null && !words.isBlank();
     }
 }

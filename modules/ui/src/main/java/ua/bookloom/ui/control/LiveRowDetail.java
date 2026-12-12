@@ -4,9 +4,11 @@ import java.util.List;
 import java.util.Objects;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.CallKind;
@@ -23,9 +25,8 @@ import ua.bookloom.ui.state.SectionMemory;
 /**
  * The detail of the row selected in the live card. Simple shows its marker and location, why a flagged one waits, its
  * source beside its translation, and what the model works on now. Detailed shows the same head and texts, then the
- * call the row was sent in (its prompt and reply), or that it has not been sent yet. A kept chapter summary's row shows
- * its text alone, in place of the two columns: it has no source, and later drafts are told exactly this text. A
- * proofread window's row shows each segment it read with its verdict and its text before and after.
+ * call the row was sent in (its prompt and reply), or that it has not been sent yet. A proofread window's row shows each
+ * segment it read with its verdict and its text before and after.
  *
  * <p>It is rebuilt only when what it shows changed — the row, its marker, its call, the call in flight or the view —
  * so a tick that only moves a clock changes nothing here. Showing logs nothing, as it runs on every publication.
@@ -42,7 +43,6 @@ public final class LiveRowDetail extends VBox {
     private final Label why = new Label();
     private final Label source = new Label();
     private final Label target = new Label();
-    private final Label summary = Wrapped.wholeLines(new Label());
     private final GridPane texts;
     private final WindowDetail window;
     private final VBox inFlight = new VBox(4);
@@ -86,11 +86,9 @@ public final class LiveRowDetail extends VBox {
         notSent.setWrapText(true);
         inFlight.setId("translating-live-inflight");
         inFlight.getStyleClass().add("live-inflight");
-        summary.setId("translating-live-detail-summary");
-        summary.getStyleClass().add("live-detail-text");
         texts = texts(sourceName, targetName);
         window = new WindowDetail(messages);
-        getChildren().addAll(head, texts, summary, window, inFlight, notSent, call);
+        getChildren().addAll(head, texts, window, inFlight, notSent, call);
         show(null, null, LiveCalls.EMPTY, false);
     }
 
@@ -111,6 +109,11 @@ public final class LiveRowDetail extends VBox {
         grid.addRow(1, source, target);
         grid.setHgap(SPACING);
         grid.setVgap(SPACING / 2);
+        for (int row = 0; row < 2; row++) {
+            final RowConstraints top = new RowConstraints();
+            top.setValignment(VPos.TOP);
+            grid.getRowConstraints().add(top);
+        }
         return grid;
     }
 
@@ -130,24 +133,22 @@ public final class LiveRowDetail extends VBox {
         Objects.requireNonNull(calls, "calls");
         final CallSnapshot current = calls.current();
         final CallSnapshot waiting = current != null && current.state() == CallState.WAITING ? current : null;
-        final Shown next = new Shown(row, marker, callOf(row, calls), waiting, detailed);
+        // With no row (the Prepare stage sends no paragraph) the call the model works on is the one to read.
+        final Shown next = new Shown(row, marker, row == null ? current : callOf(row, calls), waiting, detailed);
         if (next.equals(shown)) {
             return;
         }
         shown = next;
         showHead(row, marker);
-        final boolean isSummary = row != null && LiveRowWords.isSummary(row);
         final boolean isWindow = row != null && LiveRowWords.isWindow(row);
-        Visibility.show(texts, !isSummary && !isWindow);
+        Visibility.show(texts, !isWindow);
         Visibility.show(window, isWindow);
         window.show(row != null && isWindow ? row.proofread() : List.of());
-        Visibility.show(summary, isSummary);
-        summary.setText(row != null && isSummary ? LiveRowWords.text(row) : "");
         showTexts(row, marker);
         Visibility.show(inFlight, !detailed);
         showInFlight(waiting);
         final boolean sent = next.call() != null;
-        Visibility.show(notSent, detailed && row != null && !sent && !isSummary && !isWindow);
+        Visibility.show(notSent, detailed && row != null && !sent && !isWindow);
         call.show(detailed ? next.call() : null);
     }
 
@@ -200,13 +201,16 @@ public final class LiveRowDetail extends VBox {
     }
 
     private void showInFlight(final @Nullable CallSnapshot waiting) {
-        // A Proofread window re-reads decided text; calling it "being translated" would name the wrong stage.
-        final boolean proofread = waiting != null && waiting.kind() == CallKind.PROOFREAD;
-        final Label heading = new Label(messages.get(
-                proofread ? MessageKey.LIVE_DETAIL_IN_FLIGHT_PROOFREAD : MessageKey.LIVE_DETAIL_IN_FLIGHT));
+        final Label heading = new Label(messages.get(headingOf(waiting)));
         heading.getStyleClass().add("stat-caption");
         inFlight.getChildren().setAll(heading);
-        if (waiting == null || waiting.segments().isEmpty()) {
+        if (waiting != null && waiting.segments().isEmpty()) {
+            final Label kind = new Label(CallLine.kindName(waiting.kind(), messages));
+            kind.setWrapText(true);
+            inFlight.getChildren().add(kind);
+            return;
+        }
+        if (waiting == null) {
             final Label none = new Label(messages.get(MessageKey.LIVE_DETAIL_IN_FLIGHT_NONE));
             none.getStyleClass().add("muted");
             inFlight.getChildren().add(none);
@@ -217,6 +221,20 @@ public final class LiveRowDetail extends VBox {
             line.setWrapText(true);
             inFlight.getChildren().add(line);
         }
+    }
+
+    // A Proofread window re-reads decided text, and a Prepare call (the brief, the names) is about no segment; calling
+    // either "being translated" would name the wrong stage.
+    private static MessageKey headingOf(final @Nullable CallSnapshot waiting) {
+        if (waiting == null) {
+            return MessageKey.LIVE_DETAIL_IN_FLIGHT;
+        }
+        if (waiting.kind() == CallKind.PROOFREAD) {
+            return MessageKey.LIVE_DETAIL_IN_FLIGHT_PROOFREAD;
+        }
+        return waiting.segments().isEmpty()
+                ? MessageKey.LIVE_DETAIL_IN_FLIGHT_PREPARE
+                : MessageKey.LIVE_DETAIL_IN_FLIGHT;
     }
 
     // The row's own call, wherever the run keeps it: the call in flight, the one before, or the history.

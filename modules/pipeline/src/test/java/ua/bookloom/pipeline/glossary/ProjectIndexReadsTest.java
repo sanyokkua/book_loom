@@ -10,16 +10,12 @@ import com.google.inject.Injector;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ua.bookloom.api.pipeline.EntryChanges;
 import ua.bookloom.api.pipeline.GlossaryService;
-import ua.bookloom.api.pipeline.UnknownGender;
-import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.TermType;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.project.OpenProjects;
@@ -42,31 +38,6 @@ class ProjectIndexReadsTest {
                 binder -> binder.bind(Clock.class).toInstance(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)));
         service = injector.getInstance(GlossaryServiceImpl.class);
         openProjects = injector.getInstance(OpenProjects.class);
-    }
-
-    // IF Start counts the mentions of unknown-gender characters, THEN it asks the project's index, which it builds
-    // once.
-    @Test
-    void unknownGenders_openBook_readsTheProjectsIndex() {
-        openProjects.put(
-                PROJECT,
-                book(
-                        List.of(
-                                "Ember came in. Ember sat. Ember’s coat. Ember left. Ember ran. Dane spoke.",
-                                "Dane spoke. Dane spoke. Dane spoke. Dane spoke. Dane spoke. Dane spoke."),
-                        "Title"));
-        service.add(GlossaryEntry.of("p1:ember", PROJECT, "Ember", null, TermType.CHARACTER, Gender.UNKNOWN, false));
-        service.add(GlossaryEntry.of("p1:dane", PROJECT, "Dane", null, TermType.CHARACTER, Gender.UNKNOWN, false));
-        assertThat(openProjects.hasIndex(PROJECT)).isFalse();
-
-        final List<UnknownGender> asked = service.unknownGenders(PROJECT, 5).data();
-
-        assertThat(asked)
-                .extracting(UnknownGender::term, UnknownGender::mentions)
-                .containsExactly(
-                        org.assertj.core.api.Assertions.tuple("Dane", 7),
-                        org.assertj.core.api.Assertions.tuple("Ember", 5));
-        assertThat(openProjects.hasIndex(PROJECT)).isTrue();
     }
 
     // IF the name scan of an empty glossary runs, THEN it reads the project's index, and the proposals are the same.

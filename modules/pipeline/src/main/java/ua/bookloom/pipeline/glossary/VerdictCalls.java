@@ -32,8 +32,8 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
 /**
  * The call a reading verdict may add (15i.N5), one term per call and labelled as a term reading: the summary at Max,
  * which shows what each disagreeing call read. Its answer does not decide by assertion: it stands only when its quote
- * stands in a window shown and it chose one of the readings the calls gave. (The tiebreak between the readings and a
- * dominant code tally returns with the first model whose votes pass the coreference gate; 15i review.)
+ * stands in a window shown and it chose one of the readings the calls gave. The code's pronoun tally is not shown: it
+ * reads a neighbour's pronoun as the name's (design D6).
  */
 @Slf4j
 final class VerdictCalls {
@@ -135,11 +135,9 @@ final class VerdictCalls {
         return request;
     }
 
-    // The count, the code's tally and the other spellings, as the reading's term line shows them.
+    // The term and its count, as the reading's term line shows them; no pronoun tally (design D6).
     private static String termLine(final Facts facts) {
-        final String tally = facts.evidence().pronouns().compact();
-        return facts.entry().term() + " — " + facts.evidence().count() + " mentions"
-                + (tally.isEmpty() ? "" : " — pronouns after it: " + tally);
+        return facts.entry().term() + " — " + facts.evidence().count() + " mentions";
     }
 
     private Optional<Read> chosen(

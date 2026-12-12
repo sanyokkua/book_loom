@@ -4,19 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeoutException;
 import javafx.css.Styleable;
 import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
+import javafx.scene.control.TitledPane;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import ua.bookloom.api.Result;
+import ua.bookloom.api.document.BookFormat;
+import ua.bookloom.api.document.BookStats;
+import ua.bookloom.api.document.StructureNode;
+import ua.bookloom.api.pipeline.BookPlan;
+import ua.bookloom.ui.BookFixtures;
 import ua.bookloom.ui.ThemeTestSupport;
 
 /**
- * How the import page of an open book is arranged: dropzone, verdict line, closed fold, then the one split of chapters,
+ * How the import page of an open book is arranged: dropzone, verdict line, open fold, then the one split of chapters,
  * segments and text, with the text under the segments in the compact layout and the page fitting a large window.
  */
 class ImportBrowserLayoutTest extends ImportBookTestBase {
@@ -24,6 +36,7 @@ class ImportBrowserLayoutTest extends ImportBookTestBase {
     private static final String BROWSER = "import-browser";
     private static final double SAME_ROW = 1.0;
     private static final double BROWSER_MIN_HEIGHT = 360;
+    private static final double CUT_TOLERANCE = 0.5;
 
     private SplitPane browser() {
         return (SplitPane) required(BROWSER);
@@ -81,20 +94,40 @@ class ImportBrowserLayoutTest extends ImportBookTestBase {
         assertThat(boundsOf(BROWSER).getHeight()).isGreaterThanOrEqualTo(BROWSER_MIN_HEIGHT);
     }
 
-    // IF the page needed a scroll bar on a large window, THEN "one screen" would not hold. The full-HD size cannot run
-    // here: JavaFX's headless screen is a 1000 by 1000 pixel buffer, and a window past it (1920 by 1080 or 1000) takes
-    // the toolkit down, so the largest size that fits is used; the page only gains room above it.
+    // IF the page needed a scroll bar on a large window with the fold closed, THEN "one screen" would not hold. The
+    // full-HD size cannot run here: JavaFX's headless screen is a 1000 by 1000 pixel buffer, and a window past it
+    // (1920 by 1080 or 1000) takes the toolkit down, so the largest size that fits is used; the page only gains room
+    // above it.
     @Test
-    void page_largeWindow_needsNoVerticalScroll() throws TimeoutException {
+    void page_largeWindowFoldClosed_needsNoVerticalScroll() throws TimeoutException {
+        openFactsBook();
+        onFx(() -> ((TitledPane) required("import-about")).setExpanded(false));
+
+        showAtSceneSize(1440, 900);
+
+        final ScrollPane scroll = (ScrollPane) required("import-screen");
+        assertThat(contentHeight(scroll)).isLessThanOrEqualTo(viewportHeight(scroll));
+    }
+
+    // IF the open fold took the browser's room, THEN the text would shrink; the design lets the page scroll instead
+    // (D24), so the browser keeps its floor and the page reaches past the viewport.
+    @Test
+    void page_largeWindowFoldOpen_keepsTheBrowserItsFloorAndScrolls() throws TimeoutException {
         openFactsBook();
 
         showAtSceneSize(1440, 900);
 
         final ScrollPane scroll = (ScrollPane) required("import-screen");
-        assertThat(ThemeTestSupport.onFx(
-                        () -> scroll.getContent().getLayoutBounds().getHeight()))
-                .isLessThanOrEqualTo(
-                        ThemeTestSupport.onFx(() -> scroll.getViewportBounds().getHeight()));
+        assertThat(boundsOf(BROWSER).getHeight()).isGreaterThanOrEqualTo(BROWSER_MIN_HEIGHT);
+        assertThat(contentHeight(scroll)).isGreaterThan(viewportHeight(scroll));
+    }
+
+    private static double contentHeight(final ScrollPane scroll) {
+        return ThemeTestSupport.onFx(() -> scroll.getContent().getLayoutBounds().getHeight());
+    }
+
+    private static double viewportHeight(final ScrollPane scroll) {
+        return ThemeTestSupport.onFx(() -> scroll.getViewportBounds().getHeight());
     }
 
     // IF the rows came in another order, THEN the verdict would not read as the answer to the dropped file.
@@ -127,5 +160,72 @@ class ImportBrowserLayoutTest extends ImportBookTestBase {
                         () -> scroll.getContent().getLayoutBounds().getWidth()))
                 .isLessThanOrEqualTo(
                         ThemeTestSupport.onFx(() -> scroll.getViewportBounds().getWidth()));
+    }
+
+    // IF an action were cut or pushed past the window at its smallest, THEN the person could not read or press it;
+    // Import's three are the longest toolbar there is, and Ukrainian words are about a quarter longer.
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void toolbar_smallestWindow_showsEveryActionWholeInsideTheWindow(final String language) throws TimeoutException {
+        useLocale(Locale.forLanguageTag(language));
+        openFactsBook();
+
+        showAtSceneSize(CONTENT_AT_MINIMUM_WIDTH, CONTENT_AT_MINIMUM_HEIGHT);
+
+        final List<String> parts = List.of("import-cancel", "import-continue", "import-auto");
+        assertThat(ThemeTestSupport.onFx(() -> parts.stream()
+                        .filter(id -> isCut((Region) required(id)))
+                        .toList()))
+                .as("toolbar actions shown shorter than their words")
+                .isEmpty();
+        assertThat(parts.stream().filter(id -> boundsOf(id).getMaxX() > CONTENT_AT_MINIMUM_WIDTH))
+                .as("toolbar actions past the window's edge")
+                .isEmpty();
+    }
+
+    private static boolean isCut(final Region part) {
+        return part.getWidth() + CUT_TOLERANCE < part.prefWidth(-1);
+    }
+
+    // IF the disclosure arrow's room were kept for rows that have no children, THEN every chapter title would start
+    // far right of the row's padding (W-31).
+    @Test
+    void chapters_flatBook_rowTextStartsAtTheRowPadding() throws TimeoutException {
+        openFactsBook();
+        showAtSceneSize(1440, 900);
+
+        final double indent = ThemeTestSupport.onFx(() -> {
+            final Node title = required("structure-card").lookup(".structure-row-title");
+            final Node cell = required("structure-card").lookup(".structure-tree .tree-cell:filled");
+            return title.localToScene(title.getBoundsInLocal()).getMinX()
+                    - cell.localToScene(cell.getBoundsInLocal()).getMinX();
+        });
+        assertThat(indent).isLessThanOrEqualTo(12);
+    }
+
+    // IF the flat-tree fix removed the indent everywhere, THEN a part would no longer read as inside its chapter.
+    @Test
+    void chapters_nestedBook_keepsTheDisclosureIndent() throws TimeoutException {
+        scriptChecksAndSegments(FAITHFUL, new BookPlan(Map.of(), List.of()));
+        final var source = dir.resolve("nested.epub");
+        projects.on(
+                source,
+                Result.ok(BookFixtures.structured(
+                        "p1",
+                        BookFormat.EPUB,
+                        List.of(new StructureNode(
+                                "Part", "unit-0", null, List.of(new StructureNode("Chapter", "unit-1", 1, List.of())))),
+                        new BookStats(1, 10, 0, 0, 0, 0, 0, 0, Set.of()))));
+        openImport();
+        openBook(source);
+        showAtSceneSize(1440, 900);
+
+        final List<Double> starts =
+                ThemeTestSupport.onFx(() -> required("structure-card").lookupAll(".structure-row-title").stream()
+                        .map(title ->
+                                title.localToScene(title.getBoundsInLocal()).getMinX())
+                        .toList());
+        assertThat(starts).hasSize(2);
+        assertThat(starts.get(1)).isGreaterThan(starts.get(0));
     }
 }

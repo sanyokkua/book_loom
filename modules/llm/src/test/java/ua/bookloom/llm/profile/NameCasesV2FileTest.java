@@ -14,7 +14,7 @@ class NameCasesV2FileTest {
     private static final String RESOURCE = "/ua/bookloom/llm/identity/name-cases-v2.csv";
 
     @Test
-    void nameCasesV2_file_hasTwoHundredTwelveUniqueIds() throws IOException {
+    void nameCasesV2_file_hasTwoHundredElevenUniqueIds() throws IOException {
         // Ids and the header hold no comma or quote, and no row spans lines, so the text before the first comma is
         // the id.
         final List<String> lines;
@@ -31,6 +31,6 @@ class NameCasesV2FileTest {
 
         assertThat(lines.getFirst())
                 .isEqualTo("id,input,input_kind,provenance,expected_json,must_be_absent,resolved_by,note");
-        assertThat(ids).hasSize(212).doesNotHaveDuplicates();
+        assertThat(ids).hasSize(211).doesNotHaveDuplicates();
     }
 }

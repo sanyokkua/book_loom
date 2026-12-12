@@ -38,7 +38,6 @@ final class BlockWords {
     static final String MAP_LOCKED = "map.locked";
     static final String MAP_SUGGESTED = "map.suggested";
     static final String MAP_SUGGESTED_NOTE = "map.suggestedNote";
-    static final String MAP_LEXICON = "map.lexicon";
     static final String WINDOW_PREVIOUS = "window.previous";
     static final String WINDOW_SOURCE = "window.source";
     static final String WINDOW_TARGET = "window.target";
@@ -50,15 +49,6 @@ final class BlockWords {
     static final String PROOFREAD_REASON = "proofread.reason";
     static final String PROOFREAD_CLOSE = "proofread.close";
     static final String LABEL = "label.";
-    static final String EARLIER_HEADING = "earlier.heading";
-    static final String EARLIER_LINE = "earlier.line";
-    static final String CARD_HEADING = "card.heading";
-    static final String CARD_SCENE = "card.scene";
-    static final String CARD_PRESENT = "card.present";
-    static final String CARD_LIKELY = "card.likely";
-    static final String CARD_TYPE = "card.type.";
-    static final String CARD_GENDER = "card.gender.";
-    static final String CARD_NARRATOR = "card.narrator.";
 
     private static final List<String> REQUIRED = List.of(
             DATA,
@@ -80,7 +70,6 @@ final class BlockWords {
             MAP_LOCKED,
             MAP_SUGGESTED,
             MAP_SUGGESTED_NOTE,
-            MAP_LEXICON,
             WINDOW_PREVIOUS,
             WINDOW_SOURCE,
             WINDOW_TARGET,
@@ -96,23 +85,7 @@ final class BlockWords {
             LABEL + "address",
             LABEL + "numbers",
             LABEL + "agreement",
-            LABEL + "inflect",
-            EARLIER_HEADING,
-            EARLIER_LINE,
-            CARD_HEADING,
-            CARD_SCENE,
-            CARD_PRESENT,
-            CARD_LIKELY,
-            CARD_TYPE + "CHARACTER",
-            CARD_TYPE + "PLACE",
-            CARD_GENDER + "FEMALE",
-            CARD_GENDER + "MALE",
-            CARD_GENDER + "NEUTER",
-            CARD_NARRATOR + "UNKNOWN",
-            CARD_NARRATOR + "MALE",
-            CARD_NARRATOR + "FEMALE",
-            CARD_NARRATOR + "LIKELY_MALE",
-            CARD_NARRATOR + "LIKELY_FEMALE");
+            LABEL + "inflect");
 
     private static final class Holder {
         static final BlockWords INSTANCE = load();

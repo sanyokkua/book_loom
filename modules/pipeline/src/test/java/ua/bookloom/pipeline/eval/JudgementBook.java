@@ -70,7 +70,8 @@ record JudgementBook(
      *
      * @param narrator the narrator detector's person: {@code FIRST}, {@code THIRD}, {@code MIXED}, or {@code NONE} when
      *     it gives no answer
-     * @param pronouns the gender the book's pronouns decide for a name, {@link Gender#UNKNOWN} when they decide none
+     * @param pronouns the gender most of the pronouns the code reads after a name name, {@link Gender#UNKNOWN} when
+     *     neither side has more
      * @param sampleStartsWith the text the brief's first sample must start with, or null when not checked
      * @param sampleNever text no sample the brief reads may hold
      * @param verifiedGender the narrator's gender the brief can verify with no model and an empty glossary, or null when

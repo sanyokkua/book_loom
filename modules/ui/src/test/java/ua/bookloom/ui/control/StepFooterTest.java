@@ -48,16 +48,6 @@ class StepFooterTest extends FxTestBase {
         assertThat(TooltipProbe.tipText(footer.forwardButton())).isEqualTo("tip c-next");
     }
 
-    // IF an unavailable forward action were absent or pressable, THEN the last step would hide or fake its end.
-    @Test
-    void withUnavailableForward_forward_isPresentAndDisabled() {
-        final StepFooter footer = ThemeTestSupport.onFx(() -> StepFooter.withUnavailableForward(
-                action("e-back", "btn-ghost", new ArrayList<>()), action("e-next", "btn-primary", new ArrayList<>())));
-
-        assertThat(footer.forwardButton().getId()).isEqualTo("e-next");
-        assertThat(footer.forwardButton().isDisabled()).isTrue();
-    }
-
     // IF the footer wrapped the action wrongly, THEN pressing a button would not reach the caller's effect.
     @Test
     void of_pressingEachButton_runsItsOwnAction() {

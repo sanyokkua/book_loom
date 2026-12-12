@@ -24,7 +24,6 @@ import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.audit.FinalAudit;
-import ua.bookloom.pipeline.checks.WordValidator;
 
 /**
  * Writes what a project stores: each segment record's effective target laid over a fresh read of the source by
@@ -104,13 +103,7 @@ final class ExportJobImpl implements ExportJob {
         log.debug("export step=read-records project={} keptKinds={}", project.id(), kept);
         final List<SegmentRecord> stored = inputs.records();
         final ProofreadSummary summary = ProofreadSummaries.of(inputs.book(), stored, inputs.open());
-        final EffectiveTargets targets = EffectiveTargets.apply(
-                opened,
-                stored,
-                kept,
-                (segment, masked) -> parts.documents().unmask(opened.format(), segment, masked),
-                project.brief().sourceLanguage(),
-                Objects.requireNonNull(project.brief().targetLanguage(), "target language"));
+        final EffectiveTargets targets = EffectiveTargets.ofStored(project, opened, stored, parts.documents());
         final Fallbacks fallbacks = new Fallbacks(
                 opened,
                 stored,
@@ -178,8 +171,7 @@ final class ExportJobImpl implements ExportJob {
     // On demand, over the records as they stand now, nothing stored: the run's own audit may be older than an edit.
     private List<SuspiciousSegment> audit(
             final Project project, final Fallbacks fallbacks, final List<GlossaryEntry> glossary) {
-        final FinalAudit.Book book =
-                new FinalAudit.Book(project.brief(), fallbacks.opened(), glossary, WordValidator.none());
+        final FinalAudit.Book book = new FinalAudit.Book(project.brief(), fallbacks.opened(), glossary);
         final List<SuspiciousSegment> suspicious =
                 FinalAudit.named(FinalAudit.scan(book, fallbacks.stored()), fallbacks.opened());
         log.debug("export step=audit project={} suspicious={}", project.id(), suspicious.size());

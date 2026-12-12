@@ -11,6 +11,9 @@ import static ua.bookloom.pipeline.TranslationJobTestSupport.stored;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -25,15 +28,22 @@ import ua.bookloom.api.llm.ChatMessage;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
+import ua.bookloom.api.llm.ModelProfile;
+import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
+import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.SegmentDecided;
+import ua.bookloom.api.project.BookBrief;
+import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentCounts;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.Severity;
+import ua.bookloom.api.settings.AppSetting;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
+import ua.bookloom.pipeline.run.RunStores;
 
 /** Covers where a run starts, what it refuses before any model call, and what it stores. */
 class TranslationJobStartTest {
@@ -81,21 +91,92 @@ class TranslationJobStartTest {
     void run_flaggedSegment_notPickedUpBySecondRun() {
         final Path source = TestBooks.markdown(tempDir.resolve("Book.md"), "One.\n\nTwo.");
         final TestProject project = project(source, brief("en", "uk"));
-        final TranslationJobImpl first =
-                job(project, new ScriptedChatModel().answer(TranslationJobTestSupport.cutOffReply()));
+        final TranslationJobImpl first = job(
+                project,
+                new ScriptedChatModel()
+                        .answer(TranslationJobTestSupport.cutOffReply())
+                        .answer(TranslationJobTestSupport.cutOffReply()));
         first.subscribe(event -> cancelAfterFirstDecision(first, event));
         first.run();
-        final ScriptedChatModel second = replies("TWO.");
+        // the pending paragraph is drafted, then the flagged one gets its last draft, cut off the same way
+        final ScriptedChatModel second = replies("TWO.")
+                .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(TranslationJobTestSupport.cutOffReply());
 
         final JobReport completed = report(job(project, second).run());
 
-        assertThat(second.requests()).hasSize(1);
+        assertThat(second.requests()).hasSize(3);
         assertThat(promptOf(second.requests().getFirst())).contains("<s id=\"1\">Two.</s>");
         assertThat(stored(project, "Book.md:0").status()).isEqualTo(SegmentStatus.FLAGGED);
         assertThat(completed)
                 .extracting(JobReport::segments, JobReport::accepted, JobReport::flagged)
                 .containsExactly(2, 1, 1);
         assertThat(completed.flaggedSegments()).containsExactly(new FlaggedSegment("Book.md:0", ErrorCode.validation));
+    }
+
+    // The next new book offers this target, so the person who always translates into one language is not asked.
+    @Test
+    void run_start_storesTheTargetAsLastUsed() {
+        final TestProject project = project(markdown("One."), brief("en", "uk"));
+
+        job(project, replies("ONE.")).run();
+
+        assertThat(project.stores()
+                        .settings()
+                        .get(AppSetting.LAST_TARGET_LANGUAGE)
+                        .data())
+                .isEqualTo(Optional.of("uk"));
+    }
+
+    // A preference that cannot be written must not cost the person a book run.
+    @Test
+    void run_lastTargetWriteFails_warnsAndStillStarts() {
+        final TestProject base = project(markdown("One."), brief("en", "uk"));
+        final RunStores s = base.stores();
+        final TestProject project = new TestProject(
+                base.id(),
+                new RunStores(
+                        s.projects(),
+                        s.segments(),
+                        s.checkpoint(),
+                        s.openProjects(),
+                        s.runs(),
+                        s.glossary(),
+                        s.tm(),
+                        s.promptFrames(),
+                        new UnwritableSettings()),
+                base.documents(),
+                base.deferrals());
+
+        final JobReport completed = report(job(project, replies("ONE.")).run());
+
+        assertThat(completed.end()).isEqualTo(JobState.COMPLETED);
+    }
+
+    /** Settings that read nothing and refuse every write. */
+    private static final class UnwritableSettings implements SettingsRepository {
+
+        private static final AppError BROKEN = AppError.of(ErrorCode.internal, "Storage failure", "unwritable");
+
+        @Override
+        public <T> Result<Optional<T>> get(final AppSetting<T> setting) {
+            return Result.ok(Optional.empty());
+        }
+
+        @Override
+        public <T> Result<T> put(final AppSetting<T> setting, final T value) {
+            return Result.err(BROKEN);
+        }
+
+        @Override
+        public Result<Map<String, String>> all() {
+            return Result.ok(Map.of());
+        }
+
+        @Override
+        public Result<Boolean> remove(final AppSetting<?> setting) {
+            return Result.ok(false);
+        }
     }
 
     // Reading a target language that is not a language code into a file name would let ../x leave the folder.
@@ -195,6 +276,76 @@ class TranslationJobStartTest {
                 .extracting(QaFinding::kind, QaFinding::severity, QaFinding::raisedBy)
                 .containsExactly("validation", Severity.HIGH, "reply");
         assertThat(completed.flaggedSegments()).containsExactly(new FlaggedSegment("Book.txt:0", ErrorCode.validation));
+    }
+
+    // A small model's proofread costs a quarter of the run for about 1 % of changed text, so it starts at Fast; the
+    // INFO line is RunStartLogTest's.
+    @Test
+    void run_dialByModelOnSmallTier_startsAtFast() {
+        final TestProject project = project(markdown("One."), byModel());
+
+        job(project, replies("ONE.").withTier(ModelProfile.Tier.SMALL)).run();
+
+        assertThat(storedBrief(project))
+                .extracting(BookBrief::dial, BookBrief::dialByModel)
+                .containsExactly(QualityDial.FAST, true);
+    }
+
+    @Test
+    void run_dialByModelOnLargeTier_startsAtBalanced() {
+        final TestProject project = project(markdown("One."), byModel().withDialByModel(QualityDial.FAST));
+
+        job(project, replies("ONE.").withTier(ModelProfile.Tier.LARGE)).run();
+
+        assertThat(storedBrief(project).dial()).isEqualTo(QualityDial.BALANCED);
+    }
+
+    // The person's own choice always wins, whatever the model.
+    @Test
+    void run_dialChosenByThePerson_isKept() {
+        final TestProject project = project(markdown("One."), brief("en", "uk", QualityDial.MAX));
+
+        job(project, replies("ONE.").withTier(ModelProfile.Tier.SMALL)).run();
+
+        assertThat(storedBrief(project))
+                .extracting(BookBrief::dial, BookBrief::dialByModel)
+                .containsExactly(QualityDial.MAX, false);
+    }
+
+    // Once a paragraph is decided the quality is not changed by the app, even on another model.
+    @Test
+    void run_continuedWithDecidedSegments_keepsItsDial() {
+        final TestProject project = project(twelveParagraphs(), byModel());
+        stopAfterFiveDecisions(project);
+        assertThat(storedBrief(project).dial()).isEqualTo(QualityDial.FAST);
+
+        job(project, replies(upperCased(DECIDED_BEFORE_STOP, PARAGRAPHS)).withTier(ModelProfile.Tier.LARGE))
+                .run();
+
+        assertThat(storedBrief(project).dial()).isEqualTo(QualityDial.FAST);
+    }
+
+    // The settings are built from the resolved dial: a Balanced draft would get a repair call, a Fast one gets none.
+    @Test
+    void run_dialByModelOnSmallTier_firstDraftRunsWithTheFastSettings() {
+        final String reply = "Відчинив";
+        final ScriptedChatModel model = replies(reply, reply, reply).withTier(ModelProfile.Tier.SMALL);
+        final TestProject project =
+                project(TestBooks.markdown(tempDir.resolve("Book.md"), "He opened the *old* door."), byModel());
+
+        job(project, model).run();
+
+        assertThat(ChunkRunFixtures.formats(model)).containsOnly(ChunkRunFixtures.DRAFT);
+    }
+
+    private static BookBrief byModel() {
+        return brief("en", "uk", QualityDial.BALANCED).withDialByModel(QualityDial.BALANCED);
+    }
+
+    private static BookBrief storedBrief(final TestProject project) {
+        final Optional<Project> found = Objects.requireNonNull(
+                project.stores().projects().find(project.id()).data());
+        return found.orElseThrow().brief();
     }
 
     private void stopAfterFiveDecisions(final TestProject project) {

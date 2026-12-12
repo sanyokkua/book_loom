@@ -36,8 +36,7 @@ import ua.bookloom.pipeline.WireMockProvider;
  * Group 13's acceptance (design D15, D24): the Proofread stage inside every run, on mini-ru. Written red in task 13.1.
  * Verdicts are read from the stored record's JSON ({@code proofread.outcome}, {@code proofread.reason}), the shape
  * task 13.2 gives {@code SegmentRecord}, so this class compiles before those types exist. A proofread request is the
- * one whose body carries the schema title {@code "proofread"} (task 13.5), the way the chapter-summary call carries
- * {@code "chapter_summary"}.
+ * one whose body carries the schema title {@code "proofread"} (task 13.5).
  */
 @Tag("slow")
 class ProofreadStageAcceptanceTest {
@@ -45,13 +44,12 @@ class ProofreadStageAcceptanceTest {
     private static final ObjectMapper MAPPER = new ObjectMapper().findAndRegisterModules();
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(60);
     private static final String PROOFREAD_MARK = "\"proofread\"";
-    private static final String UNCHANGED = "{\"unchanged\":true}";
+    private static final String NO_EDITS = "{\"edits\":[]}";
     private static final String TRAP_ID = "ch02.md:14";
     private static final String GENDER_ID = "ch02.md:16";
     // Not the word-for-word "Мирена кивнула й сказала, що ключ у Тарна.": that one is 90 % like its Russian source, so
     // the echo check flags it and the trap would be read for its flag, not by Max's second round.
     private static final String TRAP_TARGET = "Мирена кивнула й промовила, що ключ має Тарн.";
-    private static final String TRAP_REWRITE = "Мирена кивнула й промовила, что ключ має Тарн.";
     private static final String MALE_TARGET = "Івар сказав, що повернеться.";
     private static final String FEMALE_TARGET = "Івар сказала, що повернеться.";
     private static final String SOURCE_NAME = "Ивар";
@@ -254,7 +252,7 @@ class ProofreadStageAcceptanceTest {
                 .toList();
     }
 
-    // A draft batch gets its canned targets; a proofread window answers unchanged but for the two scripted rewrites;
+    // A draft batch gets its canned targets; a proofread window asks for no edit but for the two scripted ones;
     // anything else (summary, reviewer, audit) gets the empty answer the other acceptance tests use.
     private static String replyTo(final String body, final Map<String, String> ids) {
         final String message = userMessage(body);
@@ -272,17 +270,18 @@ class ProofreadStageAcceptanceTest {
         return items.isEmpty() ? "{\"results\":[]}" : write(Map.of("items", items));
     }
 
-    // A window shows its read-only neighbours too, so the reply rewrites every scripted line the message holds; the
-    // reader drops an item that is no focus id of the window.
+    // A window shows its read-only neighbours too, so the reply edits every scripted line the message holds; the
+    // reader drops an edit for no focus id of the window. The trap brings the Russian function word in; the gender
+    // edit makes Ivar a woman.
     private static String proofreadReply(final String message, final Map<String, String> ids) {
-        final List<Map<String, String>> items = new ArrayList<>();
+        final List<Map<String, String>> edits = new ArrayList<>();
         if (message.contains(TRAP_TARGET)) {
-            items.add(Map.of("id", ids.get(TRAP_ID), "target", TRAP_REWRITE));
+            edits.add(Map.of("id", ids.get(TRAP_ID), "find", "що ключ", "replace", "что ключ"));
         }
         if (message.contains(MALE_TARGET)) {
-            items.add(Map.of("id", ids.get(GENDER_ID), "target", FEMALE_TARGET));
+            edits.add(Map.of("id", ids.get(GENDER_ID), "find", "сказав", "replace", "сказала"));
         }
-        return items.isEmpty() ? UNCHANGED : write(Map.of("items", items));
+        return edits.isEmpty() ? NO_EDITS : write(Map.of("edits", edits));
     }
 
     private static String draftFor(final String source) {

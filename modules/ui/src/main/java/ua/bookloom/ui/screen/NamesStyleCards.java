@@ -5,22 +5,19 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.ui.ModalHost;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
-import ua.bookloom.ui.dialog.AddRecurringTermDialog;
 import ua.bookloom.ui.dialog.AddTermDialog;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.FileChooserPort;
 import ua.bookloom.ui.state.NamesStyleViewModel;
-import ua.bookloom.ui.state.RecurringTerms;
 
 /**
- * Builds the Glossary card and the Recurring terms card of Names &amp; style from their words, toolbars and rows, each a
- * {@link TermTableCard}. While work in the background writes to the screen, {@code frozen} turns every editing control
- * of both cards off; reading, searching, sorting and exporting stay on.
+ * Builds the Glossary card of Names &amp; style from its words, toolbar and rows, a {@link TermTableCard}. While work in
+ * the background writes to the screen, {@code frozen} turns every editing control of the card off; reading, searching,
+ * sorting and exporting stay on.
  */
 @Slf4j
 final class NamesStyleCards {
@@ -60,7 +57,6 @@ final class NamesStyleCards {
                 "names-style-glossary-title",
                 MessageKey.NAMES_STYLE_GLOSSARY_TITLE,
                 MessageKey.NAMES_STYLE_GLOSSARY_NOTE,
-                null,
                 new TermTableCard.Phrase(MessageKey.NAMES_STYLE_ADD, MessageKey.NAMES_STYLE_ADD_TIP),
                 new TermTableCard.Phrase(MessageKey.NAMES_STYLE_IMPORT, MessageKey.NAMES_STYLE_IMPORT_TIP),
                 new TermTableCard.Phrase(MessageKey.NAMES_STYLE_EXPORT, MessageKey.NAMES_STYLE_EXPORT_TIP),
@@ -88,51 +84,6 @@ final class NamesStyleCards {
                 frozen);
     }
 
-    TermTableCard<LexiconEntry> recurringCard() {
-        return new TermTableCard<>(
-                messages,
-                glossary,
-                csvFiles,
-                "recurring",
-                recurringTexts(),
-                recurringToolbar(),
-                RecurringTermsCard.rows(messages, glossary, frozen));
-    }
-
-    private static TermTableCard.Texts recurringTexts() {
-        return new TermTableCard.Texts(
-                "recurring-title",
-                MessageKey.RECURRING_TITLE,
-                MessageKey.RECURRING_NOTE,
-                new TermTableCard.Help(MessageKey.RECURRING_HELP_LINK, MessageKey.RECURRING_HELP),
-                new TermTableCard.Phrase(MessageKey.RECURRING_ADD, MessageKey.RECURRING_ADD_TIP),
-                new TermTableCard.Phrase(MessageKey.RECURRING_IMPORT, MessageKey.RECURRING_IMPORT_TIP),
-                new TermTableCard.Phrase(MessageKey.RECURRING_EXPORT, MessageKey.RECURRING_EXPORT_TIP),
-                MessageKey.RECURRING_EMPTY,
-                MessageKey.NAMES_STYLE_EMPTY_FILTERED,
-                null);
-    }
-
-    private TermTableCard.Toolbar recurringToolbar() {
-        final RecurringTerms recurring = glossary.recurring();
-        final ModelActionBar.Words words = new ModelActionBar.Words(
-                MessageKey.RECURRING_MODEL_SCAN,
-                MessageKey.RECURRING_MODEL_SCAN_TIP,
-                MessageKey.RECURRING_MODEL_REVIEW,
-                MessageKey.RECURRING_MODEL_REVIEW_TIP,
-                MessageKey.RECURRING_SUGGEST,
-                MessageKey.RECURRING_SUGGEST_TIP);
-        return new TermTableCard.Toolbar(
-                words,
-                new ModelActionBar.Actions(recurring::scan, recurring::review, recurring::translate),
-                this::openAddRecurring,
-                recurring::importCsv,
-                recurring::exportCsv,
-                "recurring-terms.csv",
-                null,
-                frozen);
-    }
-
     // Shown only while a row holds a suggestion, and off while a model action could replace the suggestions it would
     // accept, or while the screen is read-only.
     private Button acceptAll() {
@@ -155,9 +106,5 @@ final class NamesStyleCards {
 
     private void openAddTerm() {
         modalHost.show(new AddTermDialog(messages, glossary, modalHost::hide).card(), false);
-    }
-
-    private void openAddRecurring() {
-        modalHost.show(new AddRecurringTermDialog(messages, glossary.recurring(), modalHost::hide).card(), false);
     }
 }

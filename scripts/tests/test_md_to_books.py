@@ -3,6 +3,7 @@ import importlib.util
 import socket
 import sys
 import tempfile
+import repo_temp  # noqa: F401  (keeps temporary files under build/)
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile

@@ -73,6 +73,23 @@ class SetupCallsReadoutTest {
                 .containsExactly(tuple("genre", "fantasy"), tuple("audience", "adult"));
     }
 
+    // A field answered with its evidence reads as its value; any other object reads as its own plain fields, never as
+    // JSON.
+    @Test
+    void send_briefFieldsThatAreObjects_answeredLinesReadInPlainWords() {
+        model.answer(Result.ok(new ChatResponse(
+                "{\"genre\":{\"basis\":{\"knowledge\":false,\"passages\":[1]},\"value\":\"Popular science\"},"
+                        + "\"narrator\":{\"gender\":\"female\",\"name\":\"Nell\"}}",
+                FinishReason.STOP)));
+
+        new SetupCalls(new ContextBuilder(new PromptTemplates()), new ObjectMapper())
+                .send(REQUEST, PromptName.BRIEF_SYNTHESIS, calls, List.of("title: The Lantern Ledger"));
+
+        assertThat(snapshots().getLast().items())
+                .extracting(CallItem::id, CallItem::target)
+                .containsExactly(tuple("genre", "Popular science"), tuple("narrator", "gender: female; name: Nell"));
+    }
+
     @Test
     void ask_bookKnowledge_waitingSnapshotNamesTheTitleAndTheAnsweredOneTheKnownFields() {
         model.answer(Result.ok(new ChatResponse(

@@ -43,8 +43,8 @@ record SequenceReport(SequenceMetrics metrics) {
     /**
      * The first repeat's report with every repeat's own figures beside it, so a K-repeat arm decides on all of them:
      * {@code ltcr1PerRepeat} and a {@code perRepeat} entry per repeat (its seed, LTCR-1, first-round hard-gate failures,
-     * flagged, batch fallbacks, calls, seconds per segment, prompt and cached tokens, what the chapter-summary gate kept
-     * and dropped, and the repeat's stored targets by segment id, so every repeat can be read by hand).
+     * flagged, batch fallbacks, calls, seconds per segment, prompt and cached tokens, and the repeat's stored targets by
+     * segment id, so every repeat can be read by hand).
      *
      * @param runs every repeat's run, in repeat order; the first one's targets are the report's {@code outputs}
      * @param seeds the repeats' seeds, in repeat order
@@ -99,7 +99,6 @@ record SequenceReport(SequenceMetrics metrics) {
                 .put("promptTokens", m.promptTokens())
                 .put("cachedPromptTokens", m.cachedPromptTokens());
         node.set("hardGateKinds", mapper.valueToTree(m.hardGateKinds()));
-        node.set("summaryGate", mapper.valueToTree(m.summaryGate()));
         return node;
     }
 
@@ -122,11 +121,7 @@ record SequenceReport(SequenceMetrics metrics) {
                     "calls",
                     m.calls(),
                     "sec/seg",
-                    f2(m.secondsPerSegment()),
-                    "summaries",
-                    m.summaryGate().chaptersKept(),
-                    "summaryDropped",
-                    gateDrops(m.summaryGate())));
+                    f2(m.secondsPerSegment())));
         }
         return String.join("\n", lines);
     }
@@ -139,12 +134,10 @@ record SequenceReport(SequenceMetrics metrics) {
         lines.addAll(defects(metrics));
         lines.addAll(realRun(metrics));
         lines.addAll(cost(metrics));
-        lines.add(summaries(metrics.summaryGate()));
         lines.add("terms (segments naming it; renderings seen):");
         metrics.terms().forEach(t -> lines.add(term(t)));
         lines.add("names (segments naming it; spellings seen):");
         metrics.names().forEach(n -> lines.add(name(n)));
-        lines.add("learned: " + metrics.learnedRenderings());
         return String.join("\n", lines);
     }
 
@@ -157,13 +150,7 @@ record SequenceReport(SequenceMetrics metrics) {
                         pct(m.flaggedRate()),
                         "flaggedNoTarget",
                         m.flaggedWithoutTarget()),
-                row(
-                        "renderings/term",
-                        f2(m.renderingsPerTerm()),
-                        "nameVariants",
-                        m.nameVariants(),
-                        "lexicon/term",
-                        f2(m.lexiconDistinct())));
+                row("renderings/term", f2(m.renderingsPerTerm()), "nameVariants", m.nameVariants()));
     }
 
     private static List<String> defects(final SequenceMetrics m) {
@@ -177,13 +164,7 @@ record SequenceReport(SequenceMetrics metrics) {
                         m.quoteFailures(),
                         "asciiQuote",
                         m.asciiQuotes()),
-                row(
-                        "mixedScript",
-                        m.mixedScript(),
-                        "learned",
-                        m.learned(),
-                        "learnedCoverage",
-                        pct(m.learnedCoverage())));
+                row("mixedScript", m.mixedScript()));
     }
 
     private static List<String> realRun(final SequenceMetrics m) {
@@ -197,15 +178,7 @@ record SequenceReport(SequenceMetrics metrics) {
                         m.leakedProtocol(),
                         "proofreadTruncated",
                         m.proofreadTruncated()),
-                row(
-                        "termClaimedWrong",
-                        m.termClaimedWrong(),
-                        "claimed",
-                        m.claimedRenderings(),
-                        "dominantShare",
-                        pct(m.dominantShareMean()),
-                        "LTCR-1",
-                        ltcr(m.ltcr1())));
+                row("dominantShare", pct(m.dominantShareMean()), "LTCR-1", ltcr(m.ltcr1())));
     }
 
     private static List<String> cost(final SequenceMetrics m) {
@@ -232,23 +205,6 @@ record SequenceReport(SequenceMetrics metrics) {
                         "reasons",
                         m.fallbackReasons()),
                 row("editsApplied", m.editsApplied(), "editsRefused", m.editsRefused(), "calls", m.callsByKind()));
-    }
-
-    private static String summaries(final SummaryGateTally gate) {
-        return row(
-                "chapterSummaries",
-                gate.chaptersKept(),
-                "notKept",
-                gate.notKept(),
-                "gateDropped",
-                gateDrops(gate),
-                "decisions",
-                gate.decisions());
-    }
-
-    // The sentences the chapter-summary gate dropped of those it read, with the share.
-    private static String gateDrops(final SummaryGateTally gate) {
-        return gate.dropped() + "/" + gate.sentences() + " (" + ltcr(gate.dropShare()) + ")";
     }
 
     private static String term(final TermStat t) {

@@ -12,6 +12,7 @@ import ua.bookloom.pipeline.checks.GenderChecks;
 import ua.bookloom.pipeline.checks.TextChecks;
 import ua.bookloom.pipeline.heal.DraftEvaluation;
 import ua.bookloom.pipeline.heal.DraftOutcome;
+import ua.bookloom.pipeline.prompt.ModelCalls;
 import ua.bookloom.pipeline.qa.CheckName;
 import ua.bookloom.pipeline.qa.QaResult;
 
@@ -31,26 +32,34 @@ final class RunVerdicts {
 
     static RunVerdicts of(final RunCase runCase) {
         Objects.requireNonNull(runCase, "runCase");
-        final EvalProject project = EvalProject.of(
+        return new RunVerdicts(runCase, projectOf(runCase, (kind, segmentId, request) -> {
+            throw new IllegalStateException("a verdict sends no model call");
+        }));
+    }
+
+    private static EvalProject projectOf(final RunCase runCase, final ModelCalls calls) {
+        return EvalProject.of(
                 EvalProject.Setup.single(
                         runCase.language(),
                         RunCorpus.TARGET_LANGUAGE,
                         runCase.glossary(),
                         runCase.surroundings(),
                         runCase.source()),
-                (kind, segmentId, request) -> {
-                    throw new IllegalStateException("a verdict sends no model call");
-                },
+                calls,
                 EvalProject.window(),
                 EvalBrief.of(
                         runCase.language(),
                         RunCorpus.TARGET_LANGUAGE,
                         runCase.names() == null ? Map.of() : Map.of("BOOKLOOM_EVAL_NAMES", runCase.names())));
-        return new RunVerdicts(runCase, project);
     }
 
     EvalProject project() {
         return project;
+    }
+
+    /** The case's project again, its calls made through {@code calls}. */
+    EvalProject project(final ModelCalls calls) {
+        return projectOf(runCase, calls);
     }
 
     /** Whether the case's own production check fires on {@code candidate}. */

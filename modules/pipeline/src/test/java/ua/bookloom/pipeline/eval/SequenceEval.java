@@ -25,11 +25,9 @@ import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.ModelCallFinished;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.ReviewMode;
-import ua.bookloom.api.project.AppliedEdit;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorHint;
 import ua.bookloom.api.project.NarratorPerson;
@@ -54,6 +52,8 @@ import ua.bookloom.pipeline.narrator.NarratorDetector;
 final class SequenceEval {
 
     private static final Pattern TOKEN = Pattern.compile("⟦[^⟧]*⟧");
+    // The raiser an older record's applied reviewer edit was stored under.
+    private static final String REVIEWER_EDIT = "reviewer-edit";
 
     private final SequenceFixture fixture;
     private final QualityDial dial;
@@ -105,8 +105,7 @@ final class SequenceEval {
     SequenceRun run(final ChatModel model, final Path workDir) {
         final String name = "sequence-" + workDir.getFileName() + ".md";
         final Path book = write(workDir.resolve(name));
-        final BookBrief brief = EvalChapterSummaries.apply(
-                SequenceJobs.brief(fixture.source(), fixture.target(), dial, narrator.narrator()), System.getenv());
+        final BookBrief brief = SequenceJobs.brief(fixture.source(), fixture.target(), dial, narrator.narrator());
         final Prepared prepared = SequenceJobs.importBook(book, brief);
         seedGlossary(prepared);
         applyDetectedNarrator(prepared);
@@ -145,8 +144,6 @@ final class SequenceEval {
             final SequenceRun.Outcome outcome,
             final SequenceFinishRecorder recorder) {
         final Set<String> ids = outcome.segments().stream().map(Decided::id).collect(Collectors.toSet());
-        final List<LexiconEntry> lexicon = Objects.requireNonNull(
-                prepared.stores().lexicon().all(prepared.projectId()).data());
         logSpellings(prepared);
         final Set<String> failedFirst = capture.hardGateFailuresRound0(ids);
         return new SequenceRun(
@@ -154,14 +151,12 @@ final class SequenceEval {
                 outcome.elapsed(),
                 outcome.calls(),
                 outcome.segments(),
-                lexicon,
                 capture.fallbackReasons(ids),
                 capture.editsRefused(ids),
                 failedFirst.size(),
                 capture.firstRepairKinds(failedFirst),
                 recorder.proofreadTruncated(),
-                narrator,
-                capture.summaryGate());
+                narrator);
     }
 
     // The names whose spelling the run suggested, to read beside the spellings the targets carry.
@@ -260,7 +255,7 @@ final class SequenceEval {
                 record.status(),
                 record.path(),
                 (int) record.findings().stream()
-                        .filter(finding -> AppliedEdit.from(finding).isPresent())
+                        .filter(finding -> REVIEWER_EDIT.equals(finding.raisedBy()))
                         .count(),
                 proofread(record));
     }

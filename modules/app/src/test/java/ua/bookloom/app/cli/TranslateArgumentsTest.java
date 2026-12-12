@@ -110,7 +110,7 @@ class TranslateArgumentsTest {
                 "balanced",
                 "--names",
                 "transliterate",
-                "--review-names",
+                "--code-prepare",
                 "--max-outage",
                 "1h30m",
                 "--report",
@@ -128,6 +128,25 @@ class TranslateArgumentsTest {
                         false,
                         Path.of("build/e2e/run.json"),
                         300));
+    }
+
+    @Test
+    void parse_codePrepare_turnsModelPrepareOff() throws IOException {
+        assertThat(dataOf(TranslateArguments.parse(List.of(book().toString(), "--code-prepare")))
+                        .options()
+                        .codePrepare())
+                .isTrue();
+        assertThat(dataOf(TranslateArguments.parse(List.of(book().toString())))
+                        .options()
+                        .codePrepare())
+                .isFalse();
+    }
+
+    @Test
+    void parse_reviewNames_isAnUnknownOption() throws IOException {
+        assertThat(errorOf(TranslateArguments.parse(List.of(book().toString(), "--review-names")))
+                        .message())
+                .isEqualTo("unknown option");
     }
 
     @ParameterizedTest(name = "{0}")
@@ -172,7 +191,7 @@ class TranslateArgumentsTest {
             zero outage | --max-outage,0m | --max-outage must be a positive duration such as 12h, 90m or 1h30m
             word outage | --max-outage,forever | --max-outage must be a positive duration such as 12h, 90m or 1h30m
             missing report | --report | --report needs a value
-            repeated flag | --review-names,--review-names | --review-names was repeated
+            repeated flag | --code-prepare,--code-prepare | --code-prepare was repeated
             """)
     void parse_invalidRunOption_returnsValidationError(String name, String options, String reason) throws IOException {
         final List<String> args = Stream.concat(Stream.of(book().toString()), Stream.of(options.split(",")))

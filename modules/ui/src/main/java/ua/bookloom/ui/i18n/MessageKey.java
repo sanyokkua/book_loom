@@ -73,12 +73,6 @@ public enum MessageKey {
     ACTIVITY_GLOSSARY_REVIEW("activity.glossaryReview"),
     /** Name of the glossary's translate-only action as running model work. */
     ACTIVITY_GLOSSARY_TRANSLATE("activity.glossaryTranslate"),
-    /** Name of the recurring terms' scan (text first, then the model) as running model work. */
-    ACTIVITY_TERM_SCAN("activity.termScan"),
-    /** Name of the recurring terms' review as running model work. */
-    ACTIVITY_TERM_REVIEW("activity.termReview"),
-    /** Name of the recurring terms' rendering suggestion as running model work. */
-    ACTIVITY_TERM_TRANSLATE("activity.termTranslate"),
     /** Name of the automatic names pass as running model work, and the title of its progress dialog. */
     ACTIVITY_NAMES_PASS("activity.namesPass"),
     /** Name of a review-panel segment retry as running model work. */
@@ -115,8 +109,6 @@ public enum MessageKey {
     EXPORT_PROGRESS_WRITING("export.progress.writing"),
     /** Busy-card detail label: the file being worked on. */
     ACTIVITY_DETAIL_FILE("activity.detail.file"),
-    /** Busy-card detail label: how many segments of a step counted by segment are done. */
-    ACTIVITY_DETAIL_SEGMENTS("activity.detail.segments"),
     /** Progress dialog: label of the button that stops the work. */
     BUSY_CANCEL("busy.cancel"),
     /** Hover explanation of the progress dialog's Cancel button. */
@@ -151,8 +143,6 @@ public enum MessageKey {
     PROGRESS_KIND_RE_ASK("progress.kind.reAsk"),
     /** Name of the resend steps in the note on how progress is counted. */
     PROGRESS_KIND_RESEND("progress.kind.resend"),
-    /** Name of the chapter-summary steps in the note on how progress is counted. */
-    PROGRESS_KIND_SUMMARY("progress.kind.summary"),
     /** Name of the proofread step in the note on how progress is counted. */
     PROGRESS_KIND_PROOFREAD("progress.kind.proofread"),
     /** Name of the stage rows in the note on how progress is counted. */
@@ -257,10 +247,6 @@ public enum MessageKey {
     PROGRESS_INPUT_PROOFREAD("progress.input.proofread"),
     /** Progress dialog: heading of the model's verdict on the paragraphs checked. */
     PROGRESS_OUTPUT_PROOFREAD("progress.output.proofread"),
-    /** Progress dialog: heading of the text a summary call read. */
-    PROGRESS_INPUT_SUMMARY("progress.input.summary"),
-    /** Progress dialog: heading of the summary the model wrote. */
-    PROGRESS_OUTPUT_SUMMARY("progress.output.summary"),
     /** Progress dialog: heading of what a file-name call was given. */
     PROGRESS_INPUT_FILE_NAME("progress.input.fileName"),
     /** Progress dialog: heading of the file name the model suggested. */
@@ -496,13 +482,11 @@ public enum MessageKey {
     RUN_CALL_KIND("run.callKind"),
     /** Activity-log entry for an applied glossary; argument 0 is the segment id, passed as a String so it is never grouped like a number. */
     LOG_GLOSSARY_APPLIED("log.glossaryApplied"),
-    /** Activity-log entry for a kept chapter summary; argument 0 is the chapter's number, passed as a String so it is never grouped like a number. */
-    LOG_CHAPTER_SUMMARY_KEPT("log.chapterSummaryKept"),
     /** Activity-log entry for a read proofread window; arguments: 0 its span, 1 kept, 2 proposed, 3 rejected, 4 unchanged, each passed as a String. */
     LOG_PROOFREAD("log.proofread"),
     /** Activity-log entry for a retried segment; argument 0 is the segment id, passed as a String so it is never grouped like a number, argument 1 the attempt number. */
     LOG_RETRIED("log.retried"),
-    /** Activity-log entry for a recoverable segment error; argument 0 is the segment id, passed as a String so it is never grouped like a number. */
+    /** Activity-log entry for a segment that waits on the person's review; argument 0 is the segment id, passed as a String so it is never grouped like a number. */
     LOG_SEGMENT_ERROR("log.segmentError"),
     /** Activity-log entry for a step of the automatic recovery; arguments: 0 the attempt, 1 the next try as {@code HH:mm:ss} or empty, 2 the last probe's code or {@code none}, 3 {@code waiting}, {@code gaveUp} or {@code held}; all Strings. */
     LOG_WAITING("log.waiting"),
@@ -541,6 +525,8 @@ public enum MessageKey {
     TOAST_RUN_FINISHED("toast.runFinished"),
     /** Transient message raised when a run finished with flagged segments; argument 0 is accepted, argument 1 flagged. */
     TOAST_RUN_FINISHED_FLAGGED("toast.runFinishedFlagged"),
+    /** Transient message raised when a run finished with paragraphs export writes in the source language; argument 0 is their count. */
+    TOAST_RUN_FINISHED_UNTRANSLATED("toast.runFinishedUntranslated"),
     /** Transient message raised when a run has begun: a title and a line saying progress is saved as it goes. */
     TOAST_RUN_STARTED("toast.runStarted"),
     /** Transient message raised when a chosen file could not be compared with the stored projects; argument 0 is its name. */
@@ -597,10 +583,6 @@ public enum MessageKey {
     SETTINGS_PROVIDER_LMSTUDIO("settings.provider.lmstudio"),
     /** Badge on the provider row that is the selected one. */
     SETTINGS_PROVIDER_CURRENT("settings.provider.current"),
-    /** Label before the model chosen for the selected provider. */
-    SETTINGS_MODEL_LABEL("settings.model.label"),
-    /** Hover explanation of the control labelled by {@link #SETTINGS_MODEL_LABEL}. */
-    SETTINGS_MODEL_LABEL_TIP("settings.model.label.tip"),
     /** Shown in place of the model while none is chosen. */
     SETTINGS_MODEL_NOT_CHOSEN("settings.model.notChosen"),
     /** Subtitle of the settings screen: the promise that nothing leaves the machine. */
@@ -627,24 +609,16 @@ public enum MessageKey {
     SETTINGS_MODELS_SAVE("settings.models.save"),
     /** Models tab: hover text of Save. */
     SETTINGS_MODELS_SAVE_TIP("settings.models.save.tip"),
-    /** Models tab: Model */
-    SETTINGS_MODELS_MODEL("settings.models.model"),
-    /** Models tab: The model whose settings are shown; each model keeps its own. */
-    SETTINGS_MODELS_MODEL_TIP("settings.models.model.tip"),
-    /** Models tab: &#123;0&#125; · &#123;1&#125; */
+    /** Models tab: the model and its provider, the tab's title and the subject of its unsaved question. */
     SETTINGS_MODELS_ENTRY("settings.models.entry"),
-    /** Models tab: ↻ Refresh */
-    SETTINGS_MODELS_REFRESH("settings.models.refresh"),
-    /** The providers that did not list their models (argument 0, joined) and how many (argument 1). */
-    SETTINGS_MODELS_UNANSWERED("settings.models.unanswered"),
-    /** Models tab: Reads the models of every provider again. */
-    SETTINGS_MODELS_REFRESH_TIP("settings.models.refresh.tip"),
+    /** Models tab: the line shown while no model is chosen. */
+    SETTINGS_MODELS_NONE("settings.models.none"),
+    /** Models tab: the link under that line, to the Providers tab. */
+    SETTINGS_MODELS_NONE_LINK("settings.models.none.link"),
+    /** Models tab: hover text of that link. */
+    SETTINGS_MODELS_NONE_LINK_TIP("settings.models.none.link.tip"),
     /** Models tab: Each model keeps its own settings. All are optional — off means BookLoom picks the value per task. */
     SETTINGS_MODELS_EXPLAIN("settings.models.explain"),
-    /** Models tab: Reading the models… */
-    SETTINGS_MODELS_LISTING("settings.models.listing"),
-    /** Models tab: No models yet. Add a provider on the Providers tab. */
-    SETTINGS_MODELS_EMPTY("settings.models.empty"),
     /** Models tab: Found out from the program: &#123;0&#125;. */
     SETTINGS_MODELS_FOUND("settings.models.found"),
     /** Models tab: it can read &#123;0, plural, one &#123;# token&#125; other &#123;# tokens&#125;&#125; at once */
@@ -653,7 +627,7 @@ public enum MessageKey {
     SETTINGS_MODELS_FOUND_LOADED("settings.models.found.loaded"),
     /** Models tab: it did not say how much it can read at once */
     SETTINGS_MODELS_FOUND_UNKNOWN("settings.models.found.unknown"),
-    /** Models tab: structured answers: not checked yet — Test inference on the Providers tab checks it */
+    /** Provider form: structured answers: not checked yet — Test inference below checks it */
     SETTINGS_MODELS_FOUND_UNCHECKED("settings.models.found.unchecked"),
     /** Models tab: one call kind's structured answer, as schema or plain JSON. */
     SETTINGS_MODELS_FOUND_STRUCTURED_ROW("settings.models.found.structured.row"),
@@ -953,6 +927,10 @@ public enum MessageKey {
     SETTINGS_FORM_MODEL_REFRESH("settings.form.model.refresh"),
     /** Hover explanation of the control labelled by {@link #SETTINGS_FORM_MODEL_REFRESH}. */
     SETTINGS_FORM_MODEL_REFRESH_TIP("settings.form.model.refresh.tip"),
+    /** Label of the Model row of the provider form. */
+    SETTINGS_FORM_MODEL("settings.form.model"),
+    /** Hover explanation of the control labelled by {@link #SETTINGS_FORM_MODEL}. */
+    SETTINGS_FORM_MODEL_TIP("settings.form.model.tip"),
     /** How to fill the Model field. */
     SETTINGS_FORM_MODEL_HINT("settings.form.model.hint"),
     /** Label of the switch for custom headers. */
@@ -1111,6 +1089,10 @@ public enum MessageKey {
     SETTINGS_AUTOMATION_QUALITY("settings.automation.quality"),
     /** Line under the default quality choice. */
     SETTINGS_AUTOMATION_QUALITY_HINT("settings.automation.quality.hint"),
+    /** Default quality choice: left to the AI model, Fast on a small model and Balanced otherwise. */
+    SETTINGS_AUTOMATION_QUALITY_BY_MODEL("settings.automation.quality.byModel"),
+    /** Hover explanation of the control labelled by {@link #SETTINGS_AUTOMATION_QUALITY_BY_MODEL}. */
+    SETTINGS_AUTOMATION_QUALITY_BY_MODEL_TIP("settings.automation.quality.byModel.tip"),
     /** Default quality choice: Fast. */
     SETTINGS_AUTOMATION_QUALITY_FAST("settings.automation.quality.fast"),
     /** Hover explanation of the control labelled by {@link #SETTINGS_AUTOMATION_QUALITY_FAST}. */
@@ -1329,12 +1311,18 @@ public enum MessageKey {
     IMPORT_CONTINUE("import.continue"),
     /** Hover explanation of the control labelled by {@link #IMPORT_CONTINUE}. */
     IMPORT_CONTINUE_TIP("import.continue.tip"),
+    /** Import's main action, which starts the run that does every remaining step by itself. */
+    IMPORT_AUTO("import.auto"),
+    /** Hover explanation of the control labelled by {@link #IMPORT_AUTO}: what the run does without a question. */
+    IMPORT_AUTO_TIP("import.auto.tip"),
     /** A word count below a thousand, exact; argument 0 is the count, a plural. */
     IMPORT_WORDS_EXACT("import.words.exact"),
     /** A word count of a thousand or more, rounded to the hundred; argument 0 is the rounded count. */
     IMPORT_WORDS_ABOUT("import.words.about"),
     /** Verdict line while a book is being read. */
     IMPORT_VERDICT_READING("import.verdict.reading"),
+    /** Verdict line while the open project's run stops before the chosen book opens; argument 0 is the file chosen. */
+    IMPORT_VERDICT_STOPPING("import.verdict.stopping"),
     /** Button beside the reading line that abandons the import. */
     IMPORT_VERDICT_CANCEL("import.verdict.cancel"),
     /** Hover explanation of the control labelled by {@link #IMPORT_VERDICT_CANCEL}. */
@@ -1398,8 +1386,6 @@ public enum MessageKey {
     BRIEF_SUGGEST_NO_MODEL("brief.suggest.noModel"),
     /** Banner over the brief while a translation is at work: why nothing can be changed. */
     BRIEF_READ_ONLY_BANNER("brief.readOnly.banner"),
-    /** Banner after a saved Brief key change; argument 0 is how many decided segments now need a look. */
-    BRIEF_RECHECK_BANNER("brief.recheck.banner"),
     /** Second line of the read-only banner: when a change takes effect. */
     BRIEF_READ_ONLY_NOTE("brief.readOnly.note"),
     /** Button on the read-only banner that pauses the translation. */
@@ -1448,8 +1434,6 @@ public enum MessageKey {
     BRIEF_DECIDES_NARRATOR("brief.decides.narrator"),
     /** Row of the decided fields: the readers and the voice. */
     BRIEF_DECIDES_READERS("brief.decides.readers"),
-    /** Row of the decided fields: whether the chapters tell one story or separate ones. */
-    BRIEF_DECIDES_STORY_SHAPE("brief.decides.storyShape"),
     /** How many of the samples read gave the decided value: agreeing, samples. */
     BRIEF_DECIDES_AGREE("brief.decides.agree"),
     /** Mark on a tally shown before the last step has decided. */
@@ -1506,8 +1490,6 @@ public enum MessageKey {
     BRIEF_CARD_QUALITY("brief.card.quality"),
     /** Hover explanation of the control labelled by {@link #BRIEF_CARD_QUALITY}. */
     BRIEF_CARD_QUALITY_TIP("brief.card.quality.tip"),
-    /** Tag on a card whose choices nothing reads yet. */
-    BRIEF_SOON("brief.soon"),
     /** Label of the source language box. */
     BRIEF_SOURCE_LABEL("brief.source.label"),
     /** Hover explanation of the control labelled by {@link #BRIEF_SOURCE_LABEL}. */
@@ -1573,24 +1555,6 @@ public enum MessageKey {
     BRIEF_TONE_NARRATOR_GENDER("brief.tone.narrator.gender"),
     /** Hover explanation of the control labelled by {@link #BRIEF_TONE_NARRATOR_GENDER}. */
     BRIEF_TONE_NARRATOR_GENDER_TIP("brief.tone.narrator.gender.tip"),
-    /** Label of the tone card's story-shape choice. */
-    BRIEF_TONE_STORY_SHAPE("brief.tone.storyShape"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_TONE_STORY_SHAPE}. */
-    BRIEF_TONE_STORY_SHAPE_TIP("brief.tone.storyShape.tip"),
-    /** Story shape: the chapters continue one story. */
-    BRIEF_STORY_SHAPE_ONE("brief.storyShape.one"),
-    /** Story shape: the chapters are separate stories. */
-    BRIEF_STORY_SHAPE_SEPARATE("brief.storyShape.separate"),
-    /** Label of the Chapter summaries switch on the Book Brief and the ready card. */
-    BRIEF_SUMMARIES("brief.summaries"),
-    /** Hover explanation of the switch labelled by {@link #BRIEF_SUMMARIES}. */
-    BRIEF_SUMMARIES_TIP("brief.summaries.tip"),
-    /** Line under the switch: one story suggests it on. */
-    BRIEF_SUMMARIES_SUGGESTED_ON("brief.summaries.suggested.on"),
-    /** Line under the switch: separate stories suggest it off. */
-    BRIEF_SUMMARIES_SUGGESTED_OFF("brief.summaries.suggested.off"),
-    /** How many finished chapters are summarised before the next passage once the switch is on: count. */
-    BRIEF_SUMMARIES_PENDING("brief.summaries.pending"),
     /** Notice on the tone card: the source is told in the first person and the narrator's gender is not chosen. */
     BRIEF_NARRATOR_NOTICE("brief.narrator.notice"),
     /** Hover explanation of the notice labelled by {@link #BRIEF_NARRATOR_NOTICE}. */
@@ -1613,42 +1577,6 @@ public enum MessageKey {
     BRIEF_LIKELY("brief.likely"),
     /** Hover explanation of the mark {@link #BRIEF_LIKELY}. */
     BRIEF_LIKELY_TIP("brief.likely.tip"),
-    /** Label of the apostrophe choice the target language offers. */
-    BRIEF_POLICY_APOSTROPHE("brief.policy.apostrophe"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_POLICY_APOSTROPHE}. */
-    BRIEF_POLICY_APOSTROPHE_TIP("brief.policy.apostrophe.tip"),
-    /** Hover explanation of one apostrophe: {0} the character, {1} its code point. */
-    BRIEF_POLICY_APOSTROPHE_OPTION("brief.policy.apostrophe.option"),
-    /** Caption of one apostrophe button: {0} the character, {1} its code point, so the three look different. */
-    BRIEF_POLICY_APOSTROPHE_SEGMENT("brief.policy.apostrophe.segment"),
-    /** Label of the quotation-mark choice the target language offers. */
-    BRIEF_POLICY_QUOTES("brief.policy.quotes"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_POLICY_QUOTES}. */
-    BRIEF_POLICY_QUOTES_TIP("brief.policy.quotes.tip"),
-    /** Hover explanation of one quotation-mark style: {0} the outer marks, {1} the inner marks. */
-    BRIEF_POLICY_QUOTES_OPTION("brief.policy.quotes.option"),
-    /** Label of the default address between strangers. */
-    BRIEF_POLICY_ADDRESS_STRANGERS("brief.policy.address.strangers"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_POLICY_ADDRESS_STRANGERS}. */
-    BRIEF_POLICY_ADDRESS_STRANGERS_TIP("brief.policy.address.strangers.tip"),
-    /** Label of the default address inside a family. */
-    BRIEF_POLICY_ADDRESS_FAMILY("brief.policy.address.family"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_POLICY_ADDRESS_FAMILY}. */
-    BRIEF_POLICY_ADDRESS_FAMILY_TIP("brief.policy.address.family.tip"),
-    /** Hover explanation of the familiar address: {0} the word. */
-    BRIEF_POLICY_ADDRESS_INFORMAL("brief.policy.address.informal"),
-    /** Hover explanation of the polite address: {0} the word. */
-    BRIEF_POLICY_ADDRESS_FORMAL("brief.policy.address.formal"),
-    /** Label of the Ukrainian-style hard-g convention ({@code hardG}). */
-    BRIEF_CONVENTION_HARD_G("brief.convention.hardG"),
-    /** Hover explanation of the control labelled by {@link #BRIEF_CONVENTION_HARD_G}. */
-    BRIEF_CONVENTION_HARD_G_TIP("brief.convention.hardG.tip"),
-    /** Label of a convention the interface has no words for: {0} the convention's key. */
-    BRIEF_CONVENTION_OTHER("brief.convention.other"),
-    /** Hover explanation of a convention the interface has no words for. */
-    BRIEF_CONVENTION_OTHER_TIP("brief.convention.other.tip"),
-    /** Hover explanation of one convention choice: {0} the value. */
-    BRIEF_CONVENTION_OPTION("brief.convention.option"),
     /** Label of the character-and-place-names policy. */
     BRIEF_POLICY_NAMES("brief.policy.names"),
     /** Hover explanation of the control labelled by {@link #BRIEF_POLICY_NAMES}. */
@@ -1733,6 +1661,10 @@ public enum MessageKey {
     BRIEF_QUALITY_MAX("brief.quality.max"),
     /** Hint of the quality card; arguments: the dial's name, then the fixing, proofread and extra-calls words. */
     BRIEF_QUALITY_HINT("brief.quality.hint"),
+    /** Line under the dial while the AI model chooses the quality when the translation starts. */
+    BRIEF_QUALITY_BY_MODEL("brief.quality.byModel"),
+    /** Line under the dial once the AI model's quality is fixed; argument 0 is {@code fast} or {@code balanced}. */
+    BRIEF_QUALITY_BY_MODEL_CHOSEN("brief.quality.byModel.chosen"),
     /** Label of the row naming the model a run will use. */
     BRIEF_MODEL_LABEL("brief.model.label"),
     /** The model row's value; argument 0 is the model, argument 1 the provider's name. */
@@ -1993,80 +1925,6 @@ public enum MessageKey {
     NAMES_STYLE_EMPTY("namesStyle.empty"),
     /** Text shown in place of the glossary rows when the search matches none of them. */
     NAMES_STYLE_EMPTY_FILTERED("namesStyle.empty.filtered"),
-    /** Text shown in place of the recurring-terms rows when the book has none yet. */
-    RECURRING_EMPTY("namesStyle.recurring.empty"),
-    /** Heading of the recurring-terms card. */
-    RECURRING_TITLE("namesStyle.recurring.title"),
-    /** Line under the heading that says what the card is for. */
-    RECURRING_NOTE("namesStyle.recurring.note"),
-    /** Line shown when a model scan or review of recurring terms is asked for and no model is chosen. */
-    RECURRING_NO_MODEL_TERMS("namesStyle.recurring.noModelTerms"),
-    /** Button of the recurring-terms card's model action bar: scan the text, then the model. */
-    RECURRING_MODEL_SCAN("namesStyle.recurring.modelScan"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_MODEL_SCAN}. */
-    RECURRING_MODEL_SCAN_TIP("namesStyle.recurring.modelScan.tip"),
-    /** Button of the recurring-terms card's model action bar: review the terms. */
-    RECURRING_MODEL_REVIEW("namesStyle.recurring.modelReview"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_MODEL_REVIEW}. */
-    RECURRING_MODEL_REVIEW_TIP("namesStyle.recurring.modelReview.tip"),
-    /** Button of the recurring-terms card's model action bar: suggest a rendering for each term that has none. */
-    RECURRING_SUGGEST("namesStyle.recurring.suggest"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_SUGGEST}. */
-    RECURRING_SUGGEST_TIP("namesStyle.recurring.suggest.tip"),
-    /** Placeholder of the field where a word or title is typed. */
-    RECURRING_ADD_PROMPT("namesStyle.recurring.add.prompt"),
-    /** Hover explanation of the field whose placeholder is {@link #RECURRING_ADD_PROMPT}. */
-    RECURRING_ADD_PROMPT_TIP("namesStyle.recurring.add.prompt.tip"),
-    /** Button that opens the card asking for a recurring term. */
-    RECURRING_ADD("namesStyle.recurring.add"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_ADD}. */
-    RECURRING_ADD_TIP("namesStyle.recurring.add.tip"),
-    /** Button that imports recurring terms from a CSV file. */
-    RECURRING_IMPORT("namesStyle.recurring.import"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_IMPORT}. */
-    RECURRING_IMPORT_TIP("namesStyle.recurring.import.tip"),
-    /** Button that exports the recurring terms to a CSV file. */
-    RECURRING_EXPORT("namesStyle.recurring.export"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_EXPORT}. */
-    RECURRING_EXPORT_TIP("namesStyle.recurring.export.tip"),
-    /** Line reported after the recurring terms were written to a CSV file; argument 0 is the file name. */
-    RECURRING_EXPORT_DONE("namesStyle.recurring.export.done"),
-    /** Title of the card that asks for a recurring term. */
-    DIALOG_ADD_RECURRING_TITLE("dialog.addRecurring.title"),
-    /** Line under the title of the card that asks for a recurring term. */
-    DIALOG_ADD_RECURRING_SUBTITLE("dialog.addRecurring.subtitle"),
-    /** Button that adds the typed recurring term. */
-    DIALOG_ADD_RECURRING_CONFIRM("dialog.addRecurring.confirm"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_ADD_RECURRING_CONFIRM}. */
-    DIALOG_ADD_RECURRING_CONFIRM_TIP("dialog.addRecurring.confirm.tip"),
-    /** Header of the source-term column. */
-    RECURRING_COLUMN_TERM("namesStyle.recurring.column.term"),
-    /** Hover explanation of the column labelled by {@link #RECURRING_COLUMN_TERM}. */
-    RECURRING_COLUMN_TERM_TIP("namesStyle.recurring.column.term.tip"),
-    /** Header of the column holding the rendering kept for each term. */
-    RECURRING_COLUMN_TARGET("namesStyle.recurring.column.target"),
-    /** Hover explanation of the column labelled by {@link #RECURRING_COLUMN_TARGET}. */
-    RECURRING_COLUMN_TARGET_TIP("namesStyle.recurring.column.target.tip"),
-    /** Row button that moves a term to the glossary. */
-    RECURRING_PROMOTE("namesStyle.recurring.promote"),
-    /** Hover explanation of the control labelled by {@link #RECURRING_PROMOTE}. */
-    RECURRING_PROMOTE_TIP("namesStyle.recurring.promote.tip"),
-    /** Accessible name of a recurring term's remove action. */
-    RECURRING_REMOVE("namesStyle.recurring.remove"),
-    /** Hover explanation of the control named by {@link #RECURRING_REMOVE}. */
-    RECURRING_REMOVE_TIP("namesStyle.recurring.remove.tip"),
-    /** Why the suggestion of renderings did not start. */
-    RECURRING_NO_MODEL("namesStyle.recurring.noModel"),
-    /** Result of the suggestion of renderings; argument 0 is how many terms now have a rendering, as an Integer. */
-    RECURRING_SUGGESTED("namesStyle.recurring.suggested"),
-    /** Line after the model scan of recurring terms; argument 0 is how many terms were added. */
-    RECURRING_MODEL_SCANNED("namesStyle.recurring.modelScanned"),
-    /** Line after a recurring-terms scan that ran its text step only because no model is chosen. */
-    RECURRING_MODEL_SKIPPED("namesStyle.recurring.modelSkipped"),
-    /** Line after the model review of recurring terms; argument 0 is how many terms were removed. */
-    RECURRING_MODEL_REVIEWED("namesStyle.recurring.modelReviewed"),
-    /** Refusal of a term the glossary or the list already holds; argument 0 is the typed term. */
-    RECURRING_DUPLICATE("namesStyle.recurring.duplicate"),
     /** Refusal of a lock on a term that has no target. */
     NAMES_STYLE_LOCK_NEEDS_TARGET("namesStyle.lockNeedsTarget"),
     /** Refusal of a duplicate term; argument 0 is the typed term. */
@@ -2109,8 +1967,6 @@ public enum MessageKey {
     NAMES_STYLE_WITH_ORIGIN("namesStyle.withOrigin"),
     /** A likely gender the model gave with low confidence; {0} the gender. */
     NAMES_STYLE_GENDER_LOW_CONFIDENCE("namesStyle.gender.lowConfidence"),
-    /** A rule's gender the model disagrees with; {0} the rule's, {1} the model's. */
-    NAMES_STYLE_GENDER_RULE_VERSUS_MODEL("namesStyle.gender.ruleVersusModel"),
     /** Hover explanation of a review flag on a target; {0} the flags. */
     NAMES_STYLE_FLAG_EXPLAINED("namesStyle.flagExplained"),
     /** Why a target is refused: a letter the language forbids. */
@@ -2123,8 +1979,6 @@ public enum MessageKey {
     NAMES_STYLE_ISSUE_CAPITALISATION("namesStyle.issue.capitalisation"),
     /** Why a target is refused or flagged: another number of words. */
     NAMES_STYLE_ISSUE_WORD_COUNT("namesStyle.issue.wordCount"),
-    /** Why a target is refused: spelled against a convention the Book Brief stores. */
-    NAMES_STYLE_ISSUE_CONVENTION("namesStyle.issue.convention"),
     /** Why a target is refused: not a form of the accepted name. */
     NAMES_STYLE_ISSUE_RESPELLING("namesStyle.issue.respelling"),
     /** Why a target is flagged: it is not the dictionary form. */
@@ -2147,16 +2001,13 @@ public enum MessageKey {
     NAMES_STYLE_NO_MODEL_REVIEW("namesStyle.noModelReview"),
     /** Why the translate-only action did not start. */
     NAMES_STYLE_NO_MODEL_TRANSLATE("namesStyle.noModelTranslate"),
-    /** Caption of the button that prepares the names and the recurring terms in one pass. */
+    /** Caption of the button that prepares the names in one pass. */
     NAMES_STYLE_AUTO("namesStyle.auto"),
     /** Hover explanation of the control labelled by {@link #NAMES_STYLE_AUTO}. */
     NAMES_STYLE_AUTO_TIP("namesStyle.auto.tip"),
     /** The estimate under that button; arguments are the fewest and most minutes and the dial's name. */
     NAMES_STYLE_AUTO_ABOUT("namesStyle.auto.about"),
     PROGRESS_NAMES_PURPOSE("progress.namesPurpose"),
-    RECURRING_HELP_LINK("namesStyle.recurring.helpLink"),
-    RECURRING_HELP_LINK_TIP("namesStyle.recurring.helpLink.tip"),
-    RECURRING_HELP("namesStyle.recurring.help"),
     /** The names-pass time measured per kind of call on this model; 0 is the minutes. */
     NAMES_STYLE_AUTO_ESTIMATE_MEASURED("namesStyle.auto.estimate.measured"),
     /** The names-pass time from the built-in figures; 0 and 1 are the fewest and most minutes. */
@@ -2306,7 +2157,7 @@ public enum MessageKey {
     /** Source pane of a segment that has no visible text. */
     LIVE_EMPTY_SOURCE("live.emptySource"),
 
-    /** Text of the live panel before the run has made a model call. */
+    /** Text of the live list before the run has sent a paragraph. */
     LIVE_CALL_NONE("live.call.none"),
 
     /** Clock of a finished call; argument 0 is the {@code m:ss} time the answered attempt took. */
@@ -2609,18 +2460,40 @@ public enum MessageKey {
     EXPORT_BANNER_NOTHING("export.banner.nothing"),
     /** Banner text while nothing is translated. */
     EXPORT_BANNER_NOTHING_NOTE("export.banner.nothing.note"),
-    /** Banner before Export book: argument 0 is how many segments will be written in the source language. */
-    EXPORT_BANNER_SOURCE_FALLBACK("export.banner.source_fallback"),
+    /** Banner before Export book: argument 0 is how many segments have no translation and will be written in the source language. */
+    EXPORT_BANNER_NO_TRANSLATION("export.banner.noTranslation"),
     /** Banner before Export book: argument 0 is the windows read, argument 1 the windows planned. */
     EXPORT_BANNER_PROOFREAD_UNREAD("export.banner.proofreadUnread"),
     /** Banner before Export book: argument 0 is how many segments wait, argument 1 the facts they wait on, joined. */
     EXPORT_BANNER_WAITING_FACT("export.banner.waitingFact"),
     /** One fact a segment waits on: argument 0 is the character's name. */
     EXPORT_BANNER_WAITING_FACT_GENDER("export.banner.waitingFact.gender"),
+    /** The narrator's gender as a fact segments wait on; no arguments. */
+    EXPORT_BANNER_WAITING_FACT_NARRATOR("export.banner.waitingFact.narrator"),
     /** Banner before Export book: argument 0 is how many segments still carry a proofread mark. */
     EXPORT_BANNER_OPEN_MARKS("export.banner.openMarks"),
-    /** The Proofread summary of a written export: argument 0 is the segments re-read, argument 1 those waiting. */
+    /** Title of the fold that shows how the book renders its names and speech. */
+    EXPORT_RENDERINGS("export.renderings"),
+    /** The fold's summary line: arguments 0–2 are the rows agreed, split and without a rendering, 3 and 4 the dash and quoted speech paragraphs. */
+    EXPORT_RENDERINGS_SUMMARY("export.renderings.summary"),
+    /** One rendering of a row: argument 0 is the spelling, argument 1 the paragraphs holding it. */
+    EXPORT_RENDERINGS_RENDERING("export.renderings.rendering"),
+    /** A split row: argument 0 is the term, argument 1 its renderings, joined. */
+    EXPORT_RENDERINGS_ROW_SPLIT("export.renderings.row.split"),
+    /** A row with no rendering: argument 0 is the term, argument 1 the paragraphs naming it. */
+    EXPORT_RENDERINGS_ROW_NONE("export.renderings.row.none"),
+    /** The agreed rows: argument 0 is their terms, joined. */
+    EXPORT_RENDERINGS_AGREED("export.renderings.agreed"),
+    /** Hover explanation of the fold titled by {@link #EXPORT_RENDERINGS}. */
+    EXPORT_RENDERINGS_TIP("export.renderings.tip"),
+    /** Hover explanation of a split row, labelled by {@link #EXPORT_RENDERINGS_ROW_SPLIT}, which opens Names &amp; style. */
+    EXPORT_RENDERINGS_ROW_SPLIT_TIP("export.renderings.row.split.tip"),
+    /** Hover explanation of a row with no rendering, labelled by {@link #EXPORT_RENDERINGS_ROW_NONE}. */
+    EXPORT_RENDERINGS_ROW_NONE_TIP("export.renderings.row.none.tip"),
+    /** The Proofread summary of a written export: argument 0 is the segments re-read, argument 1 the words for what waits. */
     EXPORT_PROOFREAD_SUMMARY("export.proofread.summary"),
+    /** The waiting part of the Proofread summary when no segment waits. */
+    EXPORT_PROOFREAD_NOTHING_WAITING("export.proofread.nothingWaiting"),
     /** Label of the original title. */
     EXPORT_BOOK_TITLE_ORIGINAL("export.bookTitle.original"),
     /** Label of the translated title field. */
@@ -2809,26 +2682,6 @@ public enum MessageKey {
     MODEL_FILTER_TIP("model.filter.prompt.tip"),
     /** Sentence shown when the typed filter hides every model: the typed text. */
     MODEL_FILTER_NONE("model.filter.none"),
-    /** Title of the question asked when a book is chosen while a project is open. */
-    DIALOG_OPEN_ANOTHER_TITLE("dialog.openAnother.title"),
-    /** Body of that question; argument 0 is the open project's name, argument 1 the file chosen. */
-    DIALOG_OPEN_ANOTHER_BODY("dialog.openAnother.body"),
-    /** Note added while a run is going: it is stopped before either answer is carried out. */
-    DIALOG_OPEN_ANOTHER_RUNNING("dialog.openAnother.running"),
-    /** Default button: keep the open project and open the book as a new one. */
-    DIALOG_OPEN_ANOTHER_NEW("dialog.openAnother.new"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_OPEN_ANOTHER_NEW}. */
-    DIALOG_OPEN_ANOTHER_NEW_TIP("dialog.openAnother.new.tip"),
-    /** Destructive button: delete the open project and open the book in its place. */
-    DIALOG_OPEN_ANOTHER_REPLACE("dialog.openAnother.replace"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_OPEN_ANOTHER_REPLACE}. */
-    DIALOG_OPEN_ANOTHER_REPLACE_TIP("dialog.openAnother.replace.tip"),
-    /** Button that closes the question and changes nothing. */
-    DIALOG_OPEN_ANOTHER_CANCEL("dialog.openAnother.cancel"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_OPEN_ANOTHER_CANCEL}. */
-    DIALOG_OPEN_ANOTHER_CANCEL_TIP("dialog.openAnother.cancel.tip"),
-    /** Line shown while the run is stopped for the answer. */
-    DIALOG_OPEN_ANOTHER_STOPPING("dialog.openAnother.stopping"),
     /** Title of the question asked before starting with glossary entries that have no target. */
     DIALOG_NO_TARGET_TITLE("dialog.noTarget.title"),
     /** Body of that question; argument 0 is the number of entries without a target. */
@@ -2841,96 +2694,6 @@ public enum MessageKey {
     DIALOG_NO_TARGET_START("dialog.noTarget.start"),
     /** Hover explanation of the control labelled by {@link #DIALOG_NO_TARGET_START}. */
     DIALOG_NO_TARGET_START_TIP("dialog.noTarget.start.tip"),
-    /** Title of the question asked at Start translation when the book is told in the first person. */
-    DIALOG_NARRATOR_TITLE("dialog.narrator.title"),
-    /** Body of that question. */
-    DIALOG_NARRATOR_TEXT("dialog.narrator.text"),
-    /** Button that sets a male narrator and starts. */
-    DIALOG_NARRATOR_MALE("dialog.narrator.male"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_NARRATOR_MALE}. */
-    DIALOG_NARRATOR_MALE_TIP("dialog.narrator.male.tip"),
-    /** Button that sets a female narrator and starts. */
-    DIALOG_NARRATOR_FEMALE("dialog.narrator.female"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_NARRATOR_FEMALE}. */
-    DIALOG_NARRATOR_FEMALE_TIP("dialog.narrator.female.tip"),
-    /** Button that starts without stating the narrator's gender. */
-    DIALOG_NARRATOR_UNKNOWN("dialog.narrator.unknown"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_NARRATOR_UNKNOWN}. */
-    DIALOG_NARRATOR_UNKNOWN_TIP("dialog.narrator.unknown.tip"),
-    /** Button that closes that question and stays on the screen. */
-    DIALOG_NARRATOR_BACK("dialog.narrator.back"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_NARRATOR_BACK}. */
-    DIALOG_NARRATOR_BACK_TIP("dialog.narrator.back.tip"),
-    /** Title of the question asked at Start about characters whose gender is unknown. */
-    DIALOG_GENDERS_TITLE("dialog.genders.title"),
-    /** Body of that question; argument 0 is the number of characters listed. */
-    DIALOG_GENDERS_TEXT("dialog.genders.text"),
-    /** One listed character; argument 0 is its name, argument 1 how often the book names it. */
-    DIALOG_GENDERS_ROW("dialog.genders.row"),
-    /** A character in the Start question that has no rendering yet. */
-    DIALOG_GENDERS_ROW_UNTRANSLATED("dialog.genders.row.untranslated"),
-    /** The mentions of a character in the Start question. */
-    DIALOG_GENDERS_ROW_MENTIONS("dialog.genders.row.mentions"),
-    /** The mentions of a character followed by one note. */
-    DIALOG_GENDERS_ROW_NOTED("dialog.genders.row.noted"),
-    /** The note on a row the person has answered. */
-    DIALOG_GENDERS_ROW_ANSWERED("dialog.genders.row.answered"),
-    /** The sentence under the rows: what happens to rows left alone. */
-    DIALOG_GENDERS_FOOTER("dialog.genders.footer"),
-    /** The button that answers every suggested row with its offered gender. */
-    DIALOG_GENDERS_CONFIRM_ALL("dialog.genders.confirmAll"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_GENDERS_CONFIRM_ALL}. */
-    DIALOG_GENDERS_CONFIRM_ALL_TIP("dialog.genders.confirmAll.tip"),
-    /** The control that starts without setting the genders. */
-    DIALOG_GENDERS_START("dialog.genders.start"),
-    /** Title of the question when every character it lists has a suggested gender to confirm. */
-    DIALOG_GENDERS_SUGGESTED_TITLE("dialog.genders.suggested.title"),
-    /** Intro to the characters whose gender is only suggested; argument 0 is how many. */
-    DIALOG_GENDERS_SUGGESTED_TEXT("dialog.genders.suggested.text"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_GENDERS_START}. */
-    DIALOG_GENDERS_START_TIP("dialog.genders.start.tip"),
-    /** The control that returns without starting. */
-    DIALOG_GENDERS_BACK("dialog.genders.back"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_GENDERS_BACK}. */
-    DIALOG_GENDERS_BACK_TIP("dialog.genders.back.tip"),
-    /** Note on a row whose offered gender is the model's likely one. */
-    DIALOG_GENDERS_ROW_LIKELY("dialog.genders.row.likely"),
-    /** Note on a row whose likely gender the model was not sure of. */
-    DIALOG_GENDERS_ROW_LOW_CONFIDENCE("dialog.genders.row.lowConfidence"),
-    /** Note on a row whose offered gender comes from a rule. */
-    DIALOG_GENDERS_ROW_RULE("dialog.genders.row.rule"),
-    /** Note on a row where the rule and the model disagree; arguments: 0 the rule's gender, 1 the model's. */
-    DIALOG_GENDERS_ROW_DISAGREE("dialog.genders.row.disagree"),
-    /** Hover explanation of a row's gender choices. */
-    DIALOG_GENDERS_ROW_CHOICE_HELP("dialog.genders.row.choice.help"),
-    /** Title of the question asked at Start about names whose meaning the book explains or plays on. */
-    DIALOG_MEANING_TITLE("dialog.meaning.title"),
-    /** Body of that question; argument 0 is the number of names listed. */
-    DIALOG_MEANING_TEXT("dialog.meaning.text"),
-    /** One listed name with its meaning; argument 0 is the name, argument 1 what it means. */
-    DIALOG_MEANING_ROW("dialog.meaning.row"),
-    /** One listed name whose meaning was not given; argument 0 is the name. */
-    DIALOG_MEANING_ROW_PLAIN("dialog.meaning.row.plain"),
-    /** The choice that sounds the name out and keeps its meaning as a note. */
-    DIALOG_MEANING_CHOICE_TRANSCRIBE("dialog.meaning.choice.transcribe"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_MEANING_CHOICE_TRANSCRIBE}. */
-    DIALOG_MEANING_CHOICE_TRANSCRIBE_TIP("dialog.meaning.choice.transcribe.tip"),
-    /** The choice that translates the name by its meaning. */
-    DIALOG_MEANING_CHOICE_TRANSLATE("dialog.meaning.choice.translate"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_MEANING_CHOICE_TRANSLATE}. */
-    DIALOG_MEANING_CHOICE_TRANSLATE_TIP("dialog.meaning.choice.translate.tip"),
-    /** The choice that sounds the name out and explains its meaning at its first use. */
-    DIALOG_MEANING_CHOICE_GLOSS("dialog.meaning.choice.gloss"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_MEANING_CHOICE_GLOSS}. */
-    DIALOG_MEANING_CHOICE_GLOSS_TIP("dialog.meaning.choice.gloss.tip"),
-    /** The control that stores the choices and goes on. */
-    DIALOG_MEANING_CONFIRM("dialog.meaning.confirm"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_MEANING_CONFIRM}. */
-    DIALOG_MEANING_CONFIRM_TIP("dialog.meaning.confirm.tip"),
-    /** The control that keeps the default for every name and returns without starting. */
-    DIALOG_MEANING_BACK("dialog.meaning.back"),
-    /** Hover explanation of the control labelled by {@link #DIALOG_MEANING_BACK}. */
-    DIALOG_MEANING_BACK_TIP("dialog.meaning.back.tip"),
     /** Title of the question asked before leaving a screen whose model work is still running. */
     DIALOG_LEAVE_TITLE("dialog.leave.title"),
     /** Body of the leave question; argument 0 is the name of the running work. */
@@ -3001,20 +2764,10 @@ public enum MessageKey {
     REVIEW_READABLE("review.readable"),
     /** Shown under the findings heading of a flagged segment whose record holds no finding. */
     REVIEW_FINDINGS_NONE("review.findings.none"),
-    /** Heading of an applied edit an older record keeps; argument 0 is the criterion's name. */
-    REVIEW_EDIT_APPLIED("review.edit.applied"),
     /** Compare: the Proofread stage's verdict line; argument 0 is the verdict in words. */
     REVIEW_PROOFREAD_VERDICT("review.proofread.verdict"),
     /** Compare: the heading of a kept proofread rewrite's diff. */
     REVIEW_PROOFREAD_APPLIED("review.proofread.applied"),
-    /** The name of an edit criterion; argument 0 is its token with underscores for hyphens, such as {@code gender} or {@code invented_word}, because an ICU selector holds no hyphen. */
-    REVIEW_EDIT_CRITERION("review.edit.criterion"),
-    /** The replacement line of an edit that only deleted its quote. */
-    REVIEW_EDIT_DELETED("review.edit.deleted"),
-    /** Hover explanation of the diff of an applied edit: red is what was removed, green what was put there. */
-    REVIEW_EDIT_TIP("review.edit.applied.tip"),
-    /** Button that retries the selected segment's translation as it is. */
-    REVIEW_RETRY("review.retry"),
     /** Shown in place when a retry is asked for and no model is chosen. */
     REVIEW_RETRY_NO_MODEL("review.retryNoModel"),
     /** Heading of the results dialog: the operation's name. */
@@ -3025,20 +2778,12 @@ public enum MessageKey {
     RESULTS_OP_NAME_REVIEW("results.op.nameReview"),
     /** Name of the glossary's translate-only action in the results dialog. */
     RESULTS_OP_NAME_TRANSLATE("results.op.nameTranslate"),
-    /** Name of the recurring terms' scan in the results dialog. */
-    RESULTS_OP_TERM_SCAN("results.op.termScan"),
-    /** Name of the recurring terms' review in the results dialog. */
-    RESULTS_OP_TERM_REVIEW("results.op.termReview"),
-    /** Name of the recurring terms' rendering suggestion in the results dialog. */
-    RESULTS_OP_TERM_TRANSLATE("results.op.termTranslate"),
     /** Name of the automatic names pass in the results dialog. */
     RESULTS_OP_AUTO_NAMES("results.op.autoNames"),
     /** Name of "Confirm suggested genders" in the results dialog. */
     RESULTS_OP_CONFIRM_GENDERS("results.op.confirmGenders"),
     /** Heading of the glossary's rows in a sectioned results list; argument 0 is their count. */
     RESULTS_SECTION_NAMES("results.section.names"),
-    /** Heading of the recurring terms' rows in a sectioned results list; argument 0 is their count. */
-    RESULTS_SECTION_TERMS("results.section.terms"),
     /** Heading of the rows an operation added, with their count. */
     RESULTS_ADDED("results.added"),
     /** Heading of the added rows a scan found in the book's text without a model, with their count. */
@@ -3129,6 +2874,8 @@ public enum MessageKey {
     RUN_TITLE_STOPPED_PROOFREAD("run.title.stoppedProofread"),
     /** Title-bar state text once every segment is decided. */
     RUN_TITLE_FINISHED("run.title.finished"),
+    /** Title-bar state text once every segment is decided and some have no translation: argument 0 is their count. */
+    RUN_TITLE_FINISHED_UNTRANSLATED("run.title.finishedUntranslated"),
     /** Title-bar state text of a run that ended on an error. */
     RUN_TITLE_FAILED("run.title.failed"),
     /** AI-model chip while a model is chosen and no run is at work. */
@@ -3163,6 +2910,8 @@ public enum MessageKey {
     RUN_ACTION_REVIEW("run.action.review"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_REVIEW}. */
     RUN_ACTION_REVIEW_TIP("run.action.review.tip"),
+    /** The hover text of {@link #RUN_ACTION_REVIEW} when some of its segments are audit doubts: flagged count, doubted count. */
+    RUN_ACTION_REVIEW_SPLIT_HINT("run.action.review.splitHint"),
     /** Pause offered while the run waits for the AI program by itself. */
     RUN_ACTION_PAUSE_WAIT("run.action.pauseWait"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_PAUSE_WAIT}. */
@@ -3171,10 +2920,6 @@ public enum MessageKey {
     RUN_ACTION_GO_TRANSLATING("run.action.goTranslating"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_GO_TRANSLATING}. */
     RUN_ACTION_GO_TRANSLATING_TIP("run.action.goTranslating.tip"),
-    /** The button of the missing-target-language banner that opens the Book Brief. */
-    RUN_ACTION_GO_BRIEF("run.action.goBrief"),
-    /** Hover explanation of the control labelled by {@link #RUN_ACTION_GO_BRIEF}. */
-    RUN_ACTION_GO_BRIEF_TIP("run.action.goBrief.tip"),
     /** Banner action that opens the provider settings to choose another model. */
     RUN_ACTION_CHOOSE_MODEL("run.action.chooseModel"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_CHOOSE_MODEL}. */
@@ -3187,6 +2932,8 @@ public enum MessageKey {
     RUN_ACTION_REVIEW_SEGMENTS("run.action.reviewSegments"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_REVIEW_SEGMENTS}. */
     RUN_ACTION_REVIEW_SEGMENTS_TIP("run.action.reviewSegments.tip"),
+    /** The finished banner's review action when some segments are audit doubts: total, flagged, doubted. */
+    RUN_ACTION_REVIEW_SEGMENTS_SPLIT("run.action.reviewSegmentsSplit"),
     /** Banner action that flags the segments in flight and goes on: their count. */
     RUN_ACTION_SKIP("run.action.skip"),
     /** Hover explanation of the control labelled by {@link #RUN_ACTION_SKIP}. */
@@ -3195,17 +2942,17 @@ public enum MessageKey {
     RUN_BANNER_WELCOME("run.banner.welcome"),
     /** Second line of the welcome banner: where it continues, or {@code none}. */
     RUN_BANNER_WELCOME_TEXT("run.banner.welcomeText"),
-    /** Second line of the welcome banner of a decided book: the Proofread window Continue reads first, the windows. */
+    /** Second line of the welcome banner of a decided book: windows read, all windows, windows left. */
     RUN_BANNER_WELCOME_PROOFREAD("run.banner.welcomeProofread"),
     /** Banner of a start that lacks an input: the input's token. */
     RUN_BANNER_CANNOT_START("run.banner.cannotStart"),
     /** Banner while the run waits for the AI program by itself: the program. */
     RUN_BANNER_WAITING("run.banner.waiting"),
-    /** Second line of the waiting banner: the program and the time to the next try. */
+    /** Second line of the waiting banner: the program and the time to the next try, or {@code now} while it runs. */
     RUN_BANNER_WAITING_TEXT("run.banner.waitingText"),
     /** Title of the waiting banner while the AI program answers with an error: the program. */
     RUN_BANNER_PROGRAM_ERROR("run.banner.programError"),
-    /** Second line of that banner: the program and the time to the next try. */
+    /** Second line of that banner: the program and the time to the next try, or {@code now} while it runs. */
     RUN_BANNER_PROGRAM_ERROR_TEXT("run.banner.programErrorText"),
     /** Banner of a run paused on an error: the program and {@code reach} or another token. */
     RUN_BANNER_PAUSED_ERROR("run.banner.pausedError"),
@@ -3225,6 +2972,11 @@ public enum MessageKey {
     RUN_BANNER_FINISHED_REVIEW("run.banner.finishedReview"),
     /** Banner of a finished run with nothing to review. */
     RUN_BANNER_FINISHED_NONE("run.banner.finishedNone"),
+    /**
+     * Banner of a finished run with segments that have no translation: argument 0 is their count, argument 1 the
+     * segments to review (0 leaves that sentence out).
+     */
+    RUN_BANNER_FINISHED_UNTRANSLATED("run.banner.finishedUntranslated"),
     /** Banner of a run that ended on an error. */
     RUN_BANNER_FAILED("run.banner.failed"),
     /** A banner line that is a failure's own message, passed through as it is. */
@@ -3233,7 +2985,7 @@ public enum MessageKey {
     RUN_LIVE_READY("run.live.ready"),
     /** Live line of a reopened project: where it continues, or {@code none}. */
     RUN_LIVE_CONTINUES("run.live.continues"),
-    /** Live line of a reopened project whose Proofread stage has windows left; arguments: 0 the next window, 1 all. */
+    /** Live line of a project whose Proofread stage has windows left; arguments: 0 windows read, 1 all, 2 left. */
     RUN_LIVE_CONTINUES_PROOFREAD("run.live.continuesProofread"),
     /** Live line while a start lacks an input: nothing to say. */
     RUN_LIVE_CANNOT_START("run.live.cannotStart"),
@@ -3241,6 +2993,8 @@ public enum MessageKey {
     RUN_LIVE_RUNNING("run.live.running"),
     /** Live line while the Proofread stage reads: the segments of the current window, or {@code none}. */
     RUN_LIVE_PROOFREADING("run.live.proofreading"),
+    /** Live line while the Prepare stage asks the model for the brief and the names. */
+    RUN_LIVE_PREPARING("run.live.preparing"),
     /** Live line while pausing: the segments in flight, or {@code none}. */
     RUN_LIVE_PAUSING("run.live.pausing"),
     /** Live line of a paused run: the segments in flight, or {@code none}. */
@@ -3388,10 +3142,8 @@ public enum MessageKey {
     PROJECTS_NEW("projects.new"),
     /** Hover explanation of the new-translation buttons. */
     PROJECTS_NEW_TIP("projects.new.tip"),
-    /** The model advice for this computer's memory: gigabytes, tag, pull command. */
+    /** The model advice for this computer's memory: GB, shape (large or small), name, pull command, large name, its GB. */
     MODEL_RECOMMEND_LINE("model.recommend.line"),
-    /** The larger model offered as an option: tag, pull command. */
-    MODEL_RECOMMEND_OPTIN("model.recommend.optin"),
     /** Title of the first-launch card. */
     PROJECTS_EMPTY_TITLE("projects.empty.title"),
     /** First step of how it works. */
@@ -3538,12 +3290,22 @@ public enum MessageKey {
     DIALOG_TRANSLATE_INTO_START_FROM("dialog.translateInto.startFrom"),
     /** What is copied: the brief. */
     DIALOG_TRANSLATE_INTO_START_FROM_BRIEF("dialog.translateInto.startFrom.brief"),
-    /** What is copied: glossary and recurring terms. */
+    /** What is copied: the glossary. */
     DIALOG_TRANSLATE_INTO_START_FROM_GLOSSARY("dialog.translateInto.startFrom.glossary"),
     /** Confirming button of that card. */
     DIALOG_TRANSLATE_INTO_CREATE("dialog.translateInto.create"),
     /** Hover explanation of the control labelled by {@link #DIALOG_TRANSLATE_INTO_CREATE}. */
     DIALOG_TRANSLATE_INTO_CREATE_TIP("dialog.translateInto.create.tip"),
+    /** Heading of the Translate into which language? card, asked when an automatic translation has no target. */
+    DIALOG_TARGET_LANGUAGE_TITLE("dialog.targetLanguage.title"),
+    /** What that card is for and that the choice can be changed later. */
+    DIALOG_TARGET_LANGUAGE_BODY("dialog.targetLanguage.body"),
+    /** Confirming button of that card. */
+    DIALOG_TARGET_LANGUAGE_START("dialog.targetLanguage.start"),
+    /** Hover explanation of the control labelled by {@link #DIALOG_TARGET_LANGUAGE_START}. */
+    DIALOG_TARGET_LANGUAGE_START_TIP("dialog.targetLanguage.start.tip"),
+    /** Hint under the list when the chosen language already has a project of this book. */
+    DIALOG_TARGET_LANGUAGE_USED("dialog.targetLanguage.used"),
     /** Heading of the Remove project question; {0} names the project. */
     CONFIRM_REMOVE_PROJECT_TITLE("confirm.removeProject.title"),
     /** Text of the Remove project question. */
@@ -3614,12 +3376,6 @@ public enum MessageKey {
     NAMES_STYLE_EMPTY_SCAN("namesStyle.empty.scan"),
     /** Hover explanation of the control labelled by {@link #NAMES_STYLE_EMPTY_SCAN}. */
     NAMES_STYLE_EMPTY_SCAN_TIP("namesStyle.empty.scan.tip"),
-    /** Recurring terms: header of the column that counts how often the book writes each term. */
-    NAMES_STYLE_RECURRING_COLUMN_USED("namesStyle.recurring.column.used"),
-    /** Hover explanation of the column labelled by {@link #NAMES_STYLE_RECURRING_COLUMN_USED}. */
-    NAMES_STYLE_RECURRING_COLUMN_USED_TIP("namesStyle.recurring.column.used.tip"),
-    /** Recurring terms: a cell of the Used column; argument 0 is the count. */
-    NAMES_STYLE_RECURRING_USED("namesStyle.recurring.used"),
     /** Names and style: the note shown while a translation is at work. */
     NAMES_STYLE_RUN_BANNER("namesStyle.run.banner"),
     /** Names and style: the note shown while work in the background writes to the screen. */
@@ -3632,18 +3388,14 @@ public enum MessageKey {
     /** Progress dialog: the name of this stage of the names pass. */
     PROGRESS_NAMES_STEP_NAMES_KNOWLEDGE("progress.names.step.namesKnowledge"),
     /** Progress dialog: the name of this stage of the names pass. */
-    PROGRESS_NAMES_STEP_TERMS_SCAN("progress.names.step.termsScan"),
-    /** Progress dialog: the name of this stage of the names pass. */
-    PROGRESS_NAMES_STEP_TERMS_REVIEW("progress.names.step.termsReview"),
-    /** Progress dialog: the name of this stage of the names pass. */
-    PROGRESS_NAMES_STEP_TERMS_READ("progress.names.step.termsRead"),
-    /** Progress dialog: the name of this stage of the names pass. */
     PROGRESS_NAMES_STEP_NAMES_TRANSLATE("progress.names.step.namesTranslate"),
-    /** Progress dialog: the name of this stage of the names pass. */
-    PROGRESS_NAMES_STEP_TERMS_TRANSLATE("progress.names.step.termsTranslate"),
     /** Progress dialog: the name of this stage of the names pass. */
     PROGRESS_NAMES_STEP_CHECK("progress.names.step.check"),
     PROGRESS_NAMES_STEP_WRITE("progress.names.step.write"),
+    /** Live card: the Prepare stage's brief step, with its requests. */
+    PROGRESS_PREPARE_STEP_BRIEF("progress.prepare.step.brief"),
+    /** Live card: the Prepare stage's names step, with its requests; its stages are listed under it. */
+    PROGRESS_PREPARE_STEP_NAMES("progress.prepare.step.names"),
     /** Progress dialog: a finished stage's count of requests; argument 0 is the count. */
     PROGRESS_STAGE_REQUESTS_DONE("progress.stage.requests.done"),
     /** Progress dialog: a running stage's count of requests so far; argument 0 is the count. */
@@ -3754,10 +3506,6 @@ public enum MessageKey {
     LIVE_MARKER_ALONE_TIP("live.marker.alone.tip"),
     /** Live row marker: kept as it is. */
     LIVE_MARKER_KEPT("live.marker.kept"),
-    /** Live row marker: a chapter's summary was kept. */
-    LIVE_MARKER_SUMMARISED("live.marker.summarised"),
-    /** Live card: the row of a kept chapter summary; argument 0 is the chapter's number, passed as a String. */
-    LIVE_ROW_CHAPTER_SUMMARISED("live.row.chapterSummarised"),
     /** Live row marker: a proofread window was read. */
     LIVE_MARKER_PROOFREAD("live.marker.proofread"),
     /** Live card: the row of a read proofread window; argument 0 is its span, such as "ch7 · p40–p42". */
@@ -3776,6 +3524,8 @@ public enum MessageKey {
     PROOF_KEPT_GENDER("proof.kept.gender"),
     /** The reason of a kept rewrite of a segment whose gender deferral's gender arrived; arguments: 0 the name, 1 the gender code. */
     PROOF_KEPT_GENDER_KNOWN("proof.kept.genderKnown"),
+    /** The same for the narrator, named in words; argument 0 is the gender code. */
+    PROOF_KEPT_GENDER_KNOWN_NARRATOR("proof.kept.genderKnown.narrator"),
     /** The reason of a kept rewrite of a segment marked by a check; argument 0 is who raised the mark. */
     PROOF_KEPT_CHECK("proof.kept.check"),
     /** A refused rewrite's reason; argument 0 is the check's code, 1 the code as stored, 2 who raised it. */
@@ -3800,6 +3550,8 @@ public enum MessageKey {
     LIVE_DETAIL_IN_FLIGHT("live.detail.inFlight"),
     /** Heading of the in-flight box while the call in flight reads a Proofread window. */
     LIVE_DETAIL_IN_FLIGHT_PROOFREAD("live.detail.inFlight.proofread"),
+    /** Heading of the in-flight box while a Prepare call (the brief, the names) about no segment waits. */
+    LIVE_DETAIL_IN_FLIGHT_PREPARE("live.detail.inFlight.prepare"),
     /** Live detail: the box of what the model works on, with nothing in flight. */
     LIVE_DETAIL_IN_FLIGHT_NONE("live.detail.inFlight.none"),
     /** Live detail, Detailed: a segment no call has carried yet. */

@@ -9,12 +9,9 @@ import java.util.stream.IntStream;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Segment;
-import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.PromptSection;
-import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.pipeline.SegmentTranslator;
 import ua.bookloom.pipeline.batch.BatchDrafter;
 import ua.bookloom.pipeline.batch.BatchItem;
@@ -36,12 +33,11 @@ import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.memory.TmLookup;
 
 /**
- * The prompts of one chunk, built the one way a run builds them: the window and map each draft is shown, the batch
- * that fits the window, the requests of a draft, its format re-ask and its repair.
- * Every translate-family request is planned by the run's context builder over the window the book's reading order
- * gives and the book map as it stands. The job takes its chunk's inputs, its batches and its loop
- * settings from here, and the prompt evals build their requests through the same methods, so what an eval measures is
- * what a run sends — a hand-made context is how an eval drifts from the app.
+ * The prompts of one chunk, built the one way a run builds them: the window and map each draft is shown and the batch
+ * that fits the window. Every translate-family request is planned by the run's context builder over the window the
+ * book's reading order gives and the book map as it stands. The job takes its chunk's inputs, its batches and its loop
+ * settings from here, and the prompt evals drive the same draft step and batch drafter over it, so what an eval
+ * measures is what a run sends — a hand-made context is how an eval drifts from the app.
  *
  * <p>Used from the job thread only.
  */
@@ -92,18 +88,12 @@ public final class PromptRequests {
             Objects.requireNonNull(context, "context");
             Objects.requireNonNull(plan, "plan");
         }
-
-        /** The segment ids of the shown slots, in order. */
-        public List<String> segmentIds() {
-            return shown.stream().map(slot -> slot.segment().id()).toList();
-        }
     }
 
     /**
-     * Reads the glossary and lexicon for one chunk, hides each of its segments' protected spans and reads the book map.
+     * Reads the glossary for one chunk, hides each of its segments' protected spans and reads the book map.
      *
      * @param glossary the non-null glossary store
-     * @param lexicon the non-null lexicon store, read live because a batch of this chunk may add to it
      * @param settings the non-null run settings
      * @param chunk the non-null chunk about to be drafted
      * @param documentGate the non-null gate that checks the document's own markup once the spans are back
@@ -112,13 +102,12 @@ public final class PromptRequests {
      */
     public static Result<PromptRequests> read(
             final GlossaryRepository glossary,
-            final LexiconRepository lexicon,
             final RunSettings settings,
             final Chunk chunk,
             final GateFunction documentGate,
             final Steps steps) {
         Objects.requireNonNull(steps, "steps");
-        return ChunkInputs.read(glossary, lexicon, settings, chunk, documentGate)
+        return ChunkInputs.read(glossary, settings, chunk, documentGate)
                 .map(read -> new PromptRequests(
                         read, settings, steps.translator().gatedBy(read.gate()), steps.drafter(), steps.planner()));
     }
@@ -159,17 +148,10 @@ public final class PromptRequests {
         return WindowBudgets.currentPart(planner.profile().tier());
     }
 
-    /**
-     * The book map now: the glossary as it stood when the chunk started, and the recurring terms as they stand, since
-     * a batch of this chunk may have established a rendering a later draft must keep.
-     */
-    public BookMap map() {
-        final BookMap map = planner.map(inputs.glossary(), inputs.lexicon().entries(settings.projectId()));
-        log.debug(
-                "Book map entries={} terms={} glossed={}",
-                map.entries().size(),
-                map.terms().size(),
-                map.glossFirstUse().size());
+    // The book map now: the glossary as it stood when the chunk started.
+    private BookMap map() {
+        final BookMap map = planner.map(inputs.glossary());
+        log.debug("Book map entries={}", map.entries().size());
         return map;
     }
 
@@ -206,17 +188,16 @@ public final class PromptRequests {
                 .flatMap(slot -> TokenEstimator.leadingWithin(slot.memory().promptLines(), allowance).stream())
                 .toList();
         log.debug("Translate context slots={} memoryLines={} allowance={}", slots.size(), memory.size(), allowance);
-        return planner.window(focus, accepted)
-                .map(window -> new TranslateContext(window, map(), memory, masks, planner.earlierChapters(focus)));
+        return planner.window(focus, accepted).map(window -> new TranslateContext(window, map(), memory, masks));
     }
 
     /**
      * The plan of a segment's first draft over {@code window}, planned the way the draft step plans it; the planning is
-     * deterministic, so its user sections and summary keys are the ones the draft was sent. A segment drafted in pieces
+     * deterministic, so its user sections are the ones the draft was sent. A segment drafted in pieces
      * is described by the plan of its whole text.
      *
      * @param segment the non-null segment drafted alone
-     * @param window the non-null window, map, memory and summaries the draft was shown
+     * @param window the non-null window, map and memory the draft was shown
      * @param mask the non-null spans hidden in the segment
      * @param extra the non-null block 11 the draft is sent with: none, or a review retry's note
      * @return the plan, or the builder's error
@@ -241,36 +222,6 @@ public final class PromptRequests {
         return sections.stream()
                 .filter(section -> section.origin() == PromptSection.Origin.USER)
                 .toList();
-    }
-
-    /** The request of a segment's first draft, as the draft step sends it. */
-    public ChatRequest draftRequest(final Segment segment, final TranslateContext draft, final ProtectedMask mask) {
-        return translator.requests().draft(segment, draft, mask);
-    }
-
-    /** The request of the one format re-ask a draft whose reply could not be read is sent. */
-    public ChatRequest formatReaskRequest(
-            final Segment segment, final TranslateContext draft, final ProtectedMask mask, final String rejectedReply) {
-        return translator.requests().formatReask(segment, draft, mask, rejectedReply);
-    }
-
-    /** The one repair's request for a draft whose text {@code previous} still holds {@code defects}. */
-    public ChatRequest repairRequest(
-            final Segment segment,
-            final TranslateContext draft,
-            final ProtectedMask mask,
-            final String previous,
-            final List<QaFinding> defects) {
-        return translator.requests().repair(segment, draft, mask, previous, defects);
-    }
-
-    /** The one repair's request for a reply whose marks the code cannot put back, or empty when no call is needed. */
-    public Optional<ChatRequest> repairRequest(
-            final Segment segment,
-            final TranslateContext draft,
-            final ProtectedMask mask,
-            final String rejectedTarget) {
-        return translator.requests().repairOfLostMarks(segment, draft, mask, rejectedTarget);
     }
 
     /**
@@ -315,11 +266,6 @@ public final class PromptRequests {
             }
             return Optional.of(new PreparedBatch(slots.subList(0, kept), items.subList(0, kept), shown, fitted.plan()));
         });
-    }
-
-    /** The request of a batch's one call, which asks for the batch schema, with the key-terms request when it has any. */
-    public ChatRequest batchRequest(final PreparedBatch prepared) {
-        return drafter.request(prepared.plan(), prepared.items());
     }
 
     /** What the chunk's quality loop is given: the chunk's term pairs and character sheet. */

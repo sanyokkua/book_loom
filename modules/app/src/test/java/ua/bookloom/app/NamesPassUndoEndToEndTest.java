@@ -27,12 +27,10 @@ import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.ResponseFormat;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.pipeline.GlossaryService;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.llm.ChatModelFactoryImpl;
 import ua.bookloom.ui.state.ChangeResults;
@@ -41,11 +39,11 @@ import ua.bookloom.ui.state.NamesStyleViewModel;
 
 /**
  * The automatic names pass of Names &amp; style, run through the real injector over an invented book with the pseudo
- * model, and undone: Undo all must leave the glossary and the recurring terms exactly as they were before the pass,
+ * model, and undone: Undo all must leave the glossary exactly as it was before the pass,
  * the person's own locked entry included.
  *
  * <p>Every unit test of the results dialog uses scripted services; this is the one that puts the real glossary
- * service, the real lexicon service, the real pass and the real reverts together (15i.U6).
+ * service, the real pass and the real reverts together (15i.U6).
  */
 // `slow`: a pass over a generated book end to end; `test` and the gate run it, the `fastTest` inner loop leaves it out.
 @Tag("slow")
@@ -61,7 +59,7 @@ class NamesPassUndoEndToEndTest extends WorkspaceTestBase {
     private static final String UNDONE = "Undone: Prepare names automatically · every change it made is put back";
 
     @Test
-    void undoAll_afterThePseudoModelPass_leavesBothTablesAsTheyWereBeforeIt() throws Exception {
+    void undoAll_afterThePseudoModelPass_leavesTheGlossaryAsItWasBeforeIt() throws Exception {
         final Path book = Files.writeString(booksDir.resolve("Story.txt"), body(), StandardCharsets.UTF_8);
         startWorkspace(ReviewMode.UNATTENDED, new TargetingPseudoModule());
         openBook(book, paragraphs());
@@ -72,7 +70,6 @@ class NamesPassUndoEndToEndTest extends WorkspaceTestBase {
                 .projectId();
         seedThePersonsWork(projectId);
         final List<GlossaryEntry> namesBefore = namesNow(projectId);
-        final List<LexiconEntry> termsBefore = termsNow(projectId);
         final NamesStyleViewModel names = injector.getInstance(NamesStyleViewModel.class);
         onFx(() -> names.show(projectId));
         waitUntil(() -> names.rows().size() == namesBefore.size());
@@ -91,7 +88,6 @@ class NamesPassUndoEndToEndTest extends WorkspaceTestBase {
         waitUntil(() -> !results.working().get() && !results.hasRowsToRevert());
 
         assertThat(namesNow(projectId)).isEqualTo(namesBefore);
-        assertThat(termsNow(projectId)).isEqualTo(termsBefore);
         assertThat(onFx(() -> List.copyOf(names.rows()))).containsExactlyInAnyOrderElementsOf(namesBefore);
         // IF the pass's notice stayed, THEN it would still claim names were prepared after all of them were undone.
         assertThat(noticeOf(names)).isEqualTo(UNDONE);
@@ -151,7 +147,11 @@ class NamesPassUndoEndToEndTest extends WorkspaceTestBase {
             final StringBuilder reply = new StringBuilder("{\"suggestions\":[");
             String separator = "";
             while (listed.find()) {
-                final String target = TARGETS.getOrDefault(listed.group(1), "");
+                // The prompt's language rules also start lines with "- "; only the book's own names get an answer.
+                final String target = TARGETS.get(listed.group(1));
+                if (target == null) {
+                    continue;
+                }
                 reply.append(separator)
                         .append("{\"term\":\"")
                         .append(listed.group(1))
@@ -183,9 +183,6 @@ class NamesPassUndoEndToEndTest extends WorkspaceTestBase {
                                         "seed-" + term, projectId, term, null, TermType.OTHER, Gender.UNKNOWN, false))
                                 .isOk())
                         .isTrue());
-        final LexiconRepository lexicon = injector.getInstance(LexiconRepository.class);
-        lexicon.put(LexiconEntry.of(projectId, "ferry"));
-        lexicon.put(LexiconEntry.of(projectId, "anvil").withChosen("ковадло"));
     }
 
     private List<GlossaryEntry> namesNow(final String projectId) {
@@ -194,15 +191,6 @@ class NamesPassUndoEndToEndTest extends WorkspaceTestBase {
                         .data())
                 .stream()
                 .sorted(Comparator.comparing(GlossaryEntry::term))
-                .toList();
-    }
-
-    private List<LexiconEntry> termsNow(final String projectId) {
-        return Objects.requireNonNull(injector.getInstance(LexiconRepository.class)
-                        .all(projectId)
-                        .data())
-                .stream()
-                .sorted(Comparator.comparing(LexiconEntry::term))
                 .toList();
     }
 

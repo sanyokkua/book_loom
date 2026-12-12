@@ -199,8 +199,7 @@ public final class PreScan {
             final ModelCalls calls) {
         return fresh(projectId, proposals, NameHygiene.occurrencesIn(story.visibleTexts()), frame.analysisLanguage())
                 .flatMap(fresh -> confirmed(fresh, story, frame, calls))
-                .flatMap(
-                        confirmed -> suggested(projectId, seeded(confirmed, story, frame), story, frame, policy, calls))
+                .flatMap(confirmed -> suggested(projectId, confirmed, story, frame, policy, calls))
                 .map(suggested -> noteWithoutTarget(suggested, policy))
                 .flatMap(this::addAll);
     }
@@ -216,11 +215,6 @@ public final class PreScan {
         return glossary.all(projectId)
                 .flatMap(held -> suggestions.suggestOnto(
                         confirmed, story, frame, policy, calls, new TargetContext(held, Map.of())));
-    }
-
-    private static List<GlossaryEntry> seeded(
-            final List<GlossaryEntry> confirmed, final BookSlice story, final CallFrame frame) {
-        return PronounGender.seeded(confirmed, story.visibleTexts(), frame.analysisLanguage());
     }
 
     // A name the policy translates and the suggestion step left without a target is still written, so the person can
@@ -362,8 +356,6 @@ public final class PreScan {
                 proposal.gender(),
                 Origin.LIKELY,
                 false,
-                false,
-                null,
                 null,
                 null,
                 0);

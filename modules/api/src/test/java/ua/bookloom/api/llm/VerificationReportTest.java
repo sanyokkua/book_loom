@@ -11,25 +11,6 @@ import org.junit.jupiter.api.Test;
 class VerificationReportTest {
 
     @Test
-    void reportWithFailedStage_isNotPassed() {
-        final VerificationReport report = new VerificationReport(List.of(
-                outcome(VerificationStage.CONNECTION, StageStatus.PASSED),
-                outcome(VerificationStage.MODELS, StageStatus.FAILED)));
-
-        assertThat(report.isPassed()).isFalse();
-    }
-
-    @Test
-    void reportWithoutFailedStages_isPassed() {
-        final VerificationReport report = new VerificationReport(List.of(
-                outcome(VerificationStage.CONNECTION, StageStatus.PASSED),
-                outcome(VerificationStage.MODELS, StageStatus.SOFT_PASS),
-                outcome(VerificationStage.INFERENCE, StageStatus.SKIPPED)));
-
-        assertThat(report.isPassed()).isTrue();
-    }
-
-    @Test
     void stages_constructorCopiesCallerListAndBlocksMutation() {
         final StageOutcome stage = outcome(VerificationStage.CONNECTION, StageStatus.PASSED);
         final List<StageOutcome> stages = new ArrayList<>(List.of(stage));

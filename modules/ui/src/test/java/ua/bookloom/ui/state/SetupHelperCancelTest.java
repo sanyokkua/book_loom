@@ -20,7 +20,6 @@ import ua.bookloom.api.pipeline.BriefSuggestion;
 import ua.bookloom.api.pipeline.FileNameSuggestion;
 import ua.bookloom.api.pipeline.SetupAssistant;
 import ua.bookloom.api.project.Narrator;
-import ua.bookloom.api.project.NarratorHint;
 import ua.bookloom.ui.RecordingToasts;
 import ua.bookloom.ui.i18n.LocaleProvider;
 import ua.bookloom.ui.i18n.Messages;
@@ -48,7 +47,8 @@ class SetupHelperCancelTest extends ExportViewModelTestBase {
         final SetupHelper helper =
                 new SetupHelper(blocking, models, settings, worker, activities, capabilities, hiddenWork(activities));
         final AtomicReference<Result<FileNameSuggestion>> answer = new AtomicReference<>();
-        onFx(() -> helper.run(ActivityKind.SUGGEST_NAME, model -> blocking.suggestFileName("p", model), answer::set));
+        onFx(() -> helper.runShown(
+                ActivityKind.SUGGEST_NAME, (model, progress) -> blocking.suggestFileName("p", model), answer::set));
         assertThat(waiting.await(5, TimeUnit.SECONDS)).isTrue();
         final long id = onFx(() -> activities.running().getFirst().id());
 
@@ -91,11 +91,6 @@ class SetupHelperCancelTest extends ExportViewModelTestBase {
 
         @Override
         public Result<Narrator> recheckNarrator(final String projectId) {
-            throw new UnsupportedOperationException("not asked");
-        }
-
-        @Override
-        public Result<NarratorHint> detectNarrator(final String projectId) {
             throw new UnsupportedOperationException("not asked");
         }
     }

@@ -1,10 +1,12 @@
 package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.time.Duration;
 import java.util.concurrent.TimeoutException;
 import javafx.event.ActionEvent;
+import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -48,6 +50,24 @@ class SettingsProviderFormScreenTest extends SettingsScreenTestBase {
         assertThat(field("settings-form-address").getText()).isEqualTo("http://localhost:11434");
         assertThat(field("settings-form-connect-timeout").getText()).isEqualTo("10");
         assertThat(field("settings-form-request-timeout").getText()).isEqualTo("180");
+    }
+
+    // IF the model entry stood outside the form's grid, THEN it would start at the card's edge while every other field
+    // starts at the field column, and the one place a model is chosen would read as something apart from the form.
+    @Test
+    void modelRow_foldOpen_startsAtTheFieldColumn() throws TimeoutException {
+        openSettingsSettled();
+        openFold();
+        awaitFx(() -> fold().isExpanded());
+
+        final double name = ThemeTestSupport.onFx(() -> sceneMinX(required("settings-form-name")));
+        final double model = ThemeTestSupport.onFx(() -> sceneMinX(required("settings-model")));
+
+        assertThat(model).isEqualTo(name, within(0.5));
+    }
+
+    private static double sceneMinX(final Node node) {
+        return node.localToScene(node.getLayoutBounds()).getMinX();
     }
 
     // IF the footer cried "unsaved" on a clean form, or Save worked with nothing to save, THEN the footer would say

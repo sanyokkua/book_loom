@@ -203,15 +203,19 @@ class TranslatingViewModelNoticeTest extends TranslatingViewModelTestBase {
         assertThat(preparing()).isTrue();
     }
 
-    // IF a start with no target language asked for a job, THEN the run would translate into no language.
+    // IF a brief without a target raised the notice, THEN "Cannot start yet" would stand on every screen before any
+    // press; and IF a start that skipped Import's question asked for a job, THEN the run would translate into no
+    // language. The two steps with a Start are locked in that state, so nothing is published.
     @Test
-    void start_autoSourceButNoTargetLanguage_isRefusedNamingTheTargetAndAsksForNoJob() {
+    void briefWithoutTarget_raisesNoNotice() {
         buildViewModel();
         openBookDeclaringNoLanguageAndChooseModel();
 
+        assertThat(notice()).isEmpty();
         press(viewModel::start);
 
-        assertThat(notice()).contains(new RunNotice.MissingInput(RunNotice.Input.TARGET_LANGUAGE));
+        assertThat(notice()).isEmpty();
         assertThat(engine.requests()).isEmpty();
+        assertThat(queued.pending()).isZero();
     }
 }

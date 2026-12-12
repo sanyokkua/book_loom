@@ -1,6 +1,7 @@
 package ua.bookloom.persistence.sqlite;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
 import java.nio.file.Path;
@@ -36,12 +37,9 @@ import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.PromptSection;
 import ua.bookloom.api.pipeline.ProofreadSummary;
 import ua.bookloom.api.pipeline.QualityDial;
-import ua.bookloom.api.project.Address;
-import ua.bookloom.api.project.AddressForm;
 import ua.bookloom.api.project.AlsoTranslate;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.BriefField;
-import ua.bookloom.api.project.ChapterSummary;
 import ua.bookloom.api.project.ContextSnapshot;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
@@ -50,24 +48,20 @@ import ua.bookloom.api.project.FootnotePolicy;
 import ua.bookloom.api.project.ForeignPassagePolicy;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
-import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Origin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.api.project.ProofreadOutcome;
 import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.api.project.QaFinding;
-import ua.bookloom.api.project.QuoteStyle;
 import ua.bookloom.api.project.Register;
-import ua.bookloom.api.project.RenderingOrigin;
 import ua.bookloom.api.project.RunRecord;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.Severity;
-import ua.bookloom.api.project.StoryShape;
 import ua.bookloom.api.project.TargetState;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.api.project.TmEntry;
@@ -89,13 +83,10 @@ class JsonCodecTest {
     static Stream<Object> storedRecords() {
         return Stream.of(
                 new GlossaryDocument(List.of(glossary()), List.of("milton")),
-                new LexiconDocument(List.of(lexicon()), List.of("master")),
                 segment(true),
                 segment(false),
                 frame(),
                 glossary(),
-                lexicon(),
-                new ChapterSummary("p1", "u1:0", "u1", 0, 12, "Summary " + UK, "hash"),
                 new Deferral("d1", "p1", "s1", DeferralReason.GENDER_UNKNOWN, "Nia", "old", "new " + UK, "⟦g1⟧"),
                 new Deferral("d2", "p1", "s2", DeferralReason.TERM, null, null, null, null),
                 running(),
@@ -104,7 +95,8 @@ class JsonCodecTest {
                 brief(),
                 provider(),
                 modelSettings(),
-                exportWithSideFiles());
+                exportWithSideFiles(),
+                new PrepareState(true, false));
     }
 
     @Test
@@ -149,7 +141,6 @@ class JsonCodecTest {
         return new ContextSnapshot(
                 "9f2c" + "0".repeat(60),
                 List.of(new PromptSection("previousPairs", "[Previous]", PromptSection.Origin.USER, List.of("a", UK))),
-                full ? List.of("ch1:0") : List.of(),
                 full);
     }
 
@@ -161,8 +152,7 @@ class JsonCodecTest {
                         new PromptSection("styleSheet", "[Style]", PromptSection.Origin.SYSTEM, List.of("b"))));
     }
 
-    // The snapshot keeps the frame's key, the call's own sections, the summary keys and the retry mark, and nothing
-    // of the frame itself.
+    // The snapshot keeps the frame's key, the call's own sections and the retry mark, and nothing of the frame itself.
     @Test
     void roundTrip_contextSnapshot() {
         final ContextSnapshot snapshot = context(true);
@@ -241,24 +231,10 @@ class JsonCodecTest {
                 Origin.RULE,
                 Gender.FEMALE,
                 Origin.BOOK,
-                true,
                 false,
                 "a note " + UK,
-                MeaningChoice.TRANSCRIBE_GLOSS,
                 null,
                 2);
-    }
-
-    private static LexiconEntry lexicon() {
-        return new LexiconEntry(
-                "p1",
-                "magic",
-                List.of(new LexiconEntry.Rendering("магія", 3), new LexiconEntry.Rendering("чари", 1)),
-                "магія",
-                "чари",
-                new LexiconEntry.Learned("магія", 2, 4),
-                RenderingOrigin.PERSON,
-                List.of("magics"));
     }
 
     private static RunRecord running() {
@@ -309,31 +285,15 @@ class JsonCodecTest {
                 true);
     }
 
-    // A chapter summary keeps its key, its place in the unit and its Ukrainian text exactly.
+    // A brief whose quality the AI model chooses keeps the mark, so the next start still chooses.
     @Test
-    void roundTrip_chapterSummary() {
-        final ChapterSummary summary =
-                new ChapterSummary("p1", "ch3.xhtml:14", "ch3.xhtml", 14, 22, "Марія й Тарас ідуть до міста.", "ab12");
+    void roundTrip_briefWithDialByModel_keepsTheMark() {
+        final BookBrief byModel = brief().withDialByModel(QualityDial.FAST);
 
-        final String json = codec.write(summary);
+        final BookBrief back = codec.read(codec.write(byModel), BookBrief.class);
 
-        assertThat(json).contains("\"chapterKey\":\"ch3.xhtml:14\"", "Марія й Тарас ідуть до міста.");
-        assertThat(codec.read(json, ChapterSummary.class)).isEqualTo(summary);
-    }
-
-    // The story shape and the forced switch come back as written, and so does a brief that holds neither.
-    @Test
-    void roundTrip_briefWithStoryShape() {
-        final BookBrief forced =
-                brief().withStoryShape(StoryShape.SEPARATE_STORIES).withChapterSummaries(true);
-        final BookBrief neither = brief().withStoryShape(null).withChapterSummaries(null);
-
-        final String json = codec.write(forced);
-
-        assertThat(json).contains("\"storyShape\":\"SEPARATE_STORIES\"", "\"chapterSummaries\":true");
-        assertThat(json).doesNotContain("summariesOn");
-        assertThat(codec.read(json, BookBrief.class)).isEqualTo(forced);
-        assertThat(codec.read(codec.write(neither), BookBrief.class)).isEqualTo(neither);
+        assertThat(back).isEqualTo(byModel);
+        assertThat(back.dialByModel()).isTrue();
     }
 
     // The person's overrides and a refusal scoped to one call kind come back as written.
@@ -354,21 +314,28 @@ class JsonCodecTest {
         assertThat(codec.read(json, ModelSettings.class)).isEqualTo(stored);
     }
 
-    // The Brief's policy keys, a lemma entry and the seconds per call kind come back as written.
+    // The Brief's likely marks, a lemma entry and the seconds per call kind come back as written.
     @Test
-    void roundTrip_lemmaEntryBriefKeysAndSecondsPerCall() {
-        final BookBrief declared = brief().withApostrophe("\u2019")
-                .withQuoteStyle(new QuoteStyle("\u00ab", "\u00bb", "\u201e", "\u201c"))
-                .withDefaultAddress(new Address(AddressForm.INFORMAL, AddressForm.FORMAL))
-                .withConventions(Map.of("hardG", "\u0433"))
-                .withLikely(Set.of(BriefField.GENRE));
+    void roundTrip_lemmaEntryBriefLikelyAndSecondsPerCall() {
+        final BookBrief declared = brief().withLikely(Set.of(BriefField.GENRE));
         final ModelSettings measured = modelSettings().withMeasuredSpeed(CallKind.DRAFT, 3.0, MeasuredFrom.TEST);
 
         assertThat(codec.read(codec.write(glossary()), GlossaryEntry.class)).isEqualTo(glossary());
         assertThat(codec.read(codec.write(declared), BookBrief.class)).isEqualTo(declared);
         final ModelSettings back = codec.read(codec.write(measured), ModelSettings.class);
-        assertThat(back.speedOf(CallKind.DRAFT)).hasValue(new MeasuredSpeed(3.0, MeasuredFrom.TEST));
+        assertThat(back.secondsPerCall()).containsEntry(CallKind.DRAFT, new MeasuredSpeed(3.0, MeasuredFrom.TEST));
         assertThat(back).isEqualTo(measured);
+    }
+
+    // A brief written before the apostrophe left the record is refused, which is why the fingerprint sets such a
+    // database aside before any record is read (design D26).
+    @Test
+    void decode_briefWrittenBeforeThisChange_isRefused() {
+        final String json = codec.write(brief());
+        final String old = json.replaceFirst("\\{", "{\"apostrophe\":\"\u2019\",");
+
+        assertThat(old).contains("\"apostrophe\"");
+        assertThatThrownBy(() -> codec.read(old, BookBrief.class)).isInstanceOf(RuntimeException.class);
     }
 
     private static ModelSettings modelSettings() {

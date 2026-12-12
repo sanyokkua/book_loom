@@ -4,11 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import ua.bookloom.ui.dialog.RecordingOpenAnotherBookPrompt.Asked;
 
 /**
- * Opening another book while a project is open asks "Open another book?" first and changes nothing of the open project
- * until the person chooses; no run is going here, so the answers only decide whether the first project is kept.
+ * Opening another book while a project is open opens it as a new project at once, without a question, and never
+ * removes the open project; no run is going here.
  */
 class ImportGuardTest extends ImportGuardTestBase {
 
@@ -17,31 +16,10 @@ class ImportGuardTest extends ImportGuardTestBase {
         openFirstBook();
     }
 
-    // IF the book opened before the question was answered, THEN a stray drop would already have replaced the project.
+    // IF the new book replaced the open project, THEN a stored translation would be gone without a word.
     @Test
-    void requestImport_projectOpen_asksOnceAndChangesNothing() {
+    void requestImport_projectOpen_opensTheBookOnceAndNeverRemovesTheOpenProject() {
         requestImport(DRACULA);
-
-        assertThat(prompt.asked()).containsExactly(new Asked(OPEN_NAME, "Dracula.epub", RunState.IDLE));
-        assertThat(projects.events()).containsExactly("import Frankenstein.epub");
-        assertThat(projects.removedProjects()).isEmpty();
-    }
-
-    @Test
-    void cancel_questionLeftUnanswered_changesNothingAndKeepsTheOpenBook() {
-        requestImport(DRACULA);
-
-        assertThat(projects.imports()).containsExactly(FRANKENSTEIN);
-        assertThat(shown()).isInstanceOf(ImportState.Detected.class);
-        assertThat(projects.closedProjects()).isEmpty();
-    }
-
-    // IF "Open as a new project" deleted the first project, THEN the safe primary choice would not be safe.
-    @Test
-    void openNew_answered_opensTheBookOnceAndNeverRemovesTheOpenProject() {
-        requestImport(DRACULA);
-
-        openNew();
 
         assertThat(projects.imports()).containsExactly(FRANKENSTEIN, DRACULA);
         assertThat(projects.removedProjects()).isEmpty();
@@ -51,28 +29,14 @@ class ImportGuardTest extends ImportGuardTestBase {
                         detected -> assertThat(detected.card().fileName()).isEqualTo("Dracula.epub"));
     }
 
+    // IF only the first drop went through, THEN a third book could never be opened beside the second.
     @Test
-    void replace_answered_opensTheBookThenRemovesTheOpenProject() {
+    void requestImport_twoBooksInTurn_opensEachAsANewProject() {
         requestImport(DRACULA);
-
-        replace();
-
-        assertThat(projects.removedProjects()).containsExactly("p1");
-        assertThat(projects.events()).containsSubsequence("import Dracula.epub", "remove p1");
-        assertThat(shown())
-                .isInstanceOfSatisfying(
-                        ImportState.Detected.class,
-                        detected -> assertThat(detected.card().fileName()).isEqualTo("Dracula.epub"));
-    }
-
-    // IF the answer were remembered, THEN the next drop would skip the question.
-    @Test
-    void requestImport_askedTwice_asksTwice() {
-        requestImport(DRACULA);
-        openNew();
 
         requestImport(FRANKENSTEIN);
 
-        assertThat(prompt.asked()).hasSize(2);
+        assertThat(projects.imports()).containsExactly(FRANKENSTEIN, DRACULA, FRANKENSTEIN);
+        assertThat(projects.removedProjects()).isEmpty();
     }
 }

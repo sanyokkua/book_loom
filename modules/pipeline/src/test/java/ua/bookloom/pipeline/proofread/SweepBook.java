@@ -7,8 +7,10 @@ import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.BookFormat;
+import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentStatus;
+import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
@@ -43,18 +45,55 @@ final class SweepBook {
         return new SweepBook(ReviewFixtures.epubChapters(directory, List.of(chapter(1, 10), chapter(2, 7))));
     }
 
+    /** A book of {@code chapters}, each a list of source paragraphs; the first paragraph of chapter 1 is {@code ch01.xhtml:0}. */
+    static SweepBook openWith(final Path directory, final List<List<String>> chapters) {
+        return new SweepBook(ReviewFixtures.epubChapters(directory, chapters));
+    }
+
     Desk desk() {
         return desk;
+    }
+
+    /** The opened book the sweep reads its sources from. */
+    Document document() {
+        return Objects.requireNonNull(desk.openProjects().get(desk.projectId()), "open book");
+    }
+
+    /** The document gate with the typography step, as the run builds it. */
+    GateFunction gate() {
+        return gate("uk");
+    }
+
+    GateFunction gate(final String language) {
+        return TypographyGate.around(GateFunction.of(desk.documents(), BookFormat.EPUB), language);
     }
 
     /** Runs the Proofread stage's code sweep over the book. */
     Result<TermSweep.Swept> sweep() {
         return new CodeSweep(desk.segments(), desk.deferrals(), desk.glossary())
-                .run(
-                        desk.projectId(),
-                        Objects.requireNonNull(desk.openProjects().get(desk.projectId()), "open book"),
-                        TypographyGate.around(GateFunction.of(desk.documents(), BookFormat.EPUB), "uk"),
-                        "uk");
+                .run(desk.projectId(), document(), gate(), "uk");
+    }
+
+    /** The consistency pass over this book's stores, its deferrals written to {@code deferrals}. */
+    ConsistencyPass pass(final DeferralRepository deferrals) {
+        return new ConsistencyPass(
+                desk.glossary(),
+                deferrals,
+                new CodeSweep(desk.segments(), deferrals, desk.glossary()),
+                new DialogueSweep(desk.segments(), new RevisionWriter(desk.segments(), deferrals)),
+                desk.projectId());
+    }
+
+    /** The book as the Proofread stage reads it now: an English-to-Ukrainian brief, the stored glossary. */
+    MarkList.Book markBook() {
+        return new MarkList.Book(
+                ProofreadFixtures.brief("en", "uk"),
+                document(),
+                ok(desk.glossary().all(desk.projectId())));
+    }
+
+    List<SegmentRecord> records() {
+        return ok(desk.segments().all(desk.projectId()));
     }
 
     GlossaryEntry character(
@@ -80,7 +119,7 @@ final class SweepBook {
     /** Changes an entry as the glossary service does: stores it, then records the TERM deferrals it leaves. */
     void change(final GlossaryEntry before, final GlossaryEntry after) {
         glossaryUpdate(after);
-        DeferralRegister.termChanged(before, after, ok(desk.segments().all(desk.projectId())))
+        DeferralRegister.termChanged(before, after, ok(desk.segments().all(desk.projectId())), null)
                 .forEach(this::recordDeferral);
     }
 
@@ -120,6 +159,14 @@ final class SweepBook {
                         .withUserTarget(plain, masked));
     }
 
+    /** Marks the segment reviewed as the person's Accept leaves it: ACCEPTED, reviewed, the machine text kept. */
+    void review(final String segmentId) {
+        ReviewFixtures.update(
+                desk,
+                segmentId,
+                record -> record.withStatus(SegmentStatus.ACCEPTED).withReviewed(true));
+    }
+
     void findings(final String segmentId, final List<ua.bookloom.api.project.QaFinding> findings) {
         ReviewFixtures.update(desk, segmentId, record -> record.withFindings(findings));
     }
@@ -136,7 +183,7 @@ final class SweepBook {
         return Objects.requireNonNull(result.data(), () -> "expected ok, got " + result.error());
     }
 
-    private Segment segment(final String segmentId) {
+    Segment segment(final String segmentId) {
         return Objects.requireNonNull(desk.openProjects().get(desk.projectId()), "open book").units().stream()
                 .flatMap(unit -> unit.segments().stream())
                 .filter(candidate -> candidate.id().equals(segmentId))

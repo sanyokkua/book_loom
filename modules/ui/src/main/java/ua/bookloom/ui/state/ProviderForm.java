@@ -273,12 +273,6 @@ public final class ProviderForm {
         return canUseThis.getReadOnlyProperty();
     }
 
-    /** Makes the open provider and its typed model current; ignored unless {@link #canUseThis()} and not saving. */
-    public void useThis(final Runnable then) {
-        Objects.requireNonNull(then, "then");
-        useThis(viewModel.editedProviderId().get(), draft.get().model().strip(), then);
-    }
-
     /** Makes a provider chosen earlier current even if another row was opened since. */
     public void useThis(final String providerId, final String model, final Runnable then) {
         Objects.requireNonNull(providerId, "providerId");

@@ -4,7 +4,7 @@ import ua.bookloom.api.pipeline.CallKind;
 
 /**
  * The three calls of a segment's draft, each one call kind. It is narrower than {@link CallKind} so the
- * translator's exhaustive switch over it never grows when another call (pre-scan, summary, revision) is added.
+ * translator's exhaustive switch over it never grows when another call (pre-scan, revision) is added.
  */
 public enum DraftStep {
 

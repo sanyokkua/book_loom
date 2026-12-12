@@ -33,7 +33,8 @@ import ua.bookloom.ui.state.StepEntry;
 final class ProgressStepList extends VBox {
 
     private static final double SPACING = 8;
-    private static final double ROW_HEIGHT = 44;
+    // Also the row height of the live card's Prepare list, which draws the same two-line step cells.
+    static final double ROW_HEIGHT = 44;
     private static final double LIST_BORDER = 2;
     private static final Set<KeyCode> CHOOSING_KEYS = Set.of(
             KeyCode.UP, KeyCode.DOWN, KeyCode.HOME, KeyCode.END, KeyCode.PAGE_UP, KeyCode.PAGE_DOWN, KeyCode.SPACE);
@@ -130,6 +131,7 @@ final class ProgressStepList extends VBox {
 
     private void wireSelection() {
         list.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> personChoosing());
+        list.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> personChoosing());
         list.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (CHOOSING_KEYS.contains(event.getCode())) {
                 personChoosing();
@@ -146,7 +148,8 @@ final class ProgressStepList extends VBox {
         show(model.selected().get());
     }
 
-    // The flag spans the dispatch of the press, during which the list's own handlers select the row.
+    // The flag spans the dispatch of the press, or of the release: a cell selects on the release when the press was
+    // synthesized (touch) or hit the row already chosen, and by then the press's flag has been cleared.
     private void personChoosing() {
         personGesture = true;
         Platform.runLater(() -> personGesture = false);

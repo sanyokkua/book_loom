@@ -35,6 +35,11 @@ class TranslationJobAddressMixTest {
     private static final String MIXED = "«Ти втомилася, Нелл. Сядьте, Вам треба відпочити, а я принесу Вам чаю.»";
     private static final String RIGHT = "«Ти втомилася, Нелл. Сядь, тобі треба відпочити, а я принесу тобі чаю.»";
 
+    // The consistency pass gives a book of one speech the Ukrainian default, dash speech, when the Translate stage
+    // ends.
+    private static final String RIGHT_STORED =
+            "— Ти втомилася, Нелл. Сядь, тобі треба відпочити, а я принесу тобі чаю.";
+
     @TempDir
     private Path tempDir;
 
@@ -53,7 +58,7 @@ class TranslationJobAddressMixTest {
         assertThat(userMessage(model.requests().getLast())).contains("Вам").contains("Ти");
         assertThat(stored(project, "Book.txt:0"))
                 .extracting(SegmentRecord::status, SegmentRecord::path, SegmentRecord::machineTarget)
-                .containsExactly(SegmentStatus.ACCEPTED, SegmentPath.REPAIRED, RIGHT);
+                .containsExactly(SegmentStatus.ACCEPTED, SegmentPath.REPAIRED, RIGHT_STORED);
         assertThat(stored(project, "Book.txt:0").findings())
                 .extracting(QaFinding::raisedBy)
                 .doesNotContain("address-mix");

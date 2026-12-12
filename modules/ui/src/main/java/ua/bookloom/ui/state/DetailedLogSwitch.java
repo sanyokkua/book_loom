@@ -114,6 +114,7 @@ public final class DetailedLogSwitch {
     }
 
     /** {@return whether the marker has been read} */
+    // test seam: lets a test wait until the stored switch has loaded
     public ReadOnlyBooleanProperty loadedProperty() {
         return loaded;
     }

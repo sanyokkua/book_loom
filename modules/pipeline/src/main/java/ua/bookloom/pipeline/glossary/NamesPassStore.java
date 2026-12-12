@@ -1,142 +1,81 @@
 package ua.bookloom.pipeline.glossary;
 
-import static ua.bookloom.util.contract.ArgNames.ERROR;
-
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
-import ua.bookloom.api.persistence.DeferralRepository;
-import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
+import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.pipeline.EntryChanges;
+import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
+import ua.bookloom.api.project.NamesCommit;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.project.OpenProjects;
 import ua.bookloom.pipeline.proofread.DeferralRegister;
 
 /**
- * Writes what the names pass decided into the stored tables (15i.N8, 15i review): the glossary's removals, changes and
- * additions, then the lexicon's, as one step. A rendering the pass changes on an entry it leaves locked, over segments
- * already decided, leaves the deferrals the person's own edit does ({@link DeferralRegister#changed}), so the
- * Proofread stage finds them. A write that fails half-way puts both tables back as they were before the step and returns its
- * error; the in-memory stores make that restore exact.
+ * Writes what the names pass decided into the stored glossary (15i.N8, 15i review): its removals, changes and
+ * additions, the deferrals a rendering changed on an entry over segments already decided leaves, as the person's own
+ * edit does ({@link DeferralRegister#changed}) so the Proofread stage finds them, and the mark that the step finished
+ * — as one all-or-nothing commit ({@link CheckpointPort#commitNames}), so a failure or a crash never leaves half a
+ * glossary behind.
  */
 @Slf4j
 @RequiredArgsConstructor
 final class NamesPassStore {
 
-    private final GlossaryRepository glossary;
-    private final LexiconRepository lexicon;
+    private final CheckpointPort checkpoint;
     private final SegmentRepository segments;
-    private final DeferralRepository deferrals;
     private final OpenProjects openProjects;
     private final @Nullable String targetLanguage;
 
     /**
-     * Writes both tables' changes, or none of them.
+     * Writes the glossary's changes and the mark, or none of them.
      *
      * @param projectId the project; never null
      * @param names the glossary's changes against its stored state; never null
-     * @param terms the lexicon's changes against its stored state; never null
-     * @return {@code true} once written; or the first failed write's or read's error, both tables restored
+     * @return {@code true} once written; or the failed read's or commit's error, with nothing written
      */
-    Result<Boolean> store(
-            final String projectId, final EntryChanges<GlossaryEntry> names, final EntryChanges<LexiconEntry> terms) {
+    Result<Boolean> store(final String projectId, final EntryChanges<GlossaryEntry> names) {
         Objects.requireNonNull(projectId, "projectId");
-        final Result<List<GlossaryEntry>> namesBefore = glossary.all(projectId);
-        final Result<List<LexiconEntry>> termsBefore = lexicon.all(projectId);
         final Result<List<SegmentRecord>> decided = segments.all(projectId);
-        for (final Result<?> read : List.of(namesBefore, termsBefore, decided)) {
-            if (read.isErr()) {
-                return Result.err(Objects.requireNonNull(read.error(), ERROR));
-            }
+        if (decided.isErr()) {
+            return Result.err(Objects.requireNonNull(decided.error(), "error"));
         }
+        final NamesCommit commit = commitOf(projectId, names, Objects.requireNonNull(decided.data(), "decided"));
         log.debug(
-                "Names pass store project={} names changed={} terms changed={}",
+                "Names pass store project={} removed={} changed={} added={} deferrals={}",
                 projectId,
-                names.changed().size(),
-                terms.changed().size());
-        final Result<Boolean> stored = storeNames(projectId, names, Objects.requireNonNull(decided.data(), "decided"))
-                .flatMap(done -> storeTerms(projectId, terms));
-        if (stored.isErr()) {
-            log.warn("Names pass store project={} failed half-way: both tables restored", projectId);
-            restore(projectId, Objects.requireNonNull(namesBefore.data()), Objects.requireNonNull(termsBefore.data()));
+                commit.removedEntryIds().size(),
+                commit.changed().size(),
+                commit.added().size(),
+                commit.deferrals().size());
+        final Result<Integer> committed = checkpoint.commitNames(commit);
+        if (committed.isErr()) {
+            log.warn(
+                    "Names pass store project={} refused code={}: nothing written",
+                    projectId,
+                    Objects.requireNonNull(committed.error(), "error").code());
         }
-        return stored;
+        return committed.map(written -> true);
     }
 
-    private Result<Boolean> storeNames(
+    private NamesCommit commitOf(
             final String projectId, final EntryChanges<GlossaryEntry> names, final List<SegmentRecord> decided) {
-        for (final EntryChanges.Removal<GlossaryEntry> removal : names.removed()) {
-            final Result<Boolean> done =
-                    glossary.remove(projectId, removal.entry().id());
-            if (done.isErr()) {
-                return done;
-            }
-        }
+        final List<Deferral> deferrals = new ArrayList<>();
         for (final EntryChanges.Change<GlossaryEntry> change : names.changed()) {
-            final Result<Boolean> done =
-                    glossary.update(change.after()).flatMap(stored -> deferred(change.before(), stored, decided));
-            if (done.isErr()) {
-                return done;
-            }
+            deferrals.addAll(
+                    TermChanges.deferralsOf(openProjects, change.before(), change.after(), decided, targetLanguage));
         }
-        for (final GlossaryEntry added : names.added()) {
-            final Result<GlossaryEntry> done = glossary.add(added);
-            if (done.isErr()) {
-                return Result.err(Objects.requireNonNull(done.error(), ERROR));
-            }
-        }
-        return Result.ok(true);
-    }
-
-    // The same deferrals the glossary service records for the person's edit.
-    private Result<Boolean> deferred(
-            final GlossaryEntry before, final GlossaryEntry after, final List<SegmentRecord> decided) {
-        return TermChanges.defer(deferrals, openProjects, before, after, decided, targetLanguage)
-                .map(added -> true);
-    }
-
-    private Result<Boolean> storeTerms(final String projectId, final EntryChanges<LexiconEntry> terms) {
-        for (final EntryChanges.Removal<LexiconEntry> removal : terms.removed()) {
-            final Result<Boolean> done =
-                    lexicon.remove(projectId, removal.entry().term());
-            if (done.isErr()) {
-                return done;
-            }
-        }
-        final List<LexiconEntry> written = new ArrayList<>();
-        terms.changed().forEach(change -> written.add(change.after()));
-        written.addAll(terms.added());
-        for (final LexiconEntry entry : written) {
-            final Result<LexiconEntry> done = lexicon.put(entry);
-            if (done.isErr()) {
-                return Result.err(Objects.requireNonNull(done.error(), ERROR));
-            }
-        }
-        return Result.ok(true);
-    }
-
-    // Best effort: every entry the step left that was not there goes, every one that was is written back as it was.
-    private void restore(final String projectId, final List<GlossaryEntry> names, final List<LexiconEntry> terms) {
-        GlossaryRestore.restore(glossary, projectId, names);
-        final Set<String> keys = new HashSet<>();
-        terms.forEach(entry -> keys.add(LexiconEntry.keyOf(entry.term())));
-        final List<LexiconEntry> held = lexicon.all(projectId).data();
-        if (held != null) {
-            held.stream()
-                    .filter(entry -> !keys.contains(LexiconEntry.keyOf(entry.term())))
-                    .forEach(entry -> lexicon.remove(projectId, entry.term()));
-        }
-        terms.forEach(lexicon::put);
-        log.debug("Names pass store project={} restored {} names and {} terms", projectId, names.size(), terms.size());
+        return new NamesCommit(
+                projectId,
+                names.removed().stream().map(removal -> removal.entry().id()).toList(),
+                names.changed().stream().map(EntryChanges.Change::after).toList(),
+                names.added(),
+                deferrals);
     }
 }

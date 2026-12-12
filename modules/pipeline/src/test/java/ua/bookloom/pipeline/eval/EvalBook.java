@@ -16,10 +16,8 @@ import ua.bookloom.api.document.Unit;
 import ua.bookloom.api.document.UnitRole;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.pipeline.context.AcceptedTargets;
 import ua.bookloom.pipeline.context.BookMap;
 import ua.bookloom.pipeline.context.BookRules;
@@ -49,7 +47,6 @@ record EvalBook(List<Segment> chunk, AcceptedTargets accepted, TranslatePlanner 
             final EvalProject.Setup setup,
             final BookBrief brief,
             final GlossaryRepository glossary,
-            final LexiconRepository lexicon,
             final int window,
             final PromptTemplates templates) {
         final List<EvalContext.Pair> preceding = setup.context().preceding();
@@ -77,7 +74,7 @@ record EvalBook(List<Segment> chunk, AcceptedTargets accepted, TranslatePlanner 
         return new EvalBook(
                 chunk,
                 id -> Result.ok(Optional.ofNullable(targets.get(id))),
-                planner(brief, document, glossary, lexicon, window, templates));
+                planner(brief, document, glossary, window, templates));
     }
 
     // The run's frame is built at Start from the brief, the book and the map as it stands, as a run builds it.
@@ -85,13 +82,10 @@ record EvalBook(List<Segment> chunk, AcceptedTargets accepted, TranslatePlanner 
             final BookBrief brief,
             final Document document,
             final GlossaryRepository glossary,
-            final LexiconRepository lexicon,
             final int window,
             final PromptTemplates templates) {
         final List<GlossaryEntry> entries =
                 Objects.requireNonNull(glossary.all(PROJECT).data(), "glossary");
-        final List<LexiconEntry> terms =
-                Objects.requireNonNull(lexicon.all(PROJECT).data(), "lexicon");
         final ModelProfile profile = ModelProfile.defaults();
         final RunFrame frame = Objects.requireNonNull(
                 new RunFrames(templates, new BookRules(templates.languageRules()))
@@ -101,17 +95,10 @@ record EvalBook(List<Segment> chunk, AcceptedTargets accepted, TranslatePlanner 
                                 BookIndex.of(document),
                                 ChapterBoundaries.of(
                                         document, IndexTestBooks.navigation(document), brief.sourceLanguage()),
-                                BookMap.of(entries, terms, brief, document.units()),
+                                new BookMap(entries),
                                 profile)
                         .data(),
                 "run frame");
-        return new TranslatePlanner(
-                new ContextBuilder(templates),
-                frame,
-                profile,
-                () -> window,
-                document.units(),
-                () -> Result.ok(List.of()),
-                brief::summariesOn);
+        return new TranslatePlanner(new ContextBuilder(templates), frame, profile, () -> window, document.units());
     }
 }

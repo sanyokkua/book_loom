@@ -119,8 +119,12 @@ class TranslationRunnerSpeedTest extends RunnerTestBase {
 
         final var row =
                 store.stored(SELECTION.providerId(), SELECTION.modelId()).orElseThrow();
-        assertThat(row.speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(8.0);
-        assertThat(row.speedOf(CallKind.DRAFT).map(MeasuredSpeed::from)).hasValue(MeasuredFrom.RUN);
+        assertThat(row.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(8.0);
+        assertThat(row.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::from)
+                .isEqualTo(MeasuredFrom.RUN);
     }
 
     /** A ledger that keeps every record, for the run to read its own calls from. */
@@ -151,7 +155,7 @@ class TranslationRunnerSpeedTest extends RunnerTestBase {
         final ModelSpeeds speeds = new ModelSpeeds();
         final ModelSpeedRecorder recorder = new ModelSpeedRecorder(store, speeds, executor);
         final ListLedger ledger = new ListLedger();
-        ledger.record(new CallRecord(CallKind.CHAPTER_SUMMARY, null, Duration.ofSeconds(50), null, null));
+        ledger.record(new CallRecord(CallKind.FILE_NAME, null, Duration.ofSeconds(50), null, null));
         runner = new TranslationRunner(
                 mirror, executor, ticks, desk, clock, RunSpeedSink.NONE, new MeasuredCalls(ledger, store, recorder));
         startJob();
@@ -164,9 +168,9 @@ class TranslationRunnerSpeedTest extends RunnerTestBase {
 
         final var row =
                 store.stored(SELECTION.providerId(), SELECTION.modelId()).orElseThrow();
-        assertThat(row.speedOf(CallKind.PROOFREAD)).hasValue(new MeasuredSpeed(6.0, MeasuredFrom.RUN));
-        assertThat(row.speedOf(CallKind.CHAPTER_SUMMARY)).isEmpty();
-        assertThat(row.speedOf(CallKind.DRAFT)).hasValue(new MeasuredSpeed(3.0, MeasuredFrom.TEST));
+        assertThat(row.secondsPerCall()).containsEntry(CallKind.PROOFREAD, new MeasuredSpeed(6.0, MeasuredFrom.RUN));
+        assertThat(row.secondsPerCall()).doesNotContainKey(CallKind.FILE_NAME);
+        assertThat(row.secondsPerCall()).containsEntry(CallKind.DRAFT, new MeasuredSpeed(3.0, MeasuredFrom.TEST));
     }
 
     private static void waitForRevision(final ModelSpeeds speeds) throws TimeoutException {

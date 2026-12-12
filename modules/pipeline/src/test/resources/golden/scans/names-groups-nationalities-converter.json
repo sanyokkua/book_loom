@@ -27,13 +27,6 @@
     "firstSentence" : "In the market the Guildsmen kept to their own side of the square.",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ ],
-  "frequentWords" : [ {
-    "term" : "guild",
-    "count" : 8,
-    "firstSentence" : "She carried one letter and one rule from the guild.",
-    "aliases" : [ ]
-  } ],
   "windows" : {
     "Tamsin" : {
       "count" : 13,
@@ -81,13 +74,6 @@
       "examples" : [ "Tamsin crossed the border into Velar on the last day of autumn." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Tamsin",
-    "mentions" : 13
-  }, {
-    "term" : "Velar",
-    "mentions" : 1
-  } ],
   "pronouns" : {
     "Tamsin" : {
       "female" : [ "she", "she", "she" ],

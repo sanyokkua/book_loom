@@ -7,13 +7,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TitledPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -23,6 +28,7 @@ import ua.bookloom.api.llm.ChatRole;
 import ua.bookloom.api.pipeline.PromptSection;
 import ua.bookloom.ui.FxTestBase;
 import ua.bookloom.ui.LiveCallFixtures;
+import ua.bookloom.ui.Theme;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.TooltipProbe;
 import ua.bookloom.ui.i18n.Messages;
@@ -289,6 +295,71 @@ class PromptViewTest extends FxTestBase {
 
         assertThat(view.plainText()).isEqualTo("== User message ==\n\nitemTokens\n1: ⟦g1⟧");
         assertThat(texts(view, ".prompt-plain")).containsExactly("1: ⟦g1⟧");
+    }
+
+    private static final String LONG_LINE = "word ".repeat(80).strip() + "s";
+    private static final double NARROW = 360;
+    private static final double TALL = 900;
+
+    static Stream<Arguments> longLines() {
+        return Stream.of(
+                Arguments.of("characters", List.of(LONG_LINE, LONG_LINE, LONG_LINE), ".prompt-plain"),
+                Arguments.of("styleSheet", List.of(LONG_LINE, LONG_LINE, LONG_LINE), ".prompt-bullet"),
+                Arguments.of(
+                        "precedingPairs",
+                        List.of("Source: " + LONG_LINE, "Translation: " + LONG_LINE),
+                        ".parsed-cell"));
+    }
+
+    // IF the text were laid out at the box's width with the scroll bar standing over it, THEN the end of each line
+    // would be cut ("…from English ir"); every line wraps inside the visible width and no word is cut off.
+    @ParameterizedTest
+    @MethodSource("longLines")
+    void text_lineOf400Characters_wrapsAndShowsNoHorizontalBar(
+            final String slot, final List<String> lines, final String selector) {
+        final PromptView view = ThemeTestSupport.onFx(() -> {
+            final PromptView shown = new PromptView("prompt", messages, text -> {});
+            shown.show(List.of(new PromptSection(slot, "[Heading]", PromptSection.Origin.USER, lines)));
+            shown.setExpanded(true);
+            final Scene scene = new Scene(shown, NARROW, TALL);
+            scene.getStylesheets().add(Theme.stylesheet());
+            shown.applyCss();
+            shown.layout();
+            return shown;
+        });
+
+        ThemeTestSupport.onFx(() -> {
+            assertWrapsInsideTheViewport(view, selector);
+            return null;
+        });
+    }
+
+    private static void assertWrapsInsideTheViewport(final PromptView view, final String selector) {
+        final ScrollHost host = ScrollHost.around(view.lookup(selector)).orElseThrow();
+        final Node viewport = host.lookup(".viewport");
+        final Bounds visible = viewport.localToScene(viewport.getBoundsInLocal());
+        assertThat(host.lookupAll(".scroll-bar").stream()
+                        .map(ScrollBar.class::cast)
+                        .filter(bar -> bar.getOrientation() == Orientation.HORIZONTAL)
+                        .filter(Node::isVisible))
+                .isEmpty();
+        assertThat(host.lookupAll(".scroll-bar").stream()
+                        .map(ScrollBar.class::cast)
+                        .filter(bar -> bar.getOrientation() == Orientation.VERTICAL)
+                        .anyMatch(Node::isVisible))
+                .as("the text scrolls under a vertical bar")
+                .isTrue();
+        assertThat(view.lookupAll(selector)).isNotEmpty().allSatisfy(node -> {
+            final Label label = (Label) node;
+            final Bounds drawn = label.localToScene(label.getBoundsInLocal());
+            assertThat(drawn.getMaxX()).as("right edge").isLessThanOrEqualTo(visible.getMaxX() + 0.5);
+            assertThat(label.getHeight())
+                    .as("wrapped")
+                    .isGreaterThan(2 * label.getFont().getSize());
+            assertThat(((Text) label.lookup(".text")).getText())
+                    .as("shown whole")
+                    .isEqualTo(label.getText());
+        });
     }
 
     // IF the view and its Copy carried no hover explanation, THEN a person could not learn what they hold.

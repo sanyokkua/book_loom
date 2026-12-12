@@ -1,19 +1,25 @@
 package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ComboBoxBase;
+import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TextInputControl;
 import org.controlsfx.control.ToggleSwitch;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import ua.bookloom.ui.MemorySettings;
 import ua.bookloom.ui.ScriptedChatModelFactory;
+import ua.bookloom.ui.TextLines;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.state.SettingsViewModel;
@@ -128,4 +134,109 @@ class SettingsGenerationScreenTest extends SettingsScreenTestBase {
                         "marked and doubtful windows",
                         "marked and doubtful windows, then the whole book re-read");
     }
+
+    private Label label(final String id) {
+        return (Label) required(id);
+    }
+
+    private static final List<String> DIALS = List.of("fast", "balanced", "max");
+    private static final List<String> ROWS = List.of("repair", "proofread", "extra");
+
+    // IF the answer columns kept their narrow shares, THEN the longest English answer would take seven lines (it took 7
+    // before).
+    @Test
+    void qualityTable_englishAt1440_noAnswerCellHasMoreThanThreeLines() throws TimeoutException {
+        resizeScene(1440, 700);
+        openGeneration();
+
+        final List<Integer> lines = ROWS.stream()
+                .flatMap(row -> DIALS.stream().map(dial -> "generation-quality-" + row + "-" + dial))
+                .map(id -> TextLines.of(label(id)))
+                .toList();
+
+        assertThat(lines).allSatisfy(count -> assertThat(count).isLessThanOrEqualTo(MOST_LINES));
+    }
+
+    // IF the row name were wider than an answer, THEN the table would read as a list with a heavy first column.
+    @ParameterizedTest
+    @ValueSource(strings = {"fast", "balanced", "max"})
+    void qualityTable_everyRow_answerColumnsAreAtLeastAsWideAsTheRowName(final String dial) throws TimeoutException {
+        resizeScene(1440, 700);
+        openGeneration();
+
+        assertThat(ROWS)
+                .allSatisfy(row -> assertThat(sceneBounds("generation-quality-" + row + "-" + dial)
+                                .getWidth())
+                        .isGreaterThanOrEqualTo(
+                                sceneBounds("generation-quality-label-" + row).getWidth() - 0.5));
+    }
+
+    // IF the rows had no line between them, THEN the three-line answers would run into each other.
+    @Test
+    void qualityTable_everyRowButTheLast_hasADividerUnderEachCell() throws TimeoutException {
+        openGeneration();
+
+        final List<String> cells = List.of("repair", "proofread").stream()
+                .flatMap(row -> java.util.stream.Stream.concat(
+                        java.util.stream.Stream.of("generation-quality-label-" + row),
+                        DIALS.stream().map(dial -> "generation-quality-" + row + "-" + dial)))
+                .toList();
+        assertThat(cells)
+                .allSatisfy(id -> assertThat(ThemeTestSupport.onFx(() -> label(id)
+                                .getBorder()
+                                .getStrokes()
+                                .getFirst()
+                                .getWidths()
+                                .getBottom()))
+                        .isEqualTo(1.0));
+    }
+
+    // IF each cell were only as tall as its own words, THEN the dividers of one row would stand at different heights
+    // (seen in the packaged app at 1024 px, 2026-12-08).
+    @ParameterizedTest
+    @ValueSource(strings = {"repair", "proofread", "extra"})
+    void qualityTable_eachRow_cellsEndAtOneHeight(final String row) throws TimeoutException {
+        resizeScene(1024, 700);
+        openGeneration();
+        final double labelBottom =
+                sceneBounds("generation-quality-label-" + row).getMaxY();
+
+        assertThat(DIALS)
+                .allSatisfy(dial -> assertThat(sceneBounds("generation-quality-" + row + "-" + dial)
+                                .getMaxY())
+                        .isCloseTo(labelBottom, within(0.5)));
+    }
+
+    // IF the key kept the width of its unwrapped words, THEN a long Ukrainian key would push its value right of the
+    // others (S-07).
+    @Test
+    void timeLimits_ukrainian_valuesStartAtOneX() throws TimeoutException {
+        useLocale(Locale.forLanguageTag("uk"));
+        resizeScene(1440, 700);
+        openGeneration();
+
+        final List<Label> values = List.of("helper", "draft", "silence", "tries").stream()
+                .map(name -> label("generation-limit-" + name))
+                .toList();
+        final double first = sceneBounds("generation-limit-helper").getMinX();
+
+        assertThat(values)
+                .allSatisfy(value ->
+                        assertThat(sceneBounds(value.getId()).getMinX()).isCloseTo(first, within(0.5)));
+        assertThat(values)
+                .allSatisfy(value -> assertThat(ThemeTestSupport.onFx(() ->
+                                value.localToScene(0, value.getBaselineOffset()).getY()))
+                        .isCloseTo(
+                                ThemeTestSupport.onFx(() -> keyOf(value)
+                                        .localToScene(0, keyOf(value).getBaselineOffset())
+                                        .getY()),
+                                within(0.1)));
+    }
+
+    private static Label keyOf(final Label value) {
+        return (Label)
+                ((javafx.scene.layout.HBox) value.getParent()).getChildren().getFirst();
+    }
+
+    private static final int MOST_LINES = 3;
 }

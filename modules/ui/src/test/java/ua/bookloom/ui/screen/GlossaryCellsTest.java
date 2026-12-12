@@ -12,9 +12,13 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
+import ua.bookloom.api.project.NameKnowledge;
+import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.BookFixtures;
 import ua.bookloom.ui.ThemeTestSupport;
@@ -30,13 +34,25 @@ class GlossaryCellsTest extends TranslatingScreenTestBase {
             GlossaryEntry.of("e1", "p1", "Victor", null, TermType.CHARACTER, Gender.UNKNOWN, false);
 
     private void showGlossary() throws Exception {
+        showGlossary(VICTOR);
+    }
+
+    private void showGlossary(final GlossaryEntry... entries) throws Exception {
         projects.on(BOOK, Result.ok(BookFixtures.frankensteinImport()));
         openImport();
         openBook(BOOK);
         chooseTarget();
-        glossary.willAnswer(Result.ok(List.of(VICTOR)));
+        glossary.willAnswer(Result.ok(List.of(entries)));
         onFx(() -> shell.activate(ViewNames.IMPORT));
         onFx(() -> shell.activate(ViewNames.NAMES_STYLE));
+    }
+
+    private Label genderLabel() {
+        return required("names-style-table").lookupAll(".glossary-choice").stream()
+                .map(node -> (Label) node)
+                .filter(label -> label.getText().contains("male"))
+                .findFirst()
+                .orElseThrow();
     }
 
     private Label typeLabel() {
@@ -130,5 +146,35 @@ class GlossaryCellsTest extends TranslatingScreenTestBase {
 
         assertThat(target.getTooltip()).isNotNull();
         assertThat(target.getTooltip().getText()).isEqualTo(target.getAccessibleHelp());
+    }
+
+    // IF a book-proved gender kept the old rule wording, THEN the cell and its explanation would name an origin no
+    // rule writes any more.
+    @Test
+    void genderCell_bookGender_readsMaleBook_andNeverRule() throws Exception {
+        showGlossary(GlossaryBookMapScreenTest.withKnowledge(
+                GlossaryEntry.of("e1", "p1", "Victor", null, TermType.CHARACTER, Gender.UNKNOWN, false)
+                        .withGenderFrom(Gender.MALE, Origin.BOOK),
+                new NameKnowledge(Gender.FEMALE, TermType.CHARACTER, null, 0.9)));
+
+        final Label shown = ThemeTestSupport.onFx(this::genderLabel);
+
+        assertThat(shown.getText()).isEqualTo("male · book");
+        assertThat(shown.getAccessibleHelp()).contains("person (you set it)").doesNotContain("rule");
+    }
+
+    // IF a carried-over RULE gender or a model guess read as anything but a guess, THEN the person would take it for a
+    // fact; the model's disagreement is no longer shown.
+    @ParameterizedTest
+    @CsvSource({"LIKELY,FEMALE,female · likely", "RULE,MALE,male · likely"})
+    void genderCell_likelyGender_readsLikely(final Origin origin, final Gender held, final String expected)
+            throws Exception {
+        final GlossaryEntry entry = GlossaryEntry.of(
+                        "e1", "p1", "Victor", null, TermType.CHARACTER, Gender.UNKNOWN, false)
+                .withGenderFrom(held, origin);
+        showGlossary(GlossaryBookMapScreenTest.withKnowledge(
+                entry, new NameKnowledge(Gender.FEMALE, TermType.CHARACTER, null, 0.9)));
+
+        assertThat(ThemeTestSupport.onFx(() -> genderLabel().getText())).isEqualTo(expected);
     }
 }

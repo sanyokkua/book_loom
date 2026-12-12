@@ -31,24 +31,6 @@ import ua.bookloom.pipeline.qa.LockedRendering;
 public final class ProtectedSpans {
 
     /**
-     * Masks one segment.
-     *
-     * @param segment the segment whose masked text is protected; never null
-     * @param sourceLanguage the run's source language tag, or {@code null} for Auto — then a marked run is kept only
-     *     when it is written in a script other than the one the segment is mostly written in
-     * @param policy the foreign-passage policy; only {@link ForeignPassagePolicy#KEEP} keeps a run
-     * @param glossary every glossary entry; only locked ones with a non-blank target are hidden
-     * @return the text to show the model, the spans to restore and the locked terms present
-     */
-    public static ProtectedMask mask(
-            final Segment segment,
-            @Nullable final String sourceLanguage,
-            final ForeignPassagePolicy policy,
-            final List<GlossaryEntry> glossary) {
-        return mask(segment, sourceLanguage, null, null, policy, glossary);
-    }
-
-    /**
      * Masks one segment of a book whose majority script is known, which decides the foreign runs when there is no
      * source language.
      *

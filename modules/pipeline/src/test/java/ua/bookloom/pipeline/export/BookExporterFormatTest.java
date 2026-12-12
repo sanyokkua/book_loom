@@ -51,8 +51,9 @@ class BookExporterFormatTest {
                 opened, SegmentStatus.ACCEPTED, Objects.requireNonNull(restored.data(), "restored target"));
         assertThat(documents.close(opened).data()).isTrue();
 
-        final Result<Path> result = new BookExporter(documents)
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(firstMatch(zipEntry(destination, "OEBPS/ch0.xhtml"), "<p>.*?</p>"))
@@ -73,8 +74,9 @@ class BookExporterFormatTest {
         final Document decided = opened(documents, source);
         assertThat(documents.close(decided).data()).isTrue();
 
-        final Result<Path> result = new BookExporter(documents)
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         final String exportedXml = Files.readString(destination);
         assertThat(result.data()).isEqualTo(destination);
@@ -94,8 +96,9 @@ class BookExporterFormatTest {
         final Document decided = onlyDecision(opened, SegmentStatus.FLAGGED, null);
         assertThat(documents.close(opened).data()).isTrue();
 
-        final Result<Path> result = new BookExporter(documents)
-                .export(request(source, destination, true), sourceOrder(decided), () -> false);
+        final Result<Path> result = new BookExporter(documents, ExportMoveOperation.nio())
+                .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(Files.readString(destination)).isEqualTo("He opened the *old* door.");
@@ -112,25 +115,13 @@ class BookExporterFormatTest {
         final BookExporterTestSupport.RecordingDocumentPort port =
                 new BookExporterTestSupport.RecordingDocumentPort(documents);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(decided), () -> false);
-
-        assertThat(result.data()).isEqualTo(destination);
+        assertThat(new BookExporter(port, ExportMoveOperation.nio())
+                        .exportReporting(request(source, destination, true), sourceOrder(decided), () -> false)
+                        .map(BookExporter.Exported::path)
+                        .data())
+                .isEqualTo(destination);
         assertThat(port.openedDocuments()).hasSize(2);
-        assertThat(port.writtenDocuments()).singleElement().satisfies(written -> {
-            final Document fresh = port.openedDocuments().getFirst();
-            assertThat(written.id()).isEqualTo(fresh.id()).isNotEqualTo(decided.id());
-            assertThat(written.units().getFirst().skeleton())
-                    .isSameAs(fresh.units().getFirst().skeleton());
-            assertThat(written.units().getFirst().segments().getFirst().anchor())
-                    .isSameAs(fresh.units().getFirst().segments().getFirst().anchor());
-            assertThat(written.units().getFirst().segments().getFirst().id())
-                    .isEqualTo(decided.units().getFirst().segments().getFirst().id());
-            assertThat(written.units().getFirst().segments().getFirst().status())
-                    .isEqualTo(SegmentStatus.ACCEPTED);
-            assertThat(written.units().getFirst().segments().getFirst().targetInner())
-                    .isEqualTo("Вітаю.");
-        });
+        assertThat(port.writtenDocuments()).singleElement().satisfies(written -> assertGrafted(written, port, decided));
         assertThat(port.openedDocuments())
                 .allSatisfy(
                         document -> assertThat(documents.close(document).data()).isFalse());
@@ -150,8 +141,9 @@ class BookExporterFormatTest {
         final BookExporterTestSupport.RecordingDocumentPort port =
                 new BookExporterTestSupport.RecordingDocumentPort(documents);
 
-        final Result<Path> result =
-                new BookExporter(port).export(request(source, destination, true), sourceOrder(reversed), () -> false);
+        final Result<Path> result = new BookExporter(port, ExportMoveOperation.nio())
+                .exportReporting(request(source, destination, true), sourceOrder(reversed), () -> false)
+                .map(BookExporter.Exported::path);
 
         assertThat(result.data()).isEqualTo(destination);
         assertThat(port.writtenDocuments().getFirst().units().getFirst().segments())
@@ -170,5 +162,20 @@ class BookExporterFormatTest {
 
     private static ExportPlan request(final Path source, final Path destination, final boolean overwrite) {
         return new ExportPlan(source, destination, null, "uk", overwrite);
+    }
+
+    private static void assertGrafted(
+            final Document written, final BookExporterTestSupport.RecordingDocumentPort port, final Document decided) {
+        final Document fresh = port.openedDocuments().getFirst();
+        assertThat(written.id()).isEqualTo(fresh.id()).isNotEqualTo(decided.id());
+        assertThat(written.units().getFirst().skeleton())
+                .isSameAs(fresh.units().getFirst().skeleton());
+        final Segment segment = written.units().getFirst().segments().getFirst();
+        assertThat(segment.anchor())
+                .isSameAs(fresh.units().getFirst().segments().getFirst().anchor());
+        assertThat(segment.id())
+                .isEqualTo(decided.units().getFirst().segments().getFirst().id());
+        assertThat(segment.status()).isEqualTo(SegmentStatus.ACCEPTED);
+        assertThat(segment.targetInner()).isEqualTo("Вітаю.");
     }
 }

@@ -35,10 +35,6 @@ public record OutputLimit(
     static final int SHORT_SOURCE_CAP_FLOOR = 128;
     // Per item the reply spends tokens on the id and its wrapper: {"id":"12","target":""}.
     private static final int BATCH_ITEM_ENVELOPE_TOKENS = 16;
-    // A chapter summary is two or three short sentences in the target language (design D10): about 120 tokens of
-    // Cyrillic with its JSON envelope, capped at 200 so a reply that runs on is cut, not paid for.
-    private static final int CHAPTER_SUMMARY_EXPECTED_TOKENS = 120;
-    private static final int CHAPTER_SUMMARY_CAP_TOKENS = 200;
     // A pre-scan reply holds at most one short entry per candidate sent: the term, its type, gender, a note and a
     // confidence.
     private static final int PRESCAN_BASE_TOKENS = 64;
@@ -47,15 +43,6 @@ public record OutputLimit(
     // non-Latin rendering costs more tokens than its letters suggest, hence the margin.
     private static final int SUGGEST_BASE_TOKENS = 128;
     private static final int SUGGEST_TOKENS_PER_TERM = 40;
-    /**
-     * The limit for one chapter-summary call.
-     *
-     * @return the limit: 200 tokens at most
-     */
-    public static OutputLimit forChapterSummary() {
-        return new OutputLimit(CHAPTER_SUMMARY_EXPECTED_TOKENS, CHAPTER_SUMMARY_CAP_TOKENS);
-    }
-
     /**
      * The limit for one pre-scan batch.
      *
@@ -111,29 +98,5 @@ public record OutputLimit(
                 allowance,
                 Math.max(SHORT_SOURCE_CAP_FLOOR, TokenEstimator.outputCap(allowance, placeholders)),
                 new SourceSize(read, maskedSources.size()));
-    }
-
-    /**
-     * The limit for translating one masked source.
-     *
-     * @param maskedSource the text shown to the model, placeholder tokens included; never null
-     * @param sourceTag the source language tag, or null when unknown
-     * @param targetTag the target language tag; never null
-     * @return the limit, whose cap is never below 128 tokens, or null when the source has no display text and so no
-     *     expected output
-     */
-    public static @Nullable OutputLimit forSource(
-            final String maskedSource, @Nullable final String sourceTag, final String targetTag) {
-        final int allowance = TokenEstimator.outputAllowance(DisplayText.of(maskedSource), sourceTag, targetTag);
-        if (allowance <= 0) {
-            return null;
-        }
-        return new OutputLimit(
-                allowance,
-                Math.max(
-                        SHORT_SOURCE_CAP_FLOOR,
-                        TokenEstimator.outputCap(
-                                allowance, Tokens.inOrder(maskedSource).size())),
-                new SourceSize(TokenEstimator.estimate(maskedSource, sourceTag), 1));
     }
 }

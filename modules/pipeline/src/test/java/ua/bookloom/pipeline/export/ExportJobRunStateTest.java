@@ -21,6 +21,7 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.ExportJob;
 import ua.bookloom.api.pipeline.ExportReport;
+import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.pipeline.RunRequest;
@@ -73,7 +74,7 @@ class ExportJobRunStateTest {
                 fixture.importBook(TestBooks.epub(tempDir.resolve("Book.epub"), List.of(List.of("One.")), "en"), "en");
         final TranslationJob run =
                 ok(fixture.engine().newJob(new RunRequest(id, ReviewMode.UNATTENDED), new PseudoChatModel(MAPPER)));
-        ok(run.run());
+        final JobReport ran = ok(run.run());
         final RunRecord finished = ok(fixture.runs().latest(id)).orElseThrow();
         final BlockingClosePort port = new BlockingClosePort(fixture.documents(), 2);
         final ExportJob export =
@@ -85,7 +86,7 @@ class ExportJobRunStateTest {
         port.releaseClose();
 
         assertThat(exporting.get(WAIT_SECONDS, TimeUnit.SECONDS).isOk()).isTrue();
-        assertThat(run.state()).isEqualTo(JobState.COMPLETED);
+        assertThat(ran.end()).isEqualTo(JobState.COMPLETED);
         assertThat(ok(fixture.runs().latest(id))).contains(finished);
     }
 }

@@ -40,16 +40,13 @@ public final class PseudoChatModel implements ChatModel {
     private static final Pattern CAPITALIZED_WORD = Pattern.compile("\\p{Lu}\\p{L}*");
 
     private static final String FORMAT_PRESCAN = "prescan";
-    private static final String FORMAT_CHAPTER_SUMMARY = "chapter_summary";
     private static final String FORMAT_PROOFREAD = "proofread";
-    // The offline model cannot proofread: every window it is shown stays as it is.
-    private static final String PROOFREAD_REPLY = "{\"unchanged\":true}";
+    // The offline model cannot proofread: it asks for no edit, so every window it is shown stays as it is.
+    private static final String PROOFREAD_REPLY = "{\"edits\":[]}";
     private static final String FORMAT_DRAFT_BATCH = "draft-batch-json";
     private static final String FORMAT_REVIEW_TERMS = "review-terms";
     private static final String FORMAT_SUGGEST_TARGETS = "suggest-targets";
     private static final String FORMAT_TERM_READING = "term-reading";
-    private static final String FORMAT_TERM_CHOICE = "term-choice";
-    private static final String TERM_CHOICE_REPLY = "{\"terms\":[]}";
     // One numbered item of a batch draft: <s id="3">text</s>, inside the <Items> block of the user message.
     private static final Pattern BATCH_ITEM = Pattern.compile("<s id=\"([^\"]+)\">(.*?)</s>", Pattern.DOTALL);
     // One listed term of a glossary review: "- <term> — <count>× — ...".
@@ -122,12 +119,10 @@ public final class PseudoChatModel implements ChatModel {
         final String formatName = request.responseFormat().name();
         return switch (formatName) {
             case FORMAT_PRESCAN -> prescanReply(source);
-            case FORMAT_CHAPTER_SUMMARY -> writeValue(Map.of("summary", translation));
             case FORMAT_PROOFREAD -> PROOFREAD_REPLY;
             case FORMAT_REVIEW_TERMS -> reviewReply(source);
             case FORMAT_SUGGEST_TARGETS -> suggestReply(source);
             case FORMAT_TERM_READING -> readingReply(source);
-            case FORMAT_TERM_CHOICE -> TERM_CHOICE_REPLY;
             case FORMAT_DRAFT_BATCH -> batchReply(source);
             default -> targetReply(translation);
         };

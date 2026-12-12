@@ -1,11 +1,15 @@
 package ua.bookloom.ui.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 import javafx.event.ActionEvent;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -18,6 +22,7 @@ import ua.bookloom.ui.state.ChangeKind;
 import ua.bookloom.ui.state.ChangeOrigin;
 import ua.bookloom.ui.state.ChangeRow;
 import ua.bookloom.ui.state.ChangeSection;
+import ua.bookloom.ui.state.EditableTarget;
 
 /**
  * The Results view of the progress dialog: the header with its counts, steps and time, the Changes tab with its rows
@@ -31,6 +36,8 @@ class ProgressResultsTest extends ProgressResultsTestBase {
     // headless screen.
     private static final double TALL_WINDOW_WIDTH = 1280;
     private static final double TALL_WINDOW_HEIGHT = 780;
+    private static final double NARROW_WINDOW_WIDTH = 960;
+    private static final double EDGE = 0.5;
 
     // IF the header gave counts only, THEN the person could not tell how large and how long the operation was.
     @Test
@@ -75,7 +82,7 @@ class ProgressResultsTest extends ProgressResultsTestBase {
     // IF the Steps tab were missing, THEN a person could not see where the minutes of the pass went.
     @Test
     void tabs_opened_areChangesThenSteps() {
-        show(ofPass(new int[] {0, 6, 0, 0, 3, 25, 4, 2, 0, 0}, added(0, "Mid")));
+        show(ofPass(new int[] {0, 6, 2, 4, 0, 0}, added(0, "Mid")));
 
         final TabPane tabs = (TabPane) required("results-tabs");
 
@@ -86,21 +93,33 @@ class ProgressResultsTest extends ProgressResultsTestBase {
                 .isZero();
     }
 
-    // IF the Steps tab listed requests, THEN a pass of forty calls would bury its ten stages.
+    // An operation that made no request (Accept all) has no steps, so an empty Steps tab would only look broken.
     @Test
-    void tabs_stepsSelected_listsTheTenStepsWithTheirCounts() {
-        show(ofPass(new int[] {0, 6, 0, 0, 3, 25, 4, 2, 0, 0}, added(0, "Mid")));
+    void tabs_operationWithNoSteps_showsOnlyTheChanges() {
+        show(results(false, added(0, "Mid")));
+
+        final TabPane tabs = (TabPane) required("results-tabs");
+
+        assertThat(ThemeTestSupport.onFx(
+                        () -> tabs.getTabs().stream().map(Tab::getText).toList()))
+                .containsExactly("Changes");
+    }
+
+    // IF the Steps tab listed requests, THEN a pass of forty calls would bury its six stages.
+    @Test
+    void tabs_stepsSelected_listsTheSixStepsWithTheirCounts() {
+        show(ofPass(new int[] {0, 6, 2, 4, 0, 0}, added(0, "Mid")));
 
         selectTab(1);
 
         final ListView<?> steps = (ListView<?>) required("results-steps");
-        assertThat(ThemeTestSupport.onFx(() -> steps.getItems().size())).isEqualTo(10);
+        assertThat(ThemeTestSupport.onFx(() -> steps.getItems().size())).isEqualTo(6);
         assertThat(texts())
                 .contains(
                         "Find candidates in the book",
-                        "Read repeated words in context",
+                        "Check which candidates are names",
                         "Write the results",
-                        "25 requests",
+                        "4 requests",
                         "6 requests",
                         "no request");
     }
@@ -128,15 +147,15 @@ class ProgressResultsTest extends ProgressResultsTestBase {
         assertThat(typed).containsExactly("NAMES:key-Hale=Хейл");
     }
 
-    // IF only untargeted rows could be edited, THEN a wrong suggestion in a changed row would need the table.
+    // IF only untargeted rows could be edited, THEN a wrong suggestion in an added row would need the table.
     @Test
-    void edit_targetTypedOnAnAddedNameAndATerm_isWrittenToEachOwnTable() {
-        show(results(false, added(0, "Mid"), addedTerm(1, "Hale", "Хейл")));
+    void edit_targetTypedOnTwoAddedNames_isWrittenToEachOwnEntry() {
+        show(results(false, added(0, "Mid"), added(1, "Hale")));
 
         type(0, "Мід");
         type(1, "Гейл");
 
-        assertThat(typed).containsExactly("NAMES:key-Mid=Мід", "TERMS:Hale=Гейл");
+        assertThat(typed).containsExactly("NAMES:key-Mid=Мід", "NAMES:key-Hale=Гейл");
     }
 
     @Test
@@ -166,6 +185,104 @@ class ProgressResultsTest extends ProgressResultsTestBase {
 
         assertThat(edges[0]).as("room left under the list").isBetween(0.0, LIST_BOTTOM_PADDING);
         assertThat(edges[1]).as("columns as wide as the list").isZero();
+    }
+
+    // IF the After field took what the kind words beside it left, THEN every row's field had its own width and the
+    // kind words started at a different place on each row.
+    @ParameterizedTest(name = "width={0}")
+    @ValueSource(doubles = {TALL_WINDOW_WIDTH, NARROW_WINDOW_WIDTH})
+    void changes_rows_afterFieldsHaveOneWidth(final double width) {
+        resizeScene(width, TALL_WINDOW_HEIGHT);
+        show(results(
+                false,
+                addedAs(0, "Mid", "c"),
+                addedAs(1, "Hale", "character of the second part"),
+                addedAs(2, "Fen", "place"),
+                removed(3, "Well", "not a name")));
+
+        final List<double[]> boxes =
+                ThemeTestSupport.onFx(() -> required("results-list").lookupAll(".list-cell").stream()
+                        .map(ListCell.class::cast)
+                        .filter(cell -> cell.isVisible()
+                                && cell.getItem() instanceof ChangeRow shown
+                                && shown.editable() != null)
+                        .map(cell -> new double[] {
+                            cell.lookup("#results-target").getLayoutBounds().getWidth(),
+                            sceneX(cell.lookup(".results-tag")),
+                            sceneMaxX(required("results-list")) - sceneMaxX(cell.lookup(".btn-ghost"))
+                        })
+                        .toList());
+
+        assertThat(boxes).hasSize(3);
+        assertThat(boxes).allSatisfy(box -> {
+            assertThat(box[0]).as("field width").isCloseTo(boxes.getFirst()[0], within(EDGE));
+            assertThat(box[1]).as("kind words x").isCloseTo(boxes.getFirst()[1], within(EDGE));
+            assertThat(box[2]).as("room right of Revert").isGreaterThanOrEqualTo(0.0);
+        });
+    }
+
+    // IF the headings were laid out apart from the rows, THEN each stood off its column by the cell's padding, by the
+    // row's narrower width, or by the scroll bar's width once the list scrolled.
+    @ParameterizedTest(name = "many={0}")
+    @ValueSource(booleans = {false, true})
+    void changes_headings_startAtTheirColumnsX(final boolean many) {
+        resizeScene(TALL_WINDOW_WIDTH, TALL_WINDOW_HEIGHT);
+        show(
+                many
+                        ? results(false, manyAdded())
+                        : results(false, added(0, "Mid"), added(1, "Hale"), removed(2, "Well", "not a name")));
+
+        final double[][] pairs = ThemeTestSupport.onFx(this::headingAndCellXs);
+
+        assertThat(pairs).hasNumberOfRows(many ? 4 : 5);
+        for (final double[] pair : pairs) {
+            assertThat(pair[0]).isCloseTo(pair[1], within(EDGE));
+        }
+    }
+
+    // Each heading's words beside where its column starts in the first row: Term, Change, Before, After and Why.
+    private double[][] headingAndCellXs() {
+        final List<Node> heads = required("results-columns").lookupAll(".results-head").stream()
+                .filter(head -> head instanceof Label label && !label.getText().isEmpty())
+                .toList();
+        final Node row = required("results-list").lookupAll(".list-cell").stream()
+                .map(ListCell.class::cast)
+                .filter(cell -> cell.isVisible() && cell.getIndex() == 1)
+                .findFirst()
+                .orElseThrow()
+                .getGraphic();
+        final List<Node> cells = new ArrayList<>(List.of(
+                row.lookup(".glossary-term").lookup(".text"),
+                row.lookup(".results-change"),
+                row.lookup(".kv-value").lookup(".text"),
+                row.lookup("#results-target")));
+        if (heads.size() > cells.size()) {
+            cells.add(row.lookup(".results-why").lookup(".text"));
+        }
+        return IntStream.range(0, heads.size())
+                .mapToObj(index -> new double[] {sceneX(heads.get(index).lookup(".text")), sceneX(cells.get(index))})
+                .toArray(double[][]::new);
+    }
+
+    private static double sceneMaxX(final Node node) {
+        return node.localToScene(node.getLayoutBounds()).getMaxX();
+    }
+
+    private static double sceneX(final Node node) {
+        return node.localToScene(node.getLayoutBounds()).getMinX();
+    }
+
+    private static ChangeRow addedAs(final long id, final String term, final String rest) {
+        return new ChangeRow(
+                id,
+                ChangeKind.ADDED,
+                term,
+                "—",
+                "Терм · " + rest,
+                null,
+                ChangeOrigin.MODEL,
+                ChangeSection.NAMES,
+                new EditableTarget("key-" + term, "Терм", rest));
     }
 
     private static ChangeRow[] manyAdded() {

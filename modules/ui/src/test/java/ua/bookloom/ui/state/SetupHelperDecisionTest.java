@@ -48,11 +48,14 @@ class SetupHelperDecisionTest extends ExportViewModelTestBase {
             settings.model().set("gemma3:12b");
             return null;
         });
-        final Optional<SetupHelper.Refusal> refusal =
-                onFx(() -> helper().runForDecision(ActivityKind.SUGGEST_STYLE, (model, progress) -> work, result -> {
-                    answered.set(result);
-                    return offer;
-                }));
+        final Optional<SetupHelper.Refusal> refusal = onFx(() -> helper().runForDecision(
+                        ActivityKind.SUGGEST_STYLE,
+                        (model, progress) -> work,
+                        result -> {
+                            answered.set(result);
+                            return offer;
+                        },
+                        (answer, reads) -> List.of()));
         WaitForAsyncUtils.waitForFxEvents();
         return refusal;
     }
@@ -100,7 +103,8 @@ class SetupHelperDecisionTest extends ExportViewModelTestBase {
         final Optional<SetupHelper.Refusal> refusal = onFx(() -> helper().runForDecision(
                         ActivityKind.SUGGEST_STYLE,
                         (model, progress) -> Result.ok("x"),
-                        result -> Optional.of(offer())));
+                        result -> Optional.of(offer()),
+                        (answer, reads) -> List.of()));
 
         assertThat(refusal).contains(SetupHelper.Refusal.NO_MODEL);
         assertThat(onFx(() -> activities.running().isEmpty())).isTrue();

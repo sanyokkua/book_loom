@@ -48,7 +48,7 @@ final class ProviderEngineSection {
         this.form = Objects.requireNonNull(form, "form");
         this.engine = Objects.requireNonNull(engine, "engine");
         this.messages = Objects.requireNonNull(messages, "messages");
-        offer = new Banner("settings-engine-offer", Tone.INFO, "i", "", messages.get(MessageKey.SETTINGS_OLLAMA_OFFER));
+        offer = new Banner("settings-engine-offer", Tone.INFO, "", messages.get(MessageKey.SETTINGS_OLLAMA_OFFER));
         box.setId("settings-engine");
         box.getChildren().addAll(lineRow(), unansweredNote(), offerBanner(), unslothHelp());
         form.draft().addListener(new WeakInvalidationListener(onChange));
@@ -67,7 +67,7 @@ final class ProviderEngineSection {
         line.setMinWidth(Region.USE_PREF_SIZE);
         final Button detect = new Button(messages.get(MessageKey.SETTINGS_ENGINE_DETECT));
         detect.setId("settings-engine-detect");
-        detect.getStyleClass().add("btn-ghost");
+        detect.getStyleClass().add("btn-secondary");
         detect.setMinWidth(Region.USE_PREF_SIZE);
         Tips.install(messages, detect, MessageKey.SETTINGS_ENGINE_DETECT_TIP);
         detect.disableProperty().bind(engine.detecting());

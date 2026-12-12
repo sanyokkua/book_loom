@@ -9,25 +9,22 @@ import ua.bookloom.api.AppError;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.IdSource;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
 
 /**
  * Copies what is about the book, not about one translation, into the project of another target language: the
- * segments as pending, the glossary's terms with their type, gender, lock and aliases but no target, and the
- * recurring terms without renderings. Translation memory, runs, summaries, deferrals and removals stay behind.
+ * segments as pending and the glossary's terms with their type, gender, lock and aliases but no target. Translation
+ * memory, runs, deferrals and removals stay behind.
  */
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = {@Inject})
 public final class ProjectCopies {
 
     private final GlossaryRepository glossary;
-    private final LexiconRepository lexicon;
     private final SegmentRepository segments;
     private final IdSource ids;
 
@@ -36,7 +33,6 @@ public final class ProjectCopies {
         return segments.all(fromId)
                 .flatMap(records -> segments.saveAll(toId, pending(records, toId)))
                 .flatMap(count -> glossary.all(fromId).flatMap(entries -> copyGlossary(entries, toId)))
-                .flatMap(count -> lexicon.all(fromId).flatMap(entries -> copyLexicon(entries, toId)))
                 .map(count -> {
                     log.info("project contents copied from={} to={}", fromId, toId);
                     return count;
@@ -82,24 +78,12 @@ public final class ProjectCopies {
                     entry.typeOrigin(),
                     entry.gender(),
                     entry.genderOrigin(),
-                    entry.genderSeedTried(),
                     entry.noGenderEvidence(),
                     entry.meaning(),
-                    entry.meaningChoice(),
                     entry.knowledge(),
                     entry.unsureMentions()));
             if (added.isErr()) {
                 return Result.err(failure(added));
-            }
-        }
-        return Result.ok(entries.size());
-    }
-
-    private Result<Integer> copyLexicon(final List<LexiconEntry> entries, final String toId) {
-        for (final LexiconEntry entry : entries) {
-            final Result<LexiconEntry> put = lexicon.put(LexiconEntry.of(toId, entry.term()));
-            if (put.isErr()) {
-                return Result.err(failure(put));
             }
         }
         return Result.ok(entries.size());

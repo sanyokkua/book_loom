@@ -54,6 +54,7 @@ abstract class ExportViewModelTestBase extends FxTestBase {
     ActivityTracker activities;
     ScriptedReviewDesk desk;
     Messages messages;
+    final RecordingToasts toasts = new RecordingToasts();
     ScriptedExportService exportService;
     ScriptedChatModelFactory models;
     SettingsViewModel settings;
@@ -123,13 +124,13 @@ abstract class ExportViewModelTestBase extends FxTestBase {
     /** Builds an export view model with a setup helper, or none. FX thread only. */
     ExportViewModel newExports(final ExecutorService executor, final @Nullable SetupHelper setup) {
         return new ExportViewModel(
-                new ExportBook(current, desk, projects, standing()),
+                new ExportBook(current, desk, projects, standing(), mirror),
                 new ExportEngine(exportService),
                 new ExportWork(progress, activities),
                 executor,
                 setup,
                 new ExportStorage(storedSettings, store, Clock.fixed(UiTestInjector.NOW, ZoneOffset.UTC)),
-                new ExportDialogs(messages, new RecordingConfirmPrompt(), (ExportOutcome outcome) -> {}));
+                new ExportDialogs(messages, new RecordingConfirmPrompt(), (ExportOutcome outcome) -> {}, toasts));
     }
 
     private ProofreadStanding standing() {
@@ -189,9 +190,10 @@ abstract class ExportViewModelTestBase extends FxTestBase {
         WaitForAsyncUtils.waitForFxEvents();
     }
 
+    // The person types the destination again, which asks once more whether its files exist.
     void refresh() {
         onFx(() -> {
-            exports.refresh();
+            exports.editDestination(exports.destination().get());
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();

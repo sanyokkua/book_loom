@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.pipeline.QualityDial;
+import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
@@ -102,7 +103,7 @@ class FrequencyScanReadingTest {
         final GlossaryRepository glossary = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule())
                 .getInstance(GlossaryRepository.class);
         final ScanProposals proposals = Objects.requireNonNull(
-                FrequencyScan.proposals(PROJECT, story.index(), story.ordinals(), LANGUAGE, glossary)
+                FrequencyScan.proposals(PROJECT, story.index(), story.ordinals(), LANGUAGE, null, glossary)
                         .data());
 
         final List<String> added = proposals.seededFor(story, LANGUAGE, dial).stream()
@@ -111,5 +112,26 @@ class FrequencyScanReadingTest {
 
         assertThat(proposals.readingOnly()).containsExactly("Mark");
         assertThat(added.contains("Mark")).isEqualTo(kept);
+    }
+
+    // Owner decision 1 of task 3.3: at Fast the pronouns after an untyped name choose it for the reading, and set no
+    // gender — the reading decides that.
+    @Test
+    void seededFor_fastAndUntypedNameFollowedByPronouns_isAddedForTheReadingWithNoGender() {
+        final BookSlice story = GlossaryTestSegments.of(lines(
+                copies("Then Mark wiped the bar. He was tired.", 5),
+                "There was a mark on the wall.",
+                "Nobody knew who made the mark."));
+        final GlossaryRepository glossary = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule())
+                .getInstance(GlossaryRepository.class);
+        final ScanProposals proposals = Objects.requireNonNull(
+                FrequencyScan.proposals(PROJECT, story.index(), story.ordinals(), LANGUAGE, null, glossary)
+                        .data());
+
+        final List<GlossaryEntry> added = proposals.seededFor(story, LANGUAGE, QualityDial.FAST);
+
+        assertThat(added)
+                .extracting(GlossaryEntry::term, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
+                .containsExactly(tuple("Mark", Gender.UNKNOWN, null));
     }
 }

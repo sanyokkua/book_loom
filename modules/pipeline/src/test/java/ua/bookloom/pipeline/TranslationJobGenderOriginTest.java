@@ -67,7 +67,7 @@ class TranslationJobGenderOriginTest {
                 .doesNotContain("likely");
     }
 
-    // A gender the book verified (a pronoun count, a model answer its windows show) is enforced like the person's.
+    // A gender the book verified (a strong count, a model answer its windows show) is enforced like the person's.
     @Test
     void run_womanVerified_earnsOneDirectedFix() {
         final ScriptedChatModel model = draftThenRepair(MASCULINE, FEMININE);

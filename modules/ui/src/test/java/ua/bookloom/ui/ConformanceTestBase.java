@@ -12,16 +12,12 @@ import javafx.stage.Stage;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
-import ua.bookloom.api.pipeline.BriefChoices;
 import ua.bookloom.api.pipeline.ExportReport;
-import ua.bookloom.api.pipeline.LanguageSupport;
 import ua.bookloom.api.pipeline.ProofreadSummary;
-import ua.bookloom.pipeline.prompt.LanguageRules;
 import ua.bookloom.ui.ConformanceCases.Overlay;
 import ua.bookloom.ui.ConformanceCases.Screen;
 import ua.bookloom.ui.control.ProgressDialog;
 import ua.bookloom.ui.dialog.ExportCompleteDialog;
-import ua.bookloom.ui.dialog.OpenAnotherBookPrompt;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.notify.ErrorPresenter;
 import ua.bookloom.ui.state.ChangeKind;
@@ -34,7 +30,6 @@ import ua.bookloom.ui.state.EditableTarget;
 import ua.bookloom.ui.state.ExportOutcome;
 import ua.bookloom.ui.state.LiveCalls;
 import ua.bookloom.ui.state.ResultsView;
-import ua.bookloom.ui.state.RunState;
 import ua.bookloom.ui.theme.ThemeController;
 
 /**
@@ -46,9 +41,6 @@ import ua.bookloom.ui.theme.ThemeController;
  * with a dialog over it is always rebuilt: TestFX hides every window after each test.
  */
 abstract class ConformanceTestBase extends ShellTestBase {
-
-    // A long stored project name (pair and quality appended), so the open-another question is fitted with one.
-    private static final String LONG_PROJECT_NAME = "Earth Gravity · EN → UK · 26b Max";
 
     private static @Nullable Showing lastShown;
 
@@ -137,7 +129,6 @@ abstract class ConformanceTestBase extends ShellTestBase {
                 .projects(projects)
                 .glossary(glossary)
                 .capabilities(capabilities)
-                .languages(new BundledChoices())
                 .build();
     }
 
@@ -186,14 +177,11 @@ abstract class ConformanceTestBase extends ShellTestBase {
             case ADD_TERM -> onFx(((Button) required("names-style-add"))::fire);
             case RESULTS -> onFx(this::showSampleResults);
             case EXPORT_COMPLETE ->
-                onFx(() -> injector.getInstance(ExportCompleteDialog.class).show(finishedExport()));
+                onFx(() -> injector.getInstance(ExportCompleteDialog.class).showWhenFree(finishedExport()));
             case DELETE_PROVIDER -> new SettingsPreparations(injector).askToDelete();
             case UNSAVED_PROVIDER -> new SettingsPreparations(injector).askAboutUnsaved();
             case TEST_DIALOG -> new SettingsPreparations(injector).openTheTestDialog();
             case SWITCH_PROVIDER -> new SettingsPreparations(injector).askAboutSwitching();
-            case REPLACE_RUN ->
-                onFx(() -> injector.getInstance(OpenAnotherBookPrompt.class)
-                        .ask(LONG_PROJECT_NAME, "Dracula.epub", RunState.RUNNING, () -> {}, () -> {}));
         }
     }
 
@@ -236,25 +224,5 @@ abstract class ConformanceTestBase extends ShellTestBase {
         final Path book = Path.of("/books/Frankenstein.uk.epub");
         return new ExportOutcome(
                 new ExportReport(book, 10, 3, 0, 0, 8, 2, List.of(), 10, ProofreadSummary.NONE, 0), 958_464);
-    }
-
-    /**
-     * Every language counts as having tested rules, as in the default graph, and a target's Book Brief rows (apostrophe,
-     * quotation marks, address, declared conventions) come from the bundled language files, so the brief is checked with
-     * the rows a Ukrainian target shows.
-     */
-    private static final class BundledChoices implements LanguageSupport {
-
-        private static final LanguageSupport FILES = LanguageRules.bundled();
-
-        @Override
-        public boolean hasTestedRules(final String languageTag) {
-            return true;
-        }
-
-        @Override
-        public BriefChoices briefChoices(final String targetTag) {
-            return FILES.briefChoices(targetTag);
-        }
     }
 }

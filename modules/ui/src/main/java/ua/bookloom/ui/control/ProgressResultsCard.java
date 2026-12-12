@@ -1,20 +1,20 @@
 package ua.bookloom.ui.control;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import javafx.collections.FXCollections;
 import javafx.collections.SetChangeListener;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.ui.dialog.ModalCard;
@@ -39,6 +39,7 @@ final class ProgressResultsCard extends ModalCard {
     static final String CARD_ID = "results-card";
 
     private static final double STEP_ROW_HEIGHT = 44;
+    private static final double HEADINGS_TOP = 8;
 
     private final ResultsView view;
     private final ChangeResults results;
@@ -52,9 +53,6 @@ final class ProgressResultsCard extends ModalCard {
         setId(CARD_ID);
         buildHeader();
         setContent(tabs());
-        if (getContent() instanceof ScrollPane scroll) {
-            scroll.setFitToHeight(true);
-        }
         buttons();
         setOnEscape(view.onDone());
         log.info(
@@ -90,12 +88,18 @@ final class ProgressResultsCard extends ModalCard {
                 DurationText.spelled(messages, results.elapsed()));
     }
 
+    // An operation that made no request (Accept all) took no steps: its Steps tab would be an empty list.
     private TabPane tabs() {
         final Tab changes = new Tab(messages.get(MessageKey.PROGRESS_RESULTS_TAB_CHANGES), changesBody());
-        final Tab steps = new Tab(messages.get(MessageKey.PROGRESS_RESULTS_TAB_STEPS), stepsList());
         changes.setClosable(false);
-        steps.setClosable(false);
-        final TabPane tabs = new TabPane(changes, steps);
+        final TabPane tabs = new TabPane(changes);
+        if (results.steps().isEmpty()) {
+            log.debug("results: no steps were taken, so no Steps tab");
+        } else {
+            final Tab steps = new Tab(messages.get(MessageKey.PROGRESS_RESULTS_TAB_STEPS), stepsList());
+            steps.setClosable(false);
+            tabs.getTabs().add(steps);
+        }
         tabs.setId("results-tabs");
         return tabs;
     }
@@ -139,10 +143,10 @@ final class ProgressResultsCard extends ModalCard {
         final SetChangeListener<Long> onReverted = change -> list.refresh();
         results.reverted().addListener(onReverted);
         results.working().addListener((observed, was, now) -> list.refresh());
-        final List<Node> parts = new ArrayList<>();
-        parts.add(rows.headings());
-        parts.add(list);
-        return parts;
+        final Region heads = rows.headings();
+        VBox.setMargin(heads, new Insets(HEADINGS_TOP, 0, 0, 0));
+        ResultColumns.followList(list, heads);
+        return List.of(heads, list);
     }
 
     // The stages with their requests; work that planned no stage lists the steps as they were announced.

@@ -77,7 +77,11 @@ class AppVersionLogTest {
         final Path logDir = Files.createDirectories(dataDir.resolve("logs"));
         final AppPaths paths = AppPaths.of(dataDir, logDir);
         LoggingBootstrap.configure(
-                logDir, false, new ResolvedLogLevel(Level.INFO, ResolvedLogLevel.Source.DEFAULT, null));
+                logDir,
+                false,
+                new ResolvedLogLevel(Level.INFO, ResolvedLogLevel.Source.DEFAULT, null),
+                new ResolvedTraceFile(false, ResolvedTraceFile.Source.DEFAULT, null),
+                () -> "");
         Launcher.logStartup(paths, AppEnvironment.DEV);
         StartupContext.publish(
                 new StartupContext(paths, AppEnvironment.DEV, ReviewModeResolver.resolve(name -> null, name -> null)));

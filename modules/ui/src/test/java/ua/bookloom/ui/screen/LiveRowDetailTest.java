@@ -225,7 +225,7 @@ class LiveRowDetailTest extends LiveCardTestBase {
     }
 
     private void showAnsweredCall(final TokenUsage usage) {
-        final CallSnapshot call = call42().answered("{\"items\":[]}", usage, Duration.ofSeconds(7));
+        final CallSnapshot call = call42().answered("{\"items\":[]}", usage, Duration.ofSeconds(7), null);
         final LiveRow inCall =
                 new LiveRow("s-5", "ch2 · p05", "Source text 5", "Дощ.", Stage.ACCEPTED, null, List.of(), 42L);
         showLive(LiveRowFixtures.calls(call, List.of(inCall)));
@@ -246,5 +246,70 @@ class LiveRowDetailTest extends LiveCardTestBase {
 
         assertThat(labelText("translating-live-call-timings"))
                 .isEqualTo("first token 210 ms · speed 25.0 tok/s · cached 33 %");
+    }
+
+    // IF the grid centred the shorter text, THEN a short source would float beside the middle of a long translation.
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Short. | word
+            Коротко. | слово
+            """)
+    void detail_shortSourceLongTarget_bothStartAtTheSameY(final String source, final String word) {
+        showRows(List.of(new LiveRow(
+                "s-1",
+                "ch7 · p41",
+                source,
+                (word + " ").repeat(80),
+                Stage.ACCEPTED,
+                null,
+                List.of(),
+                null,
+                List.of())));
+
+        pick(0);
+
+        final List<Double> tops =
+                ua.bookloom.ui.ThemeTestSupport.onFx(() -> required(DETAIL).lookupAll(".live-detail-text").stream()
+                        .map(node -> node.localToScene(node.getLayoutBounds()).getMinY())
+                        .toList());
+        assertThat(tops).hasSize(2);
+        assertThat(tops.get(0)).isCloseTo(tops.get(1), org.assertj.core.data.Offset.offset(0.5));
+    }
+
+    // A Prepare call: about no segment, waiting for the model.
+    private static CallSnapshot prepareCall() {
+        return CallSnapshot.waiting(
+                3,
+                CallKind.BRIEF_SYNTHESIS,
+                "brief-synthesis",
+                null,
+                List.of(),
+                LiveCallFixtures.smallPrompt(),
+                LiveCallFixtures.STARTED,
+                1,
+                2,
+                Duration.ofMinutes(3));
+    }
+
+    // IF Detailed showed nothing while the brief or the names were asked of the model, THEN the prompt the model was
+    // working on could not be read until the first paragraph.
+    @Test
+    void detail_noRowAndAPrepareCallWaiting_showsTheCall() {
+        showLive(LiveRowFixtures.calls(prepareCall(), List.of()));
+
+        chooseMode(true);
+
+        assertThat(isShown("translating-live-call")).isTrue();
+        assertThat(isShown("translating-live-call-prompt")).isTrue();
+    }
+
+    // IF Simple said "Nothing right now." while the model answered a Prepare call, THEN the run would look idle.
+    @Test
+    void simpleDetail_prepareCallWaiting_saysWhatIsAskedOfTheModel() {
+        showLive(LiveRowFixtures.calls(prepareCall(), List.of()));
+
+        assertThat(textOf("translating-live-inflight"))
+                .contains("Asked of the model now", "Style decision")
+                .doesNotContain("Nothing right now.");
     }
 }

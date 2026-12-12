@@ -2,6 +2,7 @@ package ua.bookloom.ui.state;
 
 import static ua.bookloom.ui.ThemeTestSupport.onFx;
 
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.testfx.util.WaitForAsyncUtils;
@@ -17,12 +18,14 @@ import org.testfx.util.WaitForAsyncUtils;
 final class SuggestionApplies {
 
     /** Applies the answer the suggestion holds, if it holds one, and waits for the brief to be written. */
-    static void applyPending(final BookBriefViewModel brief) {
+    static void applyPending(final ActivityTracker activities) {
         onFx(() -> {
-            final StyleSuggestion suggestion = brief.styleSuggestion();
-            if (suggestion.pending().get() != null) {
-                suggestion.apply();
-            }
+            activities.running().stream()
+                    .filter(activity -> activity.kind() == ActivityKind.SUGGEST_STYLE)
+                    .map(activity -> activity.outcome().offer())
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .ifPresent(offer -> offer.apply().run());
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();

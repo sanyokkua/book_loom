@@ -25,7 +25,8 @@ class PromptEvalRunnerTest {
 
     private static final int DEFAULT_WINDOW = 16_384;
 
-    private static final String TARGET_REPLY = "{\"target\":\"Старий чоловік пішов до гавані.\"}";
+    private static final String TARGET_REPLY =
+            "{\"items\":[{\"id\":\"1\",\"target\":\"Старий чоловік пішов до гавані.\"}]}";
 
     private record Sent(CallKind kind, ChatRequest request) {}
 
@@ -74,7 +75,7 @@ class PromptEvalRunnerTest {
     }
 
     @Test
-    void runAll_draftWithContext_showsEarlierPairsRecurringTermsAndNarratorButNoSummary() {
+    void runAll_draftWithContext_showsEarlierPairsAndNarratorButNoSummaryOrTermRow() {
         final Draft draft = new Draft(
                 "ctx",
                 "I told the master the door was open.",
@@ -83,13 +84,12 @@ class PromptEvalRunnerTest {
                 new EvalContext(
                         List.of(new EvalContext.Pair("He knocked.", "Він постукав.")),
                         "Раніше: хлопчик чекав.",
-                        List.of(new EvalContext.Rendering("master", "господар")),
                         new Narrator(NarratorPerson.FIRST, Gender.MALE)));
 
         final Sent sent = run(draft).getFirst();
 
-        // The rolling summary no longer reaches a draft (design D10); the recently-present card takes its place.
-        assertThat(user(sent)).contains("Він постукав.", "master → господар").doesNotContain("Раніше: хлопчик чекав.");
+        // The rolling summary no longer reaches a draft (design D10), and no recurring term gives a row (design D7).
+        assertThat(user(sent)).contains("Він постукав.").doesNotContain("Раніше: хлопчик чекав.", "master → господар");
         assertThat(sent.request().messages().getFirst().content()).contains("Narrator: first person, male");
     }
 

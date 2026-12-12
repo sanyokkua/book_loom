@@ -61,6 +61,47 @@ class DatasetManifestTest {
         assertThat(manifest.rootHash()).isEqualTo("29128e0a3d44aea479d37cf473385d298008e140a38e90335fd7dbe9c7e51291");
     }
 
+    private static final String PANEL_MANIFEST = """
+            {"id":"panel-demo","version":1,"pair":"en-uk","ownerData":true,
+             "files":[{"path":"panel-demo/sample.json","sha256":"x"}],"rootHash":"x"}
+            """;
+    private static final String PANEL_ROOT_SEED_7 = "06d73a274f7ae46dce64b1dd7073e2bad43bc07a7aaa3360d2d70733201ba0fd";
+    private static final String PANEL_ROOT_SEED_8 = "d38f472d0b572580ec8e0991f5222ae5b206757fdfcd1bde1b46739769c8399e";
+
+    // An owner-data manifest resolves its listed paths under the given data root, not under the eval folder.
+    @Test
+    void of_ownerDataRoot_hashesFilesUnderTheGivenRoot(@TempDir final Path root) throws IOException {
+        final Path folder = writePanel(root, 7);
+
+        final DatasetManifest manifest = DatasetManifest.of(folder, root.resolve("panel"));
+
+        assertThat(manifest.files())
+                .extracting(DatasetManifest.FileHash::sha256)
+                .containsExactly("bce2d3f062fd9aea00ab4938bb74745d8938d712ed76ef1c421a1f9cbc1d017e");
+        assertThat(manifest.rootHash()).isEqualTo(PANEL_ROOT_SEED_7);
+    }
+
+    // Changing the owner's data file changes the root hash, so a stale stored hash is detectable.
+    @Test
+    void of_ownerDataFileChanged_rootHashDiffersFromTheStoredOne(@TempDir final Path root) throws IOException {
+        final Path folder = writePanel(root, 8);
+
+        final DatasetManifest manifest = DatasetManifest.of(folder, root.resolve("panel"));
+
+        assertThat(manifest.rootHash()).isNotEqualTo(PANEL_ROOT_SEED_7).isEqualTo(PANEL_ROOT_SEED_8);
+    }
+
+    private static Path writePanel(final Path root, final int seed) throws IOException {
+        final Path folder = Files.createDirectories(root.resolve("eval/datasets/panel-demo"));
+        Files.writeString(folder.resolve("manifest.json"), PANEL_MANIFEST);
+        Files.createDirectories(root.resolve("panel/panel-demo"));
+        Files.writeString(
+                root.resolve("panel/panel-demo/sample.json"),
+                "{\"seed\":" + seed + ",\"segmentIds\":[\"s1\",\"s2\"]}\n",
+                StandardCharsets.UTF_8);
+        return folder;
+    }
+
     private static Path write(final Path root, final String a) throws IOException {
         final Path folder = Files.createDirectories(root.resolve("eval/datasets/demo"));
         Files.writeString(folder.resolve("manifest.json"), MANIFEST);

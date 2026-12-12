@@ -1,14 +1,11 @@
 package ua.bookloom.pipeline.index;
 
 import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.Set;
-import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
@@ -17,8 +14,8 @@ import ua.bookloom.api.document.Document;
 import ua.bookloom.util.lang.LanguageTags;
 
 /**
- * A book read once into word postings, the reading order and each segment's place in it, so a name scan, a window or a
- * sharing question is answered from this structure instead of re-reading the book. Built from the segments' masked
+ * A book read once into word postings, the reading order and each segment's place in it, so a name scan or a window is
+ * answered from this structure instead of re-reading the book. Built from the segments' masked
  * text (each placeholder token read as one space); nothing here knows a language or a word list, only how the book
  * writes its words. Immutable after the build, apart from the scan views it derives once per source language on the
  * first scan that asks, so any thread may read it.
@@ -193,40 +190,6 @@ public final class BookIndex {
         final WindowCutter cutter = new WindowCutter(data);
         return WindowPicker.choose(mentions, plan.count(), preferred).stream()
                 .map(mention -> cutter.cut(mention, plan))
-                .toList();
-    }
-
-    /**
-     * The earlier segments that hold the most of some terms, for relevant earlier pairs.
-     *
-     * @param terms the terms, matched whatever their letter case and only as whole word runs; never null
-     * @param beforeOrdinal only segments with a smaller ordinal count
-     * @param limit how many ordinals to return at most
-     * @return the ordinals, most terms first and the nearer segment first among equals; never null
-     */
-    public List<Integer> sharing(final Collection<String> terms, final int beforeOrdinal, final int limit) {
-        Objects.requireNonNull(terms, "terms");
-        log.debug("Sharing of {} terms before segment {}, limit {}", terms.size(), beforeOrdinal, limit);
-        if (limit <= 0 || beforeOrdinal <= 0) {
-            return List.of();
-        }
-        final Set<String> distinct = new LinkedHashSet<>();
-        terms.forEach(term -> distinct.add(Occurrences.keyOf(term)));
-        final Map<Integer, Integer> scores = new TreeMap<>();
-        for (final String term : distinct) {
-            MentionFinder.find(data, List.of(term), Case.INSENSITIVE).stream()
-                    .map(Mention::ordinal)
-                    .filter(ordinal -> ordinal < beforeOrdinal)
-                    .distinct()
-                    .forEach(ordinal -> scores.merge(ordinal, 1, Integer::sum));
-        }
-        return scores.entrySet().stream()
-                .sorted(Map.Entry.<Integer, Integer>comparingByValue()
-                        .reversed()
-                        .thenComparing(
-                                Map.Entry.<Integer, Integer>comparingByKey().reversed()))
-                .limit(limit)
-                .map(Map.Entry::getKey)
                 .toList();
     }
 

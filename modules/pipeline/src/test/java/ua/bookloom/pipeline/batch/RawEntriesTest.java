@@ -45,4 +45,27 @@ class RawEntriesTest {
         assertTimeoutPreemptively(
                 Duration.ofSeconds(5), () -> assertThat(RawEntries.find(reply)).isEmpty());
     }
+
+    @Test
+    void find_lastStringClosedThenOnlyWhiteSpace_isAnEntry() {
+        final String reply =
+                "{\"items\":[{\"id\":\"1\",\"target\":\"One\"},{\"id\":\"2\",\"target\":\"Two\"" + "\n".repeat(70);
+
+        assertThat(RawEntries.find(reply))
+                .containsExactly(new RawEntries.Raw("1", "One"), new RawEntries.Raw("2", "Two"));
+    }
+
+    @Test
+    void find_lastStringNeverClosed_isNotAnEntry() {
+        final String reply = "{\"items\":[{\"id\":\"1\",\"target\":\"One\"},{\"id\":\"2\",\"target\":\"Two\n\n";
+
+        assertThat(RawEntries.find(reply)).containsExactly(new RawEntries.Raw("1", "One"));
+    }
+
+    @Test
+    void find_closedStringFollowedByOtherText_isNotAnEntry() {
+        final String reply = "{\"id\":\"1\",\"target\":\"One\"}, {\"id\":\"2\",\"target\":\"Two\", \"note\": \"x";
+
+        assertThat(RawEntries.find(reply)).containsExactly(new RawEntries.Raw("1", "One"));
+    }
 }

@@ -37,11 +37,7 @@ final class ReviewFlags {
         }
         return glossary.all(projectId).map(held -> {
             final TargetValidator validator = TargetValidator.of(
-                    targetLanguage,
-                    analysisLanguage,
-                    brief.names(),
-                    new TargetContext(held, Map.of()),
-                    brief.conventions());
+                    targetLanguage, analysisLanguage, brief.names(), new TargetContext(held, Map.of()));
             final Map<String, List<TargetIssue>> flags = new LinkedHashMap<>();
             held.stream().filter(ReviewFlags::hasTarget).forEach(entry -> {
                 final List<TargetIssue> found =

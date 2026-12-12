@@ -24,7 +24,6 @@ import ua.bookloom.ui.BookFixtures;
 import ua.bookloom.ui.ProgressFixtures;
 import ua.bookloom.ui.ScriptedChatModelFactory;
 import ua.bookloom.ui.ScriptedGlossaryService;
-import ua.bookloom.ui.ScriptedLexiconService;
 import ua.bookloom.ui.ScriptedNamesPass;
 import ua.bookloom.ui.ScriptedReviewDesk;
 import ua.bookloom.ui.ScriptedTranslationEngine;
@@ -57,23 +56,25 @@ abstract class TranslatingScreenTestBase extends ImportScreenTestBase {
     final ScriptedChatModelFactory models = ScriptedChatModelFactory.ok();
     final ScriptedReviewDesk desk = new ScriptedReviewDesk();
     final ScriptedGlossaryService glossary = new ScriptedGlossaryService();
-    final ScriptedLexiconService lexicon = new ScriptedLexiconService();
     final ScriptedNamesPass namesPass = new ScriptedNamesPass();
     final ScriptedTranslationEngine engine = ScriptedTranslationEngine.returning(job);
     private ReviewMode launchMode = ReviewMode.UNATTENDED;
 
     @Override
     protected Injector createInjector(final Locale locale) {
+        return runGraph(locale).build();
+    }
+
+    /** The graph with the recording engine, for a subclass that replaces one more part before building it. */
+    UiTestInjector.Builder runGraph(final Locale locale) {
         return UiTestInjector.builder(locale)
                 .projects(projects)
                 .models(models)
                 .engine(engine)
                 .glossary(glossary)
-                .lexicon(lexicon)
                 .namesPass(namesPass)
                 .reviewDesk(desk)
-                .reviewMode(launchMode)
-                .build();
+                .reviewMode(launchMode);
     }
 
     /** Rebuilds the window from a graph launched with this review mode, as the launch flag would. */
@@ -89,17 +90,22 @@ abstract class TranslatingScreenTestBase extends ImportScreenTestBase {
     }
 
     static JobReport cancelledReport() {
-        return new JobReport(BookFormat.TXT, JobState.CANCELLED, 10, 3, 0, List.of(), null);
+        return new JobReport(BookFormat.TXT, JobState.CANCELLED, 10, 3, 0, List.of(), null, null);
     }
 
     static JobReport completedReport() {
-        return new JobReport(BookFormat.TXT, JobState.COMPLETED, 10, 10, 0, List.of(), null);
+        return new JobReport(BookFormat.TXT, JobState.COMPLETED, 10, 10, 0, List.of(), null, null);
     }
 
     /** Shows the translating screen afresh, the way a person arrives from another screen. */
     void showTranslating() {
         onFx(() -> shell.activate(ViewNames.IMPORT));
         onFx(() -> shell.activate(ViewNames.TRANSLATING));
+    }
+
+    /** The screen on show, read on the FX thread. */
+    ViewNames currentView() {
+        return ThemeTestSupport.onFx(() -> navigator.currentView().get());
     }
 
     /** Opens the book and chooses a model, so that the start control has everything it needs. */
@@ -134,7 +140,7 @@ abstract class TranslatingScreenTestBase extends ImportScreenTestBase {
     void showLive(final LiveCalls calls) {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
         mirror().live().publishCalls(calls);
         WaitForAsyncUtils.waitForFxEvents();

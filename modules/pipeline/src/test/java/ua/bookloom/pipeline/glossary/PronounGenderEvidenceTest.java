@@ -4,16 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import ua.bookloom.api.project.Gender;
 import ua.bookloom.pipeline.glossary.PronounGender.Evidence;
 
 /**
- * Past-tense verbs after a name add to its pronoun evidence under the unchanged bars: three votes of which 80 % agree
- * decide a gender, five at 90 % decide it with no model. All names are invented.
+ * Past-tense verbs after a name add to its pronoun evidence, and only the verbs decide a gender with no model: five at
+ * 90 % (design D6). All names are invented.
  */
 class PronounGenderEvidenceTest {
 
@@ -21,23 +19,25 @@ class PronounGenderEvidenceTest {
         return Collections.nCopies(count, word);
     }
 
-    // Columns: feminine pronouns, masculine pronouns, feminine verbs, masculine verbs, the gender decided ("NONE" for
-    // none) and whether it is strong.
+    // Columns: feminine pronouns, masculine pronouns, feminine verbs, masculine verbs, the feminine and masculine votes
+    // counted, and whether the verbs decide with no model (five verbs at 90 %; pronouns never decide, design D6).
     @ParameterizedTest
     @CsvSource({
-        "2, 0, 1, 0, FEMALE, false",
-        "2, 1, 0, 0, NONE, false",
-        "1, 0, 1, 1, NONE, false",
-        "3, 1, 1, 0, FEMALE, false",
-        "4, 0, 5, 1, FEMALE, true",
-        "0, 0, 0, 3, MALE, false"
+        "2, 0, 1, 0, 3, 0, false",
+        "2, 1, 0, 0, 2, 1, false",
+        "1, 0, 1, 1, 2, 1, false",
+        "3, 1, 1, 0, 4, 1, false",
+        "4, 0, 5, 1, 9, 1, false",
+        "0, 0, 5, 0, 5, 0, true",
+        "0, 0, 0, 3, 0, 3, false"
     })
-    void thresholds_threeAtEightyPercent_decide(
+    void thresholds_pronounsAndVerbs_countTogetherAndOnlyVerbsDecide(
             final int femalePronouns,
             final int malePronouns,
             final int femaleVerbs,
             final int maleVerbs,
-            final String expected,
+            final int female,
+            final int male,
             final boolean strong) {
         final Evidence evidence = new Evidence(
                 times(femalePronouns, "она"),
@@ -47,19 +47,19 @@ class PronounGenderEvidenceTest {
                 times(femaleVerbs, "пришла"),
                 times(maleVerbs, "ушёл"));
 
-        assertThat(evidence.dominant())
-                .isEqualTo("NONE".equals(expected) ? Optional.empty() : Optional.of(Gender.valueOf(expected)));
-        assertThat(evidence.isStrong()).isEqualTo(strong);
+        assertThat(evidence.female()).isEqualTo(female);
+        assertThat(evidence.male()).isEqualTo(male);
+        assertThat(evidence.strongGender().isPresent()).isEqualTo(strong);
     }
 
-    // Three feminine verbs after the name decide her gender with no pronoun at all.
+    // Three feminine verbs after the name are counted with no pronoun at all.
     @Test
-    void of_threeFeminineVerbsAfterTheName_decideFemale() {
+    void of_threeFeminineVerbsAfterTheName_countFemale() {
         final Evidence evidence =
                 PronounGender.of("Ольга", List.of("Ольга пришла.", "Ольга сказала тихо.", "Ольга ушла."), "ru");
 
         assertThat(evidence.female()).isEqualTo(3);
-        assertThat(evidence.dominant()).contains(Gender.FEMALE);
+        assertThat(evidence.male()).isZero();
     }
 
     // The verbs are shown beside the pronouns in the compact evidence line.

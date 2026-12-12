@@ -14,7 +14,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.ProjectService;
 import ua.bookloom.api.pipeline.ProjectSummary;
 import ua.bookloom.ui.BackgroundExecutor;
-import ua.bookloom.ui.dialog.OpenAnotherBookPrompt;
 import ua.bookloom.ui.notify.ToastOccasion;
 import ua.bookloom.ui.notify.Toasts;
 import ua.bookloom.util.hash.HashUtil;
@@ -22,13 +21,13 @@ import ua.bookloom.util.hash.HashUtil;
 /**
  * What a chosen file passes through before {@link ImportViewModel#open} sees it.
  *
- * <p>While a project is open the person is asked first ("Open another book?"), whatever its run is doing, because the
- * answer decides whether that project is kept. Only once the question is answered, or when no project is open, is the
- * file's content looked up among the stored projects: a book that is already stored is named, never imported again,
- * because importing resets a stored project's segments. A run that is still going is stopped and waited for before
- * either answer carries on, since one translation exists per application run; it can be continued from Projects
- * later. Neither the wait nor the lookup blocks the FX thread: the first follows the mirror's run state, the second
- * runs on the background executor. FX thread only.
+ * <p>A new book always becomes a new project, so the person is never asked about the project that is open: it stays in
+ * Projects, saved, whatever its run is doing. A run that is still going is stopped and waited for first, since one
+ * translation exists per application run (the screen says so meanwhile); a paused, stopped or finished run is left as
+ * it is and can be continued from Projects. The file's content is then looked up among the stored projects: a book that
+ * is already stored is named, never imported again, because importing resets a stored project's segments. Neither the
+ * wait nor the lookup blocks the FX thread: the first follows the mirror's run state, the second runs on the background
+ * executor. FX thread only.
  */
 @Slf4j
 @Singleton
@@ -38,21 +37,20 @@ public final class ImportGuard {
     private final TranslationRunner runner;
     private final ImportViewModel imports;
     private final CurrentProject current;
-    private final OpenAnotherBookPrompt prompt;
     private final ProjectService projects;
     private final ExecutorService executor;
     private final Toasts toasts;
-    private boolean checking;
+    // Set from the moment a chosen file waits for a run to stop until its lookup has answered; FX thread only.
+    private boolean busy;
 
     /**
      * Wires the guard to the run it protects and the import it gates.
      *
      * @param run where the run's state is read and cleared, and what stops a run that is still going
      * @param imports where the file is finally opened
-     * @param current the open book, which the question names
-     * @param prompt the question put to the person
-     * @param projects what is asked for the stored projects, to name the open one and to find a book already stored
-     * @param executor the daemon executor those lookups run on, never the FX thread
+     * @param current the open book, whose presence decides whether a run belongs to a project left behind
+     * @param projects what is asked for the stored projects, to find a book already stored
+     * @param executor the daemon executor the lookup runs on, never the FX thread
      * @param toasts where a file that could not be checked is announced
      */
     @Inject
@@ -60,7 +58,6 @@ public final class ImportGuard {
             final RunAccess run,
             final ImportViewModel imports,
             final CurrentProject current,
-            final OpenAnotherBookPrompt prompt,
             final ProjectService projects,
             @BackgroundExecutor final ExecutorService executor,
             final Toasts toasts) {
@@ -68,76 +65,37 @@ public final class ImportGuard {
         this.runner = run.runner();
         this.imports = Objects.requireNonNull(imports, "imports");
         this.current = Objects.requireNonNull(current, "current");
-        this.prompt = Objects.requireNonNull(prompt, "prompt");
         this.projects = Objects.requireNonNull(projects, "projects");
         this.executor = Objects.requireNonNull(executor, "executor");
         this.toasts = Objects.requireNonNull(toasts, "toasts");
     }
 
     /**
-     * Asks first when a project is open, otherwise checks whether the book is already stored and opens it. FX thread
-     * only.
+     * Opens the book as a new project once the open project's run lets it, after checking whether it is already
+     * stored. Ignored while an earlier file still waits or is being checked. FX thread only.
      *
      * @param source the file the person chose
      */
     public void requestImport(final Path source) {
         Objects.requireNonNull(source, "source");
+        if (busy) {
+            log.warn("import of {} dropped: another file is still waiting or being checked", fileNameOf(source));
+            return;
+        }
         final RunState state = mirror.runState().get();
         final OpenedBook book = current.book().get();
         log.debug("import of {} requested: project open {}, run {}", fileNameOf(source), book != null, state);
         if (book == null) {
             log.debug("no project is open: {} is checked against the stored projects", fileNameOf(source));
             final boolean isOver = state == RunState.COMPLETED || state == RunState.FAILED;
-            openChecked(source, null, isOver ? mirror::publishRunCleared : () -> {});
+            openChecked(source, isOver ? mirror::publishRunCleared : () -> {});
             return;
         }
-        log.debug("project {} is open: asking before {} is opened", book.projectId(), fileNameOf(source));
-        ask(source, book, state);
-    }
-
-    private void ask(final Path source, final OpenedBook book, final RunState state) {
-        try {
-            executor.execute(() -> {
-                final String name = projectName(book);
-                Platform.runLater(() -> asked(source, book, state, name));
-            });
-        } catch (RuntimeException rejected) {
-            log.warn("the open project's name could not be looked up: using its file name", rejected);
-            asked(source, book, state, fileNameOf(book.source()));
-        }
-    }
-
-    // The stored project's own display name; the file's name when it cannot be found.
-    private String projectName(final OpenedBook book) {
-        try {
-            final List<ProjectSummary> all = projects.list().data();
-            if (all != null) {
-                return all.stream()
-                        .filter(summary -> summary.project().id().equals(book.projectId()))
-                        .map(summary -> summary.project().name())
-                        .findFirst()
-                        .orElse(fileNameOf(book.source()));
-            }
-        } catch (Exception thrown) {
-            log.warn("the project service threw while naming the open project", thrown);
-        }
-        return fileNameOf(book.source());
-    }
-
-    private void asked(final Path source, final OpenedBook book, final RunState state, final String name) {
-        log.debug("asking about opening {} beside {} (run {})", fileNameOf(source), book.projectId(), state);
-        prompt.ask(name, fileNameOf(source), state, () -> openNew(source, book, state), () -> replace(source, book));
-    }
-
-    private void openNew(final Path source, final OpenedBook book, final RunState state) {
-        log.info("open-another answered: open as a new project, beside project {}", book.projectId());
-        final Runnable proceed = () -> {
-            prompt.dismiss();
-            openChecked(source, null, this::clearEndedRun);
-        };
+        log.info("project {} is open: {} opens as a new project beside it", book.projectId(), fileNameOf(source));
+        final Runnable proceed = () -> openChecked(source, this::clearEndedRun);
         switch (state) {
-            case RUNNING -> whenReady(RunState::isIdleOrEnded, true, proceed);
-            case PAUSING, STOPPING -> whenReady(now -> now == RunState.IDLE || now.isSettled(), false, proceed);
+            case RUNNING -> whenReady(source, RunState::isIdleOrEnded, true, proceed);
+            case PAUSING, STOPPING -> whenReady(source, now -> now == RunState.IDLE || now.isSettled(), false, proceed);
             case IDLE, PAUSED, STOPPED, COMPLETED, FAILED -> proceed.run();
         }
     }
@@ -152,59 +110,45 @@ public final class ImportGuard {
         }
     }
 
-    private void replace(final Path source, final OpenedBook book) {
-        log.info("open-another answered: replace project {}", book.projectId());
-        final Runnable proceed = () -> {
-            prompt.dismiss();
-            openChecked(source, book.projectId(), mirror::publishRunCleared);
-        };
-        if (mirror.runState().get().isIdleOrEnded()) {
-            proceed.run();
-        } else {
-            whenReady(RunState::isIdleOrEnded, true, proceed);
+    // Carries on from the first state that satisfies done; the run is told to stop first when cancel is set. A run that
+    // is stopping, as opposed to pausing, is shown as such while the book waits.
+    private void whenReady(
+            final Path source, final Predicate<RunState> done, final boolean cancel, final Runnable then) {
+        final RunState state = mirror.runState().get();
+        final boolean waits = !done.test(state);
+        log.debug("{} waits for the run {} ({}), cancelling {}", fileNameOf(source), waits, state, cancel);
+        if (waits) {
+            busy = true;
+            if (cancel || state == RunState.STOPPING) {
+                imports.showStopping(source);
+            }
         }
-    }
-
-    // Carries on from the first state that satisfies done; the run is told to stop first when cancel is set.
-    private void whenReady(final Predicate<RunState> done, final boolean cancel, final Runnable then) {
-        final boolean waits = !done.test(mirror.runState().get());
-        log.debug("open-another waits for the run {}, cancelling {}", waits, cancel);
-        RunWaits.when(mirror, done, then);
+        RunWaits.when(mirror, done, () -> {
+            busy = false;
+            then.run();
+        });
         if (waits && cancel) {
             runner.cancel();
         }
     }
 
-    // The file is read and looked up off the FX thread; the run is cleared only when the import goes ahead. A project
-    // that is about to be replaced does not count as a duplicate, any other stored copy does: creating over it would
-    // reset its segments.
-    private void openChecked(final Path source, final @Nullable String replacedId, final Runnable clearRun) {
-        if (checking) {
-            log.warn("import of {} dropped: another file is still being checked", fileNameOf(source));
-            return;
-        }
-        checking = true;
+    // The file is read and looked up off the FX thread; the run is cleared only when the import goes ahead. Any stored
+    // copy counts as a duplicate: creating over it would reset its segments.
+    private void openChecked(final Path source, final Runnable clearRun) {
+        busy = true;
         try {
-            executor.execute(() -> lookUp(source, replacedId, clearRun));
+            executor.execute(() -> lookUp(source, clearRun));
         } catch (RuntimeException rejected) {
             log.warn("{} could not be looked up: opening without checking", fileNameOf(source), rejected);
-            checking = false;
+            busy = false;
             clearRun.run();
-            proceed(source, replacedId);
-        }
-    }
-
-    private void proceed(final Path source, final @Nullable String replacedId) {
-        if (replacedId == null) {
             imports.open(source);
-        } else {
-            imports.openReplacing(source, replacedId);
         }
     }
 
     // Whatever the check meets, even an Error, the answer goes back to the FX thread, which clears the busy flag: a
     // check that never answered would drop every later import.
-    private void lookUp(final Path source, final @Nullable String replacedId, final Runnable clearRun) {
+    private void lookUp(final Path source, final Runnable clearRun) {
         log.debug(
                 "looking up {} on {}",
                 fileNameOf(source),
@@ -217,11 +161,11 @@ public final class ImportGuard {
             log.debug("the check failed", failed);
         } finally {
             final @Nullable List<ProjectSummary> answered = found;
-            Platform.runLater(() -> checked(source, replacedId, answered, clearRun));
+            Platform.runLater(() -> checked(source, answered, clearRun));
         }
     }
 
-    // The stored copies of the file other than the one being replaced; null when the file could not be checked, which
+    // The stored copies of the file; null when the file could not be checked, which
     // never stops a book from opening.
     private @Nullable List<ProjectSummary> matchesOf(final Path source) {
         try {
@@ -240,25 +184,17 @@ public final class ImportGuard {
         }
     }
 
-    private void checked(
-            final Path source,
-            final @Nullable String replacedId,
-            final @Nullable List<ProjectSummary> matches,
-            final Runnable clearRun) {
-        checking = false;
+    private void checked(final Path source, final @Nullable List<ProjectSummary> matches, final Runnable clearRun) {
+        busy = false;
         if (matches == null) {
             log.debug("{} was not checked: the person is told and it is opened", fileNameOf(source));
             toasts.raise(ToastOccasion.IMPORT_UNCHECKED, fileNameOf(source));
         }
-        final List<ProjectSummary> found = matches == null
-                ? List.of()
-                : matches.stream()
-                        .filter(summary -> !summary.project().id().equals(replacedId))
-                        .toList();
+        final List<ProjectSummary> found = matches == null ? List.of() : matches;
         if (found.isEmpty()) {
             log.debug("{} matches no stored project: opening it", fileNameOf(source));
             clearRun.run();
-            proceed(source, replacedId);
+            imports.open(source);
             return;
         }
         log.info("{} is already stored as {} project(s)", fileNameOf(source), found.size());

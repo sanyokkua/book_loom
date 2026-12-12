@@ -10,15 +10,16 @@ import javafx.scene.control.ToggleButton;
 import lombok.extern.slf4j.Slf4j;
 import org.controlsfx.control.SegmentedButton;
 import org.controlsfx.control.ToggleSwitch;
-import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.ui.control.EnumSegments;
 import ua.bookloom.ui.control.ModelSwitch;
+import ua.bookloom.ui.control.SameWidth;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.AutomationSettings;
+import ua.bookloom.ui.state.DefaultQuality;
 import ua.bookloom.ui.state.StateMirror;
 
 /**
@@ -58,6 +59,9 @@ public final class AutomationController {
 
     @FXML
     private SegmentedButton quality;
+
+    @FXML
+    private ToggleButton qualityByModel;
 
     @FXML
     private ToggleButton qualityFast;
@@ -114,11 +118,14 @@ public final class AutomationController {
     }
 
     private void wireQuality() {
-        final Map<QualityDial, ToggleButton> toggles = new EnumMap<>(QualityDial.class);
-        toggles.put(QualityDial.FAST, qualityFast);
-        toggles.put(QualityDial.BALANCED, qualityBalanced);
-        toggles.put(QualityDial.MAX, qualityMax);
-        new EnumSegments<>(quality.getToggleGroup(), toggles, settings.defaultDialProperty(), settings::chooseDial);
+        final Map<DefaultQuality, ToggleButton> toggles = new EnumMap<>(DefaultQuality.class);
+        toggles.put(DefaultQuality.BY_MODEL, qualityByModel);
+        toggles.put(DefaultQuality.FAST, qualityFast);
+        toggles.put(DefaultQuality.BALANCED, qualityBalanced);
+        toggles.put(DefaultQuality.MAX, qualityMax);
+        new EnumSegments<>(
+                quality.getToggleGroup(), toggles, settings.defaultQualityProperty(), settings::chooseDefaultQuality);
+        Tips.install(messages, qualityByModel, MessageKey.SETTINGS_AUTOMATION_QUALITY_BY_MODEL_TIP);
         Tips.install(messages, qualityFast, MessageKey.SETTINGS_AUTOMATION_QUALITY_FAST_TIP);
         Tips.install(messages, qualityBalanced, MessageKey.SETTINGS_AUTOMATION_QUALITY_BALANCED_TIP);
         Tips.install(messages, qualityMax, MessageKey.SETTINGS_AUTOMATION_QUALITY_MAX_TIP);
@@ -128,6 +135,7 @@ public final class AutomationController {
         ModelSwitch.bind(openDesk, settings.openReviewDeskProperty(), settings::chooseOpenReviewDesk);
         ModelSwitch.bind(keepAwake, settings.keepAwakeProperty(), settings::chooseKeepAwake);
         ModelSwitch.bind(reopen, settings.reopenLastProjectProperty(), settings::chooseReopenLastProject);
+        SameWidth.align(openDesk, keepAwake, reopen);
         Tips.install(messages, openDesk, MessageKey.SETTINGS_AUTOMATION_OPEN_DESK_TIP);
         Tips.install(messages, keepAwake, MessageKey.SETTINGS_AUTOMATION_KEEP_AWAKE_TIP);
         Tips.install(messages, reopen, MessageKey.SETTINGS_AUTOMATION_REOPEN_TIP);

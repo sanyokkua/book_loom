@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.pipeline.ProofreadCoverage;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.context.TranslatePlanner;
 import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.prompt.ModelCalls;
@@ -32,14 +31,11 @@ final class ProofreadWiring {
     private final JobTools tools;
     private final RunStores stores;
     private final ProofreadTools proofread;
-    private final WordValidator words;
 
-    ProofreadWiring(
-            final JobTools tools, final RunStores stores, final ProofreadTools proofread, final WordValidator words) {
+    ProofreadWiring(final JobTools tools, final RunStores stores, final ProofreadTools proofread) {
         this.tools = Objects.requireNonNull(tools, "tools");
         this.stores = Objects.requireNonNull(stores, "stores");
         this.proofread = Objects.requireNonNull(proofread, "proofread");
-        this.words = Objects.requireNonNull(words, "words");
     }
 
     // Fast's Proofread stage reads no window, so it is forecast nothing; the window takes a run with no forecast as one
@@ -69,17 +65,12 @@ final class ProofreadWiring {
         log.debug("Wiring the Proofread stage coverage={}", settings.dial().proofreadCoverage());
         final GateFunction gate = TypographyGate.around(
                 GateFunction.of(tools.documents(), document.format()),
-                settings.frame().targetLanguage(),
-                settings.frame().typography());
+                settings.frame().targetLanguage());
         final ProofreadStage.Windows windows = new ProofreadStage.Windows(
-                new ProofreadCall(planner, calls, tools.mapper()),
-                gate,
-                new RoutedCalls(sinks.boundaries()),
-                planner,
-                words);
+                new ProofreadCall(planner, calls, tools.mapper()), gate, new RoutedCalls(sinks.boundaries()), planner);
         final NarratorStage narrator = new NarratorStage(stores, sinks, document, settings);
         final ProofreadStage proofreadStage = new ProofreadStage(
-                new ProofreadStage.Parts(stores, proofread, words, narrator), windows, settings, sinks, document);
+                new ProofreadStage.Parts(stores, proofread, narrator), windows, settings, sinks, document);
         return new StageRunner(chunks, settings, sinks, narrator, proofreadStage);
     }
 }

@@ -14,12 +14,10 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.project.ChapterSummary;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.ExportRecord;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.api.project.RunRecord;
@@ -49,12 +47,9 @@ final class InMemoryStore {
     private final Map<String, ProjectSegments> segmentsByProject = new ConcurrentHashMap<>();
     private final Map<String, ProjectGlossary> glossaryByProject = new ConcurrentHashMap<>();
     private final Map<String, Map<String, TmEntry>> tmByProject = new ConcurrentHashMap<>();
-    private final Map<String, Map<String, ChapterSummary>> summaryByProject = new ConcurrentHashMap<>();
     private final Map<String, Map<String, Deferral>> deferralsByProject = new ConcurrentHashMap<>();
     private final Map<String, ExportRecord> exportByProject = new ConcurrentHashMap<>();
     private final Map<String, RunRecord> latestRunByProject = new ConcurrentHashMap<>();
-    private final Map<String, Map<String, LexiconEntry>> lexiconByProject = new ConcurrentHashMap<>();
-    private final Map<String, Set<String>> lexiconRemovedByProject = new ConcurrentHashMap<>();
     private final Map<String, Map<String, PromptFrame>> framesByProject = new ConcurrentHashMap<>();
 
     ReadWriteLock lock() {
@@ -84,20 +79,17 @@ final class InMemoryStore {
         return glossaryByProject.computeIfAbsent(projectId, id -> new ProjectGlossary());
     }
 
+    /** Replaces a project's glossary with another; the caller holds the write lock. */
+    void replaceGlossary(final String projectId, final ProjectGlossary glossary) {
+        glossaryByProject.put(projectId, glossary);
+    }
+
     /**
      * Returns the translation-memory table for a project, keyed {@code sourceHash + '\0' + contextKey}, creating an
      * empty one on first use.
      */
     Map<String, TmEntry> tm(final String projectId) {
         return tmByProject.computeIfAbsent(projectId, id -> new ConcurrentHashMap<>());
-    }
-
-    /**
-     * Returns the chapter summaries by project, each project's held in the order its chapters were first saved; a
-     * project's map is replaced by a changed copy, never changed in place, so a reader holds a stable map.
-     */
-    Map<String, Map<String, ChapterSummary>> summaries() {
-        return summaryByProject;
     }
 
     /**
@@ -130,22 +122,6 @@ final class InMemoryStore {
         return latestRunByProject.get(projectId);
     }
 
-    /**
-     * Returns the lexicon table for a project, keyed by {@link LexiconEntry#keyOf} of the term, creating an empty one
-     * on first use.
-     */
-    Map<String, LexiconEntry> lexicon(final String projectId) {
-        return lexiconByProject.computeIfAbsent(projectId, id -> new ConcurrentHashMap<>());
-    }
-
-    /**
-     * Returns the keys of the lexicon terms removed this session, so a scan does not add one back, creating an empty
-     * set on first use.
-     */
-    Set<String> lexiconRemoved(final String projectId) {
-        return lexiconRemovedByProject.computeIfAbsent(projectId, id -> ConcurrentHashMap.newKeySet());
-    }
-
     /** Returns a project's prompt frames keyed by hash, creating an empty table on first use. */
     Map<String, PromptFrame> frames(final String projectId) {
         return framesByProject.computeIfAbsent(projectId, id -> new ConcurrentHashMap<>());
@@ -159,12 +135,9 @@ final class InMemoryStore {
         segmentsByProject.remove(projectId);
         glossaryByProject.remove(projectId);
         tmByProject.remove(projectId);
-        summaryByProject.remove(projectId);
         deferralsByProject.remove(projectId);
         exportByProject.remove(projectId);
         latestRunByProject.remove(projectId);
-        lexiconByProject.remove(projectId);
-        lexiconRemovedByProject.remove(projectId);
         framesByProject.remove(projectId);
     }
 
@@ -208,6 +181,40 @@ final class InMemoryStore {
 
         Optional<GlossaryEntry> holderOf(final GlossaryEntry entry) {
             return GlossaryIndex.of(allInInsertionOrder()).holderOf(entry);
+        }
+
+        /** Adds an entry and forgets its removal; {@code false}, nothing changed, when its term or a form is held. */
+        boolean add(final GlossaryEntry entry) {
+            if (holderOf(entry).isPresent()) {
+                return false;
+            }
+            put(entry);
+            GlossaryIndex.keysOf(entry).forEach(removedKeys::remove);
+            return true;
+        }
+
+        /** Replaces the entry of the same id; {@code false}, nothing changed, when no entry has that id. */
+        boolean replace(final GlossaryEntry entry) {
+            if (!byId.containsKey(entry.id())) {
+                return false;
+            }
+            put(entry);
+            return true;
+        }
+
+        /** Removes the entry and remembers its term and forms as removed; {@code false} when no entry has that id. */
+        boolean remove(final String entryId) {
+            final Optional<GlossaryEntry> removed = removeById(entryId);
+            removed.ifPresent(entry -> removedKeys.addAll(GlossaryIndex.keysOf(entry)));
+            return removed.isPresent();
+        }
+
+        /** A copy that shares nothing with this one, to apply a change to before it replaces the live glossary. */
+        ProjectGlossary copy() {
+            final ProjectGlossary copy = new ProjectGlossary();
+            allInInsertionOrder().forEach(copy::put);
+            copy.removedKeys.addAll(removedKeys);
+            return copy;
         }
 
         void put(final GlossaryEntry entry) {

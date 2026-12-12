@@ -65,16 +65,6 @@ public record CallDescriptor(
     }
 
     /**
-     * This descriptor for a call that checks or revises translations.
-     *
-     * @param shown each segment's translation as a person reads it, in the order of the call's segment ids
-     * @return a copy that carries them
-     */
-    public CallDescriptor withTargets(final List<String> shown) {
-        return new CallDescriptor(label, position, sources, sections, shown, asked);
-    }
-
-    /**
      * This descriptor for a call about no segment, with what it asks so a screen can say it before the model answers.
      *
      * @param lines what is asked, one line per name, term or window, as a person reads it
@@ -110,8 +100,8 @@ public record CallDescriptor(
     }
 
     /**
-     * A call about no segment whose prompt is shown whole, because it has no parts of its own: a glossary scan, a
-     * summary, a setup proposal.
+     * A call about no segment whose prompt is shown whole, because it has no parts of its own: a glossary scan or a
+     * setup proposal.
      *
      * @param name the non-null prompt the call renders
      * @return the descriptor, with no segments, no chunk position and no parts

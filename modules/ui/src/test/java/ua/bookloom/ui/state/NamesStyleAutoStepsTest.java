@@ -3,9 +3,7 @@ package ua.bookloom.ui.state;
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.ui.AutoNamesFixture.HALE;
 import static ua.bookloom.ui.AutoNamesFixture.MID;
-import static ua.bookloom.ui.AutoNamesFixture.PENTACLE;
 import static ua.bookloom.ui.AutoNamesFixture.PROJECT;
-import static ua.bookloom.ui.AutoNamesFixture.TABLE;
 import static ua.bookloom.ui.AutoNamesFixture.WELL;
 import static ua.bookloom.ui.AutoNamesFixture.WELL_TYPED;
 import static ua.bookloom.ui.ThemeTestSupport.onFx;
@@ -17,7 +15,10 @@ import java.util.Locale;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.Result;
+import ua.bookloom.api.pipeline.NamesPassStage;
 import ua.bookloom.api.pipeline.StepKind;
 import ua.bookloom.ui.AutoNamesFixture;
 import ua.bookloom.ui.FxTestBase;
@@ -25,9 +26,11 @@ import ua.bookloom.ui.KeepAwake;
 import ua.bookloom.ui.PassEvents;
 import ua.bookloom.ui.ScriptedChatModelFactory;
 import ua.bookloom.ui.ScriptedGlossaryService;
-import ua.bookloom.ui.ScriptedLexiconService;
 import ua.bookloom.ui.ScriptedNamesPass;
 import ua.bookloom.ui.UiTestInjector;
+import ua.bookloom.ui.i18n.LocaleProvider;
+import ua.bookloom.ui.i18n.MessageKey;
+import ua.bookloom.ui.i18n.Messages;
 
 /**
  * What the results of "Prepare names automatically" keep of the run for the Results view: the steps the pass
@@ -39,7 +42,6 @@ class NamesStyleAutoStepsTest extends FxTestBase {
 
     private final MutableClock clock = new MutableClock();
     private final ScriptedGlossaryService glossary = new ScriptedGlossaryService();
-    private final ScriptedLexiconService lexicon = new ScriptedLexiconService();
     private final ScriptedNamesPass namesPass = new ScriptedNamesPass();
     private ActivityTracker tracker;
     private NamesStyleViewModel vm;
@@ -51,12 +53,11 @@ class NamesStyleAutoStepsTest extends FxTestBase {
 
     @BeforeEach
     void setUp() {
-        lexicon.holds(TABLE);
         final Injector injector = UiTestInjector.create(Locale.ENGLISH);
         final SettingsViewModel settings = injector.getInstance(SettingsViewModel.class);
         tracker = onFx(() -> new ActivityTracker(new StateMirror(), new KeepAwake.Off(), new KeepAwakeGate(), clock));
         vm = onFx(() -> new NamesStyleViewModel(
-                new NamesServices(glossary, lexicon, namesPass),
+                new NamesServices(glossary, namesPass),
                 new ModelAccess(ScriptedChatModelFactory.ok(), settings),
                 new DirectExecutor(),
                 injector.getInstance(ua.bookloom.ui.i18n.Messages.class),
@@ -69,7 +70,6 @@ class NamesStyleAutoStepsTest extends FxTestBase {
 
     private void prepare() {
         namesPass.willAnswer(Result.ok(AutoNamesFixture.report()));
-        namesPass.writes(() -> lexicon.replaceHeld(PENTACLE));
         glossary.willAnswer(Result.ok(List.of(WELL_TYPED, MID)));
         run(vm::autoPrepare);
     }
@@ -80,8 +80,8 @@ class NamesStyleAutoStepsTest extends FxTestBase {
 
     // IF the results forgot the steps, THEN the Steps tab of the Results view would have nothing to list.
     @Test
-    void autoPrepare_ends_resultsCarryTheStepsAndTheElapsedTime() {
-        PassEvents.upTo(new int[] {0, 6, 0, 0, 3, 25, 4, 2, 0, 0}, 10, 49).forEach(namesPass::willReport);
+    void steps_ofTheDialog_areSix() {
+        PassEvents.upTo(new int[] {0, 6, 2, 4, 0, 0}, 6, 49).forEach(namesPass::willReport);
         namesPass.duringRun(() -> clock.advance(ELAPSED));
 
         prepare();
@@ -90,12 +90,33 @@ class NamesStyleAutoStepsTest extends FxTestBase {
         assertThat(results().steps().entries().stream()
                         .filter(entry -> entry.kind() == StepKind.STAGE)
                         .count())
-                .isEqualTo(10);
+                .isEqualTo(6);
         assertThat(results().steps().entries().stream()
                         .filter(entry -> entry.kind() == StepKind.REQUEST)
                         .count())
-                .isEqualTo(40);
+                .isEqualTo(12);
         assertThat(results().endedHidden()).isFalse();
+    }
+
+    // IF the second step kept its old name, THEN the person could not see that the model removes what is not a name.
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {"en|Check which candidates are names", "uk|Перевірити, які кандидати є іменами"})
+    void steps_secondStep_readsCheckWhichCandidatesAreNames(final String language, final String words) {
+        PassEvents.upTo(new int[] {0, 6, 2, 4, 0, 0}, 6, 49).forEach(namesPass::willReport);
+
+        prepare();
+
+        assertThat(results().steps().entries().stream()
+                        .filter(entry -> entry.kind() == StepKind.STAGE)
+                        .map(StepEntry::label)
+                        .toList()
+                        .get(1))
+                .isEqualTo(NamesPassStage.NAMES.code());
+        assertThat(new Messages((LocaleProvider) () -> Locale.forLanguageTag(language))
+                        .get(MessageKey.PROGRESS_NAMES_STEP_NAMES))
+                .isEqualTo(words);
     }
 
     // IF a pass that ended in the background looked like a visible one, THEN its Results view would open by itself.

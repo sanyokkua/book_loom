@@ -31,7 +31,11 @@ MAIN_CLASS="ua.bookloom.app.bootstrap.Launcher"
 # ADR-0021 supersedes all four — the nine code directories moved under `modules/` immediately before this change.
 INPUT_DIR="${REPO_ROOT}/modules/app/build/dist/libs"
 OUTPUT_DIR="${REPO_ROOT}/build/package"
-ICON_DIR="${REPO_ROOT}/docs/spec_baseline/specification/assets/icon/dist"
+# shellcheck disable=SC2034  # read by the scripts that source this file
+# The packaging icons (`.icns`, `.ico`); the PNG sizes live in the app's resources, which the window loads too.
+ICON_DIR="${REPO_ROOT}/modules/app/src/packaging/icon"
+# shellcheck disable=SC2034  # read by the scripts that source this file
+ICON_PNG_DIR="${REPO_ROOT}/modules/app/src/main/resources/ua/bookloom/app/icon"
 
 # --- Version ------------------------------------------------------------------------------------------------------
 
@@ -56,7 +60,9 @@ resolve_version() {
 
 # jpackage requires a strictly numeric X.Y.Z for --app-version and rejects anything else outright, including a
 # leading zero ("the first number in an app-version cannot be zero or negative"). A tagged pre-release therefore
-# contributes its numeric part to the image while the FULL string names the artifact (EC-REL-2).
+# contributes its numeric part to the image while the FULL string names the artifact (EC-REL-2). A numeric part that
+# starts with 0 is refused with a message rather than quietly packaged as 1.0.0: an artifact must not claim a version
+# the tag does not carry.
 #
 # `dev` has no numeric part, so it gets the placeholder 1.0.0. That is OS metadata only — the version the running
 # application actually reports comes from the build-generated version resource and stays `dev`, which is what makes
@@ -67,10 +73,24 @@ numeric_version() {
     local full="$1"
     local numeric
     numeric="$(printf '%s' "${full}" | sed -E 's/^v//; s/^([0-9]+(\.[0-9]+){0,2}).*/\1/')"
-    if ! printf '%s' "${numeric}" | grep -Eq '^[1-9][0-9]*(\.[0-9]+){0,2}$'; then
+    if [[ "${numeric}" =~ ^0 ]]; then
+        echo "error: jpackage refuses a version whose first number is 0 (${full})" >&2
+        exit 1
+    fi
+    if ! [[ "${numeric}" =~ ^[1-9][0-9]*(\.[0-9]+){0,2}$ ]]; then
         numeric="${DEV_PLACEHOLDER_VERSION}"
     fi
     printf '%s' "${numeric}"
+}
+
+# The architecture word of archive names, as the release matrix spells it: `uname -m` says arm64 on macOS, the
+# matrix says aarch64. Takes the machine name as an argument so it can be tested.
+arch_word() {
+    local machine="${1:-$(uname -m)}"
+    case "${machine}" in
+        arm64) printf 'aarch64' ;;
+        *) printf '%s' "${machine}" ;;
+    esac
 }
 
 FULL_VERSION="$(resolve_version)"
@@ -88,6 +108,15 @@ require_input() {
     fi
     if [ ! -f "${INPUT_DIR}/app.jar" ]; then
         echo "error: app.jar not found in ${INPUT_DIR}." >&2
+        exit 1
+    fi
+}
+
+# jpackage falls back to its default icon without an error when --icon names a missing file, so check it here.
+require_icon() {
+    if [ ! -f "$1" ]; then
+        echo "error: the app icon $1 does not exist." >&2
+        echo "       See modules/app/src/packaging/icon/README.md to regenerate it." >&2
         exit 1
     fi
 }
@@ -113,6 +142,10 @@ RUNTIME_DIR="${REPO_ROOT}/build/runtime"
 # Exposed as an ARRAY rather than a string. Several values contain spaces — the description most obviously — and a
 # `$(...)` expansion would word-split them, handing jpackage `offline` as if it were an option. `"${JPACKAGE_ARGS[@]}"`
 # is the only form that preserves argument boundaries.
+# The heap is capped at 2 GB, about sixty times a whole book's measured working set, so Java does not grow towards a
+# quarter of the computer's memory; the periodic collection hands memory the app no longer uses back to the system
+# while it sits idle.
+# shellcheck disable=SC2034  # read by the scripts that source this file
 JPACKAGE_ARGS=(
     --name "${APP_NAME}"
     --app-version "${NUMERIC_VERSION}"
@@ -126,6 +159,8 @@ JPACKAGE_ARGS=(
     --java-options "-Dguice_bytecode_gen_option=DISABLED"
     --java-options "--add-modules=ALL-MODULE-PATH"
     --java-options "--enable-native-access=javafx.graphics"
+    --java-options "-Xmx2g"
+    --java-options "-XX:G1PeriodicGCInterval=60000"
     --runtime-image "${RUNTIME_DIR}"
 )
 

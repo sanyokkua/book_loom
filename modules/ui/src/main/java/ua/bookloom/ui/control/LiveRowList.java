@@ -30,9 +30,9 @@ import ua.bookloom.ui.state.RunRow;
 
 /**
  * The list of the live card: one fixed-height row per segment the run has started, the chunk being translated last and
- * earlier chunks above it, and one per kept chapter summary after its chapter, each with its marker, its locator (a
- * summary's "Chapter {n} summarised") and one line of its text, the whole text on hover. A summary row is never
- * followed to: it is shown when the person picks it.
+ * earlier chunks above it, and one per read proofread window, each with its marker, its locator (a window's "window
+ * {span}") and one line of its text, the whole text on hover. A window row is never followed to: it is shown when the
+ * person picks it.
  *
  * <p>It follows the newly translated segment: when rows arrive, the first one that has just become translated (or to
  * review, or translated again alone) is selected, and with none decided yet the first one being translated. A person's
@@ -71,7 +71,7 @@ public final class LiveRowList extends ListView<LiveRow> {
         setFixedCellSize(ROW_HEIGHT);
         setCellFactory(view -> new RowCell(messages, this));
         final Label empty = new Label(messages.get(MessageKey.LIVE_CALL_NONE));
-        empty.getStyleClass().add("muted");
+        empty.getStyleClass().addAll("muted", "live-rows-empty");
         empty.setWrapText(true);
         setPlaceholder(empty);
         getSelectionModel().selectedItemProperty().addListener((observed, was, now) -> picked(now));
@@ -318,9 +318,9 @@ public final class LiveRowList extends ListView<LiveRow> {
                 shownCode = item.fallbackCode();
                 row.getChildren().setAll(locator, text, markerNode(marker, item));
             }
-            // A summary row's locator is a sentence ("Chapter 12 summarised"): at the list's smallest width it gives
-            // way, never the marker, which must stay whole.
-            locator.setMinWidth(LiveRowWords.isSummary(item) || LiveRowWords.isWindow(item) ? 0 : Region.USE_PREF_SIZE);
+            // A window row's locator is a span ("window ch1 · p02–p14"): at the list's smallest width it gives way,
+            // never the marker, which must stay whole.
+            locator.setMinWidth(LiveRowWords.isWindow(item) ? 0 : Region.USE_PREF_SIZE);
             locator.setText(LiveRowWords.locator(item, messages));
             text.setText(LiveRowWords.oneLine(item));
             whole.setText(LiveRowWords.text(item));

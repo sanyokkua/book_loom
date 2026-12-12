@@ -33,9 +33,6 @@ final class PlanTokens {
                     BlockSlots.MAP,
                     BlockSlots.KIND_EXTRA -> frame.brief().targetLanguage();
             case BlockSlots.ITEMS -> frame.brief().sourceLanguage();
-            // The card names the book's own words; the summaries before it are in the target, so the mixed rate.
-            case BlockSlots.SCENE ->
-                EarlierChapters.opensBlock(block.text()) ? null : frame.brief().sourceLanguage();
             // The previous pairs hold the source and its kept translation, so the cautious mixed-script rate.
             case BlockSlots.WINDOW -> null;
             default -> INSTRUCTIONS_LANGUAGE;

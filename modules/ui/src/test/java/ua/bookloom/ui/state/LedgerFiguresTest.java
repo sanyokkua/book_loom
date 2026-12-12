@@ -78,12 +78,12 @@ class LedgerFiguresTest {
         assertThat(read.left()).isNull();
     }
 
-    // IF the names pass counted its requests, THEN the line would read "0 of about 8 steps" while its ten stages filled
-    // the bar, and the results "2 steps" beside a Steps tab of ten.
+    // IF the names pass counted its requests, THEN the line would read "0 of about 8 steps" while its six stages filled
+    // the bar, and the results "2 steps" beside a Steps tab of six.
     @Test
-    void of_namesPassThreeOfTenStagesTwoRequests_countsTheStagesAndTimesTheRequests() {
+    void of_namesPassThreeOfSixStagesTwoRequests_countsTheStagesAndTimesTheRequests() {
         log = StepLog.EMPTY
-                .apply(new StepsPlanned(StepKind.STAGE, 10, false))
+                .apply(new StepsPlanned(StepKind.STAGE, 6, false))
                 .apply(new StepsPlanned(StepKind.REQUEST, 8, true));
         figures.of(log, T0);
         stage(0, StepResult.NO_CALL);
@@ -94,11 +94,11 @@ class LedgerFiguresTest {
         final Figures read = figures.of(log, T0.plusSeconds(20));
 
         assertThat(log.done()).isEqualTo(3);
-        assertThat(log.total()).isEqualTo(10);
+        assertThat(log.total()).isEqualTo(6);
         // 6 requests left at 10 s each is one minute.
         assertThat(read.line(new ua.bookloom.ui.i18n.Messages(() -> java.util.Locale.ENGLISH)))
-                .isEqualTo("30 % · 3 of about 10 steps · Left about 1 min");
-        assertThat(read.fraction()).isEqualTo(0.3);
+                .isEqualTo("50 % · 3 of about 6 steps · Left about 1 min");
+        assertThat(read.fraction()).isEqualTo(0.5);
     }
 
     private void stage(final int index, final StepResult result) {

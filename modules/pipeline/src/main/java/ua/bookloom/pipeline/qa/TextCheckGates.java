@@ -18,7 +18,6 @@ import ua.bookloom.pipeline.checks.GenderCheck;
 import ua.bookloom.pipeline.checks.GenderChecks;
 import ua.bookloom.pipeline.checks.TextCheckInput;
 import ua.bookloom.pipeline.checks.TextChecks;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.glossary.IdentityRule;
 import ua.bookloom.pipeline.prompt.LanguageRules;
 
@@ -33,9 +32,8 @@ import ua.bookloom.pipeline.prompt.LanguageRules;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class TextCheckGates {
 
-    static List<CheckResult> run(final SoftCheckInput input, final WordValidator words) {
+    static List<CheckResult> run(final SoftCheckInput input) {
         Objects.requireNonNull(input, "input");
-        Objects.requireNonNull(words, "words");
         if (ForeignMarking.isMarked(input)) {
             log.debug("Text checks skipped: a kept foreign passage");
             return List.of();
@@ -56,7 +54,6 @@ final class TextCheckGates {
         results.addAll(alphabetResults(input, target));
         genderResult(input, target).ifPresent(results::add);
         characterResult(input, target).ifPresent(results::add);
-        wordResult(input, target, words).ifPresent(results::add);
         return List.copyOf(results);
     }
 
@@ -97,19 +94,6 @@ final class TextCheckGates {
             log.debug("Keep original: {} term(s) kept as written are exempt from the Latin-run check", kept.size());
         }
         return kept.stream();
-    }
-
-    // One low note per segment that names every doubtful word; it never blocks, because a real rare word can be
-    // missing.
-    private static Optional<CheckResult> wordResult(
-            final SoftCheckInput input, final String target, final WordValidator words) {
-        final List<CheckFinding> found = words.find(target, input.targetLanguage());
-        if (found.isEmpty()) {
-            return Optional.empty();
-        }
-        log.debug("Word validator doubts {} word(s)", found.size());
-        final String note = found.stream().map(CheckFinding::note).collect(Collectors.joining(" "));
-        return Optional.of(notice(CheckName.UNKNOWN_WORD, note));
     }
 
     // One notice per segment that names every wrong word, so the repair prompt gets them all in a single finding.
@@ -181,7 +165,6 @@ final class TextCheckGates {
             case DUPLICATE_WORD -> CheckName.DUPLICATE_WORD;
             case SPACING -> CheckName.SPACING;
             case GENDER -> CheckName.GENDER;
-            case UNKNOWN_WORD -> CheckName.UNKNOWN_WORD;
             case ALPHABET -> CheckName.ALPHABET;
             case SENTENCE_MISSING -> CheckName.SENTENCE_COUNT;
             case VOCATIVE_MISSING -> CheckName.VOCATIVE;

@@ -47,11 +47,11 @@ class CallLedgerImplTest {
         final long mark = ledger.mark();
 
         ledger.record(failed(CallKind.PROOFREAD));
-        ledger.record(failed(CallKind.CHAPTER_SUMMARY));
+        ledger.record(failed(CallKind.FILE_NAME));
 
         assertThat(ledger.since(mark))
                 .extracting(CallRecord::callKind)
-                .containsExactly(CallKind.PROOFREAD, CallKind.CHAPTER_SUMMARY);
+                .containsExactly(CallKind.PROOFREAD, CallKind.FILE_NAME);
         assertThat(ledger.since(ledger.mark())).isEmpty();
     }
 

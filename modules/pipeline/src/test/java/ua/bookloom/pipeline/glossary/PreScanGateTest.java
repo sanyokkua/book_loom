@@ -119,7 +119,7 @@ class PreScanGateTest {
 
         final Result<EntryChanges<GlossaryEntry>> result = prescan(dial, names(12, TIMES_WRITTEN), model);
 
-        assertThat(Objects.requireNonNull(result.data()).isEmpty()).isTrue();
+        assertThat(Objects.requireNonNull(result.data()).size()).isZero();
         assertThat(service.entries(PROJECT).data()).isEmpty();
     }
 

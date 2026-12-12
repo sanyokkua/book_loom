@@ -11,7 +11,7 @@ mode pauses the run — so that the few segments the pipeline could not clear ar
 
 Each row of the review desk SHALL carry its state marker and, as its one label, the segment's worst finding, the finding of the highest severity; a tie SHALL go first to a glossary finding (`name`), then a language finding (`wrong lang?`), then an omission finding (`omission`), and any other finding, or a stored score with no finding, SHALL show `low score`.
 
-**Source**: FR-REVIEW-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#flagged-queue`, ADR-0036, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12. In plain words: the label shows the worst problem, and among equally bad ones the kind a reader notices first — a wrong name before a wrong language before a missing clause.
+**Source**: FR-REVIEW-03, ADR-0036, `docs/README.md#retired-specification-ids`. In plain words: the label shows the worst problem, and among equally bad ones the kind a reader notices first — a wrong name before a wrong language before a missing clause.
 
 #### Scenario: The worst finding decides the badge
 
@@ -32,7 +32,7 @@ Each row of the review desk SHALL carry its state marker and, as its one label, 
 
 A segment of a body unit SHALL be located as `ch<n> · p<mm>`, where `n` is its unit's 1-based position among the book's body units and `mm` is the segment's 1-based position within its unit, zero-padded to two digits, and SHALL be named the same way in the review desk, in messages and in the export's report; an auxiliary segment is located by "Locate an auxiliary segment by its kind".
 
-**Source**: FR-REVIEW-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#flagged-queue`, ADR-0036. In plain words: a locator like `ch5 · p12` is what a reader can find in the book — chapter five, twelfth paragraph — and one rule keeps the desk, a toast and the report from naming the same paragraph three ways.
+**Source**: FR-REVIEW-03, ADR-0036, `docs/README.md#retired-specification-ids`. In plain words: a locator like `ch5 · p12` is what a reader can find in the book — chapter five, twelfth paragraph — and one rule keeps the desk, a toast and the report from naming the same paragraph three ways.
 
 #### Scenario: Locators count from one and pad the paragraph
 
@@ -50,7 +50,7 @@ A segment of the auxiliary unit SHALL be located by its kind's label instead of 
 `· <kk>` where `kk` is its 1-based position among the auxiliary segments of that kind, zero-padded to two digits; the
 title takes no position.
 
-**Source**: FR-REVIEW-03 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#flagged-queue`, ADR-0036. In plain words: auxiliary text such as the table of contents or an image description belongs to no chapter, so it is named by what it is.
+**Source**: FR-REVIEW-03, ADR-0036, `docs/README.md#retired-specification-ids`. In plain words: auxiliary text such as the table of contents or an image description belongs to no chapter, so it is named by what it is.
 
 #### Scenario: Auxiliary segments read by kind
 
@@ -63,7 +63,7 @@ title takes no position.
 
 IF the review desk opens with no segment to review, THEN it SHALL show "Nothing needs your review" and keep "All segments" available.
 
-**Source**: FR-REVIEW-Q4 (`docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#flagged-queue`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#empty-states`, docs/spec_baseline/specification/mockups/README.md#run-states-a. In plain words: an empty list must say that is good news, not look broken, and the person can still read what was translated.
+**Source**: FR-REVIEW-Q4, `docs/README.md#retired-specification-ids`. In plain words: an empty list must say that is good news, not look broken, and the person can still read what was translated.
 
 #### Scenario: The empty state
 
@@ -75,7 +75,7 @@ IF the review desk opens with no segment to review, THEN it SHALL show "Nothing 
 
 WHEN an Unattended run has finished, the review desk's "All segments" filter SHALL list in document order every decided segment and every segment kept as source by choice, the latter marked `kept as source` and shown by no other filter; the counts SHALL report segments kept as source by choice on their own, never as to review.
 
-**Source**: FR-REVIEW-Q4 (`docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#flagged-queue`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#empty-states`, ADR-0036, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12. In plain words: in the default mode nobody watched the run, so the person may still want to read and correct segments that passed; text the brief chose not to translate is neither a problem nor unfinished work, so only All segments shows it.
+**Source**: FR-REVIEW-Q4, ADR-0036, `docs/README.md#retired-specification-ids`. In plain words: in the default mode nobody watched the run, so the person may still want to read and correct segments that passed; text the brief chose not to translate is neither a problem nor unfinished work, so only All segments shows it.
 
 #### Scenario: Browsing an accepted segment after an Unattended run
 
@@ -92,7 +92,7 @@ WHEN an Unattended run has finished, the review desk's "All segments" filter SHA
 
 WHEN a segment is selected in the review desk, the application SHALL show its source read-only in the Original pane, with each formatting mark as a chip, beside its translation in the editor, marked EDITABLE, with no inline diff, each formatting mark shown where it stands as `⟦N⟧` and each locked name shown as its rendering.
 
-**Source**: FR-REVIEW-04 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#side-by-side-compare`, `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-review`, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12. In plain words: two plain texts side by side are what a translator reads fastest; the marks stay visible so the person keeps the bold, italics and links in place, and a locked name reads as the name.
+**Source**: FR-REVIEW-04, `docs/README.md#retired-specification-ids`. In plain words: two plain texts side by side are what a translator reads fastest; the marks stay visible so the person keeps the bold, italics and links in place, and a locked name reads as the name.
 
 #### Scenario: A flagged segment in the compare
 
@@ -108,7 +108,7 @@ WHEN a segment is selected in the review desk, the application SHALL show its so
 
 The desk's translation editor SHALL hold the person's saved edit when there is one, else the machine target, else the model's refused reply under the note "No usable translation: the model's last reply is shown below, but it broke the formatting.", else the segment's source under the note "No translation kept — showing the source."
 
-**Source**: FR-REVIEW-04 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#side-by-side-compare`, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12. In plain words: the editor opens on the most useful text and says so when it is not a translation; a refused reply, labelled, lets the person put back the one mark instead of retyping the paragraph.
+**Source**: FR-REVIEW-04, `docs/README.md#retired-specification-ids`. In plain words: the editor opens on the most useful text and says so when it is not a translation; a refused reply, labelled, lets the person put back the one mark instead of retyping the paragraph.
 
 #### Scenario: A segment with only a refused reply shows it, labelled
 
@@ -130,18 +130,18 @@ The desk's translation editor SHALL hold the person's saved edit when there is o
 
 The compare SHALL show the segment's findings — each rewrite the Proofread stage kept as a highlighted diff headed "Edit applied", the words it removed in the error colour and the words it put there in the success colour, and every other finding as its kind, severity, note and the check that raised it — a badge with a stored score when the record has one, and a context line naming what the segment was translated with.
 
-**Source**: FR-REVIEW-04 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#side-by-side-compare`, `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-review`. In plain words: the findings say why the segment is here, and the context line says what the model knew when it translated it. The verdict of the Proofread stage is shown by "Show a segment's proofread verdict and its reason in the compare".
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `design.md#d12--what-a-translate-request-carries`. In plain words: the findings say why the segment is here, and the context line says what the model knew when it translated it. The verdict of the Proofread stage is shown by "Show a segment's proofread verdict and its reason in the compare". The context a call was sent no longer holds chapter summaries or a recently-present line, so the context line names neither.
 
 #### Scenario: A flagged segment shows its score and context
 
-- **WHEN** `ch5 · p12` is selected, flagged with a stored score of `0.58`, translated with the brief, two glossary terms, the previous paragraph and the chapter summaries
-- **THEN** a badge shows the score `0.58` and the context line reads `brief · glossary(2) · previous paragraph · summary`
+- **WHEN** `ch5 · p12` is selected, flagged with a stored score of `0.58`, translated with the brief, two glossary terms and the previous paragraph
+- **THEN** a badge shows the score `0.58` and the context line reads `brief · glossary(2) · previous paragraph`
 
 #### Scenario: An applied edit is shown as a diff
 
 - **WHEN** the selected segment's proofread verdict records a kept rewrite `Ліна сказала` that replaced `Ліна сказав`
 - **THEN** the findings list shows `Edit applied`, then `− Ліна сказав` in the error colour, then `+ Ліна сказала` in the success colour
-- **AND** a rewrite that only deleted words shows `+ (removed)`; the Ukrainian bundle shows `Правку застосовано`
+- **AND** the Ukrainian bundle shows `Правку застосовано`
 
 #### Scenario: A finding is shown with the check that raised it
 
@@ -160,7 +160,7 @@ SHALL never return a segment to PENDING, SHALL never let a retry lower a segment
 segment FLAGGED unless the person acts on it, a kept proofread rewrite clears every blocking finding, or the term sweep
 clears its only finding. REVISED SHALL mean the person's edit, a kept proofread rewrite, or such a swept segment.
 
-**Source**: FR-REVIEW-06, FR-REVIEW-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-status-state-machine`. In plain words: every segment's state is decided by a small, fixed set of moves, so progress counts, resume and export always agree about what is done; a flagged segment is not retried automatically, because it already used its one repair; the Proofread stage may still fix it, but only a rewrite that clears every blocking finding moves it, and a rewrite that leaves one waits on the desk as a proposal with the segment still FLAGGED. A text the person edited is never rewritten by the stage; its rewrite is a proposal too. A retry on an accepted segment is the person asking for a better wording, so a worse attempt must not cost them the translation they already had. A segment a run has not decided yet is never accepted by a person: a run paused for review has always decided the segment it names before it pauses.
+**Source**: FR-REVIEW-06, FR-REVIEW-08, `docs/README.md#retired-specification-ids`. In plain words: every segment's state is decided by a small, fixed set of moves, so progress counts, resume and export always agree about what is done; a flagged segment is not retried automatically, because it already used its one repair; the Proofread stage may still fix it, but only a rewrite that clears every blocking finding moves it, and a rewrite that leaves one waits on the desk as a proposal with the segment still FLAGGED. A text the person edited is never rewritten by the stage; its rewrite is a proposal too. A retry on an accepted segment is the person asking for a better wording, so a worse attempt must not cost them the translation they already had. A segment a run has not decided yet is never accepted by a person: a run paused for review has always decided the segment it names before it pauses.
 
 #### Scenario: The pipeline decides a pending segment
 
@@ -235,7 +235,7 @@ clears its only finding. REVISED SHALL mean the person's edit, a kept proofread 
 
 WHEN the person presses "✓ Accept & next" on a FLAGGED or ACCEPTED segment, the application SHALL keep the machine target and mark it ACCEPTED; WHEN they press "✓ Save my edit & next", it SHALL store their text, marks included, as the target and mark it REVISED, keeping the machine target; WHEN they choose "Undo my edit" under More, it SHALL clear the edit and mark the segment ACCEPTED.
 
-**Source**: FR-REVIEW-05, FR-REVIEW-08, FR-REVIEW-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12. In plain words: the machine target is never thrown away, so an edit can always be undone, and a saved edit keeps its marks, so the person can come back and edit it again without losing the formatting.
+**Source**: FR-REVIEW-05, FR-REVIEW-08, FR-REVIEW-09, `docs/README.md#retired-specification-ids`. In plain words: the machine target is never thrown away, so an edit can always be undone, and a saved edit keeps its marks, so the person can come back and edit it again without losing the formatting.
 
 #### Scenario: Saving an edit keeps the machine target
 
@@ -251,9 +251,9 @@ WHEN the person presses "✓ Accept & next" on a FLAGGED or ACCEPTED segment, th
 
 ### Requirement: Make the target read-only while a run translates
 
-WHILE the run state is Translating, Stuck call, Pausing or Stopping, or a retry is in flight, the desk SHALL be read-only. WHILE the run state is Translating, Stuck call, Pausing or Stopping, its header SHALL read "read-only while translating", and a banner SHALL say "Pause the translation to edit, accept or try again." with a Pause button; WHILE a retry is in flight on a run that is not translating, the banner SHALL say "Trying again… the desk is available when the model answers." with no Pause button.
+WHILE the run state is Translating, Stuck call, Pausing or Stopping, or a retry is in flight, the desk SHALL be read-only. WHILE the run state is Translating, Stuck call, Pausing or Stopping, its header SHALL read "read-only while translating", and a banner SHALL say "Pause the translation to edit, accept or try again." with a Pause button; WHILE a retry is in flight on a run that is not translating, the banner SHALL say "Trying again… the desk is available when the model answers." with no Pause button. WHILE an action the person took on the desk (Accept, Save edit, Revert, a proposal applied or undone) waits for the desk's answer, the desk's actions SHALL be unavailable, with no banner, so a second press never acts on a segment already decided.
 
-**Source**: FR-REVIEW-05, FR-REVIEW-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`, docs/spec_baseline/specification/mockups/README.md#run-states-a, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12. In plain words: an edit made while the run decides the same segment would race it, so the desk waits for the pause and says so, with the button that gets there.
+**Source**: FR-REVIEW-05, FR-REVIEW-09, `docs/README.md#retired-specification-ids`. In plain words: an edit made while the run decides the same segment would race it, so the desk waits for the pause and says so, with the button that gets there.
 
 #### Scenario: The target is read-only while a run translates
 
@@ -276,7 +276,7 @@ IF Accept is requested for a segment that holds no machine target, THEN the appl
 `ErrorCode.validation` and the message `There is no machine translation to accept — edit it or retry.` and SHALL change
 nothing.
 
-**Source**: FR-REVIEW-05, FR-REVIEW-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`. In plain words: a segment can be flagged with no machine target at all — the model refused, answered nothing or overflowed its context — and Accept would then have nothing to keep, so it says what to do instead; the editor opens on the source so the person can write the translation themselves.
+**Source**: FR-REVIEW-05, FR-REVIEW-08, `docs/README.md#retired-specification-ids`. In plain words: a segment can be flagged with no machine target at all — the model refused, answered nothing or overflowed its context — and Accept would then have nothing to keep, so it says what to do instead; the editor opens on the source so the person can write the translation themselves.
 
 #### Scenario: Accept without a machine target is refused
 
@@ -290,7 +290,7 @@ nothing.
 
 The application SHALL pass a retried draft through the hard gates and the checks and SHALL decide it by the acceptance rule, making no repair call.
 
-**Source**: FR-REVIEW-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), FR-REVIEW-A1, FR-REVIEW-A2 (`docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`), ADR-0038. In plain words: the same gates and checks decide a retry as decided the first draft (the quality-gates capability), but a retry is one attempt the person asked for, not an automatic repair — if it fails, the person sees why and chooses again.
+**Source**: FR-REVIEW-05, FR-REVIEW-A1, FR-REVIEW-A2, ADR-0038, `docs/README.md#retired-specification-ids`. In plain words: the same gates and checks decide a retry as decided the first draft (the quality-gates capability), but a retry is one attempt the person asked for, not an automatic repair — if it fails, the person sees why and chooses again.
 
 #### Scenario: A retry makes no repair call
 
@@ -305,7 +305,7 @@ WHEN a retried draft passes, the application SHALL mark the segment ACCEPTED wit
 drafted; WHEN it fails, the application SHALL leave a FLAGGED segment FLAGGED with the new findings and an ACCEPTED
 segment ACCEPTED with its previous target, reporting the new findings.
 
-**Source**: FR-REVIEW-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), FR-REVIEW-A1, FR-REVIEW-A2 (`docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`), ADR-0038. In plain words: a retry on an accepted segment is the person asking for a better wording, so a worse attempt must not cost them the translation they already had.
+**Source**: FR-REVIEW-05, FR-REVIEW-A1, FR-REVIEW-A2, ADR-0038, `docs/README.md#retired-specification-ids`. In plain words: a retry on an accepted segment is the person asking for a better wording, so a worse attempt must not cost them the translation they already had.
 
 #### Scenario: A failing retry stays flagged with new findings
 
@@ -322,7 +322,7 @@ segment ACCEPTED with its previous target, reporting the new findings.
 
 WHILE no run of the project is running — its latest run is paused, stopped, completed or failed, or it has none — the application SHALL allow Try again and Try again with a note…; IF one is requested while a run of the project is running, THEN it SHALL refuse it with `ErrorCode.busy` and make no model call; WHILE a retry is in flight, the desk's actions and the toolbar's Resume SHALL be unavailable.
 
-**Source**: FR-REVIEW-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), FR-INFER-06 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-infer`), `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md#inference-gate`, ADR-0036. In plain words: only one model call runs at a time; a paused run holds no place, so a retry reaches the model at once, and resuming during it would queue two calls. The busy refusal guards the desk's read-only state.
+**Source**: FR-REVIEW-05, FR-INFER-06, ADR-0036, `docs/README.md#retired-specification-ids`. In plain words: only one model call runs at a time; a paused run holds no place, so a retry reaches the model at once, and resuming during it would queue two calls. The busy refusal guards the desk's read-only state.
 
 #### Scenario: Retry during a review pause is allowed
 
@@ -348,7 +348,7 @@ WHILE no run of the project is running — its latest run is paused, stopped, co
 
 WHEN a run pauses for review naming a segment, the application SHALL open the review desk with that segment selected; WHILE the review mode is Manual, the desk SHALL offer Accept & continue, which confirms the segment as Accept does and then resumes the run.
 
-**Source**: FR-REVIEW-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#review-modes`, `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-review`, ADR-0036, ADR-0045. In plain words: when the run stops for the person, the thing to look at is already in front of them. When each review mode pauses is the resume capability's "Pause for review as the review mode says"; this requirement covers only what the desk does.
+**Source**: FR-REVIEW-01, ADR-0036, ADR-0045, `docs/README.md#retired-specification-ids`. In plain words: when the run stops for the person, the thing to look at is already in front of them. When each review mode pauses is the resume capability's "Pause for review as the review mode says"; this requirement covers only what the desk does.
 
 #### Scenario: Assisted opens the flagged segment
 
@@ -368,7 +368,7 @@ when the person pauses it first — and, WHEN segments are still FLAGGED or PEND
 machine target, or its source when it has none, and each PENDING segment's source, and SHALL state how many of each were
 written.
 
-**Source**: FR-REVIEW-07 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), FR-REVIEW-X1, FR-REVIEW-X2 (`docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#export-any-time`), ADR-0035. In plain words: review is optional, so it must never block getting the book out; the person is told how much of it is unreviewed or untranslated. While a run is translating, a book written would disagree with what the run decides a moment later, so export waits for a pause. A segment flagged because its markup never restored has no machine target, so its source is written rather than broken markup. How the file is written belongs to the export capability.
+**Source**: FR-REVIEW-07, FR-REVIEW-X1, FR-REVIEW-X2, ADR-0035, `docs/README.md#retired-specification-ids`. In plain words: review is optional, so it must never block getting the book out; the person is told how much of it is unreviewed or untranslated. While a run is translating, a book written would disagree with what the run decides a moment later, so export waits for a pause. A segment flagged because its markup never restored has no machine target, so its source is written rather than broken markup. How the file is written belongs to the export capability.
 
 #### Scenario: Exporting with flags and pending segments
 
@@ -382,22 +382,11 @@ written.
 - **THEN** export is unavailable with the note `Pause the run to export`
 - **AND** after the person pauses the run, export is available and writes the flagged three with their machine targets
 
-### Requirement: Run the audit again on demand
-
-The review desk SHALL run the audit again on demand and answer the doubted segments with their checks.
-
-**Source**: FR-REVIEW-A1, task 15d.12. In plain words: the audit reads the stored records as they stand, so a person who changed segments can ask again without running the book.
-
-#### Scenario: The audit is run again
-
-- **WHEN** the person asks the desk to audit again and the accepted segment `ch1 · p01` is still in English
-- **THEN** the desk answers `ch1 · p01` with the check `language-identity`
-
 ### Requirement: Show a finding's kind and the words it quotes where they stand
 
 The review desk SHALL show each finding once, with one label made of its kind, its severity and what raised it, and SHALL NOT show the same finding again as a separate plain row or badge; the rule code and the ratio SHALL appear only with the "Show technical details" setting on.
 
-**Source**: `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-review`, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, docs/spec_baseline/specification/mockups/README.md#g12--simple-first-technical-details-on-request. In plain words: a person sees why a segment needs them in one clear line per finding, and never has to read the same fact twice or a rule code they did not ask for.
+**Source**: `docs/README.md#retired-specification-ids`. In plain words: a person sees why a segment needs them in one clear line per finding, and never has to read the same fact twice or a rule code they did not ask for.
 
 #### Scenario: A glossary finding shows the name badge
 
@@ -418,7 +407,7 @@ The review desk SHALL show each finding once, with one label made of its kind, i
 
 The review desk SHALL show under the two panes a readable view of the source and the target in which every formatting mark is a chip (`0`, `1`), not raw text, and the words a finding quotes — the quoted opening of its note, or the replacement of an applied edit — are marked in the target at their first occurrence; the target view SHALL follow what is typed in the editor.
 
-**Source**: `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-review`, docs/spec_baseline/specification/mockups/README.md#g5--parsed-prompts-and-replies-in-detailed-views-only. In plain words: a person sees why a segment was flagged on the words themselves, and never has to read a raw mark as if it were part of the book.
+**Source**: `docs/README.md#retired-specification-ids`. In plain words: a person sees why a segment was flagged on the words themselves, and never has to read a raw mark as if it were part of the book.
 
 #### Scenario: A quoted word is marked and the tokens are chips
 
@@ -435,7 +424,7 @@ The review desk SHALL show under the two panes a readable view of the source and
 A quote that is not in the target SHALL mark nothing, a segment with no token and no found quote SHALL show no
 readable view, and the chips and the mark SHALL take their colours from theme tokens only.
 
-**Source**: 08_UI_SCREENS_AND_STATES.md#screen-review, task 15d.13. In plain words: the view appears only when it has something to show, and it never carries a colour of its own.
+**Source**: task 15d.13, `docs/README.md#retired-specification-ids`. In plain words: the view appears only when it has something to show, and it never carries a colour of its own.
 
 #### Scenario: A quote missing from the target marks nothing
 
@@ -456,7 +445,7 @@ readable view, and the chips and the mark SHALL take their colours from theme to
 
 The application SHALL read the to-review count from the stored segments again whenever the run state becomes Paused, Stopped, Finished or Did not finish, because a run stores its decisions in its last flush, after its last event, and SHALL show only the newest read when two reads finish out of order.
 
-**Source**: task 15d.13 (`openspec/changes/archive/2026-10-19-complete-translation-workflow/additional-work.md`), docs/spec_baseline/specification/mockups/README.md#words-w--user-facing-vocabulary. In plain words: the number on the Review (n) button at the end of a run is the number of segments to review that the book holds; a real run once showed 169 on the screen and 170 in the book.
+**Source**: task 15d.13 (`openspec/changes/archive/2026-10-19-complete-translation-workflow/additional-work.md`), `docs/README.md#retired-specification-ids`. In plain words: the number on the Review (n) button at the end of a run is the number of segments to review that the book holds; a real run once showed 169 on the screen and 170 in the book.
 
 #### Scenario: The final flush stored one more flagged segment
 
@@ -472,7 +461,7 @@ The application SHALL read the to-review count from the stored segments again wh
 
 The application SHALL open the review desk as a large in-window dialog from the toolbar's "Review (n)" and from "n to review" on the Translating screen, and SHALL have no review panel on the Translating screen and no review step in the navigation.
 
-**Source**: docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, docs/spec_baseline/specification/mockups/README.md#g1--dialogs-live-in-the-window-on-two-layers, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (decision 5, T6), ADR-0045. In plain words: reviewing is a task of its own that needs the whole window, so it is a dialog and not a panel squeezed beside the run.
+**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (decision 5, T6), ADR-0045, `docs/README.md#retired-specification-ids`. In plain words: reviewing is a task of its own that needs the whole window, so it is a dialog and not a panel squeezed beside the run.
 
 #### Scenario: Review (n) opens the desk
 
@@ -493,7 +482,7 @@ The application SHALL open the review desk as a large in-window dialog from the 
 
 WHEN a translation finishes with at least one segment to review and the setting "Open the review desk when a translation finishes" is on, the application SHALL open the review desk by itself as soon as no other dialog and no progress dialog is shown, with the first segment to review selected; it SHALL NOT open it by itself when 0 segments need review or the setting is off.
 
-**Source**: docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, docs/spec_baseline/specification/mockups/README.md#run-states-a, docs/spec_baseline/specification/mockups/README.md#generation--appearance--automation--storage--logs. In plain words: the desk appears at the end of a run so the person does not have to look for it, but it never covers something they are already doing, and it stays away when there is nothing to do or when they asked it to.
+**Source**: `docs/README.md#retired-specification-ids`. In plain words: the desk appears at the end of a run so the person does not have to look for it, but it never covers something they are already doing, and it stays away when there is nothing to do or when they asked it to.
 
 #### Scenario: The desk opens by itself at the end of a run
 
@@ -524,7 +513,7 @@ WHEN a translation finishes with at least one segment to review and the setting 
 
 The review desk SHALL offer the filters "To review (n)", "Worth a second look (n)", "Changed by proofread (n)", "Waiting on a gender (n)" and "All segments", each listing what its own requirement names, and ‹ › controls that move to the previous and next segment of the filter shown.
 
-**Source**: docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, docs/spec_baseline/specification/mockups/README.md#words-w--user-facing-vocabulary, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (F1). In plain words: the person works through what needs them first, can look at what the audit doubted and what the Proofread stage changed or still waits on, and can still read everything else.
+**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (F1), `docs/README.md#retired-specification-ids`. In plain words: the person works through what needs them first, can look at what the audit doubted and what the Proofread stage changed or still waits on, and can still read everything else.
 
 #### Scenario: Filters show their counts
 
@@ -540,7 +529,7 @@ The review desk SHALL offer the filters "To review (n)", "Worth a second look (n
 
 Each row of the desk's list SHALL show the segment's location, a state marker — to review, accepted, your edit or later — and a one-line "why · text", with formatting marks left out of the line and the full text in the tooltip.
 
-**Source**: docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, docs/spec_baseline/specification/mockups/README.md#g11--state-markers-and-one-colour-map. In plain words: each row says at a glance what has been done with it.
+**Source**: `docs/README.md#retired-specification-ids`. In plain words: each row says at a glance what has been done with it.
 
 #### Scenario: Markers follow the person's actions
 
@@ -556,7 +545,7 @@ Each row of the desk's list SHALL show the segment's location, a state marker �
 
 WHEN the person chooses "Leave for later", the desk SHALL write nothing, SHALL keep the segment FLAGGED and counted as to review, SHALL select the next segment of the filter, and SHALL show the marker later on its row until the application closes; after a restart the row SHALL show to review again.
 
-**Source**: docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12. In plain words: putting a segment aside is a bookmark for this sitting, not a decision, so nothing about the book changes and the bookmark is gone next time BookLoom opens.
+**Source**: `docs/README.md#retired-specification-ids`. In plain words: putting a segment aside is a bookmark for this sitting, not a decision, so nothing about the book changes and the bookmark is gone next time BookLoom opens.
 
 #### Scenario: Leave for later changes nothing stored
 
@@ -577,7 +566,7 @@ WHEN the person chooses "Leave for later", the desk SHALL write nothing, SHALL k
 
 The desk's translation editor SHALL treat each formatting mark such as `⟦0⟧` as one protected unit: a deletion that touches any part of a mark SHALL remove the whole mark, cutting a whole mark and pasting it elsewhere SHALL move it, and a paste SHALL insert only the marks the editor is missing.
 
-**Source**: docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (decision 12, F1). In plain words: a mark that is half deleted breaks the book's bold, links or italics, so the editor never allows half a mark, and the person can still move a mark to where the formatting belongs.
+**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (decision 12, F1), `docs/README.md#retired-specification-ids`. In plain words: a mark that is half deleted breaks the book's bold, links or italics, so the editor never allows half a mark, and the person can still move a mark to where the formatting belongs.
 
 #### Scenario: Deleting part of a mark removes all of it
 
@@ -598,7 +587,7 @@ The desk's translation editor SHALL treat each formatting mark such as `⟦0⟧`
 
 The desk's footer SHALL offer a "More ▾" menu with Leave for later, Try again, Try again with a note…, Undo my edit and Undo proofread, each with a line saying what it does; Try again with a note… SHALL open an inline panel inside the desk, not a second dialog, Undo my edit SHALL be disabled while the segment holds no saved edit, and Undo proofread SHALL be disabled while it holds no kept proofread rewrite.
 
-**Source**: docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (F1). In plain words: the common path is one button, and the rarer actions are one click away without crowding the footer or stacking a second window on the desk.
+**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (F1), `docs/README.md#retired-specification-ids`. In plain words: the common path is one button, and the rarer actions are one click away without crowding the footer or stacking a second window on the desk.
 
 #### Scenario: Try again with a note stays inside the desk
 
@@ -619,7 +608,7 @@ The desk's footer SHALL offer a "More ▾" menu with Leave for later, Try again,
 
 The desk SHALL run its main button on Ctrl+Enter (⌘+Enter on macOS) and SHALL move to the next or previous row on Ctrl+Alt+↓ and Ctrl+Alt+↑, without using Alt+↑ or Alt+↓, which belong to the editor on macOS.
 
-**Source**: docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (F1). In plain words: a person who reviews dozens of segments can stay on the keyboard, and the shortcuts do not collide with text editing.
+**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (F1), `docs/README.md#retired-specification-ids`. In plain words: a person who reviews dozens of segments can stay on the keyboard, and the shortcuts do not collide with text editing.
 
 #### Scenario: Ctrl+Enter runs Accept & next
 
@@ -650,7 +639,7 @@ The desk SHALL run its main button on Ctrl+Enter (⌘+Enter on macOS) and SHALL 
 
 The desk's "What the model saw" tab SHALL show the segment's stored context snapshot, parsed into its sections, with the run's frame it was sent with; for a segment that was drafted in a batch, it SHALL show the batch context that was actually sent to the model, and for a retry the context rebuilt for that retry, labelled "as it was sent for this retry".
 
-**Source**: docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, docs/spec_baseline/specification/mockups/README.md#g5--parsed-prompts-and-replies-in-detailed-views-only, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (T8). In plain words: to judge a translation the person must see what the model was told, and for a batch that is the batch's package, not a reconstruction.
+**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (T8), `docs/README.md#retired-specification-ids`. In plain words: to judge a translation the person must see what the model was told, and for a batch that is the batch's package, not a reconstruction.
 
 #### Scenario: A batch-drafted segment shows the batch's context
 
@@ -671,7 +660,7 @@ The desk's "What the model saw" tab SHALL show the segment's stored context snap
 
 The review editor SHALL show each stored formatting mark `⟦gN⟧` as the text `⟦N⟧` with the same number, and saving SHALL map each `⟦N⟧` back to `⟦gN⟧` before the placeholder check.
 
-**Source**: docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (decision 12, F1). In plain words: the stored text keeps its internal mark names, while the person sees short numbered marks that are easy to move and recognise.
+**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (decision 12, F1), `docs/README.md#retired-specification-ids`. In plain words: the stored text keeps its internal mark names, while the person sees short numbered marks that are easy to move and recognise.
 
 #### Scenario: The editor shows numbers and saving maps them back
 
@@ -682,7 +671,7 @@ The review editor SHALL show each stored formatting mark `⟦gN⟧` as the text 
 
 The desk SHALL offer one main button: "✓ Accept & next" keeps the machine text and moves to the next segment, and once the translation is edited the same button SHALL read "✓ Save my edit & next" and save the text instead; re-reading the list or the segment SHALL NOT replace text the person has typed and not saved.
 
-**Source**: FR-REVIEW-05, FR-REVIEW-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (T7). In plain words: Accept means "the machine was right", so while the person's own typing is pending the button changes its meaning to saving it, and a refresh must never eat what they typed.
+**Source**: FR-REVIEW-05, FR-REVIEW-09, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (T7), `docs/README.md#retired-specification-ids`. In plain words: Accept means "the machine was right", so while the person's own typing is pending the button changes its meaning to saving it, and a refresh must never eat what they typed.
 
 #### Scenario: An unedited segment offers Accept
 
@@ -703,7 +692,7 @@ The desk SHALL offer one main button: "✓ Accept & next" keeps the machine text
 
 IF a saved edit reaches the placeholder check with a formatting mark missing or doubled, THEN the system SHALL refuse it with `ErrorCode.validation`, store nothing, and keep the segment's stored translation and status.
 
-**Source**: FR-REVIEW-05, FR-REVIEW-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (decision 12). In plain words: the desk's editor cannot produce such an edit, because its main button stays off until every mark is present once; this check is the safety net behind it, so a broken text is never stored by any path.
+**Source**: FR-REVIEW-05, FR-REVIEW-09, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (decision 12), `docs/README.md#retired-specification-ids`. In plain words: the desk's editor cannot produce such an edit, because its main button stays off until every mark is present once; this check is the safety net behind it, so a broken text is never stored by any path.
 
 #### Scenario: A save with a missing mark is refused
 
@@ -719,7 +708,7 @@ IF a saved edit reaches the placeholder check with a formatting mark missing or 
 
 WHEN the desk refuses a save with `ErrorCode.validation`, the review desk SHALL show the reason under the editors in words that fit a save as well as a restore, and SHALL remove it as soon as the editor holds any other text; the list and the detail SHALL keep their widths, and the reason SHALL end before the detail's scroll bar.
 
-**Source**: `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`; the window re-test of `finalize-ui-and-persistence` (G2-2). In plain words: the reason once began "Restoring this translated passage…" after a save, stayed after the text was corrected until Save was pressed again, ran into the scroll bar and narrowed the list.
+**Source**: the window re-test of `finalize-ui-and-persistence` (G2-2), `docs/README.md#retired-specification-ids`. In plain words: the reason once began "Restoring this translated passage…" after a save, stayed after the text was corrected until Save was pressed again, ran into the scroll bar and narrowed the list.
 
 #### Scenario: A corrected text clears the reason at once
 
@@ -735,7 +724,7 @@ WHEN the desk refuses a save with `ErrorCode.validation`, the review desk SHALL 
 
 IF the editor's text is empty or only spaces, THEN the desk SHALL keep the main button disabled and show under the editor "The edit is empty. Type the translation to save it, or choose Leave for later.", and a blank save that reaches the review desk by any path SHALL be refused with `ErrorCode.validation` with nothing stored.
 
-**Source**: `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`. In plain words: a blank edit would export an empty paragraph where the book had text; leaving the segment for later is the way to put it off.
+**Source**: `docs/README.md#retired-specification-ids`. In plain words: a blank edit would export an empty paragraph where the book had text; leaving the segment for later is the way to put it off.
 
 #### Scenario: The editor is cleared
 
@@ -751,7 +740,7 @@ IF the editor's text is empty or only spaces, THEN the desk SHALL keep the main 
 
 WHILE the editor lacks a formatting mark of the source or holds one twice, the desk SHALL show under it a line naming each such mark and what to do — "⟦0⟧ is missing — paste it back where the formatting ends." — and SHALL keep the main button disabled until every mark is present exactly once.
 
-**Source**: FR-REVIEW-05, FR-REVIEW-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (decision 12). In plain words: the line names the wrong mark and says where to put it back, and the button cannot save a broken text.
+**Source**: FR-REVIEW-05, FR-REVIEW-09, openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (decision 12), `docs/README.md#retired-specification-ids`. In plain words: the line names the wrong mark and says where to put it back, and the button cannot save a broken text.
 
 #### Scenario: A missing mark is named and blocks the button
 
@@ -772,7 +761,7 @@ WHILE the editor lacks a formatting mark of the source or holds one twice, the d
 
 The Translating screen's outcome card SHALL show the count as "worth a second look" with a hover explanation, and the review desk SHALL show the "Worth a second look" filter with the same hover explanation, both in English and Ukrainian.
 
-**Source**: FR-REVIEW-A1, docs/spec_baseline/specification/mockups/README.md#words-w--user-facing-vocabulary, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the finished run says how many accepted segments the audit or the Proofread stage still doubts, in words a reader understands, and what the phrase means is one hover away. The export's last check is gone, so the explanation no longer names it.
+**Source**: FR-REVIEW-A1, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the finished run says how many accepted segments the audit or the Proofread stage still doubts, in words a reader understands, and what the phrase means is one hover away. The export's last check is gone, so the explanation no longer names it.
 
 #### Scenario: The outcome card counts them
 
@@ -788,7 +777,7 @@ The Translating screen's outcome card SHALL show the count as "worth a second lo
 
 The application SHALL refuse with `ErrorCode.validation`, changing nothing, an action on a segment whose status it does not start from: Accept on a PENDING or REVISED segment, Save my edit on a PENDING one, Undo my edit on one that holds no person's edit, Undo proofread on one that holds no kept proofread rewrite, and Try again on a PENDING or REVISED one.
 
-**Source**: FR-REVIEW-06, FR-REVIEW-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-status-state-machine`. In plain words: a segment a run has not decided yet is never accepted by a person, and undoing or trying again makes sense only on a segment that has something to undo or try again.
+**Source**: FR-REVIEW-06, FR-REVIEW-08, `docs/README.md#retired-specification-ids`. In plain words: a segment a run has not decided yet is never accepted by a person, and undoing or trying again makes sense only on a segment that has something to undo or try again.
 
 #### Scenario: A pending segment cannot be accepted
 
@@ -834,7 +823,7 @@ The application SHALL refuse with `ErrorCode.validation`, changing nothing, an a
 
 Accept, Save my edit, Undo my edit, a passing Try again and an accepted proposal SHALL mark the segment reviewed; Leave for later and a failing Try again SHALL NOT.
 
-**Source**: FR-REVIEW-05, FR-REVIEW-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12. In plain words: "reviewed" counts the segments a person actually dealt with, so putting one aside or an attempt that failed must not inflate it.
+**Source**: FR-REVIEW-05, FR-REVIEW-08, `docs/README.md#retired-specification-ids`. In plain words: "reviewed" counts the segments a person actually dealt with, so putting one aside or an attempt that failed must not inflate it.
 
 #### Scenario: Accept marks the segment reviewed
 
@@ -855,7 +844,7 @@ Accept, Save my edit, Undo my edit, a passing Try again and an accepted proposal
 
 The review desk's "Worth a second look" filter SHALL list, in document order, the ACCEPTED segments no person has reviewed that hold an audit mark or a proofread mark still open (at Fast, each doubt the Proofread stage's mark list named), each opened with its findings so the check that fired is named, and SHALL count them in its label; a listed segment SHALL leave the list once a person accepts or edits it.
 
-**Source**: FR-REVIEW-A1, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, docs/spec_baseline/specification/mockups/README.md#words-w--user-facing-vocabulary. In plain words: a segment that passed every gate can still hold a leak or a defect the repair could not clear, so there is one more list to open after a run, and its label says how long it is. At Fast, where the Proofread stage makes no call, this list is where the marks the draft left are found.
+**Source**: FR-REVIEW-A1, `docs/README.md#retired-specification-ids`. In plain words: a segment that passed every gate can still hold a leak or a defect the repair could not clear, so there is one more list to open after a run, and its label says how long it is. At Fast, where the Proofread stage makes no call, this list is where the marks the draft left are found.
 
 #### Scenario: The filter lists the audited segments
 
@@ -877,6 +866,11 @@ The review desk's "Worth a second look" filter SHALL list, in document order, th
 - **WHEN** the person accepts `ch2 · p04` from the "Worth a second look" list
 - **THEN** `ch2 · p04` leaves the list and the count in "Worth a second look (n)" falls by one
 
+#### Scenario: Editing a listed segment removes it
+
+- **WHEN** `ch2 · p08` is listed for an open proofread mark and the person saves an edit that still lacks the glossary name
+- **THEN** `ch2 · p08` leaves "Worth a second look", and the export does not count it among the segments that still carry a proofread mark
+
 #### Scenario: Segments kept as source are left out and the To review filter is unchanged
 
 - **WHEN** the navigation label `nav · 01` is kept as source by choice and `ch2 · p04` is the one doubted accepted segment
@@ -886,7 +880,7 @@ The review desk's "Worth a second look" filter SHALL list, in document order, th
 
 WHEN a segment holds a proofread verdict, the compare SHALL show it (kept, proposed, rejected or unchanged) with the reason, and, for a proposal, the rewrite beside the person's text, which stays unchanged.
 
-**Source**: `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#side-by-side-compare`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the Proofread stage changes finished text, so the person must see what it did and why; a kept rewrite is also shown as a diff with the findings, a rejected one says that the never-worse gate refused it, and a rewrite of a text the person edited waits as a proposal. The words are English and Ukrainian.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the Proofread stage changes finished text, so the person must see what it did and why; a kept rewrite is also shown as a diff with the findings, a rejected one says that the never-worse gate refused it, and a rewrite of a text the person edited waits as a proposal. The words are English and Ukrainian.
 
 #### Scenario: A kept rewrite is shown as a diff
 
@@ -917,7 +911,7 @@ WHEN a segment holds a proofread verdict, the compare SHALL show it (kept, propo
 
 WHEN the person chooses "Undo proofread" on a segment whose proofread verdict is kept, the application SHALL restore the stored before text as the target and the status the segment had before the rewrite, ACCEPTED or FLAGGED with its findings.
 
-**Source**: `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a rewrite the program kept is the program's, not the person's; one action puts the earlier wording back, from the text the stage stored for exactly this purpose, without touching an edit the person made themselves. A segment that was FLAGGED goes back to FLAGGED, so Undo never accepts a text a check blocked. A segment with no kept rewrite refuses the action ("Refuse a desk action on a segment whose status it does not start from").
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: a rewrite the program kept is the program's, not the person's; one action puts the earlier wording back, from the text the stage stored for exactly this purpose, without touching an edit the person made themselves. A segment that was FLAGGED goes back to FLAGGED, so Undo never accepts a text a check blocked. A segment with no kept rewrite refuses the action ("Refuse a desk action on a segment whose status it does not start from").
 
 #### Scenario: Undo proofread restores the earlier wording
 
@@ -938,7 +932,7 @@ WHEN the person chooses "Undo proofread" on a segment whose proofread verdict is
 
 The review desk's "Changed by proofread" filter SHALL list, in document order, the segments whose kept proofread rewrite is still the text in place or whose proofread proposal still waits, each opened with its verdict line, and SHALL count them in its label.
 
-**Source**: `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#flagged-queue`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: after the stage the person can read exactly what it touched, in order, and undo what they dislike.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: after the stage the person can read exactly what it touched, in order, and undo what they dislike.
 
 #### Scenario: The filter lists the changed segments
 
@@ -962,14 +956,19 @@ The review desk's "Changed by proofread" filter SHALL list, in document order, t
 
 ### Requirement: List in Waiting on a gender the segments that hold an open gender deferral
 
-The review desk's "Waiting on a gender" filter SHALL list, in document order, the segments that hold an open gender deferral — a character named in them had no gender when they were decided, or had it changed afterwards — and SHALL count them in its label.
+The review desk's "Waiting on a gender" filter SHALL list, in document order, exactly the segments the export's gender warning counts: those holding an open gender deferral on a character whose gender the person or the book has not yet given, and SHALL count them in its label; a deferral on the narrator, and one on a character whose gender is already given, SHALL NOT list their segment there.
 
-**Source**: `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#flagged-queue`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a segment decided before the book said whether a character is a man or a woman may carry the wrong ending; the list shows which ones are waiting for the Proofread stage or for the person, and shrinks as the deferrals are resolved.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/guide/using-bookloom.md`, `docs/README.md#retired-specification-ids`. In plain words: the list is what the person can still act on in Names & style, and it holds the same segments as the warning on the Export screen. The narrator's gender comes from the Book Brief, so a narrator segment whose text disagrees is shown under "Worth a second look" instead.
 
 #### Scenario: Segments naming a character without a gender are listed
 
 - **WHEN** the glossary entry Ірвін has no gender and `ch3 · p04` and `ch3 · p09` were decided naming Ірвін
 - **THEN** the filter reads "Waiting on a gender (2)" and lists both
+
+#### Scenario: The narrator's deferrals are not counted
+
+- **WHEN** 13 segments wait on the character Arabian and 12 hold a deferral on the narrator
+- **THEN** the filter reads "Waiting on a gender (13)", the same figure the export warning gives, and the 12 narrator segments that disagree with the narrator's gender are under "Worth a second look"
 
 #### Scenario: A resolved deferral leaves the list
 
@@ -977,15 +976,19 @@ The review desk's "Waiting on a gender" filter SHALL list, in document order, th
 - **THEN** `ch3 · p04` leaves the list and the count falls to 1
 
 #### Scenario: A changed gender is listed
-
 - **WHEN** Ірвін was female when `ch3 · p12` was decided and the person set male
-- **THEN** `ch3 · p12` is listed
+- **THEN** `ch3 · p12` is not listed under "Waiting on a gender", because the gender is given: the Continue applies it and a disagreeing text is under "Worth a second look"
+
+#### Scenario: A character whose gender is given is not counted
+
+- **WHEN** the person set Ірвін as male and `ch3 · p12` still holds its deferral
+- **THEN** `ch3 · p12` is not listed under "Waiting on a gender"
 
 ### Requirement: List at Fast the segments a gender now known may have left wrong
 
 WHEN the Proofread stage of a Fast run finds by code a gender mismatch in a segment whose deferral's gender has arrived, the review desk SHALL list the segment in "Worth a second look" with the reason `gender now known: <target name> — <gender>`; a segment with no mismatch SHALL have its deferral resolved and not be listed; no model call SHALL be made.
 
-**Source**: `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#flagged-queue`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: at Fast the Proofread stage makes no call, so a deferral cannot be resolved by a rewrite; code checks the segment, resolves the deferral when nothing is wrong, and otherwise leaves the segment on the desk for the person.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: at Fast the Proofread stage makes no call, so a deferral cannot be resolved by a rewrite; code checks the segment, resolves the deferral when nothing is wrong, and otherwise leaves the segment on the desk for the person.
 
 #### Scenario: A mismatch is listed with its reason
 
@@ -1006,7 +1009,7 @@ WHEN the Proofread stage of a Fast run finds by code a gender mismatch in a segm
 
 Each row of the "Worth a second look" filter SHALL carry a label naming the audit check that doubts the segment, in the language of the interface.
 
-**Source**: `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#flagged-queue`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a list of doubts is only useful if each row says why at a glance: a possible lost negation, a changed last mark.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: a list of doubts is only useful if each row says why at a glance: a possible lost negation, a changed last mark.
 
 #### Scenario: A negation doubt is labelled
 
@@ -1020,9 +1023,9 @@ Each row of the "Worth a second look" filter SHALL carry a label naming the audi
 
 ### Requirement: Retry a segment with a context rebuilt from the current glossary and settings
 
-WHEN the person chooses Try again or Try again with a note… under the desk's More menu on a FLAGGED or ACCEPTED segment, the application SHALL draft that one segment again with a context built at that moment from the current glossary, recurring-term renderings, brief settings, preceding accepted targets and chapter summaries, adding the note as an extra instruction and lowering the temperature when `Lower temperature for this retry` is checked.
+WHEN the person chooses Try again or Try again with a note… under the desk's More menu on a FLAGGED or ACCEPTED segment, the application SHALL draft that one segment again with a context built at that moment from the current glossary, brief settings and preceding accepted targets, adding the note as an extra instruction and lowering the temperature when `Lower temperature for this retry` is checked.
 
-**Source**: `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-actions`, docs/spec_baseline/specification/mockups/README.md#dialog--review-decision-5-f1--t6t12, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: the owner's decision that Try again uses the current glossary and settings: a retry is the person's second attempt after they changed something, so it must see the change. The earlier rule replayed the context the first draft saw, which made a corrected name come back wrong. The temperature values are the inference capability's.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `design.md#d12--what-a-translate-request-carries`, `design.md#d7--the-recurring-term-list-is-removed-whole`. In plain words: the owner's decision that Try again uses the current glossary and settings: a retry is the person's second attempt after they changed something, so it must see the change. The earlier rule replayed the context the first draft saw, which made a corrected name come back wrong. The temperature values are the inference capability's. The rebuilt context is what every translate request now carries: the name rows, the previous pairs and the next paragraph; there is no recurring-term list and no chapter summary to rebuild.
 
 #### Scenario: Retry with a note passes
 
@@ -1036,9 +1039,9 @@ WHEN the person chooses Try again or Try again with a note… under the desk's M
 - **WHEN** `ch5 · p12` was drafted while the glossary held `Hale` → `Хейл`, the person has since changed it to `Гейл`, and chooses Try again on `ch5 · p12`
 - **THEN** the prompt carries `Hale` → `Гейл`
 
-#### Scenario: A retry uses the current recurring-term rendering
+#### Scenario: A retry uses the consistency pass's pinned rendering
 
-- **WHEN** `ch5 · p12` was drafted while the lexicon established `warden → вартовий`, later segments made `сторож` the rendering the book keeps, and the person chooses Try again
+- **WHEN** `ch5 · p12` was drafted while the glossary's title row `warden` read `вартовий`, the consistency pass has since pinned `сторож` because the book agrees on it, and the person chooses Try again
 - **THEN** the prompt carries `warden → сторож`
 
 #### Scenario: A retry with nothing changed sees the same context
@@ -1050,7 +1053,7 @@ WHEN the person chooses Try again or Try again with a note… under the desk's M
 
 WHEN the Proofread stage produces a passing rewrite for a segment the person edited, the application SHALL show the rewrite in the review desk beside the person's text as a proposal and SHALL change that segment only when the person accepts the proposal, keeping the accepted proposal, like a saved edit, marks included.
 
-**Source**: `docs/spec_baseline/specification/01_Product/06_REVIEW_AND_EDITING.md#segment-status-state-machine`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `design.md#d14--the-never-worse-gate`. In plain words: the Proofread stage may suggest a better wording once a character's gender is known, but a person's own edit is theirs — the stage may suggest, never overwrite.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d14--the-never-worse-gate`, `docs/README.md#retired-specification-ids`. In plain words: the Proofread stage may suggest a better wording once a character's gender is known, but a person's own edit is theirs — the stage may suggest, never overwrite.
 
 #### Scenario: A proposal waits for the person
 
@@ -1075,3 +1078,19 @@ WHEN the Proofread stage produces a passing rewrite for a segment the person edi
 - **WHEN** `ch5 · p12` is FLAGGED with an `omission` finding and the term sweep swaps `Хейл` for `Гейл` in it
 - **THEN** the segment holds the swapped name, stays FLAGGED and stays in the "To review" filter with its `omission` finding
 - **AND** a FLAGGED segment whose only finding is a `glossary` finding about that name becomes REVISED
+
+### Requirement: Word a gender now known in the screen's language
+
+The review desk SHALL word the reason `gender now known: <name> — <gender>` in the screen's language, naming the narrator in words and the gender in words, wherever it shows the reason (the proofread verdict and the technical line of a finding).
+
+**Source**: `docs/guide/using-bookloom.md`, `docs/README.md#retired-specification-ids`. In plain words: the stored reason is an English note for the log and the model; the person reads it in their own language, and "narrator" is the narrator's role, not a name.
+
+#### Scenario: The narrator in Ukrainian
+
+- **WHEN** the Ukrainian desk shows the reason `gender now known: narrator — male`
+- **THEN** it reads "стать оповідача: чоловіча"
+
+#### Scenario: The narrator in English
+
+- **WHEN** the English desk shows the reason `gender now known: narrator — female`
+- **THEN** it reads "the narrator's gender is female"

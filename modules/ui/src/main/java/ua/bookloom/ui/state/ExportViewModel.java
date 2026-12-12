@@ -27,6 +27,7 @@ import ua.bookloom.api.pipeline.SideFile;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.ui.BackgroundExecutor;
 import ua.bookloom.ui.i18n.Messages;
+import ua.bookloom.ui.notify.Toasts;
 import ua.bookloom.util.paths.DestinationPath;
 
 /**
@@ -48,6 +49,8 @@ public final class ExportViewModel {
     private final Messages messages;
     private final Clock clock;
     private final ExportAnnouncer announcer;
+    private final StateMirror mirror;
+    private final Toasts toasts;
     private final ObservableSet<SideFile> sideFiles =
             FXCollections.observableSet(EnumSet.of(SideFile.GLOSSARY_CSV, SideFile.QUALITY_REPORT));
     private final ReadOnlyStringWrapper refusal = new ReadOnlyStringWrapper("");
@@ -85,6 +88,8 @@ public final class ExportViewModel {
         this.messages = Objects.requireNonNull(dialogs, "dialogs").messages();
         this.clock = Objects.requireNonNull(storage, "storage").clock();
         this.announcer = dialogs.announcer();
+        this.toasts = dialogs.toasts();
+        this.mirror = book.mirror();
         this.proposals = new ExportProposals(book.projects(), executor, project.book()::get);
         this.nameSuggestion = new NameSuggestion(project, messages, setup, this);
         this.statement = new ExportStatement(book.desk(), storage.store(), engine.exports(), messages, executor);
@@ -98,14 +103,14 @@ public final class ExportViewModel {
                 new ExportRecorder(storage.store(), clock::instant),
                 new ReplaceCheck(dialogs.confirm()));
         this.blocker = work.activities().blocker(ActivityKind.EXPORT);
-        wire();
+        wire(book.mirror());
         log.debug("export view model created, book open {}", project.book().get() != null);
         propose();
         refreshExists();
         refreshRunNote();
     }
 
-    private void wire() {
+    private void wire(final StateMirror mirror) {
         blocker.addListener(observed -> refreshRunNote());
         run.running().addListener((observed, was, now) -> recompute());
         run.outcome().addListener((observed, was, now) -> onOutcomeChanged());
@@ -114,6 +119,29 @@ public final class ExportViewModel {
         statement.figures().addListener((observed, was, now) -> onFigures(now));
         project.book().addListener((observed, was, now) -> onBookChanged(now));
         project.brief().addListener((observed, was, now) -> onBriefChanged(now));
+        // The untranslated count is export's own decision over the stored records, so what changes them reads it again.
+        mirror.runState().addListener((observed, was, now) -> onRunState(now));
+        mirror.review().decided().addListener((observed, was, now) -> onDeskAction(now));
+    }
+
+    private void onRunState(final RunState state) {
+        if (state == RunState.COMPLETED) {
+            log.debug("export statement read again: the run completed, announced once its count is read");
+            statement.refresh(projectId(), untranslated -> RunEnding.announce(mirror, toasts, untranslated));
+        } else if (state.isSettled()) {
+            log.debug("export statement read again: the run settled as {}", state);
+            refreshStatement();
+        }
+    }
+
+    private void onDeskAction(final ReviewSection.@Nullable Decision decision) {
+        if (decision != null) {
+            log.debug(
+                    "export statement read again: desk action {} on segment {}",
+                    decision.action(),
+                    decision.segmentId());
+            refreshStatement();
+        }
     }
 
     /** Where the translation is written; empty while no book is open or no target language is chosen. */
@@ -122,6 +150,7 @@ public final class ExportViewModel {
     }
 
     /** Whether a file exists at the destination, as the disk check last answered. */
+    // test seam: the disk check's last answer, which the occupancy tests read without a just-exported destination
     public ReadOnlyBooleanProperty destinationExists() {
         return destinationExists.getReadOnlyProperty();
     }
@@ -218,14 +247,12 @@ public final class ExportViewModel {
 
     /** Reads the counts and the last export off the FX thread; they arrive later on the FX thread. */
     public void refreshStatement() {
-        final OpenedBook book = project.book().get();
-        statement.refresh(book == null ? null : book.projectId());
+        statement.refresh(projectId());
     }
 
-    /** Looks again for files at the destination, because one can appear or vanish while nothing here changes. */
-    public void refresh() {
-        log.debug("destination existence refreshed");
-        refreshExists();
+    private @Nullable String projectId() {
+        final OpenedBook book = project.book().get();
+        return book == null ? null : book.projectId();
     }
 
     /** Takes a path a person chose (blank or unparsable text yields no path); a target change then leaves it alone. */

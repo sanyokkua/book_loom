@@ -127,15 +127,15 @@ class RunSessionLogFeedTest extends LiveSessionTestBase {
         assertThat(logEntries()).containsExactly(technicalCall("proofread", " · ch7 · p41 +1", "1", "0:06"));
     }
 
-    // IF a summary call named a segment, THEN the line would point at text the call never read.
+    // IF a call about no segment (the file name) named one, THEN the line would point at text the call never read.
     @Test
     void callOfNoSegment_hasNoLocator() {
         final RunSession session = session();
 
-        session.onEvent(new ModelCallFinished(null, CallKind.CHAPTER_SUMMARY, Duration.ofSeconds(1), null, 10, false));
+        session.onEvent(new ModelCallFinished(null, CallKind.FILE_NAME, Duration.ofSeconds(1), null, 10, false));
         tick(session);
 
-        assertThat(logEntries()).containsExactly(technicalCall("chapter_summary", "", "1", "0:01"));
+        assertThat(logEntries()).containsExactly(technicalCall("file_name", "", "1", "0:01"));
     }
 
     // IF the same failure repeated as four lines, THEN a stall would push every other line out of view.

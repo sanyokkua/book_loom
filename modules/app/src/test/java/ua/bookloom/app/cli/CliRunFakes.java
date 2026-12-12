@@ -44,7 +44,7 @@ final class CliRunFakes {
 
     private static final Map<String, String> TRANSLATIONS = Map.of("One.", "Один.", "Two.", "Два.", "Three.", "Три.");
 
-    /** Any call that is not a draft — a summary, a scan — gets a reply every reader tolerates. */
+    /** Any call that is not a draft — a scan, a proofread — gets a reply every reader tolerates. */
     private static final String OTHER_REPLY =
             "{\"target\":\"\",\"summary\":\"\",\"issues\":[],\"terms\":[],\"score\":0.95,\"verdict\":\"accept\","
                     + "\"findings\":[],\"deferrals\":[]}";

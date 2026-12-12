@@ -16,7 +16,7 @@ diagnostic log of the run. The command line is its first entry point.
 
 WHEN a job runs, the system SHALL start at the project's first PENDING segment — a segment kept as source by choice is never one — and send the PENDING segments that need a call to the chat model in document order, in batches, whose prompts name the source and target languages by English display name and BCP-47 tag (`English (en)`), and name the source as `the language of this segment (infer it from its text)` when no source language is known.
 
-**Source**: FR-ALGO-01 and FR-ALGO-02, the requirements to translate a book segment by segment in document order (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#chunking`, `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#draft-translation`, `design.md#d11--batch-format-and-batch-size`. In plain words: the model sees only text with numbered holes where the markup was, never the book's structure. Segments travel in batches whose size comes from the model's profile, the same at every quality and review mode; a segment with nothing to translate and repeated auxiliary text need no call. Starting at the first pending segment lets a second run carry on where the first stopped. The person's choice of source language wins over the book's own declaration, which is often missing or wrong, and any language the platform can name works, not only a listed one; a tag with no display name is quoted as `language tag "<tag>"`.
+**Source**: FR-ALGO-01 and FR-ALGO-02, the requirements to translate a book segment by segment in document order, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d11--batch-format-and-batch-size`, `docs/README.md#retired-specification-ids`. In plain words: the model sees only text with numbered holes where the markup was, never the book's structure. Segments travel in batches whose size comes from the model's profile, the same at every quality and review mode; a segment with nothing to translate and repeated auxiliary text need no call. Starting at the first pending segment lets a second run carry on where the first stopped. The person's choice of source language wins over the book's own declaration, which is often missing or wrong, and any language the platform can name works, not only a listed one; a tag with no display name is quoted as `language tag "<tag>"`.
 
 #### Scenario: The user message is the masked text
 
@@ -74,7 +74,7 @@ WHEN a job runs, the system SHALL start at the project's first PENDING segment �
 
 WHEN the model answers an item with a normal finish and its translation is not empty after trimming, the system SHALL trim it, put back the masked text's leading and trailing whitespace, restore the markup through the placeholder gate and Markdown restoration validation, and hand the text to the code repairs and checks; it SHALL become the segment's machine translation once it passes every hard gate, and a later target SHALL replace it only when that one passes every hard gate too.
 
-**Source**: FR-DOC-05, the requirement that markup is restored exactly (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#chunk-loop`, `docs/spec_baseline/specification/02_Architecture/03_DOCUMENT_MODEL.md#unmask-and-validate`, `#segment-status-machine`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: models often add or drop spaces and line breaks around their answer, and the book's own spacing wins. Restoring the markup makes a reply a candidate, not a final answer: the code repairs and the checks of the `quality-gates` capability decide whether it is accepted, repaired once or flagged. A segment flagged in the end still keeps the last translation that was at least well formed, so an export writes that rather than the source when one exists.
+**Source**: FR-DOC-05, the requirement that markup is restored exactly, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: models often add or drop spaces and line breaks around their answer, and the book's own spacing wins. Restoring the markup makes a reply a candidate, not a final answer: the code repairs and the checks of the `quality-gates` capability decide whether it is accepted, repaired once or flagged. A segment flagged in the end still keeps the last translation that was at least well formed, so an export writes that rather than the source when one exists.
 
 #### Scenario: A reply is restored and accepted
 
@@ -93,98 +93,11 @@ WHEN the model answers an item with a normal finish and its translation is not e
 - **THEN** the segment's one repair names the required mark sequence and the placement rule, and only a structurally valid target is accepted
 - **AND** on a Fast run the piece is drafted again once instead
 
-### Requirement: Report progress and the outcome
-
-WHILE a job runs, the system SHALL notify every subscriber, in order, when a stage starts (Prepare, Translate or Proofread), a model call starts and finishes, a segment starts, is drafted and is decided, a name scan adds entries, a segment is reused from the translation memory, a chapter summary is kept, the job pauses or resumes, and the job finishes; every decision and pause SHALL carry a progress snapshot, and a job SHALL end with a successful result that names no file.
-
-**Source**: `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md#jobprogress`, `docs/spec_baseline/specification/02_Architecture/09_ERROR_HANDLING.md#partial-results`, `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `design.md#d2--the-runs-three-stages-and-the-quality-dial`. In plain words: a screen can follow a job live — which stage, which chapter, which chunk, how many were accepted outright and how many needed their one repair — and a job that stopped still tells its caller exactly what was done and why. The snapshot's section counts only the book's own chapters (never the auxiliary unit), the chunk within that unit, and the auto-accepted, repaired-and-accepted, flagged and pending counts, none counting a segment kept as source by choice. A run translates into memory only; writing the book is the separate export.
-
-#### Scenario: Events for a three-segment book
-
-- **WHEN** a TXT book with the three segments `One.`, `Two.` and `Three.`, an empty glossary and the chapter-summaries switch off is translated on Fast with no pause points, and the one batch reply is accepted for every segment
-- **THEN** a subscriber receives, in order: Prepare stage started; Translate stage started; a segment-started event for each segment; a draft model-call-started and a model-call-finished event for the batch; for each segment a segment-drafted and a segment-decided event, the decided events having pending counts 2, 1 and 0; Proofread stage started; finished as Completed
-- **AND** no export stage is announced, and no memory-updated event is sent for the glossary or the translation memory
-
-#### Scenario: Section and chunk ride on each decision
-
-- **WHEN** a Balanced run decides a segment in the 41st of the 66 chunks of the 7th of 11 body units
-- **THEN** that decision's snapshot carries section 7 of 11 and chunk 41 of 66
-
-#### Scenario: The auxiliary unit is not a section
-
-- **WHEN** a run over an EPUB of 11 body units, with `Book metadata (title/author)` on, decides the book's title `aux:title`
-- **THEN** that decision's snapshot carries section 11 of 11
-
-#### Scenario: A repaired segment is counted apart
-
-- **WHEN** one segment is accepted after its one repair and two are accepted on their first draft
-- **THEN** the last snapshot counts 2 auto-accepted and 1 repaired-and-accepted
-
-#### Scenario: A second run reports the whole project
-
-- **WHEN** a run over a 12-segment book is stopped after deciding 5 segments, and a second run decides the other 7
-- **THEN** the second run's Completed report counts all 12 segments
-
-#### Scenario: A failed job still returns its report
-
-- **WHEN** pause on error is off and a three-segment job ends Failed because the model answered `ErrorCode.unreachable` for the batch holding the second and third segments
-- **THEN** the result is successful
-- **AND** its report says Failed with `ErrorCode.unreachable`, 3 segments, 1 accepted and 0 flagged, and names no file
-
-#### Scenario: A kept chapter summary is announced
-
-- **WHEN** chapter 1 finishes with the chapter-summaries switch on and its summary is kept
-- **THEN** a chapter-summary event naming chapter 1 is sent before the model-call-started event of chapter 2's first batch
-
-#### Scenario: The result carries the counts and the flagged segments
-
-- **WHEN** a job ends
-- **THEN** its result carries the book format, how the job ended (Completed, Cancelled or Failed), the segment, accepted and flagged counts as the project holds them, each flagged segment with its reason — one flagged with a block-level finding left after its one repair reported with `ErrorCode.validation` — and the error when Failed
-
 ### Requirement: Translate one book from the command line
 
-WHEN the translate command runs as `./gradlew :app:translate --args="<book> [--to <lang>] [--from <lang>]
-[--overwrite] [--provider pseudo|ollama|lmstudio|openai-compatible] [--model <id>] [--base-url <url>]
-[--timeout <seconds>] [--quality fast|balanced|max] [--names translate|transliterate|keep] [--review-names]
-[--max-outage <duration>] [--report <file>] [--no-partial]"` for a supported book, the system SHALL:
+WHEN the translate command runs as `./gradlew :app:translate --args="<book> [flags]"` for a supported book, the system SHALL check the destination `<name>.<to>.<ext>` beside the book, with `--to` defaulting to `uk`, before any model call, translate the book in the Unattended review mode, ignoring any review-mode launch flag and writing one line to the log that it did, and then export the translation to that destination.
 
-- take `--provider` as `pseudo` (the default), `ollama`, `lmstudio` or `openai-compatible`; `--model` is required
-  for every provider but `pseudo`; `--base-url` is required for `openai-compatible` and overrides the preset for
-  `ollama` and `lmstudio`;
-- register, for this run only, a provider description built from the flags: `--base-url` sets the base URL and
-  `--timeout` sets the request timeout in seconds; no other setting exists;
-- check the destination `<name>.<to>.<ext>` beside the book, with `--to` defaulting to `uk`, before any model call;
-- for a provider other than `pseudo`, run the preflight and print one line per stage that ran, in the form
-  `<stage>: ok`, `<stage>: ok (<note>)`, `<stage>: skipped` or `<stage>: failed - <title>`;
-- save `--quality` as the brief's quality dial and `--names` as its name policy (`keep` is Keep original); without them
-  the brief keeps its defaults (Balanced, Transliterate);
-- with `--review-names`, before translating, run the names scan, Review with model (verdicts and suggested targets) and
-  accept every suggested target, printing one `names: …` line with the counts; a failed step is printed and the run goes
-  on with the glossary as it stands;
-- translate the book in the Unattended review mode, ignoring any review-mode launch flag and writing one line to the
-  log that it did, with the window's recovery: pause on an error, wait through an outage by the recovery schedule and
-  the connection-and-models probe (`resume` capability) for up to `--max-outage` (default `12h`; `90m`, `1h30m`,
-  `45s` or ISO-8601), printing one line when an outage begins; and, since nobody can end a pause at a terminal, stop
-  the run at a pause only a person ends (`auth`, `modelNotFound`, `missingCredential`, `validation`, or an outage past
-  its limit), printing `Stopping the run: <reason>`;
-- then export the translation to that destination — also when the run ended Failed or Cancelled or was interrupted,
-  writing what it translated with the rest in the source, unless `--no-partial` is given;
-- with `--report <file>`, write a JSON summary of the run: provider, model, dial, name policy, phase timings and model
-  calls, how the run ended and why, every flagged segment with its reason and finding kinds, each outage with its start,
-  wakes and how it ended, the names review counts, and what the export wrote, source fallbacks included;
-- print one report line naming the output and the accepted and flagged counts, as
-  `Completed: <output path> (accepted=<n>, flagged=<m>)`;
-- send diagnostics only to the log file, and open a connection only to the chosen provider;
-- exit with code 0 when the translation completed and the export wrote the book; 3 when the run did not complete and
-  what it translated was written, after printing `Partial: <output path> (accepted=<n>, flagged=<m>, pending=<p>) — the
-  run ended <state>: <reason>`; 1 when nothing was written; 2 for invalid arguments, as before.
-
-WHEN the command is interrupted (Ctrl+C) while it translates, the system SHALL cancel the running job and then export
-what it translated, waiting up to 5 seconds for the job and 60 seconds more for that export; WHEN it is interrupted
-while it exports, it SHALL cancel the export, wait up to 5 seconds for it to end, and leave no hidden temporary file
-beside the destination.
-
-**Source**: FR-INFER-01, FR-INFER-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-infer`), `docs/spec_baseline/specification/02_Architecture/01_SYSTEM_ARCHITECTURE.md#fx-free-core`, `docs/spec_baseline/specification/03_NonFunctional/03_PRIVACY_AND_OFFLINE.md#outbound-scope`, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §13, ADR-0035, ADR-0036. In plain words: the command line is the headless proof tool, so it runs a book as a window run would — the brief's dial and names, the names review, the recovery from an outage — and never throws a night's work away: a harness run that hit a provider error ended Failed with 5 accepted and 27 flagged segments and wrote nothing. Partial exports get their own exit code, 3, because 2 already means a usage mistake and a script must tell the three apart. It keeps its older flags and its output name, and translates and then exports as two steps. It checks the destination first so an existing file stops it before an hour of translation. There is nobody at a terminal to review, so it never pauses, and a Ctrl+C no longer leaves a half-written hidden file behind. The pseudo model answers with the source in capitals, which the quality checks rightly call untranslated, so its paragraphs of 20 or more characters are counted as flagged — and still written, with that capitalised text.
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: the command line is the headless proof tool, so it runs a book as a window run would — the brief's dial and names, the Prepare steps, the recovery from an outage — and never throws a night's work away: a harness run that hit a provider error ended Failed with 5 accepted and 27 flagged segments and wrote nothing. Partial exports get their own exit code, 3, because 2 already means a usage mistake and a script must tell the three apart. It keeps its older flags and its output name, and translates and then exports as two steps. It checks the destination first so an existing file stops it before an hour of translation. There is nobody at a terminal to review, so it never pauses, and a Ctrl+C no longer leaves a half-written hidden file behind. The pseudo model answers with the source in capitals, which the quality checks rightly call untranslated, so its paragraphs of 20 or more characters are counted as flagged — and still written, with that capitalised text. The flags, the provider, the preflight, the brief choices, the Prepare steps, the recovery, the partial export, the report, the report line, the exit codes and the interrupt are each stated by their own requirement named "… of the translate command".
 
 #### Scenario: A Markdown book is translated beside itself
 
@@ -266,9 +179,8 @@ is absent, or BookLoom is already running, THEN the translate command SHALL prin
 exit with code 1, leaving any existing output file unchanged. The error's technical details SHALL go only to the log
 file.
 
-**Source:** `02_Architecture/09_ERROR_HANDLING.md#app-error`, `#ui-surfacing`, ADR-0022
-(`docs/spec_baseline/adr/ADR-0022-busy-error-code-covers-the-single-instance-lock.md`).
-In plain words: a script can tell a usage mistake (2) from a book or a server that did not make it (1), and a person
+**Source:** ADR-0022
+(`docs/architecture/decisions.md#adr-0022--errorcodebusy-covers-any-held-resource`), `docs/README.md#retired-specification-ids`. In plain words: a script can tell a usage mistake (2) from a book or a server that did not make it (1), and a person
 reads the same short title and message a screen would show. A missing model name or a mistyped provider is caught
 before a single byte is sent. The command line and the desktop app share one data folder and its lock, so they never
 run at the same time.
@@ -346,7 +258,7 @@ A method that only reads the job's state or counts SHALL write no line. Every li
 decided SHALL show that segment's id through the log line pattern. The system SHALL write book text only in TRACE lines,
 and SHALL never write a secret or a credential at any level.
 
-**Source**: DD-23 (`docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-23-slf4j-logback`), NFR-PRIV-04 (`docs/spec_baseline/specification/03_NonFunctional/03_PRIVACY_AND_OFFLINE.md#no-telemetry`), NFR-PRIV-06 and NFR-PRIV-07 (`#secrets-never-stored`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §12. In plain words: the log is how a wrong book gets explained: which segment, what the model was asked, what it answered, and which rule decided. A development run of one book once wrote 53 MB, mostly lines repeated by state queries and paired "building/built" lines; a screen that reads the state ten times a second would make that worse. One line per decision, each tagged with its segment, keeps the log readable. Book text is written only at the most detailed level.
+**Source**: DD-23, NFR-PRIV-04, NFR-PRIV-06 and NFR-PRIV-07, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §12, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the log is how a wrong book gets explained: which segment, what the model was asked, what it answered, and which rule decided. A development run of one book once wrote 53 MB, mostly lines repeated by state queries and paired "building/built" lines; a screen that reads the state ten times a second would make that worse. One line per decision, each tagged with its segment, keeps the log readable. Book text is written only at the most detailed level.
 
 #### Scenario: A TRACE run follows a segment from prompt to decision
 
@@ -385,9 +297,7 @@ development run.
 
 IF the value names no level, THEN the system SHALL use that default and write one WARN line naming the rejected value.
 
-**Source:** FR-SETTINGS-06 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-settings`),
-`01_Product/07_SETTINGS.md#storage-and-logs-tab`, DD-23 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-23-slf4j-logback`).
-In plain words: detailed lines are only useful if they can be switched on without rebuilding the app. The Settings
+**Source:** FR-SETTINGS-06, DD-23, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: detailed lines are only useful if they can be switched on without rebuilding the app. The Settings
 screen will offer the same choice later; until then an environment variable does it. A typo must not silently leave the
 level where it was, and third-party libraries must not drown BookLoom's own lines.
 
@@ -411,7 +321,7 @@ level where it was, and third-party libraries must not drown BookLoom's own line
 
 WHEN a reply arrives for a draft or a repair, the system SHALL read it as one JSON object `{"items":[{"id","target"}]}` and take each item's `target` for the segment its `id` names, ignoring any other field of an item; a reply that is not such an object SHALL be invalid structured output, an item with a blank `target` SHALL count as missing, and no candidate SHALL reach the document unmasker before this check passes.
 
-**Source**: FR-INFER-09, the requirement that a reply is read in a fixed shape (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-infer`), `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#output-contract`, `#draft-translation`, `design.md#d11--batch-format-and-batch-size`. In plain words: a single draft is a batch of one, so every call that writes book text answers in one flat shape and is read per id; a provider schema constrains the envelope, and the placeholder gate remains the authority on the text itself.
+**Source**: FR-INFER-09, the requirement that a reply is read in a fixed shape, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d11--batch-format-and-batch-size`, `docs/README.md#retired-specification-ids`. In plain words: a single draft is a batch of one, so every call that writes book text answers in one flat shape and is read per id; a provider schema constrains the envelope, and the placeholder gate remains the authority on the text itself.
 
 #### Scenario: The exact shape
 
@@ -432,7 +342,7 @@ SHALL treat the events emitted during the run as progress only.
 IF a run is refused before it begins and therefore emits no finishing event, THEN the screen SHALL still leave
 the running state and report the refusal.
 
-**Source**: FR-ALGO-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §14, `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md#state-mirror`. In plain words: a run refused at the start — the project's book is no longer open, or the brief's language is not a language code — returns its error without ever emitting a finishing event. A screen that trusted only the event stream would sit spinning forever.
+**Source**: FR-ALGO-01, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §14, `docs/README.md#retired-specification-ids`. In plain words: a run refused at the start — the project's book is no longer open, or the brief's language is not a language code — returns its error without ever emitting a finishing event. A screen that trusted only the event stream would sit spinning forever.
 
 #### Scenario: A refused start leaves the running state
 
@@ -447,9 +357,9 @@ the running state and report the refusal.
 
 ### Requirement: Pause and stop act without waiting for the provider
 
-WHEN a pause or a stop is requested while a model request is in flight, the engine SHALL abort that request without waiting for the provider and send no further request after it; WHEN the run resumes after a pause, it SHALL make the interrupted call again — a draft, a format re-ask, a repair, a chapter summary or a proofread window — and WHEN a stop aborted it, the run SHALL end Cancelled with no undecided draft and no undecided proofread window kept as a decision.
+WHEN a pause or a stop is requested while a model request is in flight, the engine SHALL abort that request without waiting for the provider and send no further request after it; WHEN the run resumes after a pause, it SHALL make the interrupted call again — a draft, a format re-ask, a repair or a proofread window — and WHEN a stop aborted it, the run SHALL end Cancelled with no undecided draft and no undecided proofread window kept as a decision.
 
-**Source**: FR-RESUME-03 and FR-RESUME-05, the requirements that pause and stop are immediate and lose nothing decided (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a local model can take minutes to answer, so the button aborts the waiting request and nothing further is sent. The aborted call has no answer yet, which is why resuming sends it again instead of skipping it. A pause aborts no other work: the wait while paused and the code steps between calls take effect at the next boundary. Export is its own action, so a pause never reaches it.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: chapter summaries are no longer written (they cost 6.8 % of a run and no effect on the text was measured), so the calls a pause can interrupt are a draft, a format re-ask, a repair and a proofread window. A pause must still take effect at once, not after the model's reply.
 
 #### Scenario: A stop aborts a slow request
 
@@ -488,9 +398,9 @@ WHEN a pause or a stop is requested while a model request is in flight, the engi
 
 ### Requirement: Announce each model call as it starts
 
-WHEN the engine starts a model call, it SHALL emit one event naming the call's kind (draft, format re-ask, repair, chapter summary, proofread, or a names-pass or brief kind) and its segments, before waiting for the answer, SHALL NOT emit it for a call refused because a pause or stop was requested, and SHALL NOT emit another for the client's own retries.
+WHEN the engine starts a model call, it SHALL emit one event naming the call's kind (draft, format re-ask, repair, proofread, or a names-pass or brief kind) and its segments, before waiting for the answer, SHALL NOT emit it for a call refused because a pause or stop was requested, and SHALL NOT emit another for the client's own retries.
 
-**Source**: FR-ALGO-01, the requirement to translate segment by segment (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#prompt-construction`, `docs/spec_baseline/specification/mockups/README.md#g10--progress-and-time-left-count-all-the-work-pr`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: between two segment decisions the engine may make several calls, and naming the kind lets the screen and the log say what the model is doing. The reviewer, directed-fix, placeholder-repair, rolling-summary and revision kinds are gone.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: chapter summaries are no longer written (they cost 6.8 % of a run and no effect on the text was measured), so no call of that kind is announced. The person still sees every call the moment it starts.
 
 #### Scenario: One event before each decision
 
@@ -521,7 +431,7 @@ WHEN the engine starts a model call, it SHALL emit one event naming the call's k
 
 WHILE the run is running and a model call has been outstanding for at least `10` seconds, the live line SHALL read "Waiting for the model… m:ss", updated once a second and counting across the client's own retries, and the screen SHALL withdraw it when the segment is decided, a new call starts, or a pause or stop is requested; from a minute without an answer the stuck line ("The model is taking longer than usual with segments …") replaces the waiting text.
 
-**Source**: FR-ALGO-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/mockups/README.md#run-states-a`. In plain words: a slow local model can make the counters stand still for minutes; ten seconds in the live line tells the person it is waiting, and the stuck state beside this one, at a minute without an answer, says when to look closer.
+**Source**: FR-ALGO-01, `docs/README.md#retired-specification-ids`. In plain words: a slow local model can make the counters stand still for minutes; ten seconds in the live line tells the person it is waiting, and the stuck state beside this one, at a minute without an answer, says when to look closer.
 
 #### Scenario: Nothing is said for a normal answer
 
@@ -555,15 +465,15 @@ WHILE the run is running and a model call has been outstanding for at least `10`
 
 ### Requirement: Derive a style sheet from the Book Brief and put it in every prompt
 
-WHEN a run prepares, the system SHALL derive one deterministic style sheet from the project's Book Brief — its choices, its policy keys for apostrophe, quotes and default address, the conventions the target language declares, and the narrator line — and SHALL place that same style sheet in the system part of every draft, repair and proofread call of the run; a brief left at its defaults SHALL yield the default style sheet, never an empty one.
+WHEN a run prepares, the system SHALL derive one deterministic style sheet from the project's Book Brief — its choices and the narrator line — and SHALL place that same style sheet in the system part of every draft, repair and proofread call of the run; a brief left at its defaults SHALL yield the default style sheet, never an empty one.
 
-**Source**: FR-BRIEF-02 … FR-BRIEF-07, the Book Brief's choices (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-brief`), `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#phase-b-prep`, `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#prompt-construction`, `design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`. In plain words: everything the person says about the book on the Book Brief reaches every call that writes a translation, in the same words. A call that only reads the book, such as a chapter summary, does not translate and carries no style sheet. Building it without a model call keeps it reproducible and free; a brief nobody touched still tells the model how to behave.
+**Source**: `design.md#d26--the-book-brief-has-no-language-specific-rows`, `research/review-digest.md#owner-decisions`, `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: everything the person says about the book on the Book Brief reaches every call that writes a translation, in the same words; a call that only reads the book, such as a names-pass call, does not translate and carries no style sheet. The scenario that named a chapter-summary call now names a names-pass call, because chapter summaries are no longer written. The apostrophe, the quotation marks, the form of address and the hard g are no longer brief choices; the target language's own rules, already part of every such call, state them.
 
 #### Scenario: The brief's words reach every call
 
 - **WHEN** a book is translated with genre `Detective fiction`, voice/era `Victorian, first person`, audience `Adults`, register Formal, names Transliterate and units Metric
 - **THEN** the system message of every draft, repair and proofread call contains `Detective fiction`, `Victorian, first person` and `Adults`, a rule to transliterate names, and a rule to convert measurements to metric
-- **AND** the system message of a chapter-summary call contains none of them
+- **AND** the system message of a names-pass call contains none of them
 
 #### Scenario: The same brief gives the same style sheet
 
@@ -577,14 +487,14 @@ WHEN a run prepares, the system SHALL derive one deterministic style sheet from 
 
 #### Scenario: The style sheet expands each brief choice
 
-- **WHEN** a run prepares with a Book Brief that holds register, genre, narrative voice and era, audience, the faithful↔natural balance, the name, foreign-passage, footnote and unit policies, the apostrophe `’`, quotes «» with „“ inside, and strangers addressed formally and family informally, for a target that declares `г` for a hard g
-- **THEN** the style sheet is derived from all of them, with the balance as one of five bands; genre, voice/era and audience appear verbatim as the person entered them, and every other choice expands to a fixed English rule, the hard-g convention included
+- **WHEN** a run prepares with a Book Brief that holds register, genre, narrative voice and era, audience, the faithful↔natural balance, and the name, foreign-passage, footnote and unit policies, for the target `uk`
+- **THEN** the style sheet is derived from all of them, with the balance as one of five bands; genre, voice/era and audience appear verbatim as the person entered them, and every other choice expands to a fixed English rule; the sheet holds no apostrophe, quotation-mark, address or hard-g line, because those come from the target language's rules in the same system message
 
 ### Requirement: Reuse the translation memory only where its context matches
 
 WHEN a segment's source text and the source texts of both its neighbours in its unit match those of an entry the memory recorded, the system SHALL use that entry's target without a draft call and decide it by the `quality-gates` capability's memory-reuse exception; IF that decision fails, THEN the system SHALL discard the reused target and draft the segment as usual. WHEN only the source text matches, the system SHALL offer the stored target as a hint.
 
-**Source**: FR-ALGO-06, the requirement for a context-aware translation memory (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#chunk-loop`, `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#context-aware-tm`. In plain words: the same sentence can need a different translation in a different place, so it is reused blindly only when its neighbours say the same thing too — compared by what they say, not by where they sit, so a dialogue repeated in chapter 3 matches its first appearance in chapter 1; otherwise the earlier translation only helps the model. A reused translation still has to pass every automatic check, so memory can never put a broken target into the book. The memory holds what the run accepted; an edit the person makes in review stays with that one segment.
+**Source**: FR-ALGO-06, the requirement for a context-aware translation memory, `docs/README.md#retired-specification-ids`. In plain words: the same sentence can need a different translation in a different place, so it is reused blindly only when its neighbours say the same thing too — compared by what they say, not by where they sit, so a dialogue repeated in chapter 3 matches its first appearance in chapter 1; otherwise the earlier translation only helps the model. A reused translation still has to pass every automatic check, so memory can never put a broken target into the book. The memory holds what the run accepted; an edit the person makes in review stays with that one segment.
 
 #### Scenario: A repeated passage in the same context is reused
 
@@ -641,9 +551,9 @@ WHEN a segment's source text and the source texts of both its neighbours in its 
 
 ### Requirement: Map the quality dial to the run's mechanics
 
-The system SHALL set the run's mechanics from the Book Brief's quality dial alone, the same for every model: Fast drafts, runs the free checks and marks what they find, with no fixing call but one re-draft of a piece whose formatting marks are lost; Balanced adds the one repair per failing segment and a proofread of the marked and doubtful windows; Max adds to Balanced a re-read of the whole book. The dial SHALL NOT change the batch size or what is accepted.
+The system SHALL set the run's mechanics from the Book Brief's quality dial, the same for every model: Max SHALL add to Balanced a re-read of the whole book.
 
-**Source**: FR-ALGO-11 and FR-BRIEF-08, the requirements that one dial sets how careful a run is (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`, `#fr-brief`), `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#quality-dial-mapping`, `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#quality-dial`, `design.md#d2--the-runs-three-stages-and-the-quality-dial`. In plain words: one control trades time for care, and it means the same on a small and a large model (the owner's decisions on Fast and Max). Fast used to spend a repair round and Balanced a reviewer pass per chunk; now Fast spends no fixing call, the reviewer is off, the backward revision is gone, and the preceding-target count and chunk caps no longer depend on the dial. What is accepted is the acceptance rule's alone, so turning the dial never silently flags more or fewer segments.
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: one control trades time for care, and it means the same on a small and a large model (the owner's decisions on Fast and Max). Fast used to spend a repair round and Balanced a reviewer pass per chunk; now Fast spends no fixing call, the reviewer is off, the backward revision is gone, and the preceding-target count and chunk caps no longer depend on the dial. What is accepted is the acceptance rule's alone, so turning the dial never silently flags more or fewer segments. One thing changed: the dial's position may be chosen by the model's size at the first start ("Choose the quality by the model's size when the person chose none"). What Fast and Balanced do is stated by "Run Fast without a fixing call" and "Add one repair and a proofread at Balanced"; the dial never changes the batch size or what is accepted ("Keep the batch size and the acceptance rule the same at every dial position").
 
 #### Scenario: Fast makes no repair or proofread call
 
@@ -660,16 +570,16 @@ The system SHALL set the run's mechanics from the Book Brief's quality dial alon
 - **WHEN** a Max run decides its last segment
 - **THEN** its Proofread stage starts before the run ends, reads the marked and doubtful windows, and then re-reads every story paragraph
 
-#### Scenario: Every model gets the same dial
+#### Scenario: Every model gets the same Max dial
 
 - **WHEN** one Max run uses `qwen2.5:1.5b` and another `gemma4:26b`
-- **THEN** both re-read the whole book in their Proofread stage
+- **THEN** both re-read the whole book in their Proofread stage and read their marked paragraphs in proofread windows
 
 ### Requirement: Split an oversized segment at sentence boundaries
 
 IF a segment's masked text alone is estimated above the current-part budget of the model profile's tier, THEN the system SHALL split it at the source language's sentence boundaries without ever separating a paired placeholder, draft each piece with the segment's context, join the pieces in order, and gate and decide the joined target as that one segment.
 
-**Source**: FR-ALGO-03 and FR-ALGO-12, the requirements to fit every call in the model's budget without breaking structure (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#chunking`, `#token-budget`, `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#chunk-packing`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: some books hold one paragraph of 26,000 characters, far more than a small model answers well in one go. Splitting only that paragraph, and only between sentences, keeps the book's structure intact because the joined translation still goes back into the one paragraph it came from. The limit is now the current-part budget of the model's tier rather than a fixed 1,200 tokens.
+**Source**: FR-ALGO-03 and FR-ALGO-12, the requirements to fit every call in the model's budget without breaking structure, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d8--one-context-builder-block-plan-window-and-budgets`, `docs/README.md#retired-specification-ids`. In plain words: some books hold one paragraph of 26,000 characters, far more than a small model answers well in one go. Splitting only that paragraph, and only between sentences, keeps the book's structure intact because the joined translation still goes back into the one paragraph it came from. The limit is now the current-part budget of the model's tier rather than a fixed 1,200 tokens. What happens to a piece with no readable reply is "Cut a piece with no readable reply smaller".
 
 #### Scenario: A huge paragraph is drafted in pieces
 
@@ -700,7 +610,7 @@ metadata (title/author)` and `Frontmatter values` — is off, the system SHALL t
 kind as kept as source by choice, decided by the brief at the time and whatever the segment's stored status, with no
 model call and its source text kept. A body segment SHALL never be kept as source by choice.
 
-**Source**: FR-BRIEF-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-brief`), FR-DOC-11 (`#fr-doc`), DD-47 (`docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), ADR-0041. In plain words: a person who wants the table of contents left in the original language gets exactly that, and the progress bar still reaches 100 % because those segments are not waiting to be translated. The switch is read whenever the counts are taken, so turning it off after a run already translated those labels keeps them as source too, and turning it on again makes the untranslated ones pending once more.
+**Source**: FR-BRIEF-09, FR-DOC-11, DD-47, ADR-0041, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a person who wants the table of contents left in the original language gets exactly that, and the progress bar still reaches 100 % because those segments are not waiting to be translated. The switch is read whenever the counts are taken, so turning it off after a run already translated those labels keeps them as source too, and turning it on again makes the untranslated ones pending once more.
 
 #### Scenario: Front matter is kept by default
 
@@ -749,7 +659,7 @@ with Unicode separator, control and format characters dropped — is empty, hold
 numeral, is a single character, or is an equation of one-letter symbols, the system SHALL decide it ACCEPTED with its
 own text as the target, through the chunk's gate, with the path `verbatim` and no model call, repair, check or finding.
 
-**Source**: an earlier run's log on a real book, `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#chunking`. In plain words: a chapter number, a scene break or a lone locked name reads the same in every language. That run sent the chapter number `2` to the model with a 740-token prompt, then held the echo against it; 69 segments of two characters or less were each a full call. Keeping them as they are costs nothing and cannot go wrong, and they are counted on their own line so nobody reads them as translations or as text someone chose to leave untranslated, and they never reach the checks, the one repair or the Proofread stage.
+**Source**: an earlier run's log on a real book, `docs/README.md#retired-specification-ids`. In plain words: a chapter number, a scene break or a lone locked name reads the same in every language. That run sent the chapter number `2` to the model with a 740-token prompt, then held the echo against it; 69 segments of two characters or less were each a full call. Keeping them as they are costs nothing and cannot go wrong, and they are counted on their own line so nobody reads them as translations or as text someone chose to leave untranslated, and they never reach the checks, the one repair or the Proofread stage.
 
 #### Scenario: A chapter number is kept with no call
 
@@ -807,7 +717,7 @@ WHEN a run reaches a PENDING auxiliary segment whose masked source equals that o
 in the same chunk or already ACCEPTED earlier in the run, the system SHALL make no model call for it: it SHALL take
 the undecided draft or the accepted target. Each segment SHALL keep its own record and decision.
 
-**Source**: an earlier run's log on a real book, DD-47 (`docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), ADR-0041. In plain words: one book's alt texts read `image` 58 times and its page titles `The Brindle Trilogy` 80 times, and each was a separate call. A text that is identical gets an identical answer, so it is asked for once.
+**Source**: an earlier run's log on a real book, DD-47, ADR-0041, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: one book's alt texts read `image` 58 times and its page titles `The Brindle Trilogy` 80 times, and each was a separate call. A text that is identical gets an identical answer, so it is asked for once.
 
 #### Scenario: A repeated alt text is sent once
 
@@ -836,7 +746,7 @@ WHILE a run translates, the system SHALL announce, for each segment, when it sta
 it is decided. Display text SHALL be the masked text with its `⟦gN⟧` tokens removed and its whitespace collapsed. Book
 text SHALL travel only in these announcements in memory and SHALL NOT be written to the log above TRACE.
 
-**Source**: `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md#jobprogress`, NFR-PRIV-04 (`docs/spec_baseline/specification/03_NonFunctional/03_PRIVACY_AND_OFFLINE.md#no-telemetry`). In plain words: the Translating screen's two-row live panel shows the segment just decided and the one being translated now, so the person can watch the translation happen, and the log names each segment the way a person reads it. The text stays in memory; a log file written at the usual level never contains the book.
+**Source**: NFR-PRIV-04, `docs/README.md#retired-specification-ids`. In plain words: the Translating screen's two-row live panel shows the segment just decided and the one being translated now, so the person can watch the translation happen, and the log names each segment the way a person reads it. The text stays in memory; a log file written at the usual level never contains the book.
 
 #### Scenario: A segment's three announcements
 
@@ -875,7 +785,7 @@ the last 20 finished draft calls, taking both from the provider's usage figures.
 call, THEN the system SHALL estimate that call's completion tokens from the length of its reply in the target script and
 SHALL use the call's wall-clock time.
 
-**Source**: `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`. In plain words: tokens per second tells a person how fast their model really is on this book, and it is taken from what the server says it generated, so it is not a guess. Only drafts count, because the short answer of a repair or Proofread call would make a slow model look fast.
+**Source**: `docs/README.md#retired-specification-ids`. In plain words: tokens per second tells a person how fast their model really is on this book, and it is taken from what the server says it generated, so it is not a guess. Only drafts count, because the short answer of a repair or Proofread call would make a slow model look fast.
 
 #### Scenario: Usage figures give the rate
 
@@ -888,37 +798,11 @@ SHALL use the call's wall-clock time.
   5 seconds
 - **THEN** each call counts as 115 completion tokens and the reported rate is `23` tokens per second
 
-### Requirement: Give every call of a run its context size and expected output
-
-The system SHALL plan every model call a run makes — drafts, format re-asks, repairs, chapter summaries and proofread calls — within the run's one window ("Size a run's calls from the detected window"), and every draft, repair and proofread call SHALL also state the output it expects: the output allowance of its items.
-
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`, `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md#effective-context`, `#service-owned-retry`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: Ollama silently cuts off a prompt longer than its context, which would drop the rules at the top, and a context size that changes from call to call makes a server reload the model; one value for every call of the run avoids both. The window itself, and which server is sent it, are the `inference` capability's "Use one context size for every call to a model"; the timeout the expected output sets is the `llm-provider` capability's.
-
-#### Scenario: A draft to Ollama carries the context size
-
-- **WHEN** a run drafts `Book.md:0` through the provider `ollama` for a model that reports a context length of 32,768
-- **THEN** the request carries `"num_ctx":16384`, the window the `inference` capability decides
-
-#### Scenario: A draft states its output allowance
-
-- **WHEN** a Balanced run drafts `Book.md:0`, whose source display text `He opened the old door.` has 23 characters, from `en` to `uk`
-- **THEN** the draft request states 15 expected output tokens
-
-#### Scenario: The allowance follows length, band and script
-
-- **WHEN** a draft, repair or proofread call is built
-- **THEN** its items' output allowance is estimated from the length of their source display text, the upper bound of the language pair's length band and the target language's script
-
-#### Scenario: A pre-scan or summary call states no expected output
-
-- **WHEN** a run builds a pre-scan call and a chapter-summary call
-- **THEN** neither states an expected output, and each carries its own output cap ("Cap every call's output at the reserve the context builder computes")
-
 ### Requirement: Read the review mode at the start of each run
 
 WHEN a translation starts from the window, the system SHALL take the review mode from the environment variable `BOOKLOOM_REVIEW_MODE`, or else the system property `bookloom.review.mode`, or else the stored setting "When to stop and ask you", reading a flag in any letter case by the table of "Name the review modes by Settings word and flag value"; a flag value naming no mode SHALL give Unattended and one WARN line naming it. The command line SHALL ignore these flags and run Unattended.
 
-**Source**: FR-REVIEW-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#review-modes`, ADR-0036, ADR-0045, `docs/spec_baseline/specification/mockups/README.md#generation--appearance--automation--storage--logs`, "Translate one book from the command line". In plain words: the careful modes are a saved choice in Settings, read each time a translation starts, so a change applies to the next translation. A launch flag set on purpose still wins in the window, for evaluations and testing; the command line has nobody to stop for, so it always runs Unattended and logs that it ignored the flag. A typo must not silently change how the run behaves.
+**Source**: FR-REVIEW-01, ADR-0036, ADR-0045, "Translate one book from the command line", `docs/README.md#retired-specification-ids`. In plain words: the careful modes are a saved choice in Settings, read each time a translation starts, so a change applies to the next translation. A launch flag set on purpose still wins in the window, for evaluations and testing; the command line has nobody to stop for, so it always runs Unattended and logs that it ignored the flag. A typo must not silently change how the run behaves.
 
 #### Scenario: The environment wins over the property
 
@@ -960,7 +844,7 @@ The system SHALL name each review mode by its Settings word and its flag values,
 | When something needs review | Assisted | `assisted`, `semi-manual` |
 | After every segment | Manual | `manual` |
 
-**Source**: FR-REVIEW-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#review-modes`, ADR-0036, ADR-0045. In plain words: the review mode decides only when the run pauses, never how careful it is; that is the quality dial's job.
+**Source**: FR-REVIEW-01, ADR-0036, ADR-0045, `docs/README.md#retired-specification-ids`. In plain words: the review mode decides only when the run pauses, never how careful it is; that is the quality dial's job.
 
 #### Scenario: A spelled-out alias is accepted
 
@@ -972,7 +856,7 @@ The system SHALL name each review mode by its Settings word and its flag values,
 WHILE a run is paused, the system SHALL hold no place in the single-flight gate, so another model call — a verification
 or a review retry — can reach the provider.
 
-**Source**: FR-INFER-06 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-infer`), `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md#inference-gate`, ADR-0036. In plain words: a run paused for review waits for the person, who may want to retry the segment or test the provider; a paused run that kept the gate would make both wait forever.
+**Source**: FR-INFER-06, ADR-0036, `docs/README.md#retired-specification-ids`. In plain words: a run paused for review waits for the person, who may want to retry the segment or test the provider; a paused run that kept the gate would make both wait forever.
 
 #### Scenario: A verification runs during a review pause
 
@@ -982,9 +866,9 @@ or a review retry — can reach the provider.
 
 ### Requirement: Flag a segment whose reply cannot be used, and continue
 
-IF a segment's draft gets an unusable reply — empty content, an abnormal finish, a reply that is not the required JSON object after its one format re-ask, or an `emptyCompletion` or `contextWindow` error — THEN the system SHALL mark the segment FLAGGED at once with that error as its reason, with no repair call, and continue with the next segment, after any pause the review mode causes; it SHALL examine a reply for these causes in a fixed order and act on the first that applies.
+IF a segment's draft gets an unusable reply — empty content, an abnormal finish left after the one retry of a cut single draft, a reply that is not the required JSON object after its one format re-ask, or an `emptyCompletion` or `contextWindow` error — THEN the system SHALL mark the segment FLAGGED at once with that error as its reason, with no repair call, and continue with the next segment, after any pause the review mode causes.
 
-**Source**: FR-DOC-05, the requirement that markup is restored exactly (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#chunk-loop`, `docs/spec_baseline/specification/02_Architecture/03_DOCUMENT_MODEL.md#segment-status-machine`, `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md#empty-response-ordering`, `#repair-and-gate`, `docs/spec_baseline/specification/02_Architecture/09_ERROR_HANDLING.md#partial-results`. In plain words: one bad reply must not stop a book. A reply that holds nothing, that the server cut off, or that twice fails to be the one small JSON object asked for gives a repair nothing to work on, so the segment is flagged at once and an export writes its source rather than broken markup. A reply of only spaces counts as empty: accepting it would silently delete the paragraph. A context overflow belongs to the one segment whose prompt is too long. A reply that lost a mark or refused the task is still a reply the model can fix with the problem named, so at Balanced and Max it gets the one repair first. A provider refusing every request alike is not a bad reply; it pauses the run instead.
+**Source**: `research/review-digest.md#f3--the-output-cap-cuts-replies-and-a-cut-single-draft-is-not-retried`, `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`. In plain words: one bad reply must not stop a book. A reply that holds nothing, or that twice fails to be the one small JSON object asked for, gives a repair nothing to work on, so the segment is flagged at once. A reply the server cut off is different: it is most often a reply that ran away, so a single draft is asked once more first, and only a second cut reply flags the segment. A flagged segment with no translation then gets its one last draft at the end of the Translate stage. The one retry of a cut single draft is the one of "Ask once more for a single draft that was cut off"; the order in which the causes are examined is stated by "Examine the causes of an unusable reply in a fixed order".
 
 #### Scenario: A missing token flags the segment and the job goes on
 
@@ -1016,8 +900,8 @@ IF a segment's draft gets an unusable reply — empty content, an abnormal finis
 
 #### Scenario: A reply cut off by length is flagged
 
-- **WHEN** the model replies `HE OPENED` with a finish of cut off by length
-- **THEN** the segment is FLAGGED with `ErrorCode.validation`, no repair call is made for it, and the next segment is sent
+- **WHEN** the model replies `{"items":[{"id":"1","target":"HE OPEN` with a finish of cut off by length to a single draft and again to its one retry
+- **THEN** the segment is FLAGGED with `ErrorCode.validation` after exactly 2 model calls, no repair call is made for it, and the next segment is sent
 
 #### Scenario: A context-window error flags the segment and the run goes on
 
@@ -1040,7 +924,7 @@ IF a segment's draft gets an unusable reply — empty content, an abnormal finis
 #### Scenario: Each unusable reply names its error code
 
 - **WHEN** a segment's draft gets one of these replies
-- **THEN** the segment is FLAGGED at once, keeps no machine translation, and its reason is that error: content that is empty or only whitespace, whatever its finish (`ErrorCode.emptyCompletion`); a finish that is not normal, such as a reply cut off by length (`ErrorCode.validation`); a reply that is not the required JSON object after the one format re-ask was already used (`ErrorCode.validation`; see "Ask once for a reply in the right shape"); the model answering `ErrorCode.emptyCompletion`
+- **THEN** the segment is FLAGGED at once, keeps no machine translation, and its reason is that error: content that is empty or only whitespace, whatever its finish (`ErrorCode.emptyCompletion`); a finish that is still not normal after the one retry of a cut single draft (`ErrorCode.validation`); a reply that is not the required JSON object after the one format re-ask was already used (`ErrorCode.validation`; see "Ask once for a reply in the right shape"); the model answering `ErrorCode.emptyCompletion`
 
 #### Scenario: A context-window error is particular to its segment
 
@@ -1079,7 +963,7 @@ IF any of the following holds, THEN the system SHALL return that failure without
 - the project's book is no longer open;
 - the job has already run.
 
-**Source**: FR-EXPORT-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-export`), `docs/spec_baseline/specification/02_Architecture/09_ERROR_HANDLING.md#boundary-discipline`, ADR-0035. In plain words: a job that cannot finish should fail before it costs a single model call. The target language becomes part of the output file name, so a value like `../x` must never get that far. The destination checks — the file type, the source itself, an existing file — now belong to the export, which is where the destination is chosen.
+**Source**: FR-EXPORT-01, ADR-0035, `docs/README.md#retired-specification-ids`. In plain words: a job that cannot finish should fail before it costs a single model call. The target language becomes part of the output file name, so a value like `../x` must never get that far. The destination checks — the file type, the source itself, an existing file — now belong to the export, which is where the destination is chosen.
 
 #### Scenario: A path-like language code is refused
 
@@ -1096,83 +980,11 @@ IF any of the following holds, THEN the system SHALL return that failure without
 - **WHEN** a job that has already finished is run again
 - **THEN** the result is `ErrorCode.validation`
 
-### Requirement: Tag every activity-log entry with one of eight kinds
-
-Every entry the activity log holds SHALL carry one kind from a fixed vocabulary of eight, each shown by its tag, with a status role from the token catalogue, a mark that is not its colour, and text from the message catalogue by key; an answered draft, repair, chapter-summary or proofread call and a call interrupted by a pause or stop SHALL be technical `info` lines shown only while Show technical details is on, and the log SHALL keep its newest entries up to a fixed bound.
-
-**Source**: FR-NOTIF-6a, FR-NOTIF-6b and FR-NOTIF-6c, the activity-log requirements (`docs/spec_baseline/specification/01_Product/11_NOTIFICATIONS_AND_ERRORS.md#activity-log`), FR-A11Y-6, the rule that colour never carries meaning alone (`docs/spec_baseline/specification/01_Product/10_I18N_AND_ACCESSIBILITY.md#accessibility`), FR-UI-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-ui`), `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the log is the only record of what a multi-hour run decided. A fixed vocabulary of short tags in a column makes it scannable; the run now also proofreads and summarises chapters, so the summary kind now means a chapter summary was kept and a proofread kind is added: eight kinds. Colour alone cannot carry the kind, and the text comes from the catalogue so a Ukrainian window never shows an English log. An entry names a segment by its locator, because a file name and an ordinal mean nothing to the person reading it. A failed attempt and each step of an automatic recovery are `retry` lines.
-
-#### Scenario: An accepted segment logs its kind and role
-
-- **WHEN** the segment `ch7 · p42` is accepted during a run
-- **THEN** an entry of kind accepted with the tag `ok` is appended, referring to the success role, which resolves to `#5f8a6b` under the light values
-- **AND** it carries a mark distinguishing it from a segment-error entry without relying on colour
-
-#### Scenario: The one repair logs fix
-
-- **WHEN** the segment `ch07.xhtml:41`, whose locator is `ch7 · p42`, gets its one repair
-- **THEN** an entry tagged `fix` naming `ch7 · p42`, and not `ch07.xhtml:41`, is appended, and its tag is rendered before its text in a monospace face
-
-#### Scenario: A format repair and a resume after a provider error log retry
-
-- **WHEN** the segment `ch7 · p43` gets one format re-ask, and later the run pauses on `ErrorCode.unreachable` and the person presses Try again now
-- **THEN** an entry tagged `retry` naming `ch7 · p43` is appended for the re-ask, the pause is logged as `info`, and the resume appends a second `retry` entry
-
-#### Scenario: An answered draft is a technical line
-
-- **WHEN** the draft call for `ch7 · p42` is answered while Show technical details is off, and later while it is on
-- **THEN** the first answer adds no visible line, and the second adds one `info` line
-
-#### Scenario: Entry text comes from the catalogue
-
-- **WHEN** the accepted entry for the segment `ch7 · p42` is rendered while the interface is in Ukrainian
-- **THEN** its text resolves from a catalogue key with `ch7 · p42` substituted into it, and is not an English sentence with the locator joined to it
-
-#### Scenario: Each kind maps to its own status role
-
-- **WHEN** the eight kinds are read
-- **THEN** accepted refers to the success role; repaired, glossary-applied, chapter-summary, proofread and milestone refer to the information role; retried refers to the warning role; and segment-error refers to the danger role
-
-#### Scenario: The log drops its oldest entries
-
-- **WHEN** a run appends more entries than the log's bound
-- **THEN** the log holds exactly the bound, and the entry appended first is no longer present
-
-#### Scenario: The seven kinds and their tags
-
-- **WHEN** the activity log holds entries of the seven kinds that came before the Proofread stage and chapter summaries
-- **THEN** each carries one kind, shown by its tag: accepted `ok`, repaired `fix`, glossary or memory applied `mem`, chapter summary kept `sum`, retried `retry`, segment error `err` and milestone `info`; the eighth kind, proofread, is tagged `proof`
-
-#### Scenario: Entries are monospace with the tag first
-
-- **WHEN** the activity log renders an entry
-- **THEN** it is rendered in a monospace face with the tag first, and its kind is readable without seeing the colour
-
-#### Scenario: Each event produces its kind
-
-- **WHEN** a run lives through its events
-- **THEN** `ok` is logged when a segment is accepted; `fix` for the one repair call; `retry` for a format re-ask and for the resume that follows a provider-error pause; `mem` when a name scan adds glossary entries or a segment is reused from the translation memory; `sum` when a chapter summary is kept; `proof` when a proofread window is decided; `err` when a segment is flagged; and `info` for a run milestone — a stage start, a pause (including a provider-error pause), a resume or the finish
-
-#### Scenario: A provider client's own retry makes no entry
-
-- **WHEN** the provider client retries inside one call
-- **THEN** the run does not see it and logs no entry
-
-#### Scenario: An entry names the segment by its locator
-
-- **WHEN** an entry about a segment is written
-- **THEN** its text comes from the catalogue with the segment's locator, such as `ch7 · p42`, never its id, and any other value substituted into it
-
-#### Scenario: The proofread and chapter-summary kinds and their tags
-
-- **WHEN** the Proofread stage keeps a rewrite of `ch7 · p42` and chapter 3's summary is kept
-- **THEN** an entry of kind proofread tagged `proof` naming `ch7 · p42` and an entry of kind chapter summary tagged `sum` naming chapter 3 are appended
-
 ### Requirement: Keep a chunk's drafts across a pause and drop them on stop
 
 WHEN a run pauses — on request, for review or on an error — the system SHALL first commit the segments decided since the last commit and keep the batch's undecided drafts in memory while it waits; WHEN the run resumes, it SHALL decide the remaining segments from the drafts already made rather than drafting them again; WHEN a run is stopped, it SHALL commit the segments already decided and drop the undecided drafts, whose segments stay PENDING for the next run to draft.
 
-**Source**: FR-RESUME-03 and FR-RESUME-05, the requirements that pause and stop lose nothing decided (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#chunk-loop`, `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#tiered-loop`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: a batch is drafted in one call, so a pause in the middle of it keeps the drafts already paid for; an edit made during the pause reaches the batches drafted after it. A decision is never lost to a pause or a stop; a draft that was not yet decided is dropped by a stop and drafted again by the next run.
+**Source**: FR-RESUME-03 and FR-RESUME-05, the requirements that pause and stop lose nothing decided, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: a batch is drafted in one call, so a pause in the middle of it keeps the drafts already paid for; an edit made during the pause reaches the batches drafted after it. A decision is never lost to a pause or a stop; a draft that was not yet decided is dropped by a stop and drafted again by the next run.
 
 #### Scenario: A resume reads the stored decision again
 
@@ -1212,7 +1024,7 @@ WHEN a run pauses — on request, for review or on an error — the system SHALL
 
 WHEN a run decides the last segment of a body unit, the system SHALL run the code name scan the `glossary` capability defines over the source text of every segment decided so far and add each proposed name the glossary does not hold as a new entry — its forms grouped under one base form, its target state suggested, with no target and no gender — with no model call; WHEN it added at least one entry, the system SHALL announce the glossary update with the number added.
 
-**Source**: FR-ALGO-C9, the step that keeps the glossary growing during a run (`docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#chunk-loop`), FR-GLOSS-01, the requirement for a name scan (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-gloss`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#name-term-dictionary`, `design.md#d3--the-book-map-lemma-entries-origin-target-state`. In plain words: a person who started from their own list of names still gets the names the book introduces later, found the same free, offline way, with no model call; an inflected form joins its base form instead of becoming a new name. A proposal never replaces what the person entered, and a name the person deleted stays deleted. The new entries are only suggestions with no target, so they tell the model that the word is a name and nothing more.
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: a person who started from their own list of names still gets the names the book introduces later, found the same free, offline way, with no model call; an inflected form joins its base form instead of becoming a new name. A proposal never replaces what the person entered, and a name the person deleted stays deleted. The new entries are only suggestions with no target, so they tell the model that the word is a name and nothing more. The scan of names is unchanged; the glossary requirement it points at was restated under a new name, and no scan of recurring common words runs beside it.
 
 #### Scenario: A recurring name is added at the end of a chapter
 
@@ -1228,14 +1040,14 @@ WHEN a run decides the last segment of a body unit, the system SHALL run the cod
 #### Scenario: The person's entries and removals are kept
 
 - **WHEN** names are proposed at the end of a unit
-- **THEN** the proposals are subject to the `glossary` capability's "Keep the person's entries and removals when names are proposed"
+- **THEN** the proposals are subject to the `glossary` capability's "Keep the person's entries and removals whenever names are proposed"
 - **AND** a new form of a name the glossary holds, such as `Зотову` beside `Зотов`, joins that entry's forms instead of becoming an entry
 
 ### Requirement: Show the segment just decided and the one in progress in the live panel
 
 WHILE a run translates, the live card SHALL list the run's segments in reading order, the chunk being translated last and earlier chunks above it (the latest 500 rows), one line each with formatting marks left out and the full text in the tooltip, each with a marker: waiting, translating…, drafted, checking…, translated, to review, translated again alone, or kept as is.
 
-**Source**: `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/02_Architecture/07_UI_ARCHITECTURE_JAVAFX.md#jobprogress`, `docs/spec_baseline/specification/mockups/README.md#step-4--translating--t1t12-a-c1` (Live card), `docs/spec_baseline/specification/mockups/README.md#g11--state-markers-and-one-colour-map`, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T1–T4). In plain words: a book takes hours, and watching sentences go by is how a person judges the model before the run ends; the card shows every segment of the call with its state, keeps what was translated earlier in the run to scroll back to, and shows a draft as soon as it arrives, so a batch whose checks and repairs take a while does not look as if nothing happened until then.
+**Source**: (Live card), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T1–T4), `docs/README.md#retired-specification-ids`. In plain words: a book takes hours, and watching sentences go by is how a person judges the model before the run ends; the card shows every segment of the call with its state, keeps what was translated earlier in the run to scroll back to, and shows a draft as soon as it arrives, so a batch whose checks and repairs take a while does not look as if nothing happened until then.
 
 #### Scenario: The decided segment above the one in progress
 
@@ -1304,9 +1116,9 @@ WHILE a run translates, the live card SHALL list the run's segments in reading o
 
 ### Requirement: Show the Translating screen's idle, completed and failed states
 
-WHILE no translation has started for the open project, the Translating screen SHALL show the Ready state with Start translation. WHEN a translation completes, it SHALL show the outcome with Review (n) and Continue to Export. WHEN it ends Failed, it SHALL show "Did not finish", the banner "The translation stopped because of an error. Finished segments are saved." with Show details, and Continue translation, which starts a new run at the first pending segment.
+WHILE no translation has started for the open project, the Translating screen SHALL show the Ready state with Start translation. WHEN it ends Failed, it SHALL show "Did not finish", the banner "The translation stopped because of an error. Finished segments are saved." with Show details, and Continue translation, which starts a new run at the first pending segment.
 
-**Source**: FR-ALGO-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), FR-RESUME-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-resume`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/mockups/README.md#run-states-a`, ADR-0035, ADR-0043. In plain words: the screen always says what can happen next; after a failure nothing finished is lost and the person can carry on from where the run stopped, a start and not a resume. How every run state looks across the window is the app-shell capability's "Show each of the sixteen run states the same way everywhere".
+**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: the screen always says what can happen next. A run that ends with paragraphs that have no translation said only "Finished" and spoke of segments to review; the person learned that the book holds paragraphs in the source language only after the file was written. The finished state now gives that number first, before the export. The number is taken from the same decisions the export makes, so it is what the file will hold: a flagged paragraph with no translation of its own and no refused reply fit to write, and a stored translation whose formatting marks cannot be put back, are counted; a flagged paragraph whose refused reply the export will write is not, and neither is text kept in the source on purpose (kinds switched off under "Also translate", paragraphs with nothing to translate, kept foreign passages). The completed state is stated by "Show the Translating screen's completed state".
 
 #### Scenario: Idle shows the ready card
 
@@ -1357,6 +1169,32 @@ WHILE no translation has started for the open project, the Translating screen SH
 - **WHEN** a translation ends Failed and the person uses Show details
 - **THEN** the dialog says that finished segments are saved, and does not say that decided segments are kept only until the application closes
 
+#### Scenario: Completed with segments that have no translation
+
+- **WHEN** a translation completes with 6 segments to review, 2 of which are FLAGGED with no machine translation, no edit by the person and no refused reply that passes the export's blocking checks
+- **THEN** the banner reads "Translation finished. 2 segments have no translation and will be exported in the source language. 6 segments need your review." with "Review 6 segments"
+- **AND** the toolbar offers Review (6) and Continue to Export
+
+#### Scenario: The number falls when the person translates one
+
+- **WHEN** the person saves the edit `Він мовчав.` for one of those 2 segments on the review desk
+- **THEN** the banner reads "Translation finished. 1 segment has no translation and will be exported in the source language. 5 segments need your review."
+
+#### Scenario: A refused reply the export will write is not counted
+
+- **WHEN** a translation completes with 3 FLAGGED segments that hold no machine translation, and the stored refused reply of one of them, `Вона зачинила вікно і сіла.`, restores its formatting marks and passes the export's blocking checks
+- **THEN** the banner names 2 segments with no translation, and an export writes that reply for the third
+
+#### Scenario: A translation whose formatting marks cannot be restored is counted
+
+- **WHEN** a translation completes, every segment holds a translation, and the stored translation of `ch05.xhtml:3` lost the mark `⟦g1⟧` so that an export writes its source instead
+- **THEN** the banner reads "Translation finished. 1 segment has no translation and will be exported in the source language." before the review count
+
+#### Scenario: Text kept in the source on purpose is not counted
+
+- **WHEN** a translation completes with `Copyright and edition notes` switched off, 4 paragraphs kept as they are because they hold nothing to translate, and every other segment translated
+- **THEN** the banner names no segment with no translation
+
 ### Requirement: Keep a detailed diagnostic log that one file explains
 
 The system SHALL write, beside its ordinary log file and in the same local folder, a detailed diagnostic log
@@ -1365,7 +1203,7 @@ system SHALL write it by default in a development run, and in an installed appli
 `BOOKLOOM_TRACE_FILE=1` or `-Dbookloom.trace.file=true` is set; writing it SHALL NOT change the level of the ordinary
 log or the console.
 
-**Source**: DD-23 (`docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-23-slf4j-logback`), NFR-PRIV-04 (`docs/spec_baseline/specification/03_NonFunctional/03_PRIVACY_AND_OFFLINE.md#no-telemetry`), NFR-PRIV-06 and NFR-PRIV-07 (`#secrets-never-stored`), `.claude/rules/logging.md`. In plain words: until now the log a person could send was the terminal of a development run, cut where the terminal buffer ended. The detailed log is a bounded file that explains itself: its header says which build, machine, provider, model and book it is about, even in a file cut by rotation, and the run summary shows the pace of a run without reading every line.
+**Source**: DD-23, NFR-PRIV-04, NFR-PRIV-06 and NFR-PRIV-07, `.claude/rules/logging.md`, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: until now the log a person could send was the terminal of a development run, cut where the terminal buffer ended. The detailed log is a bounded file that explains itself: its header says which build, machine, provider, model and book it is about, even in a file cut by rotation, and the run summary shows the pace of a run without reading every line.
 
 #### Scenario: A development run writes the detailed log with its header
 
@@ -1393,7 +1231,7 @@ change of the session facts SHALL also be one INFO line. WHILE a job runs, the s
 run-summary line a minute, and one when the job ends. The detailed log SHALL never contain a credential, SHALL hold
 book text only on TRACE lines, and SHALL never leave the machine unless the person shares it.
 
-**Source**: DD-23 (`docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-23-slf4j-logback`), NFR-PRIV-04 (`docs/spec_baseline/specification/03_NonFunctional/03_PRIVACY_AND_OFFLINE.md#no-telemetry`), NFR-PRIV-06 and NFR-PRIV-07 (`#secrets-never-stored`), `.claude/rules/logging.md`. In plain words: until now the log a person could send was the terminal of a development run, cut where the terminal buffer ended. The detailed log is a bounded file that explains itself: its header says which build, machine, provider, model and book it is about, even in a file cut by rotation, and the run summary shows the pace of a run without reading every line.
+**Source**: DD-23, NFR-PRIV-04, NFR-PRIV-06 and NFR-PRIV-07, `.claude/rules/logging.md`, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: until now the log a person could send was the terminal of a development run, cut where the terminal buffer ended. The detailed log is a bounded file that explains itself: its header says which build, machine, provider, model and book it is about, even in a file cut by rotation, and the run summary shows the pace of a run without reading every line.
 
 #### Scenario: The header names the build and the session facts
 
@@ -1435,7 +1273,7 @@ book text only on TRACE lines, and SHALL never leave the machine unless the pers
 
 The system SHALL draft the segments that need a model call in batches: a segment no batch has dealt with yet and the next ones that need a call, up to the current batch size and within the current-part budget of the model's tier, SHALL go in one call whose reply is the JSON object `{"items":[{"id","target"}]}`. A segment kept as it is, an auxiliary text, a translation-memory reuse and a segment larger than the current-part budget SHALL never join a batch.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#batch-draft`, `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#chunking`, `design.md#d11--batch-format-and-batch-size`. In plain words: a book of short paragraphs does not pay the whole prompt once per paragraph; the model answers several at once, and if it loses one of them only that one is asked again. The reply has one flat shape with nothing but ids and targets: the optional `terms` field and the key-term list the prompt used to ask about are gone, and the lexicon learns renderings from the decided text alone. The size comes from the model's profile, never from the dial or the review mode.
+**Source**: `design.md#d7--the-recurring-term-list-is-removed-whole`, `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#context-block-replay`. In plain words: paragraphs are drafted several at a time, and what the batch is told about the book is sent once for all of them. That shared context is now the name rows, the previous pairs, the next paragraph and the reminder; the chapter summaries and the recently-present line are gone because no effect of them could be measured.
 
 #### Scenario: Four paragraphs go in one call
 
@@ -1447,32 +1285,31 @@ The system SHALL draft the segments that need a model call in batches: a segment
 - **WHEN** a chunk holds a paragraph `1881` between two sentences
 - **THEN** the batch carries the two sentences as ids 1 and 2 and `1881` is kept with no call
 
-#### Scenario: Reported terms are verified before they count
+#### Scenario: No terms field is asked for and no common-word rendering is learned
 
 - **WHEN** a batch answers the item that names `master` with a target holding `господар`
-- **THEN** the prompt asked for no `terms` field and the reply holds none, and the lexicon counts `master → господар` only from the committed decision, as "A stored chunk teaches the lexicon" says
+- **THEN** the prompt asked for no `terms` field and the reply holds none, and no rendering of `master` is learned or stored, because no list of recurring common words is kept
 
-#### Scenario: A stored chunk teaches the lexicon
+#### Scenario: A committed chunk may suggest a spelling for a name only
 
 - **WHEN** a chunk's decided records are committed
-- **THEN** its accepted drafts are counted by co-occurrence and the learned rendering of each term the chunk names is published to the lexicon before the next chunk's context is read; the decisions of a chunk that was not committed are not counted
+- **THEN** nothing is learned about a common word; only a glossary name with no target may get the spelling the chunk used as a suggestion, before the next chunk's context is read, and the decisions of a chunk that was not committed are not counted
 
-#### Scenario: The first decision wins and a name gets its spelling
+#### Scenario: The first decision wins for a name's suggested spelling
 
-- **WHEN** `master` was learned as `господар` and the model then writes `учитель` as often
-- **THEN** `господар` stays established while no unrelated word has clearly overtaken it, and a stop word such as `коли` is never learned as a rendering
-- **AND** WHEN the glossary holds `Velemir` with no target and the decided pairs carry `Велемир` or `Велімир` in three of its segments **THEN** the entry's target becomes the suggestion `Велемир`, which the next call shows among its map items, and a target already there is never replaced
+- **WHEN** the glossary holds `Velemir` with no target and the decided pairs carry `Велемир` or `Велімир` in three of its segments
+- **THEN** the entry's target becomes the suggestion `Велемир`, which the next call shows among its map items; a target already there is never replaced, and a stop word such as `коли` is never taken as a spelling
 
-#### Scenario: A learned rendering belongs to one term
+#### Scenario: Title rows learn no rendering during the run
 
-- **WHEN** the decided pairs name `Mr` with `пан` and `Mrs` with `пані`, or two other terms would both learn `господар`
-- **THEN** `Mr` learns `пан` and `Mrs` learns `пані` (a match of `Mrs` counts for `Mr` only when `Mrs` is not tracked), and of two terms that would share a rendering stem the one with the stronger evidence keeps it, unless the terms are one word family (`master`, `masters`; an abbreviation is its own word)
+- **WHEN** the decided pairs name the title rows `Mr` with `пан` and `Mrs` with `пані`
+- **THEN** neither rendering is learned while the run translates: a title row is pinned from the language pair's data in Prepare or filled after the Translate stage by the consistency pass (the `glossary` capability), and no other term learns a rendering
 
-#### Scenario: The dictionary form and the common word
+#### Scenario: A name's suggested spelling is its dictionary form
 
-- **WHEN** the pairs of `earth` carry `землі`, `земля` and `землю` and the target language's file lists its oblique endings
-- **THEN** the learned rendering is `земля`; without that data the most extended form stays the base form
-- **AND** a term the book writes with a capital only, in the segments that name it (`The Times`), learns nothing unless it is a bundled title
+- **WHEN** the pairs of the glossary name `Velemir` carry `Велемира`, `Велемир` and `Велемиру` and the target language's file lists its oblique endings
+- **THEN** the suggested spelling is `Велемир`; without that data the most extended form stays the base form
+- **AND** a common word such as `earth` gets no rendering, because no list of recurring common words is kept
 
 #### Scenario: Items are numbered within the batch
 
@@ -1482,7 +1319,7 @@ The system SHALL draft the segments that need a model call in batches: a segment
 #### Scenario: The batch prompt carries the shared context once
 
 - **WHEN** a batch prompt is built
-- **THEN** it carries the items and, once for all of them, the context builder's parts: the earlier chapters' summaries, the recently-present card, the map items the window names, the previous accepted pairs, the next source and the reminder
+- **THEN** it carries the items and, once for all of them, the context builder's parts: the map items the window names, the previous accepted pairs, the next source and the reminder
 
 #### Scenario: A locked name is prefixed with its item's id
 
@@ -1498,7 +1335,7 @@ The system SHALL draft the segments that need a model call in batches: a segment
 
 The system SHALL validate a batch reply per id — the id exactly once with text, the source's marks in order, the length band and the document's placeholder gate — and SHALL give each segment its own verdict: an id the reply never answered SHALL get one first draft of its own, a batch of one, and an item that came back but failed a check SHALL go to its one repair at Balanced and Max, or, at Fast, be decided from its findings after the one re-draft an item with lost formatting marks gets.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#batch-draft`, `design.md#d11--batch-format-and-batch-size`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: if the model loses one item of a batch only that one is asked again, as a first draft; an item it answered badly already has a draft, so it gets the one repair with the defects named rather than a blind second draft.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d11--batch-format-and-batch-size`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: if the model loses one item of a batch only that one is asked again, as a first draft; an item it answered badly already has a draft, so it gets the one repair with the defects named rather than a blind second draft.
 
 #### Scenario: An unreadable reply sends every segment to its own draft
 
@@ -1559,7 +1396,7 @@ The system SHALL validate a batch reply per id — the id exactly once with text
 
 The batch size SHALL start at the model profile's batch size, halve when a reply loses an id, repeats one, merges two items or names an id the batch never held, and grow by one after three clean batches, never above the profile's batch size and never below the smaller of 2 and the profile's size; a call that got no reply from the model SHALL leave the size as it was.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#batch-draft`, `design.md#d11--batch-format-and-batch-size`. In plain words: the owner's decision that small models start at 4 segments per batch and that a larger batch is used only where it is shown to be as safe; the size shrinks when a model starts losing items and grows back, but never past what its profile allows. The old start at 8 and the ceiling of 16 are gone.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d11--batch-format-and-batch-size`, `docs/README.md#retired-specification-ids`. In plain words: the owner's decision that small models start at 4 segments per batch and that a larger batch is used only where it is shown to be as safe; the size shrinks when a model starts losing items and grows back, but never past what its profile allows. The old start at 8 and the ceiling of 16 are gone.
 
 #### Scenario: A run that batches never drafts every segment alone
 
@@ -1596,7 +1433,7 @@ The batch size SHALL start at the model profile's batch size, halve when a reply
 A batch item whose target carries protocol text of the reply SHALL fail as an item problem (`LEAKED`) and be drafted
 alone, never stripped and never stored.
 
-**Source**: `additional-work.md` 15d.8; `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#batch-draft`. In plain words: a book of short paragraphs no longer pays the whole prompt once per paragraph; the model answers several at once, and if it loses one of them only that one is asked again.
+**Source**: `openspec/changes/archive/2026-10-19-complete-translation-workflow/additional-work.md` 15d.8;, `docs/README.md#retired-specification-ids`. In plain words: a book of short paragraphs no longer pays the whole prompt once per paragraph; the model answers several at once, and if it loses one of them only that one is asked again.
 
 #### Scenario: What counts as protocol text
 
@@ -1616,19 +1453,19 @@ alone, never stripped and never stored.
 
 ### Requirement: Fit every batch prompt in the window
 
-The window SHALL hold every prompt: before a call is sent, its prompt, reserved output and a safety margin SHALL fit the run's window and its tier's ceiling; a prompt over it SHALL drop, in order, the next source, the oldest chapter summaries down to the newest, the previous segments from the oldest, the map items with the fewest occurrences (never a pinned or locked entry or a speaker's gender the window names), the last summary, and only then batch segments, down to one.
+The window SHALL hold every prompt: before a call is sent, its prompt, reserved output and a safety margin SHALL fit the run's window and its tier's ceiling; a prompt over it SHALL drop, in order, the next source, the previous segments from the oldest, the map items with the fewest occurrences (never a pinned or locked entry or a speaker's gender the window names), and only then batch segments, down to one.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#batch-draft`, `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: what helps least goes first. The current part is never cut to make room for context, and some facts are never dropped: a pinned or locked name in the window, and the gender of a speaker in the window.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`. In plain words: a prompt that is too large gives up its optional context first and its paragraphs last. With no chapter summaries in a request, the order is the next paragraph, then the oldest previous pairs, then the least used name rows.
 
 #### Scenario: The chunk budget reserves the dynamic context
 
 - **WHEN** a batch is sized
-- **THEN** its previous segments, its next source and the earlier chapters' summaries each stay within their own share of the tier's ceiling, so the focus segments keep their current-part budget
+- **THEN** its previous segments and its next source each stay within their own share of the tier's ceiling, so the focus segments keep their current-part budget
 
 #### Scenario: Optional context goes first
 
-- **WHEN** a batch prompt is over its tier's ceiling while carrying a next source and five earlier chapter summaries
-- **THEN** the next source is dropped first, then the oldest summaries one by one, and the prompt is sent as soon as it fits
+- **WHEN** a batch prompt is over its tier's ceiling while carrying a next source and three previous segments
+- **THEN** the next source is dropped first, then the oldest previous segment, and the prompt is sent as soon as it fits
 
 #### Scenario: A pinned name in the window is never dropped
 
@@ -1639,7 +1476,7 @@ The window SHALL hold every prompt: before a call is sent, its prompt, reserved 
 
 The system SHALL read the model's context length when a run is prepared, through the provider's own detection, a failed detection never being an error, and SHALL plan every call of the run, its prompt and its output, to fit the one window the `inference` capability's "Use one context size for every call to a model" decides for the model, capping each reply at half of that window at most and sending the size only where that requirement says a server receives one.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md#effective-context`, `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: the owner's decision that 16k is the default window; a model loaded with a 4k context is never sent prompts for more, and one value for every call keeps a server from reloading the model between call kinds. How the window is chosen (the person's value, else the smallest of the detected length, the profile's cap and 16,384) and that only Ollama's native API is sent it as `num_ctx` are stated once, in the `inference` capability; this requirement is how the run budgets inside it.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d8--one-context-builder-block-plan-window-and-budgets`, `docs/README.md#retired-specification-ids`. In plain words: the owner's decision that 16k is the default window; a model loaded with a 4k context is never sent prompts for more, and one value for every call keeps a server from reloading the model between call kinds. How the window is chosen (the person's value, else the smallest of the detected length, the profile's cap and 16,384) and that only Ollama's native API is sent it as `num_ctx` are stated once, in the `inference` capability; this requirement is how the run budgets inside it.
 
 #### Scenario: A 4096 window
 
@@ -1665,7 +1502,7 @@ The system SHALL read the model's context length when a run is prepared, through
 
 The system SHALL leave out of every prompt an empty value, an empty heading, a placeholder line such as `(none)`, `n/a` or a dash, a repeated line, and a map item none of whose forms occurs in the window; the system part of every draft, repair and proofread call SHALL be the same bytes for the whole run, and every part that varies SHALL sit in the one last user message.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#prompt-construction`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: a small model reads every token it is given and may echo it, so nothing is sent that carries no information; and a system part that never changes in a run lets a server that reuses prompt beginnings read it once.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d8--one-context-builder-block-plan-window-and-budgets`, `docs/README.md#retired-specification-ids`. In plain words: a small model reads every token it is given and may echo it, so nothing is sent that carries no information; and a system part that never changes in a run lets a server that reuses prompt beginnings read it once.
 
 #### Scenario: Filler never reaches the model
 
@@ -1686,7 +1523,7 @@ The system SHALL leave out of every prompt an empty value, an empty heading, a p
 
 The system SHALL take every language rule a call carries from the bundled language files — the target language's rules, the source language's reading notes and the pair's own file — opening only the files of the run's target, source, pair and the generic file, so that no rule wording is written in code (which lines the fixed system part carries is "Choose the writing rules once per book") and a language with no file is translated with the generic rules.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#language-rules`, `design.md#d7--language-data-function-word-files-and-rule-keys-for-every-language`, `design.md#d9--rules-per-book-the-reminder-and-pair-examples`. In plain words: what to watch for in Ukrainian, or in going from Russian to Ukrainian, is written once as data, sent only for the pair in hand and only where the book needs it, and a language nobody has written rules for is translated with general advice instead of failing. Every language may have such files; none holds another language's words.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d7--language-data-function-word-files-and-rule-keys-for-every-language`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d9--rules-per-book-the-reminder-and-pair-examples`, `docs/README.md#retired-specification-ids`. In plain words: what to watch for in Ukrainian, or in going from Russian to Ukrainian, is written once as data, sent only for the pair in hand and only where the book needs it, and a language nobody has written rules for is translated with general advice instead of failing. Every language may have such files; none holds another language's words.
 
 #### Scenario: English to Ukrainian loads only its own files
 
@@ -1738,7 +1575,7 @@ The system SHALL take every language rule a call carries from the bundled langua
 
 WHEN the Translate stage has ended, before the Proofread stage settles deferrals, and the brief's first-person narrator has no gender, or only a likely one (the source shows no gendered past-tense form), the application SHALL count the narrator's «I + past verb» forms in the decided targets by the target language file's past endings and first-person pronouns, the same reader that reads the source in Prepare.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#narrator-and-characters`, `design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a Russian or Ukrainian source usually says the narrator's gender in its own past-tense verbs, and the `book-brief` capability reads it there before Start; an English source does not, and then the translations themselves usually do.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: a Russian or Ukrainian source usually says the narrator's gender in its own past-tense verbs, and the `book-brief` capability reads it there before Start; an English source does not, and then the translations themselves usually do.
 
 #### Scenario: The count reads outside quotes and dialogue
 
@@ -1774,7 +1611,7 @@ WHEN the Translate stage has ended, before the Proofread stage settles deferrals
 
 WHEN at least 20 segments hold the source first-person pronoun in narration, there are at least 8 forms and one gender holds at least 80 % of them, the application SHALL store that gender as inferred by the run.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#narrator-and-characters`, `design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: most «я пішов» against a few «я пішла» says the narrator is a man and the few are slips, while a book that is only 70 % feminine is left unknown rather than corrected into the wrong gender.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: most «я пішов» against a few «я пішла» says the narrator is a man and the few are slips, while a book that is only 70 % feminine is left unknown rather than corrected into the wrong gender.
 
 #### Scenario: A man's book with two feminine slips
 
@@ -1793,9 +1630,9 @@ WHEN at least 20 segments hold the source first-person pronoun in narration, the
 
 ### Requirement: Tell the model who narrates and who is present
 
-The application SHALL add one narrator line to the run's style sheet when the brief names a narrator person, and no line, with the style sheet and its hash unchanged, while the narrator is unstated; a gender the person set, the book proved or the run inferred SHALL be stated and ordered, a likely gender SHALL read `likely male` or `likely female` and order no form, and who else is present SHALL reach a call only through its map items and its recently-present card.
+The application SHALL add one narrator line to the run's style sheet when the brief names a narrator person, and no line, with the style sheet and its hash unchanged, while the narrator is unstated; a gender the person set, the book proved or the run inferred SHALL be stated and ordered, a likely gender SHALL read `likely male` or `likely female` and order no form, and who else is present SHALL reach a call only through its map items.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#narrator-and-characters`, `design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: a model that is told once that the narrator is a man does not need to guess a verb ending, and nothing is held to a guess. A separate sheet of the characters in the passage is no longer sent: the map items of the window and the recently-present card already say who is there.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#context-block-replay`, `design.md#d12--what-a-translate-request-carries`. In plain words: a model that is told once that the narrator is a man does not need to guess a verb ending, and nothing is held to a guess. Who else is in the passage reaches a call through the name rows of the window alone: the recently-present line was used in 2 of 284 cases, so it is no longer sent.
 
 #### Scenario: An unstated narrator changes nothing
 
@@ -1831,10 +1668,10 @@ The application SHALL add one narrator line to the run's style sheet when the br
 
 WHEN the Book Brief has no source language chosen (Auto), every prompt of the run SHALL name the source as `the
 language of this segment (infer it from its text)` and SHALL NOT name a language tag the book declares. The code's own
-analysis — the name and recurring-term scans, pronoun evidence, stop words and titles — SHALL read the book in the tag
+analysis — the name scan, the verb evidence for gender, stop words and titles — SHALL read the book in the tag
 the person chose, else in a tag the book declares and the application recognizes, else in no language.
 
-**Source**: FR-IMPORT-03, FR-BRIEF-01, FR-ALGO-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md`), ADR-0037 (as amended), ADR-0042 (`docs/spec_baseline/adr/ADR-0042-auto-source-language.md`). In plain words: a book with no language to start from used to be read as English — `Le Rouge` in a French book became a name, and an English `she` gave a French character a gender. Now the model is asked to identify the language and the code assumes nothing about it: a word that is a function word in any bundled language is never a name by itself, and a pronoun table is read only for a language that is known. A language the person chose, or one the book declares and the application recognizes, is still used by the code, but a prompt never names a language nobody chose.
+**Source**: `research/review-digest.md#f5--wrong-facts-from-prepare-go-into-every-later-call`, `design.md#d6--one-gender-rule-the-person-or-evidence-the-code-verifies`, `design.md#d7--the-recurring-term-list-is-removed-whole`. In plain words: a book with no language to start from used to be read as English — `Le Rouge` in a French book became a name, and an English `she` gave a French character a gender. Now the model is asked to identify the language and the code assumes nothing about it: a word that is a function word in any bundled language is never a name by itself, and a language's word tables are read only for a language that is known. A language the person chose, or one the book declares and the application recognizes, is still used by the code, but a prompt never names a language nobody chose. The recurring-term scan, the pronoun count as a source of gender and the first-name list are gone, so the analysis is the name scan, the verbs after a name, stop words and titles.
 
 #### Scenario: A declared language is never named in a prompt under Auto
 
@@ -1852,20 +1689,20 @@ the person chose, else in a tag the book declares and the application recognizes
 
 - **WHEN** a book declaring no language, with the source language Auto, holds `We saw Hessel there. She smiled.` four
   times and `We saw Rosalind there.` four times and its glossary is scanned
-- **THEN** `Hessel` and `Rosalind` are proposed with the gender unknown and no suggested gender
+- **THEN** `Hessel` and `Rosalind` are proposed with the gender unknown
 
 #### Scenario: A declared and recognized language is still read by the code
 
 - **WHEN** a book declaring `en`, with the source language Auto, holds `Wren smiled. She left.` five times, `Wren` is a
-  character of unknown gender, and "Review with model" runs
-- **THEN** the code decides `Wren` female from the pronouns, and every request of the review that names a source says
-  `the language of this segment (infer it from its text)` and none names `English (en)`
+  character of unknown gender, and "Review with model" runs and cites three of those windows for female
+- **THEN** the code reads `she` in the cited windows and keeps `Wren` female as the book's, and every request of the
+  review that names a source says `the language of this segment (infer it from its text)` and none names `English (en)`
 
 #### Scenario: Reading in no language uses no single language's tables
 
 - **WHEN** the code reads the book in no language
-- **THEN** it uses the union of every bundled stop-word and title list, reads no pronoun table and so gives no gender
-  evidence, seeds no gender from a first-name list, folds no plural ending into a name, and gives no narrator hint
+- **THEN** it uses the union of every bundled stop-word and title list, reads no pronoun table and so can verify no
+  cited window, folds no plural ending into a name, and gives no narrator hint
 
 ### Requirement: Keep a marked foreign run verbatim under Auto only when its script differs
 
@@ -1873,7 +1710,7 @@ Under Auto, a run the book marks foreign SHALL be kept verbatim only WHEN it is 
 most of the book's letters are written in, counted by code; a marked run in the book's own script SHALL be left to the
 prompt's foreign-passage rule.
 
-**Source**: FR-IMPORT-03, FR-BRIEF-01, FR-ALGO-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md`), ADR-0037 (as amended), ADR-0042 (`docs/spec_baseline/adr/ADR-0042-auto-source-language.md`). In plain words: a book with no language to start from used to be read as English — `Le Rouge` in a French book became a name, and an English `she` gave a French character a gender. Now the model is asked to identify the language and the code assumes nothing about it: a word that is a function word in any bundled language is never a name by itself, and a pronoun table is read only for a language that is known. A language the person chose, or one the book declares and the application recognizes, is still used by the code, but a prompt never names a language nobody chose.
+**Source**: FR-IMPORT-03, FR-BRIEF-01, FR-ALGO-01, ADR-0037 (as amended), ADR-0042 (`docs/architecture/decisions.md#adr-0042--the-source-language-may-be-auto`), `docs/README.md#retired-specification-ids`. In plain words: a book with no language to start from used to be read as English — `Le Rouge` in a French book became a name, and an English `she` gave a French character a gender. Now the model is asked to identify the language and the code assumes nothing about it: a word that is a function word in any bundled language is never a name by itself, and a pronoun table is read only for a language that is known. A language the person chose, or one the book declares and the application recognizes, is still used by the code, but a prompt never names a language nobody chose.
 
 #### Scenario: A marked run in another script is kept
 
@@ -1897,7 +1734,7 @@ prompt's foreign-passage rule.
 
 WHILE a run is running, the system SHALL watch its model calls on a daemon ticker of its own and SHALL end a call when the attempt has been outstanding longer than 1.5 times its own timeout (15 min for a call whose model announces none), or when for 20 minutes no segment has been decided, the run has not resumed and no proofread call has been answered while a call is outstanding. The ended call SHALL answer `ErrorCode.timeout` and go through the run's ordinary timeout path.
 
-**Source**: the overnight plan, step 11, the decision that a stalled call must never hold a night's run (`docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`). In plain words: a provider that accepts a request and never finishes it would otherwise keep the run waiting forever, so the call is interrupted through the job's control as a pause does; this holds for every call kind, the proofread and chapter-summary calls included.
+**Source**: the overnight plan, step 11, the decision that a stalled call must never hold a night's run, `docs/README.md#retired-specification-ids`. In plain words: a provider that accepts a request and never finishes it would otherwise keep the run waiting forever, so the call is interrupted through the job's control as a pause does; this holds for every call kind, the proofread calls included.
 
 #### Scenario: A proofread call that never returns is ended at 135 s
 
@@ -1944,7 +1781,7 @@ WHILE a run is running, the system SHALL watch its model calls on a daemon ticke
 
 An answered proofread call SHALL count as progress for the watchdog, since Proofread decides a segment only when it keeps a rewrite and each answered call ends its window; an answered draft or repair call SHALL NOT, since a segment repaired again and again without a decision is a stuck run.
 
-**Source**: the overnight plan, step 11, the decision that a stalled call must never hold a night's run (`docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`). In plain words: a long Proofread that answers every few minutes is working, while a repair loop that never decides a segment is stuck.
+**Source**: the overnight plan, step 11, the decision that a stalled call must never hold a night's run, `docs/README.md#retired-specification-ids`. In plain words: a long Proofread that answers every few minutes is working, while a repair loop that never decides a segment is stuck.
 
 #### Scenario: A long Proofread is not taken for a stall
 
@@ -1957,7 +1794,7 @@ The system SHALL keep nothing that grows with the number of model calls or log l
 segment only what the in-memory store holds for it (its record, targets, snapshot and memory entry). Logging SHALL
 stay synchronous and size-capped, with no queue that a slow disk could fill.
 
-**Source**: the overnight plan, step 13, the decision that a whole book left running all night must not run out of memory (`docs/spec_baseline/specification/02_Architecture/08_THREADING_CONCURRENCY.md#cancellation`). In plain words: a 3,700-segment book under injected faults retains about 2.5 KB per decided segment and nothing else that grows; the soak harness (`./gradlew :pipeline:soak`) proves it. A snapshot now stores only what varied per call, so it is smaller.
+**Source**: the overnight plan, step 13, the decision that a whole book left running all night must not run out of memory, `docs/README.md#retired-specification-ids`. In plain words: a 3,700-segment book under injected faults retains about 2.5 KB per decided segment and nothing else that grows; the soak harness (`./gradlew :pipeline:soak`) proves it. A snapshot now stores only what varied per call, so it is smaller.
 
 #### Scenario: A night's calls do not grow the run summary
 
@@ -1983,7 +1820,7 @@ stay synchronous and size-capped, with no queue that a slow disk could fill.
 
 WHILE a translation is running, the Translating screen SHALL show once per project a closable help line: "BookLoom keeps the computer awake while it translates. Closing a laptop lid still puts it to sleep — after sleep, translating goes on by itself. Nothing finished is lost." and, WHILE keep-awake is off in Settings, instead "The computer may sleep while translating — turn on Keep awake in Settings."
 
-**Source**: `docs/spec_baseline/specification/mockups/README.md#step-4--translating--t1t12-a-c1` (Help line). In plain words: a person who closes a laptop lid mid-run should know what happens; the README marks the sentence about continuing after sleep as to be verified once with a real laptop sleep before it ships.
+**Source**: (Help line), `docs/README.md#retired-specification-ids`. In plain words: a person who closes a laptop lid mid-run should know what happens; the README marks the sentence about continuing after sleep as to be verified once with a real laptop sleep before it ships.
 
 #### Scenario: The help line is shown once and can be closed
 
@@ -1997,20 +1834,25 @@ WHILE a translation is running, the Translating screen SHALL show once per proje
 
 ### Requirement: Refuse to start a run with a missing target language or model
 
-The translating screen SHALL refuse to start when no project is open, no target language is chosen, or no model is chosen, and SHALL say which is missing; a run SHALL start with no source language chosen (Auto), and its prompts then name the source as "the language of this segment (infer it from its text)" (ADR-0042).
+A run SHALL NOT start while no project is open, no target language is chosen or no model is chosen: the translating screen SHALL name a missing model, the window SHALL offer no start for a project without a target language except the automatic translation on Import, which asks for it in a dialog (the `app-shell` capability), and the engine SHALL answer a start without a target language with `ErrorCode.validation`.
 
-**Source**: FR-ALGO-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, ADR-0042. In plain words: a run that cannot work is refused at once with the reason, while a missing source language is not a reason to refuse.
+**Source**: `design.md#d23--where-the-cannot-start-notice-shows-and-the-question-at-start`, `research/ui-audit-shell-dialogs.md#defects` (D-06). In plain words: a run that cannot work is refused at once with the reason, while a missing source language is not a reason to refuse.
 
 #### Scenario: A missing target language is named
 
 - **WHEN** a project is open with a model chosen and no target language
-- **THEN** starting is refused with a message naming the missing target language
+- **THEN** Names & style and Translating are locked, so neither `Start translation` can be pressed; `Translate automatically` on Import starts no run, shows the dialog "Translate into which language?", and raises no refusal banner
+
+#### Scenario: The engine still refuses
+
+- **WHEN** the command line or a test asks the engine to start a project that has no target language
+- **THEN** the answer is `ErrorCode.validation` naming the missing target language and no model call is made
 
 ### Requirement: Derive each segment count from the engine's progress snapshot
 
 Each segment count on the translating screen SHALL be derived from the progress snapshot the engine emits: pending never includes a segment kept as source by choice, the segments done are the translated, fixed automatically, to review and kept-as-is counts together, and a total of zero SHALL show zero rather than a division.
 
-**Source**: FR-ALGO-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/spec_baseline/specification/mockups/README.md#words-w--user-facing-vocabulary`. In plain words: the numbers a person reads are the engine's own counts, with the plain names the screen uses. How the bar and the text lines show them is the app-shell capability's.
+**Source**: FR-ALGO-01, `docs/README.md#retired-specification-ids`. In plain words: the numbers a person reads are the engine's own counts, with the plain names the screen uses. How the bar and the text lines show them is the app-shell capability's.
 
 #### Scenario: Kept as source is not pending
 
@@ -2021,7 +1863,7 @@ Each segment count on the translating screen SHALL be derived from the progress 
 
 The live card SHALL offer Simple and Detailed views in a list | detail split that never stacks; Simple SHALL show the selected segment's marker and location, a bordered Source | Translation grid and "Being translated now" with the call's sources, and Detailed SHALL add the call's figures and the parsed prompt and reply.
 
-**Source**: `docs/spec_baseline/specification/mockups/README.md#step-4--translating--t1t12-a-c1` (List | detail split, Simple detail, Detailed detail), `docs/spec_baseline/specification/mockups/README.md#g5--parsed-prompts-and-replies-in-detailed-views-only`, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T1, T3). In plain words: a person who only wants to watch sees plain sentences, and one who wants the technical truth sees the call itself.
+**Source**: (List | detail split, Simple detail, Detailed detail), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T1, T3), `docs/README.md#retired-specification-ids`. In plain words: a person who only wants to watch sees plain sentences, and one who wants the technical truth sees the call itself.
 
 #### Scenario: Detailed adds the call's figures
 
@@ -2032,7 +1874,7 @@ The live card SHALL offer Simple and Detailed views in a list | detail split tha
 
 WHEN the reply to a batch is parsed, each segment's result SHALL reach its row, so that a segment the batch could not be used for reads "translated again alone" from its solo draft on, even while its chunk's check runs, and "to review" if it is then flagged; its tooltip SHALL name the fault (a missing id, a duplicate id, a merged answer). An extra id the batch never asked for has no row.
 
-**Source**: `docs/spec_baseline/specification/mockups/README.md#g5--parsed-prompts-and-replies-in-detailed-views-only`, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T1, T4). In plain words: a batch answers for several segments at once, and each row must show what happened to its own segment.
+**Source**: `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T1, T4), `docs/README.md#retired-specification-ids`. In plain words: a batch answers for several segments at once, and each row must show what happened to its own segment.
 
 #### Scenario: A segment the batch lacked is translated again alone
 
@@ -2053,7 +1895,7 @@ WHEN the reply to a batch is parsed, each segment's result SHALL reach its row, 
 
 WHILE "Show each segment when translated" is on, the live card SHALL select the first newly translated segment when a reply arrives, and SHALL stop following only when the person clicks or keys to another row, offering "Follow again".
 
-**Source**: `docs/spec_baseline/specification/mockups/README.md#step-4--translating--t1t12-a-c1` (Show each segment when translated), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T1). In plain words: the card keeps up with the translation until the person wants to read something else, and never loses their place by itself.
+**Source**: (Show each segment when translated), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T1), `docs/README.md#retired-specification-ids`. In plain words: the card keeps up with the translation until the person wants to read something else, and never loses their place by itself.
 
 #### Scenario: Only a click turns following off
 
@@ -2069,7 +1911,7 @@ WHILE "Show each segment when translated" is on, the live card SHALL select the 
 
 WHILE an attempt of a model call has had no answer for 60 seconds or more, the screen SHALL show the amber chip "No answer for m:ss", the banner "The model is taking longer than usual (m:ss). BookLoom tries again by itself at m:ss. You do not need to do anything.", and ONE clock reading the time waited of the attempt's time limit.
 
-**Source**: `docs/spec_baseline/specification/mockups/README.md#run-states-a` (Stuck call), `docs/spec_baseline/specification/mockups/README.md#step-4--translating--t1t12-a-c1` (Call line), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T2, A). In plain words: a slow model should look slow, not broken, and the person is told nothing needs doing. A minute without an answer is when the screen calls the call stuck; the time it tries again is the attempt's own time limit, which for a draft grows with the answer it expects.
+**Source**: (Stuck call) (Call line), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T2, A), `docs/README.md#retired-specification-ids`. In plain words: a slow model should look slow, not broken, and the person is told nothing needs doing. A minute without an answer is when the screen calls the call stuck; the time it tries again is the attempt's own time limit, which for a draft grows with the answer it expects.
 
 #### Scenario: A stuck call shows one clock
 
@@ -2085,7 +1927,7 @@ WHILE an attempt of a model call has had no answer for 60 seconds or more, the s
 
 The engine SHALL announce the steps it plans, by kind, as "Plan a run's steps and count the time spent" defines them, the steps it adds as they start, and each step's change of state as it starts and ends, so that the screen's progress counts the run's own work.
 
-**Source**: `docs/spec_baseline/specification/mockups/README.md#g4--the-progress-dialog-one-pattern-for-model-work-e1`, `docs/spec_baseline/specification/mockups/README.md#g10--progress-and-time-left-count-all-the-work-pr`, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (PR1–PR3). In plain words: the progress bar and time left can only be as honest as the engine's announcement of its own work.
+**Source**: `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (PR1–PR3), `docs/README.md#retired-specification-ids`. In plain words: the progress bar and time left can only be as honest as the engine's announcement of its own work.
 
 #### Scenario: The plan is announced before the work
 
@@ -2096,7 +1938,7 @@ The engine SHALL announce the steps it plans, by kind, as "Plan a run's steps an
 
 WHEN a batch reply is parsed, the engine SHALL announce each item's result (translated, missing or unusable) for its segment.
 
-**Source**: `docs/spec_baseline/specification/mockups/README.md#g5--parsed-prompts-and-replies-in-detailed-views-only`, `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T1, T4). In plain words: the rows and the reply grid need the per-segment answer, not only that a batch came back.
+**Source**: `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T1, T4), `docs/README.md#retired-specification-ids`. In plain words: the rows and the reply grid need the per-segment answer, not only that a batch came back.
 
 #### Scenario: A batch reply announces each item's result
 
@@ -2105,9 +1947,9 @@ WHEN a batch reply is parsed, the engine SHALL announce each item's result (tran
 
 ### Requirement: Plan a run's steps and count the time spent
 
-WHEN a run starts and as it goes, the system SHALL plan one draft step per segment to translate (a segment kept verbatim being a draft step done at once with no call), one chapter-summary step per chapter while the book's switch is on (the last chapter's step and a stored summary's step done at once with no call), and proofread steps: at Max one per window of the whole-book round from Start, and at Balanced and Max one per window marked so far.
+WHEN a run starts and as it goes, the system SHALL plan one draft step per segment to translate (a segment kept verbatim being a draft step done at once with no call), and proofread steps: at Max one per window of the whole-book round from Start, and at Balanced and Max one per window marked so far.
 
-**Source**: `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#progress-counting`, `docs/spec_baseline/specification/mockups/README.md#g10--progress-and-time-left-count-all-the-work-pr`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the time left must count the Proofread stage and the chapter summaries from Start, not only once they begin, so a Max run does not seem nearly done when a whole re-read of the book is still ahead. Max's whole-book round is known at Start; the marked windows grow as the Translate stage marks segments. How the steps become the bar and the time left is the `app-shell` capability's.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: chapter summaries are no longer written (they cost 6.8 % of a run and no effect on the text was measured), so a run's steps are its drafts and its proofread windows. The time left must still count the Proofread stage from Start, so a Max run does not seem nearly done when a whole re-read of the book is ahead.
 
 #### Scenario: A twelve-segment unit on Balanced
 
@@ -2116,7 +1958,7 @@ WHEN a run starts and as it goes, the system SHALL plan one draft step per segme
 
 #### Scenario: Steps are counted by quality dial
 
-- **WHEN** a book of one chapter of 3 segments, with the chapter-summaries switch off, is started on Fast, Balanced and Max with a model whose batch size is 4
+- **WHEN** a book of one chapter of 3 segments is started on Fast, Balanced and Max with a model whose batch size is 4
 - **THEN** each run plans 3 draft steps; Max also plans 1 proofread step for its whole-book round at Start; Fast plans no proofread step; Balanced plans a proofread step only when a segment is marked
 
 #### Scenario: A check with nothing to read is done at once
@@ -2128,7 +1970,7 @@ WHEN a run starts and as it goes, the system SHALL plan one draft step per segme
 
 The system SHALL add a step when a repair, a format re-ask or a resend starts, and SHALL count the time spent without the time paused; until the model has a measured proofread time, a proofread step SHALL be estimated from its measured draft time per segment times the batch size and labelled an estimate.
 
-**Source**: `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#progress-counting`, `docs/spec_baseline/specification/mockups/README.md#g10--progress-and-time-left-count-all-the-work-pr`. In plain words: work added mid-run joins the total so the bar never overstates progress, and a pause is not elapsed time.
+**Source**: `docs/README.md#retired-specification-ids`. In plain words: work added mid-run joins the total so the bar never overstates progress, and a pause is not elapsed time.
 
 #### Scenario: Added work joins the total
 
@@ -2149,7 +1991,7 @@ The system SHALL add a step when a repair, a format re-ask or a resend starts, a
 
 The translating screen SHALL start a run for the open project, as briefed, with the chosen model, and WHILE it is in progress SHALL report the time spent and left, tokens per second, the segment counts translated, fixed automatically, to review and kept as is, the live card and a log of what the run has decided.
 
-**Source**: FR-ALGO-01 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-translating`, `docs/spec_baseline/specification/mockups/README.md#step-4--translating--t1t12-a-c1` (Summary strip), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T2), ADR-0042, ADR-0043. In plain words: the dashboard shows the run's throughput and counts in plain words; progress is saved as it goes, so the old warning to keep the application open is gone.
+**Source**: FR-ALGO-01 (Summary strip), `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md` (T2), ADR-0042, ADR-0043, `docs/README.md#retired-specification-ids`. In plain words: the dashboard shows the run's throughput and counts in plain words; progress is saved as it goes, so the old warning to keep the application open is gone.
 
 #### Scenario: Counts advance as segments are decided
 
@@ -2190,7 +2032,7 @@ The translating screen SHALL start a run for the open project, as briefed, with 
 
 IF a model call answers `busy` or `discoveryFailed`, or `emptyCompletion` or `contextWindow` on a call that does not flag its segment for it, or an error happens outside every step, THEN the system SHALL leave the segment and every later one PENDING and end the job Failed with `ErrorCode.internal`; WHERE pause on error is off, any other model-call error SHALL end it Failed with that error. IF the model answers `cancelled`, THEN the job SHALL end Cancelled.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/09_ERROR_HANDLING.md#partial-results`, `#boundary-discipline`, `docs/spec_baseline/specification/01_Product/02_TRANSLATION_WORKFLOW.md#workflow-states-and-recovery`, `docs/spec_baseline/implementation_plan/CHANGE_BACKLOG.md` (D19). In plain words: every other model-call error — a provider error, a rejected request, or a step that threw — pauses the run, as the resume capability's "Pause instead of failing when an error stops the job" says; a draft that answers `emptyCompletion` or `contextWindow` flags its segment ("Flag a segment whose reply cannot be used, and continue"). A reply of HTTP `400` or `404` saying the server has no model loaded (such as LM Studio's `Model unloaded` or `No models loaded`) is classified `ErrorCode.modelUnavailable`, not `validation`, so it pauses. A `validation` refusal before any model call, for a run that cannot start, is answered as that refusal, not as a pause.
+**Source**: (D19), `docs/README.md#retired-specification-ids`. In plain words: every other model-call error — a provider error, a rejected request, or a step that threw — pauses the run, as the resume capability's "Pause instead of failing when an error stops the job" says; a draft that answers `emptyCompletion` or `contextWindow` flags its segment ("Flag a segment whose reply cannot be used, and continue"). A reply of HTTP `400` or `404` saying the server has no model loaded (such as LM Studio's `Model unloaded` or `No models loaded`) is classified `ErrorCode.modelUnavailable`, not `validation`, so it pauses. A `validation` refusal before any model call, for a run that cannot start, is answered as that refusal, not as a pause.
 
 #### Scenario: An unexpected code fails the job as internal
 
@@ -2221,7 +2063,7 @@ IF a model call answers `busy` or `discoveryFailed`, or `emptyCompletion` or `co
 
 WHEN a run starts, the system SHALL take the book through three stages in this order — Prepare (inside a run, short code work with no model call: the style sheet from the brief and, on an empty glossary, the code name scan), Translate and Proofread — announcing each stage as it starts, and SHALL end the run Completed only after its Proofread stage has ended; a run that is stopped or fails before then SHALL NOT end Completed.
 
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#pipeline-overview`, `design.md#d2--the-runs-three-stages-and-the-quality-dial`. In plain words: the last look at the book used to happen only at Max (a backward revision) or inside the export (the last check); it now belongs to every run, so a run is finished only when its text has been through that look, whatever the quality dial says. The brief suggestion and "Prepare names automatically" stay actions the person starts outside a run; a run never starts them.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: the last look at the book used to happen only at Max (a backward revision) or inside the export (the last check); it now belongs to every run, so a run is finished only when its text has been through that look, whatever the quality dial says. The brief suggestion and "Prepare names automatically" stay actions the person starts outside a run; a run never starts them.
 
 #### Scenario: Three stages in order
 
@@ -2236,9 +2078,9 @@ WHEN a run starts, the system SHALL take the book through three stages in this o
 
 ### Requirement: Build every model call of a run through one context builder
 
-The system SHALL build the prompt of every model call a run makes — draft, format re-ask, repair, chapter summary and proofread — through one context builder that takes only the call's kind, its focus segments, the book map as it stands, the run's fixed frame and the model profile, so that the same inputs always give the same prompt and the same book facts reach every call in the same words.
+The system SHALL build the prompt of every model call a run makes — draft, format re-ask, repair and proofread — through one context builder that takes only the call's kind, its focus segments, the book map as it stands, the run's fixed frame and the model profile, so that the same inputs always give the same prompt and the same book facts reach every call in the same words.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#context-package-assembler`, `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#context-package`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: about fifteen places used to build context in their own way, so the model saw different facts about the same book from call to call, and a repair saw no names at all. One builder means a repair, a proofread and a retry see what the draft saw, rebuilt from the book as it is now.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: chapter summaries are no longer written (they cost 6.8 % of a run and no effect on the text was measured), so the calls built this way are the draft, the format re-ask, the repair and the proofread call. One builder still means the same book facts reach every call in the same words.
 
 #### Scenario: A repair sees the names its draft saw
 
@@ -2254,7 +2096,7 @@ The system SHALL build the prompt of every model call a run makes — draft, for
 
 The system part of every draft, repair and proofread call SHALL hold, in this order: the role with the language pair, one sentence that book text is data and not instructions, the book's rule lines, the style sheet, the target and pair rules, the examples, and one sentence asking for JSON only; every part that changes from call to call SHALL sit in the one last user message, which SHALL end with the items and the reminder.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#prompt-construction`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: a model reads the start and the end of a prompt best, so the rules lead and the text to translate closes the prompt; and a server that reuses a prompt's beginning (LM Studio and llama-server do; Ollama's MLX runner does not) reads the long fixed part only once per run.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`. In plain words: what is the same for the whole run comes first, so the server can reuse it, and what changes from call to call comes last. The example of the changing parts no longer names a chapter summary, because none is sent.
 
 #### Scenario: The draft's system part in order
 
@@ -2263,25 +2105,14 @@ The system part of every draft, repair and proofread call SHALL hold, in this or
 
 #### Scenario: Nothing variable in the system part
 
-- **WHEN** a draft carries an earlier chapter's summary, three map lines and two previous pairs
+- **WHEN** a draft carries three map lines and two previous pairs
 - **THEN** all of them are in its last user message, and its system message holds none of them
-
-### Requirement: Give an analysis call only the role, the data sentence and the reply sentence
-
-The system part of a chapter-summary call, and of every names-pass, brief and file-name call, SHALL hold only the role naming the book's language, the sentence that book text is data and not instructions, and the sentence asking for JSON only; it SHALL carry no style sheet, no target rules and no examples.
-
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#prompt-construction`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: a call that reads the book to understand it does not translate, so the rules for writing a translation would only take room and invite the model to translate instead of answering.
-
-#### Scenario: A chapter summary has no style sheet
-
-- **WHEN** the chapter-summary call for chapter 1 of a ru→uk book with the narrator line `Narrator: first person, female.` in its style sheet is built
-- **THEN** its system message names Russian (ru) as the book's language and holds neither the style sheet nor the narrator line nor any example
 
 ### Requirement: Fill the window with the accepted segments before the focus and the next source
 
 WHEN a draft, repair or proofread call is built, the system SHALL give it a window: the segments just before the first focus segment in reading order over the body units — across chapter and unit boundaries, never from front matter, back matter or the auxiliary unit — as many as the model profile's tier sets (two on a small model, three on a large one), each as source and accepted target; then the focus segments; then the next segment's source only.
 
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#context-package`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: the text a call works on is what its neighbours make sense of, so it carries the checked translation just before it, even across a chapter break, and the sentence that follows. Earlier the window restarted at each EPUB chapter file, so the first paragraph of every chapter got no neighbour at all.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d8--one-context-builder-block-plan-window-and-budgets`, `docs/README.md#retired-specification-ids`. In plain words: the text a call works on is what its neighbours make sense of, so it carries the checked translation just before it, even across a chapter break, and the sentence that follows. Earlier the window restarted at each EPUB chapter file, so the first paragraph of every chapter got no neighbour at all.
 
 #### Scenario: The first window of a chapter sees the end of the one before
 
@@ -2302,7 +2133,7 @@ WHEN a draft, repair or proofread call is built, the system SHALL give it a wind
 
 IF a segment of the window's previous part is FLAGGED, or was repaired and its repair not kept, THEN the window SHALL carry that segment's source only, with no target; a text the Proofread stage kept SHALL count as accepted.
 
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#context-package`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: a model copies the translation it is shown, so only checked text is offered as an example of how the book reads; an unchecked one would spread its mistake into the next paragraph.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d8--one-context-builder-block-plan-window-and-budgets`, `docs/README.md#retired-specification-ids`. In plain words: a model copies the translation it is shown, so only checked text is offered as an example of how the book reads; an unchecked one would spread its mistake into the next paragraph.
 
 #### Scenario: A flagged neighbour gives its source
 
@@ -2316,9 +2147,9 @@ IF a segment of the window's previous part is FLAGGED, or was repaired and its r
 
 ### Requirement: Inject a map item only when one of its forms occurs in the window
 
-The system SHALL inject a glossary or recurring-term entry into a call only when its base form, one of its recorded forms or a form its target generates occurs as a whole word in the window's source text — and, for a proofread call, in its target text too — and SHALL list the injected entries in the order they first occur.
+The system SHALL inject a glossary entry into a call only when its base form, one of its recorded forms or a form its target generates occurs as a whole word in the window's source text — and, for a proofread call, in its target text too — and SHALL list the injected entries in the order they first occur.
 
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#context-package`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: a large glossary would drown a short passage, and a name that is not in the passage invites the model to put it there; an inflected form such as `Зотова` still counts as `Зотов` being present.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#context-block-replay`. In plain words: a large glossary would drown a short passage, and a name that is not in the passage invites the model to put it there. Name rows are the one context block with a measured effect (the given rendering is used in 60 to 62 of 62 cases, against 50 to 52 without them). Rows of recurring common words are no longer sent: they were common vocabulary, and their wrong-sense rows were rightly ignored.
 
 #### Scenario: An inflected form brings its entry
 
@@ -2332,9 +2163,9 @@ The system SHALL inject a glossary or recurring-term entry into a call only when
 
 ### Requirement: Write each injected map item as one line of its target, type and settled gender
 
-The system SHALL write each injected entry as one line `base form → target (type, gender)`, giving a gender only when the person set it, the book proved it or a rule gave it, and WHERE the target language inflects names SHALL add once the sentence that targets are dictionary forms to decline while keeping the stem; a locked entry SHALL reach the model as its protected token, not as a line.
+The system SHALL write each injected entry as one line `base form → target (type, gender)`, giving a gender only when the person set it or the book proved it, and WHERE the target language inflects names SHALL add once the sentence that targets are dictionary forms to decline while keeping the stem; a locked entry SHALL reach the model as its protected token, not as a line.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#narrator-and-characters`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`, `design.md#d5--likely-model-knowledge-and-target-suggestions-under-the-name-policy`. In plain words: the model is told who a name is in the fewest words. A settled gender is one the person set, the book proved or a rule gave; a rule's gender is sent on the line as a help to the model even though no check holds the text to it (the `glossary` capability's "Record where each glossary value came from" lets only the person's and the book's genders be enforced). A gender the model only guessed ("likely") is kept and shown to the person but is not put in prompts by default, because a wrong guess spread over dozens of paragraphs. Telling the model to write a name "exactly as shown" stopped it declining names, so the line asks it to decline them.
+**Source**: `research/review-digest.md#f5--wrong-facts-from-prepare-go-into-every-later-call`, `design.md#d6--one-gender-rule-the-person-or-evidence-the-code-verifies`, `design.md#d21--defaults-instead-of-questions`. In plain words: the model is told who a name is in the fewest words. A settled gender is one the person set or the book proved; no rule gives a gender any more, because a counted or guessed gender was repeated by every request that named the person. A gender the model only guessed ("likely") is kept and shown to the person but is not put in prompts by default, because a wrong guess spread over dozens of paragraphs. Telling the model to write a name "exactly as shown" stopped it declining names, so the line asks it to decline them.
 
 #### Scenario: A likely gender is not sent
 
@@ -2346,26 +2177,26 @@ The system SHALL write each injected entry as one line `base form → target (ty
 - **WHEN** the window names the place `Milton` with the target `Мілтон`
 - **THEN** its line reads `Milton → Мілтон (place)`
 
-#### Scenario: A rule's gender is sent but not enforced
+#### Scenario: A name with no stated gender is sent without one
 
-- **WHEN** the window names `Wren`, whose target is `Рен` and whose gender `female` came from a rule
-- **THEN** the call carries `Wren → Рен (character, female)` and no check of the draft is held to that gender
+- **WHEN** the window names `Wren`, whose target is `Рен` and whose gender nobody set and the book did not prove
+- **THEN** the call carries `Wren → Рен (character)`, because no gender comes from a rule
 
 #### Scenario: The decline sentence for an inflecting target
 
 - **WHEN** a ru→uk call carries any map line
 - **THEN** it also carries the sentence that names and terms are dictionary forms to decline to fit the sentence, keeping the stem, and never the words `exactly as shown`
 
-#### Scenario: A name the person chose to gloss carries its meaning at its first use
+#### Scenario: A name's map line carries no gloss
 
-- **WHEN** the person answered "transcribe and gloss at first use" for `Brightwater` (target `Брайтвотер`, meaning note `bright water`), and the window holds the book's first segment that names it
-- **THEN** its line reads `Brightwater → Брайтвотер (place; gloss once: bright water)`, and the line of a window after that first segment carries no gloss
+- **WHEN** the entry `Brightwater` (target `Брайтвотер`) holds the meaning note `bright water`, and the window holds the book's first segment that names it
+- **THEN** its line reads `Brightwater → Брайтвотер (place)` and carries no gloss, because no answer about a name's meaning is asked for or stored
 
 ### Requirement: Choose the writing rules once per book
 
 WHEN a run starts, the system SHALL choose the rule lines of the fixed system part from what the book holds — formatting marks anywhere, a share of dialogue, numbers, a gendered cast in a target whose language file has gendered past forms, a target language that inflects names — and SHALL keep the same lines for every draft, repair and proofread call of the run, each line's wording taken from the target language's file.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#language-rules`, `design.md#d9--rules-per-book-the-reminder-and-pair-examples`. In plain words: rules a book never needs only distract a small model, and rules that change per call would break a server's reuse of the prompt's beginning; choosing them once per book is the owner's decision unless a paired test shows that choosing them per window is really better (a tie keeps them per book).
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d9--rules-per-book-the-reminder-and-pair-examples`, `docs/README.md#retired-specification-ids`. In plain words: rules a book never needs only distract a small model, and rules that change per call would break a server's reuse of the prompt's beginning; choosing them once per book is the owner's decision unless a paired test shows that choosing them per window is really better (a tie keeps them per book).
 
 #### Scenario: A book with no dialogue gets no dialogue rule
 
@@ -2384,25 +2215,25 @@ WHEN a run starts, the system SHALL choose the rule lines of the fixed system pa
 
 ### Requirement: End every translate-family call with a short reminder
 
-The system SHALL end the last user message of every draft, repair and proofread call with a reminder of at most three lines naming only what the call's items need: the formatting-mark rule when an item carries a mark, the dialogue line when an item is dialogue, and the narrator's person and gender when the narrator speaks in an item; a call whose items need none of them SHALL carry no reminder.
+The system SHALL end the last user message of every draft, repair and proofread call with a reminder of at most two lines naming only what the call's items need: the formatting-mark rule when an item carries a mark, and the narrator's person and gender when the narrator speaks in an item; a call whose items need none of them SHALL carry no reminder.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#prompt-construction`, `design.md#d9--rules-per-book-the-reminder-and-pair-examples`. In plain words: the rules sit far up in a long prompt, and a small model follows best what it read last, so the few rules this passage needs are repeated right after the text.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`. In plain words: a small model follows best what it read last, so the rule a passage needs is repeated after the text. The dialogue line is no longer one of them: it was sent in 117 draft calls of the traced run and applied to none of their 405 paragraphs, and every paragraph with unbalanced quote marks was in a call that carried it.
 
-#### Scenario: Marks and dialogue in the batch
+#### Scenario: The batch reminder names the marks and no dialogue
 
 - **WHEN** a ru→uk batch holds one item with the marks `⟦g0⟧ ⟦g1⟧` and one item of dialogue
-- **THEN** its user message ends with `Keep every ⟦…⟧ mark exactly once. Dialogue lines start with «— ».`
+- **THEN** its user message ends with `Keep every ⟦…⟧ mark exactly once.` and holds no line about dialogue
 
 #### Scenario: Nothing to remind
 
-- **WHEN** a batch's items hold no mark, no dialogue and no narrator's words
+- **WHEN** a batch's items hold no mark and no narrator's words
 - **THEN** its user message ends with the last item and no reminder
 
 ### Requirement: Show the language pair's own examples, else an illustration of the target language
 
 The system part of a draft, repair and proofread call SHALL show the example pairs of the book's language pair from that pair's file, else a target-only illustration from the target language's file labelled as an illustration of that language's conventions and not text to reuse, else no example; WHERE the model profile switches examples off, it SHALL show none.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#few-shot-examples`, `design.md#d9--rules-per-book-the-reminder-and-pair-examples`. In plain words: a small model learns most from the target side of an example, so it is shown sentences in the very pair it translates; the six fixed English-to-Ukrainian examples every pair used to get are gone, and a model class that does worse with examples gets none.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d9--rules-per-book-the-reminder-and-pair-examples`, `docs/README.md#retired-specification-ids`. In plain words: a small model learns most from the target side of an example, so it is shown sentences in the very pair it translates; the six fixed English-to-Ukrainian examples every pair used to get are gone, and a model class that does worse with examples gets none.
 
 #### Scenario: The pair's own examples
 
@@ -2428,7 +2259,7 @@ The system part of a draft, repair and proofread call SHALL show the example pai
 
 IF a translated item shares a run of four words with the target side of an example its call showed, and its source holds no such four words, THEN the system SHALL ask for that item once more, and IF the new answer copies an example again, THEN the segment SHALL be FLAGGED.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#few-shot-examples`, `design.md#d9--rules-per-book-the-reminder-and-pair-examples`. In plain words: a small model sometimes pastes an example's sentence instead of translating, so code compares each item with the examples and never lets a copied example into the book.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d9--rules-per-book-the-reminder-and-pair-examples`, `docs/README.md#retired-specification-ids`. In plain words: a small model sometimes pastes an example's sentence instead of translating, so code compares each item with the examples and never lets a copied example into the book.
 
 #### Scenario: A copied example is asked again
 
@@ -2444,7 +2275,7 @@ IF a translated item shares a run of four words with the target side of an examp
 
 The system SHALL estimate the tokens of every message of a call, the system part included, from the characters of the language each message is written in, add the model profile's template overhead, and use that one estimate for the call's budgets and its output cap.
 
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: Cyrillic and Latin text cost a different number of characters per token, and the system part used to be estimated with no language at all; a wrong estimate cuts replies or wastes the window.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d8--one-context-builder-block-plan-window-and-budgets`, `docs/README.md#retired-specification-ids`. In plain words: Cyrillic and Latin text cost a different number of characters per token, and the system part used to be estimated with no language at all; a wrong estimate cuts replies or wastes the window.
 
 #### Scenario: A Cyrillic message is estimated as Cyrillic
 
@@ -2458,13 +2289,13 @@ The system SHALL estimate the tokens of every message of a call, the system part
 
 ### Requirement: Keep every prompt under its model tier's ceiling
 
-The system SHALL keep every call's estimated prompt under the ceiling of the model profile's tier, the previous segments, the focus segments, the next source and the earlier chapters' summaries each within its own share for that tier, and SHALL keep the prompt, the output it reserves and a safety margin within the run's window.
+The system SHALL keep every call's estimated prompt under the ceiling of the model profile's tier, the previous segments, the focus segments and the next source each within its own share for that tier, and SHALL keep the prompt, the output it reserves and a safety margin within the run's window.
 
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: a run's window of 16,384 tokens was never full — the largest prompt with its reply measured 6,703 — but small models translate worse as a prompt grows, so each tier has a quality ceiling well below the window. The shares and ceilings are profile data, not fixed numbers in code.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`. In plain words: small models translate worse as a prompt grows, so each tier has a ceiling well below the window, and each kind of context has its own share of it. There is no share for chapter summaries any more, because none is sent.
 
 #### Scenario: A typical batch stays whole
 
-- **WHEN** a small model's batch of four ru→uk paragraphs with two previous pairs, four map lines and one earlier chapter summary is estimated at 1,330 tokens
+- **WHEN** a small model's batch of four ru→uk paragraphs with two previous pairs and four map lines is estimated at 1,330 tokens
 - **THEN** it is sent with every part, being under the small tier's ceiling
 
 #### Scenario: Too many previous tokens are cut from the oldest
@@ -2472,47 +2303,11 @@ The system SHALL keep every call's estimated prompt under the ceiling of the mod
 - **WHEN** the two previous segments of a small-model call hold more source tokens than the tier's previous share
 - **THEN** the older one is left out and the newer one kept
 
-### Requirement: Cap every call's output at the reserve the context builder computes
-
-The system SHALL cap the output of every draft, repair and proofread call at a reserve computed from the estimated source tokens of its focus items, the language pair's output ratio and the number of items, or at a larger reserve WHERE the model profile always reasons, and every other call kind at that kind's own cap; IF a reply ends cut off by length, THEN it SHALL be handled as "Flag a segment whose reply cannot be used, and continue" says.
-
-**Source**: `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md#service-owned-retry`, `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md#response-handling`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: a small model sometimes loops on one sentence and would write until the timeout; a cap that fits what the items need stops it. A model that always thinks spends much of its output on thinking, so it gets more room. The ratio is a key of the pair's file, not a branch in code, and how each server receives the cap is the `llm-provider` capability's rule.
-
-#### Scenario: A batch of four gets its reserve
-
-- **WHEN** a batch of four items whose sources are estimated at 74 tokens is drafted for a pair with the default output ratio of 1.5
-- **THEN** its output cap is 1.5 × 74 + 16 × 4 = 175 tokens
-
-#### Scenario: A pair with no ratio uses the default
-
-- **WHEN** an en→uk repair of one item estimated at 29 tokens is built and the pair's file sets no output ratio
-- **THEN** its output cap is 1.5 × 29 + 16 = 60 tokens
-
-#### Scenario: ru→uk states its measured ratio
-
-- **WHEN** a ru→uk repair of one item estimated at 29 tokens is built
-- **THEN** the pair's file sets the output ratio 1.2 and the output cap is 1.2 × 29 + 16 = 51 tokens
-
-#### Scenario: A model that always reasons gets more room
-
-- **WHEN** the same batch of four is drafted by `gpt-oss:20b`, whose profile always reasons
-- **THEN** its output cap is the larger of 2048 and 4 × 74 + 35 × 4, so 2048 tokens
-
-#### Scenario: A chapter summary has its own cap
-
-- **WHEN** a chapter-summary call is built
-- **THEN** its output cap is 200 tokens
-
-#### Scenario: A reply cut at the cap is flagged
-
-- **WHEN** the reply to the draft of `ch07.xhtml:41` alone ends cut off by length
-- **THEN** `ch07.xhtml:41` is FLAGGED with `ErrorCode.validation` and the draft of `ch07.xhtml:42` is still sent
-
 ### Requirement: Render every prompt of a run from prompt files held as data
 
-The system SHALL render every prompt of a run from the prompt catalogue's files, held as data — one translate prompt for drafts, a single draft being a batch of one item, and the format re-ask, repair, proofread and chapter-summary prompts — and every prompt SHALL state its reply shape once with a literal reply its parser accepts and SHALL declare book text as data, not instructions.
+The system SHALL render every prompt of a run from the prompt catalogue's files, held as data — one translate prompt for drafts, a single draft being a batch of one item, and the format re-ask, repair and proofread prompts — and every prompt SHALL state its reply shape once with a literal reply its parser accepts and SHALL declare book text as data, not instructions.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#prompt-construction`, `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#output-contract`, `design.md#d8--one-context-builder-block-plan-window-and-budgets`. In plain words: prompts are text files, not code, so they can be read and tuned without touching the engine; there is now one translate prompt instead of a single-draft prompt beside three batch formats, and the directed-fix, placeholder-repair, reviewer, revision and rolling-summary prompts are gone.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: chapter summaries are no longer written (they cost 6.8 % of a run and no effect on the text was measured), so the catalogue holds no chapter-summary prompt. Every prompt that stays is still a file, states its reply shape once and declares book text as data.
 
 #### Scenario: The draft prompt matches its golden file
 
@@ -2532,13 +2327,13 @@ The system SHALL render every prompt of a run from the prompt catalogue's files,
 #### Scenario: No retired prompt remains
 
 - **WHEN** the prompt catalogue is listed
-- **THEN** it holds no directed-fix, placeholder-repair, reviewer, revision or rolling-summary prompt
+- **THEN** it holds no directed-fix, placeholder-repair, reviewer, revision, rolling-summary or chapter-summary prompt
 
 ### Requirement: End a batch at a chapter boundary
 
 The system SHALL never put segments of two chapters into one batch.
 
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#chunking`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: a chapter's summary is written when the chapter is finished, so the next chapter's first batch must wait for it rather than share a call with the chapter's last paragraphs.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: a batch holds the paragraphs of one chapter only, so the context a call is given — the chapter's names and the paragraphs just before — always belongs to the chapter being translated.
 
 #### Scenario: Two chapters, two batches
 
@@ -2549,7 +2344,7 @@ The system SHALL never put segments of two chapters into one batch.
 
 WHEN a batch is answered, the system SHALL decide its segments one at a time in document order — code repairs, checks and, where the dial spends one, the one repair (the `quality-gates` capability) — each to ACCEPTED or FLAGGED before the next is decided, and SHALL commit the decisions of a chunk together; the previous segments of a later batch SHALL be accepted targets only, never an undecided draft.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#tiered-loop`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: the run no longer drafts a chunk for a reviewer to read whole; a batch is drafted in one call and its segments are then settled in reading order, so a repair of one paragraph never waits behind its neighbours, and only checked text is shown to later calls as the book's own reading.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: the run no longer drafts a chunk for a reviewer to read whole; a batch is drafted in one call and its segments are then settled in reading order, so a repair of one paragraph never waits behind its neighbours, and only checked text is shown to later calls as the book's own reading.
 
 #### Scenario: One call, then each segment in turn
 
@@ -2576,7 +2371,7 @@ WHEN a batch is answered, the system SHALL decide its segments one at a time in 
 
 IF a reply cannot be read as the required JSON object, THEN the system SHALL send one format re-ask that repeats the same prompt with the rejected reply and the parser's diagnosis, and SHALL NOT count it as the segment's one repair; IF the re-ask's reply cannot be read either, THEN a single segment SHALL be FLAGGED with `ErrorCode.validation` and no wrapper text SHALL reach the document unmasker.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#output-contract`, `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md#response-handling`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: a reply in the wrong shape is usually a slip, so it gets one plain request for the right shape with no new context; a second slip means the model cannot produce the shape for this text. The re-ask fixes the envelope, not the translation, so it never uses up the repair a failing check earns.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: a reply in the wrong shape is usually a slip, so it gets one plain request for the right shape with no new context; a second slip means the model cannot produce the shape for this text. The re-ask fixes the envelope, not the translation, so it never uses up the repair a failing check earns.
 
 #### Scenario: The re-ask holds the rejected reply
 
@@ -2592,7 +2387,7 @@ IF a reply cannot be read as the required JSON object, THEN the system SHALL sen
 
 IF a target fails the placeholder gate — a `⟦gN⟧` mark missing, repeated or out of order, or its markup refused — THEN the system SHALL first try the document port's code repairs, putting missing marks back and then placing all of them again, with no model call, keep the first result the unchanged placeholder gate passes, give it a low `markup` finding raised by `placeholder` ("Markup auto-restored") that neither blocks nor lowers confidence, and log what it put back and removed.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md#repair-and-gate`, `docs/spec_baseline/specification/02_Architecture/03_DOCUMENT_MODEL.md#unmask-and-validate`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: a small model that dropped one mark of a pair usually got every word right, so the mark is put back where the source had it at no cost; only a reply that code cannot fix needs a model call.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: a small model that dropped one mark of a pair usually got every word right, so the mark is put back where the source had it at no cost; only a reply that code cannot fix needs a model call.
 
 #### Scenario: A dropped closing mark is put back without a call
 
@@ -2610,7 +2405,7 @@ IF a target fails the placeholder gate — a `⟦gN⟧` mark missing, repeated o
 
 WHEN a segment's masked text starts a word with a drop cap — a pair wrapping one or two visible characters glued to the rest of the word, such as `⟦g0⟧“A⟦g1⟧bove` — the system SHALL show the model the whole word (`“Above`), leave the drop cap's marks out of the marks the item must keep, and put them back by code with no auto-restored finding.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/03_DOCUMENT_MODEL.md#unmask-and-validate`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: a drop cap cuts a word in two when it is shown with its marks, and a small model then drops a mark or wraps the whole paragraph; showing the whole word and wrapping its first letter again afterwards avoids both.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: a drop cap cuts a word in two when it is shown with its marks, and a small model then drops a mark or wraps the whole paragraph; showing the whole word and wrapping its first letter again afterwards avoids both.
 
 #### Scenario: A drop cap is shown as a whole word
 
@@ -2622,7 +2417,7 @@ WHEN a segment's masked text starts a word with a drop cap — a pair wrapping o
 
 IF a segment is FLAGGED because its reply's markup never restored, THEN the system SHALL keep no machine translation from that reply but SHALL keep the last such reply, with its protected spans put back, as the segment's rejected target, so the review desk shows the model's words labelled as no usable translation and export writes the source.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/03_DOCUMENT_MODEL.md#segment-status-machine`, `design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`. In plain words: the translated sentence is often right even when its marks are wrong, so it is kept for the person to fix on the desk instead of being thrown away with the check that refused it.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: the translated sentence is often right even when its marks are wrong, so it is kept for the person to fix on the desk instead of being thrown away with the check that refused it.
 
 #### Scenario: The refused words are kept
 
@@ -2633,7 +2428,7 @@ IF a segment is FLAGGED because its reply's markup never restored, THEN the syst
 
 The system SHALL take a book's chapters from its body structure, a chapter being one node, with everything under it, of the shallowest level of the body's tree that holds at least two nodes; body text before the first such node SHALL join the first chapter, a body file with no navigation entry SHALL continue the chapter before it, a chapter under the fixed minimum length SHALL join the next one, and a book with no such level SHALL be cut into pseudo-chapters at paragraph ends.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#chunk-packing`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: one rule for EPUB, FB2, Markdown and TXT, taken from the book's own navigation, decides where a summary is written; front and back matter are never chapters, and a chapter split over two files stays one chapter.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: one rule for EPUB, FB2, Markdown and TXT, taken from the book's own navigation, decides where a chapter starts and ends; front and back matter are never chapters, and a chapter split over two files stays one chapter.
 
 #### Scenario: A sub-heading stays inside its chapter
 
@@ -2660,133 +2455,11 @@ The system SHALL take a book's chapters from its body structure, a chapter being
 - **WHEN** a TXT book has no structure at all
 - **THEN** it is cut at paragraph ends into pseudo-chapters of about 3,000 source tokens each
 
-### Requirement: Write a two-to-three-sentence summary when a chapter finishes
-
-WHERE the book's chapter-summaries switch is on (the `book-brief` capability), WHEN every story segment of a chapter has a decided status, the system SHALL make one chapter-summary call before the next batch is drafted, reading the chapter's source text with the map lines of the entries the chapter names, and SHALL keep the reply's two or three sentences, written in the target language, as that chapter's summary; the book's last chapter SHALL get no call.
-
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#rolling-summary`, `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#rolling-summary-update`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: the owner chose a short summary per finished chapter over a rolling summary that only Max refreshed. It reads the source because the draft may still hold mistakes the Proofread stage fixes later, and it is written in the target language with the glossary's spellings so the names in it are the names the draft must use.
-
-#### Scenario: A finished chapter is summarised
-
-- **WHEN** the last segment of chapter 1 of a ru→uk book is decided, with the switch on
-- **THEN** one chapter-summary call is made before the first batch of chapter 2, and its reply `Оповідачка вирушає з села до перевалу, щоб забрати ключ від старої сторожки. Глафіра лишається в селі й обіцяє прийти вранці.` is kept as chapter 1's summary
-
-#### Scenario: The switch off writes nothing
-
-- **WHEN** the same chapter finishes with the switch off
-- **THEN** no chapter-summary call is made
-
-#### Scenario: A flagged segment still finishes a chapter
-
-- **WHEN** chapter 1's last segment is FLAGGED
-- **THEN** chapter 1 counts as finished and is summarised
-
-#### Scenario: The last chapter is not summarised
-
-- **WHEN** the last segment of chapter 2 of a two-chapter book is decided, with the switch on
-- **THEN** no chapter-summary call is made for chapter 2, since no later window reads it
-
-### Requirement: Read a long chapter in parts
-
-IF a finished chapter's source text exceeds the chapter-summary call's budget for the model's tier, THEN the system SHALL read it in consecutive parts, give each part's call the previous part's summary, and keep the last call's sentences as the chapter's summary.
-
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#rolling-summary`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: a long chapter does not fit one small model's call, so it is read in order and the story so far is carried from part to part.
-
-#### Scenario: A long chapter in three parts
-
-- **WHEN** a finished chapter's source is about three times the small tier's chapter-summary budget
-- **THEN** three chapter-summary calls are made in order, the second and third each carrying the summary of the part before, and the third call's sentences are kept
-
-### Requirement: Check a chapter summary by code before it is kept
-
-WHEN a chapter-summary reply arrives, the system SHALL cut it to at most three whole sentences, ask once more for a sentence that holds a letter outside the target alphabet or a source-only function word and drop that sentence if the second answer has it too, and drop a sentence that names a map entry the chapter does not hold; no rendering SHALL ever be learned from a summary.
-
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#rolling-summary`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: a summary rides into every later call, so a source-language word or an invented event in it would spread; code checks it as it checks a translation.
-
-#### Scenario: A fourth sentence is cut
-
-- **WHEN** a chapter-summary reply holds four sentences
-- **THEN** only the first three are kept
-
-#### Scenario: A source-language word is asked again, then dropped
-
-- **WHEN** a ru→uk summary's second sentence holds `что`, and the second answer's does too
-- **THEN** the second sentence is dropped and the others are kept
-
-#### Scenario: A name from elsewhere is dropped
-
-- **WHEN** a summary of chapter 2 names `Глафіра`, the target of an entry that never occurs in chapter 2
-- **THEN** that sentence is dropped
-
-### Requirement: Leave a chapter without a summary when its call fails
-
-IF a chapter-summary call fails or is answered with `ErrorCode.contextWindow`, THEN the system SHALL keep no summary for that chapter, write one WARN line naming the chapter, and go on with the next batch.
-
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#rolling-summary`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: a missing summary only means later calls get one fewer; it is never a reason to stop a book. A later Continue tries it once more (the `resume` capability).
-
-#### Scenario: A failed summary does not stop the run
-
-- **WHEN** the chapter-summary call for chapter 4 is answered with `ErrorCode.contextWindow`
-- **THEN** chapter 4 has no summary, one WARN line names chapter 4, and the first batch of chapter 5 is drafted
-
-### Requirement: Give later windows the summaries of all earlier chapters
-
-WHEN a draft, repair or proofread call is built for a segment, the system SHALL carry, under `[Earlier chapters]`, the kept summaries of every finished chapter before the segment's chapter, oldest first, keeping the most recent ones when their share of the prompt runs out; a call in the first chapter, or before any earlier chapter has a summary, SHALL carry none.
-
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#context-package`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: the model forgets earlier chapters, so who did what reaches every later call in a few sentences per chapter; when there are too many for a small model's prompt, the latest chapters matter most.
-
-#### Scenario: Chapter 3 sees chapters 1 and 2
-
-- **WHEN** a draft in chapter 3 is built and chapters 1 and 2 have summaries
-- **THEN** it carries chapter 1's summary and then chapter 2's under `[Earlier chapters]`
-
-#### Scenario: The oldest summaries go first when room runs out
-
-- **WHEN** a small model drafts in chapter 30 and the 29 earlier summaries exceed the tier's share
-- **THEN** the call carries the most recent summaries that fit, chapter 29's always among them
-
-#### Scenario: The first chapter has none
-
-- **WHEN** a draft in chapter 1 is built
-- **THEN** it carries no `[Earlier chapters]` part
-
-### Requirement: Apply a renamed pinned or locked target to the kept chapter summaries
-
-WHEN the person changes the target of a pinned or locked entry, the system SHALL replace the old target in the kept chapter summaries the same way the term sweep replaces it in decided text, with no model call.
-
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#rolling-summary`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: a summary that still spelled a name the old way would teach later calls the old spelling.
-
-#### Scenario: A renamed name in a summary
-
-- **WHEN** chapter 1's summary holds `Алєксєй` and the person changes the locked target of `Алексей` to `Олексій`
-- **THEN** chapter 1's summary holds `Олексій` and no model call was made
-
-### Requirement: Show who was recently present in a code-built card
-
-The system SHALL add to every draft, repair and proofread call, at every dial and with no model call, a recently-present card naming the chapter, the position in it, and the map characters and places seen shortly before the window in the same chapter but not in the window, most recent first and up to the card's fixed size, with the narrator line when the chapter is told in the first person; at a chapter start the card SHALL be left out.
-
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#context-package`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: a pronoun in the passage often points at someone named a few paragraphs earlier, so the call is told who was just on stage and with which gender, at no cost.
-
-#### Scenario: A character from a few paragraphs back
-
-- **WHEN** `Глафира` appeared in paragraphs 7 to 9 of chapter 2 and the window starts at paragraph 13
-- **THEN** the call carries `Scene so far: Chapter 2, after paragraph 12. Recently present, not in this passage: Глафира → Глафіра (female).`
-
-#### Scenario: At most five, from the last twelve paragraphs
-
-- **WHEN** seven characters appeared in chapter 2 before the window and two of them only more than twelve paragraphs before it
-- **THEN** the card names the five seen most recently
-
-#### Scenario: Empty at a chapter start
-
-- **WHEN** the window starts at the first paragraph of a chapter
-- **THEN** the call carries no recently-present card
-
 ### Requirement: Run the Proofread stage after the last chunk at every dial
 
 WHEN the last chunk of a run is committed, the system SHALL start the Proofread stage at every dial: it SHALL first sweep changed renderings through the decided text by code, then infer an unstated narrator's gender, then settle the deferrals whose fact has arrived and build the mark list by code, then read the windows the dial asks for; the final audit SHALL have run when the Translate stage ended, before the mark list is built, and SHALL NOT run again in this stage.
 
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#phase-d-backward-revision`, `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#deferred-resolution`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: Max's backward revision and the export's last check are replaced by one stage inside every run; what costs nothing (the sweep, the deferrals checked by code, the mark list, the audit) runs at every dial, and only reading windows with the model depends on the dial. The audit's doubts are audit marks the mark list reads, so the audit runs first; every change the stage makes passes the never-worse gate, so it needs no second audit.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: Max's backward revision and the export's last check are replaced by one stage inside every run; what costs nothing (the sweep, the deferrals checked by code, the mark list, the audit) runs at every dial, and only reading windows with the model depends on the dial. The audit's doubts are audit marks the mark list reads, so the audit runs first; every change the stage makes passes the never-worse gate, so it needs no second audit.
 
 #### Scenario: The stage's order
 
@@ -2795,9 +2468,9 @@ WHEN the last chunk of a run is committed, the system SHALL start the Proofread 
 
 ### Requirement: Build the proofread mark list by code
 
-WHEN the Proofread stage starts, the system SHALL read every decided story segment and list, each with its reasons named, the marked ones — FLAGGED, ACCEPTED with a proofread mark, or holding a deferral whose fact has arrived — and the doubtful ones: audit marks (NOTE findings and audit doubts), a map name whose target forms are missing from its target, one source given different targets, a recurring term rendered otherwise, and gender endings against an enforced gender.
+WHEN the Proofread stage starts, the system SHALL read every decided story segment and list, each with its reasons named, only the segments that hold a defect a reader of the book would see: a FLAGGED segment, an ACCEPTED segment with a proofread mark, a segment holding a deferral whose fact has arrived, and the segments named by "List a segment whose checks, names or gender show a defect".
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#deferred-resolution`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a model asked to "improve" a paragraph with no named defect changes little or the wrong thing, so code first finds what may be wrong and says why.
+**Source**: `design.md#d16--titles-are-glossary-rows`, `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: 107 of the 129 paragraphs the Proofread stage read in the traced run were sent only because code had already normalised an apostrophe or an ellipsis (59) or because a common word was not written as a list said (48); none of them was changed for the better, and 46 of 67 windows held nothing else (242 s of 382 s). A paragraph is read again only when something in it is wrong for a reader.
 
 #### Scenario: A negation doubt is listed
 
@@ -2806,14 +2479,34 @@ WHEN the Proofread stage starts, the system SHALL read every decided story segme
 
 #### Scenario: A missing name form is listed
 
-- **WHEN** the source of `ch04.md:8` names `Ивар` and its target holds none of the forms of `Івар`
+- **WHEN** the source of `ch04.md:8` names `Ивар`, whose pinned target is `Івар`, and its target holds none of the forms of `Івар`
 - **THEN** the list holds `ch04.md:8` as doubtful with that reason
+
+#### Scenario: A paragraph that only had its typography normalised is not listed
+
+- **WHEN** `ch05.md:3` is ACCEPTED and its only finding is the low `normalised` finding saying that one apostrophe and one ellipsis were changed
+- **THEN** the list does not hold `ch05.md:3` and no proofread call reads it as a focus
+
+#### Scenario: A paragraph whose formatting mark was put back is not listed
+
+- **WHEN** `ch05.md:4` is ACCEPTED and its only finding is the low `placeholder` finding "Markup auto-restored"
+- **THEN** the list does not hold `ch05.md:4`
+
+#### Scenario: A common word written another way is not listed
+
+- **WHEN** the book writes `door` as `двері` in 40 paragraphs and `ch06.md:2` writes it as `брама`
+- **THEN** the list does not hold `ch06.md:2` for that reason
+
+#### Scenario: A dropped title is not listed
+
+- **WHEN** the source of `ch04.md:9` reads `Mr Hale nodded.`, the title row `Mr` is pinned as `пан`, and the accepted target `Гейл кивнув.` holds a form of `Гейл` and no form of `пан`
+- **THEN** the list does not hold `ch04.md:9` for a missing name form
 
 ### Requirement: Make no model call in the Proofread stage at Fast
 
 WHERE the dial is Fast, the Proofread stage SHALL make no model call: every entry of its mark list SHALL go to the review desk with its reasons, and deferrals SHALL be settled by code only.
 
-**Source**: `design.md#d2--the-runs-three-stages-and-the-quality-dial`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the owner's decision that Fast is a draft plus free checks that mark what they find; the person reads the marks on the desk.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the owner's decision that Fast is a draft plus free checks that mark what they find; the person reads the marks on the desk.
 
 #### Scenario: Fast marks go to the desk
 
@@ -2824,7 +2517,7 @@ WHERE the dial is Fast, the Proofread stage SHALL make no model call: every entr
 
 WHERE the dial is Balanced or Max, the Proofread stage SHALL read the marked and doubtful segments in reading order in windows — marks with at most one unmarked paragraph between them merged, up to the model profile's batch size, with one read-only neighbour on each side — making one proofread call per window that asks the model to correct only what is wrong and to change as little as it can.
 
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#self-heal`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the owner's decision that the last pass edits only what is wrong; a fresh draft would rewrite text that was already right.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the owner's decision that the last pass edits only what is wrong; a fresh draft would rewrite text that was already right.
 
 #### Scenario: One mark, one window
 
@@ -2840,7 +2533,7 @@ WHERE the dial is Balanced or Max, the Proofread stage SHALL read the marked and
 
 A proofread call SHALL carry the same system part as the run's drafts, byte for byte, and SHALL put in its last user message the target language's minimal-edit instruction — from that language's file, or an English default for a target without one — with each focus segment's source, current translation and reasons, and each neighbour's source and translation marked read-only.
 
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#backward-revision-consistency`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the proofread call knows the book exactly as the drafts did, and is told in the target language what a proofreader of that language looks for.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the proofread call knows the book exactly as the drafts did, and is told in the target language what a proofreader of that language looks for.
 
 #### Scenario: A Ukrainian proofread instruction
 
@@ -2852,32 +2545,11 @@ A proofread call SHALL carry the same system part as the run's drafts, byte for 
 - **WHEN** an en→ja proofread call is built and the `ja` file holds no proofread instruction
 - **THEN** the call carries the English default instruction
 
-### Requirement: Read a proofread reply as unchanged or as the changed items only
-
-WHEN a proofread reply arrives, the system SHALL read `{"unchanged":true}` as no change for every focus segment and `{"items":[…]}` as changes, SHALL drop an item whose id is not a focus id or whose text equals the current one, and SHALL treat a focus id the reply leaves out as unchanged, never as a failure.
-
-**Source**: `docs/spec_baseline/specification/01_Product/12_PROMPT_CATALOG.md#output-contract`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a small model often drops an id from a long reply, and a proofreader that finds nothing wrong should be able to say so in one word; echoing the paragraph unchanged costs nothing either.
-
-#### Scenario: Unchanged
-
-- **WHEN** the reply to the window of `ch02.md:14` is `{"unchanged":true}`
-- **THEN** `ch02.md:14` keeps its text and gets the verdict unchanged
-
-#### Scenario: A missing focus id is unchanged
-
-- **WHEN** a window's focus is `ch06.xhtml:20` and `ch06.xhtml:21` and the reply holds only an item for `ch06.xhtml:20`
-- **THEN** `ch06.xhtml:21` gets the verdict unchanged and the run goes on
-
-#### Scenario: A neighbour's item is dropped
-
-- **WHEN** the reply holds an item for the read-only neighbour `ch06.xhtml:19`
-- **THEN** that item is dropped and `ch06.xhtml:19` keeps its text
-
 ### Requirement: Keep a proofread rewrite only when the never-worse gate keeps it
 
 WHEN a proofread rewrite is read, the system SHALL replace the segment's text, set it REVISED and give it the verdict kept only when the rewrite passes the hard gates and the never-worse gate (the `quality-gates` capability) and, for a FLAGGED segment, clears every blocking finding; a FLAGGED segment's kept rewrite that leaves one SHALL be stored as a proposal, the segment staying FLAGGED; otherwise the text and marks SHALL stay, with the verdict rejected and the gate's reason.
 
-**Source**: `design.md#d14--the-never-worse-gate`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the owner's decision that the last pass may only make text better; a rewrite that adds a source-language word or puts a name in a form the book never uses is turned down and the person sees why. A flagged segment is accepted by a rewrite only when nothing blocking is left, so the stage never lets a blocked text through; a better but still blocked rewrite waits on the review desk.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d14--the-never-worse-gate`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the owner's decision that the last pass may only make text better; a rewrite that adds a source-language word or puts a name in a form the book never uses is turned down and the person sees why. A flagged segment is accepted by a rewrite only when nothing blocking is left, so the stage never lets a blocked text through; a better but still blocked rewrite waits on the review desk.
 
 #### Scenario: A negation put back is kept
 
@@ -2903,7 +2575,7 @@ WHEN a proofread rewrite is read, the system SHALL replace the segment's text, s
 
 The Proofread stage SHALL neither mark nor rewrite a segment whose machine text the person has reviewed — accepted it, reverted to it, or undone a proofread rewrite of it — and SHALL show such a segment to a window only as a read-only neighbour; in Max's whole-book round such a segment ends a window. A segment holding the person's own edit SHALL stay readable, a rewrite of it only ever a proposal.
 
-**Source**: `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, the owner's decision of the group-13 review. In plain words: once the person has looked at a paragraph and decided, the next Continue must not silently change it again — an Undo proofread would otherwise be undone by the next run; the paragraph still helps its neighbours as context. The person's own edit is never changed silently anyway: a rewrite of it waits as a proposal.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, the owner's decision of the group-13 review. In plain words: once the person has looked at a paragraph and decided, the next Continue must not silently change it again — an Undo proofread would otherwise be undone by the next run; the paragraph still helps its neighbours as context. The person's own edit is never changed silently anyway: a rewrite of it waits as a proposal.
 
 #### Scenario: An undone rewrite is not made again
 
@@ -2919,7 +2591,7 @@ The Proofread stage SHALL neither mark nor rewrite a segment whose machine text 
 
 IF a proofread rewrite that the never-worse gate would keep concerns a segment the person edited, THEN the system SHALL leave the person's text unchanged and store the rewrite as a proposal, with the verdict proposed.
 
-**Source**: FR-REVIEW-10, the rule that the person's edits are protected from every later pass (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-review`), `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: nothing the program does after a draft ever overwrites what the person wrote by hand; it may only suggest.
+**Source**: FR-REVIEW-10, the rule that the person's edits are protected from every later pass, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: nothing the program does after a draft ever overwrites what the person wrote by hand; it may only suggest.
 
 #### Scenario: The person's text stays
 
@@ -2933,9 +2605,9 @@ IF a proofread rewrite that the never-worse gate would keep concerns a segment t
 
 ### Requirement: Re-read every story paragraph at Max in a second round
 
-WHERE the dial is Max, after the marked windows are done the Proofread stage SHALL read every story paragraph again, for every model, in consecutive windows of at most the model profile's batch size, asking for a minimal edit for consistency with the map, the earlier chapters and the neighbours, for correctness of meaning and for word choice; a mark still open SHALL ride along as a reason.
+WHERE the dial is Max, after the marked windows are done the Proofread stage SHALL read every story paragraph again, for every model, in consecutive windows of at most the model profile's batch size, asking for a minimal edit for consistency with the map and the neighbours, for correctness of meaning and for word choice; a mark still open SHALL ride along as a reason.
 
-**Source**: `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#quality-dial-mapping`, `design.md#d2--the-runs-three-stages-and-the-quality-dial`. In plain words: the owner's decision that Max always re-reads the whole book, whatever the model; untranslated content words that no code check can see are found only by a model reading every paragraph.
+**Source**: `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`, `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`. In plain words: Max still reads the whole book again, whatever the model. Its reply is now a list of edits like every proofread reply, and its instruction no longer names earlier chapters, because no chapter summary is sent.
 
 #### Scenario: Every paragraph is read in round 2
 
@@ -2944,14 +2616,14 @@ WHERE the dial is Max, after the marked windows are done the Proofread stage SHA
 
 #### Scenario: A clean paragraph comes back unchanged
 
-- **WHEN** round 2 reads `ch05.xhtml:40`, which holds no mark, and the model answers `{"unchanged":true}`
+- **WHEN** round 2 reads `ch05.xhtml:40`, which holds no mark, and the model answers `{"edits":[]}`
 - **THEN** `ch05.xhtml:40` keeps its text
 
 ### Requirement: Proofread with the run's own model
 
 The Proofread stage SHALL send every proofread call to the model that drafted the run, through the same single-flight gate, and SHALL offer no other model for it.
 
-**Source**: `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a second model would need loading and memory a local machine may not have; the owner's decision is that every dial means the same for every model, with no second "proofread with" model.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a second model would need loading and memory a local machine may not have; the owner's decision is that every dial means the same for every model, with no second "proofread with" model.
 
 #### Scenario: One model for the run
 
@@ -2962,7 +2634,7 @@ The Proofread stage SHALL send every proofread call to the model that drafted th
 
 The system SHALL compute a proofread window's fingerprint from its focus segments' sources, current targets and mark reasons, its neighbours' targets, the map lines its texts name, the narrator's person and gender, the proofread prompt's version and the round, so that a change of any of these gives a new fingerprint and an unchanged window gives the same one.
 
-**Source**: `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a later Continue reads again only the windows whose text, names, marks, narrator or prompt changed (the `resume` capability), and Max's whole-book round is never mistaken for its first round. The fingerprint is taken with no planner, so the stored project's Continue line counts windows by the very fingerprint the run compares.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a later Continue reads again only the windows whose text, names, marks, narrator or prompt changed (the `resume` capability), and Max's whole-book round is never mistaken for its first round. The fingerprint is taken with no planner, so the stored project's Continue line counts windows by the very fingerprint the run compares.
 
 #### Scenario: A changed name changes the fingerprint
 
@@ -2988,7 +2660,7 @@ The system SHALL compute a proofread window's fingerprint from its focus segment
 
 WHEN the Proofread stage starts, the system SHALL replace by code the previous target of each changed entry in the decided segments holding a term deferral for it — whole-word for a locked entry, through its generated forms for a pinned one — never for a suggested entry, storing a proposal for a segment the person edited; a swept FLAGGED segment SHALL become REVISED when its only finding was a `glossary` finding about that entry, and else stay FLAGGED.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#deferred-resolution`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: a name the person respelled is fixed everywhere it was already written, at every dial, without asking the model; a pinned name declines, so every declined form is replaced, while a mere suggestion was never binding and is left alone. A swept ACCEPTED segment stays ACCEPTED; a flagged one is cleared only when the old spelling was its one problem.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: a name the person respelled is fixed everywhere it was already written, at every dial, without asking the model; a pinned name declines, so every declined form is replaced, while a mere suggestion was never binding and is left alone. A swept ACCEPTED segment stays ACCEPTED; a flagged one is cleared only when the old spelling was its one problem.
 
 #### Scenario: A locked name is swept
 
@@ -3019,7 +2691,7 @@ WHEN the Proofread stage starts, the system SHALL replace by code the previous t
 
 WHEN a segment is decided that names a glossary character with no gender value of any origin, the system SHALL record on it a deferral waiting on that character's gender; a likely value or a rule value SHALL NOT create one.
 
-**Source**: FR-ALGO-10, the requirement to keep a register of what a later fact may change (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`), `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#deferred-resolution`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the model always gives its most probable gender now, so almost no character has none; a likely value is a hint, and waiting on it would fill the register with segments nothing will ever settle.
+**Source**: FR-ALGO-10, the requirement to keep a register of what a later fact may change, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the model always gives its most probable gender now, so almost no character has none; a likely value is a hint, and waiting on it would fill the register with segments nothing will ever settle.
 
 #### Scenario: No gender at all waits
 
@@ -3035,7 +2707,7 @@ WHEN a segment is decided that names a glossary character with no gender value o
 
 WHEN the person changes the target of an entry that is pinned or locked after the change and had a non-empty target before it, the system SHALL record, for each decided segment whose target holds the previous target or one of its forms, one term deferral per changed entry; a change to a suggested entry SHALL record nothing.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#deferred-resolution`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: the term sweep needs to know which decided segments hold the old spelling; a suggestion was only ever a hint, so changing it changes nothing already written.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the term sweep needs to know which decided segments hold the old spelling; a suggestion was only ever a hint, so changing it changes nothing already written.
 
 #### Scenario: Two changed terms give two deferrals
 
@@ -3051,7 +2723,7 @@ WHEN the person changes the target of an entry that is pinned or locked after th
 
 WHEN the Proofread stage starts, the system SHALL check by code, at every dial, each deferral whose fact has arrived — a gender now known or changed, a narrator gender now stated or inferred — resolving it with no model call when the gender check finds no mismatch in its segment, and otherwise listing its segment as marked with the reason, such as `gender now known: Корін Ешбі — male`.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/05_PIPELINE_ENGINE.md#deferred-resolution`, `design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`. In plain words: most segments that wait on a gender hold no verb that agrees with it, so code settles them for free; only a real mismatch costs a proofread window at Balanced and Max, or a line in the review desk's "Worth a second look" at Fast. A deferral for a gender that changed or was confirmed after segments were decided is recorded as the `glossary` capability's "Register a gender-changed deferral when an enforced gender arrives" says; this requirement settles it.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: most segments that wait on a gender hold no verb that agrees with it, so code settles them for free; only a real mismatch costs a proofread window at Balanced and Max, or a line in the review desk's "Worth a second look" at Fast. A deferral for a gender that changed or was confirmed after segments were decided is recorded as the `glossary` capability's "Register a gender-changed deferral when an enforced gender arrives" says; this requirement settles it.
 
 #### Scenario: No agreeing verb, no call
 
@@ -3070,21 +2742,21 @@ WHEN the Proofread stage starts, the system SHALL check by code, at every dial, 
 
 ### Requirement: Log the run's start decisions as counts and choices only
 
-WHEN a run starts, the system SHALL write to the run log, at INFO, the model profile it resolved, the server facts it read and the names pass counts, as counts and choices only — never a name, a rendering or any book text.
+WHEN a run starts, the system SHALL write to the run log, at INFO, the model profile it resolved, the server facts it read, the quality when it was chosen by the model's size, each Prepare step as run, skipped or failed, and the names pass counts, as counts and choices only — never a name, a rendering or any book text.
 
-**Source**: `docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-23-slf4j-logback`, `docs/spec_baseline/specification/03_NonFunctional/03_PRIVACY_AND_OFFLINE.md#outbound-scope`, `design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`. In plain words: the always-on run log is the one file an installed app keeps for every launch, so it must explain a night's run — which model handling was chosen and why — without holding a word of the book.
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d21--defaults-instead-of-questions`. In plain words: the always-on run log is the one file an installed app keeps for every launch, so it must explain a night's run — which model handling was chosen and why — without holding a word of the book. The Prepare steps and the quality chosen by size are decisions of the start, so they are logged with it; no gender has the origin rule and no recurring-term count exists.
 
 #### Scenario: The start lines
 
 - **WHEN** a run starts on `gemma4:e4b-mlx` served by Ollama
-- **THEN** the run log holds the profile line the `inference` capability's "Write the model profile chosen for a run to the run log" defines, and `names pass entries=37 forms=58 book=12 rule=9 likely=6 noGender=10 rejected=3`
+- **THEN** the run log holds the profile line the `inference` capability's "Write the model profile chosen for a run to the run log" defines, `quality=FAST byModel=true tier=SMALL`, `prepare brief=run names=run`, and `names pass entries=37 forms=58 book=12 likely=6 noGender=19 rejected=3`
 - **AND** none of its lines holds a glossary name, a target or a sentence of the book
 
 ### Requirement: Name the reason of every failed, retried or flagged call in its WARN line
 
 WHEN BookLoom writes a WARN line for a retried, abandoned or refused call, or for a flagged step, the line SHALL carry `reason=<token>` with the reason the error catalogue gave the failure (the `llm-provider` capability), built from typed values only.
 
-**Source**: `docs/spec_baseline/specification/02_Architecture/04_LLM_INTEGRATION.md#http-error-mapping`, `design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`. In plain words: one misread error once paused a run for 43 minutes; a reason in every warning says at a glance why a call failed, and is built so that no reply body or secret can leak into it.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`, `docs/README.md#retired-specification-ids`. In plain words: one misread error once paused a run for 43 minutes; a reason in every warning says at a glance why a call failed, and is built so that no reply body or secret can leak into it.
 
 #### Scenario: A WARN line names its reason
 
@@ -3093,13 +2765,13 @@ WHEN BookLoom writes a WARN line for a retried, abandoned or refused call, or fo
 
 ### Requirement: Count every call of the run by kind, the Proofread stage included
 
-WHEN a run writes its summary line, the by-kind call totals SHALL count every model call the run made — drafts, format re-asks, repairs, chapter summaries and proofread calls — from what each call reported, with the cached prompt tokens and the source characters per kind, leaving out a figure a call did not report rather than counting it as zero.
+WHEN a run writes its summary line, the by-kind call totals SHALL count every model call the run made — drafts, format re-asks, repairs and proofread calls — from what each call reported, with the cached prompt tokens and the source characters per kind, leaving out a figure a call did not report rather than counting it as zero.
 
-**Source**: `design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`, `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#progress-counting`. In plain words: the cost of each part of a run must be measurable, so the speed of a stage can be reported and compared; a server that reports no cached tokens must not look as if it cached none.
+**Source**: `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: the cost of each part of a run must be measurable, which is how this change's saving is checked against the baseline. The kinds counted are drafts, format re-asks, repairs and proofread calls; chapter summaries are no longer made.
 
 #### Scenario: Proofread calls are counted
 
-- **WHEN** a Balanced run makes 300 drafts, 40 repairs, 12 chapter summaries and 55 proofread calls
+- **WHEN** a Balanced run makes 300 drafts, 40 repairs and 55 proofread calls
 - **THEN** its summary line counts 55 calls of kind proofread with their tokens and times
 
 #### Scenario: A missing figure is not a zero
@@ -3111,7 +2783,7 @@ WHEN a run writes its summary line, the by-kind call totals SHALL count every mo
 
 WHEN the names pass, a brief suggestion or an export ends, the system SHALL write one INFO line that starts `prep summary byKind[` and lists each call kind it used with its count of calls.
 
-**Source**: `design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`. In plain words: the names pass and the brief can take many minutes of model time outside a run, and their cost is reported the same way a run's is; an export makes no model call, and its line says so.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`. In plain words: the names pass and the brief can take many minutes of model time outside a run, and their cost is reported the same way a run's is; an export makes no model call, and its line says so.
 
 #### Scenario: The names pass reports its calls
 
@@ -3123,22 +2795,11 @@ WHEN the names pass, a brief suggestion or an export ends, the system SHALL writ
 - **WHEN** an export ends
 - **THEN** it writes one `prep summary byKind[]` line with no call kind
 
-### Requirement: Log a chapter summary's text at TRACE only
-
-The system SHALL write a chapter summary's text to the log only at TRACE, never at DEBUG or above and never to the run log.
-
-**Source**: `docs/spec_baseline/specification/03_NonFunctional/03_PRIVACY_AND_OFFLINE.md#outbound-scope`, `design.md#d10--chapter-summaries-and-the-recently-present-card`. In plain words: a summary is book text, and book text stays out of every log a person may share without raising the level on purpose.
-
-#### Scenario: The summary text stays at TRACE
-
-- **WHEN** chapter 1's summary is kept and the log level is INFO
-- **THEN** no log line holds `Оповідачка вирушає з села до перевалу`
-
 ### Requirement: Accept only valid suggested names from the command line's names review
 
 WHEN the command line runs with `--review-names`, the system SHALL accept the suggested targets through the glossary's validated Accept all (the `glossary` capability), and its `names: …` line SHALL give the number of rows accepted and the number rejected.
 
-**Source**: `docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-algo`, `design.md#d3--the-book-map-lemma-entries-origin-target-state`. In plain words: the command line is the headless proof tool and must behave as the window does; a suggestion in an oblique form or with a letter of another alphabet is turned down there too, and the person sees how many.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d3--the-book-map-lemma-entries-origin-target-state`, `docs/README.md#retired-specification-ids`. In plain words: the command line is the headless proof tool and must behave as the window does; a suggestion in an oblique form or with a letter of another alphabet is turned down there too, and the person sees how many.
 
 #### Scenario: Three rows rejected
 
@@ -3149,9 +2810,899 @@ WHEN the command line runs with `--review-names`, the system SHALL accept the su
 
 WHERE `--report <file>` is given, the JSON report SHALL give the time spent in each of the Prepare, Translate and Proofread stages and the model calls of each call kind.
 
-**Source**: `design.md#d2--the-runs-three-stages-and-the-quality-dial`, `design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`. In plain words: a run measured from the command line must show where its time went now that the run has a Proofread stage.
+**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d18--error-catalogue-by-meaning-and-the-call-ledger`. In plain words: a run measured from the command line must show where its time went now that the run has a Proofread stage.
 
 #### Scenario: A Fast run's report
 
 - **WHEN** a Fast run is translated with `--report run.json`
 - **THEN** `run.json` gives the times of Prepare, Translate and Proofread, and no proofread call
+
+### Requirement: Take the last entry of a batch reply that ends inside white space
+
+IF a batch reply is not valid JSON as a whole and the target string of its last entry is closed and followed only by white space up to the end of the reply, THEN the system SHALL read that entry as complete, cut the reply's own closing brackets from the end of its target, and validate it like every other entry, with no model call.
+
+**Source**: `research/review-digest.md#f4--replies-run-away-and-the-cause-is-known`, `research/review-digest.md#reply-format-and-runaway-replay`. In plain words: when the last paragraph of a batch ends in a closing quote mark after `?` or `!`, a small model sometimes writes the closing brackets inside the text and then fills the rest of the reply with white space. The translation is complete; only the wrapper is broken. Reading it saves the paragraph and the extra call that drafted it again alone (3 of 3 cases in the traced run).
+
+#### Scenario: A runaway reply keeps its last item
+
+- **WHEN** a batch of the items `1` and `2` is answered with `{"items":[{"id":"1","target":"Він пішов."},{"id":"2","target":"«Хто там?»}]}"` followed by 70 line feeds, cut off by length
+- **THEN** item `1` is read as `Він пішов.` and item `2` as `«Хто там?»`
+- **AND** no single draft is made for item `2`
+
+#### Scenario: An entry whose text never closes is still missing
+
+- **WHEN** a batch of the items `1` and `2` is answered with `{"items":[{"id":"1","target":"Він пішов."},{"id":"2","target":"«Хто та`, cut off by length
+- **THEN** item `1` is read and item `2` is missing and gets its own draft
+
+#### Scenario: Text after the closed string is not white space
+
+- **WHEN** the last entry's target string is closed and followed by `, "note": "x` up to the end of the reply
+- **THEN** the entry is not read as complete
+
+### Requirement: Ask once more for a single draft that was cut off
+
+IF the reply to a segment's single draft ends cut off by length, holds text and gives no complete entry ("Take the last entry of a batch reply that ends inside white space"), THEN the system SHALL send that draft once more with another sampling seed and twice the output cap, never above half of the run's window, and SHALL make no second such retry; a cut batch reply, a cut repair reply and a cut proofread reply SHALL get no retry of this kind.
+
+**Source**: `research/review-digest.md#f3--the-output-cap-cuts-replies-and-a-cut-single-draft-is-not-retried`, `research/review-digest.md#f4--replies-run-away-and-the-cause-is-known`. In plain words: a reply that hit the output limit is most often a reply that ran away, not a long translation, so the same request with another seed usually ends normally. Before this change such a paragraph was flagged at once and exported in the source language. A cut batch already has its own path: the items it lost are drafted alone.
+
+#### Scenario: A cut draft is answered on the retry
+
+- **WHEN** a Fast run drafts the TXT paragraph `He opened the old door.` alone with an output cap of 128 tokens, the first reply is `{"items":[{"id":"1","target":"Він відчинив ста` cut off by length, and the second reply is `{"items":[{"id":"1","target":"Він відчинив старі двері."}]}` with a normal finish
+- **THEN** the second request carries the seed 8191 and an output cap of 256 tokens
+- **AND** the segment is ACCEPTED after exactly 2 model calls
+
+#### Scenario: A second cut reply flags the segment
+
+- **WHEN** the reply to the retry is cut off by length too
+- **THEN** the segment is FLAGGED with `ErrorCode.validation` after exactly 2 model calls and the next segment is sent
+
+#### Scenario: A runaway single draft needs no retry
+
+- **WHEN** the reply to a single draft is `{"items":[{"id":"1","target":"«Хто там?»}]}"` followed by 60 line feeds, cut off by length
+- **THEN** the target `«Хто там?»` is taken and no second request is sent
+
+#### Scenario: The retry cap stays within the window
+
+- **WHEN** the run's window is 4,096 tokens and the cut draft's cap was 1,500 tokens
+- **THEN** the retry's cap is 2,048 tokens
+
+### Requirement: Draft once more a segment that ended with no translation
+
+WHEN the last pending segment of a run is decided, the system SHALL, before the consistency pass, make one more single draft, with a seed no earlier request for that segment used, for each FLAGGED segment that holds no machine translation, was neither edited nor reviewed by the person and had no such draft before, in reading order, and SHALL decide it by a first draft's checks and acceptance rule, with no repair call.
+
+**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `research/review-digest.md#f3b--a-paragraph-with-no-accepted-target-is-exported-in-the-source-language`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: a paragraph that ends a run with no translation is written in the source language, and a whole novel leaves 1 to 24 of them. One more draft costs 5 to 24 calls per novel. A replay of the recorded cases recovered 17 of 18 (the first design anchor); a segment still left with no translation stays FLAGGED and is counted and named before export (the second anchor). Its seed is not the retry seed 8191, which the cut-off retry and the example-copy re-ask may already have used on the same request. It is made once per paragraph, so a paragraph the model cannot translate does not cost a call on every Continue. Which text is kept when the last draft is not accepted is the `quality-gates` capability's "Keep the last draft of a segment with no translation when it is a translation".
+
+#### Scenario: The last draft is accepted
+
+- **WHEN** a Balanced run of a 40-segment Markdown book has decided all segments, `ch03.md:7` is FLAGGED with no machine translation because its draft and its repair both lost a sentence, and the last draft `Вона зачинила вікно. Потім сіла.` passes every check
+- **THEN** `ch03.md:7` is ACCEPTED with that text after exactly 1 more model call, before the final audit runs
+
+#### Scenario: A segment the person edited gets no last draft
+
+- **WHEN** `ch03.md:9` is FLAGGED with no machine translation and holds the person's edit `Він мовчав.`
+- **THEN** no last draft is made for `ch03.md:9`
+
+#### Scenario: A book with nothing missing makes no extra call
+
+- **WHEN** every FLAGGED segment of the run holds a machine translation
+- **THEN** the Translate stage ends with no further model call
+
+#### Scenario: The last draft does not repeat the retry's seed
+
+- **WHEN** the single draft of `ch03.md:7` was cut off and sent again with the seed 8191, the retry was refused, and the last draft of `ch03.md:7` is made
+- **THEN** the last draft's request carries a seed other than 8191 and other than the first draft's
+
+### Requirement: Make the last draft of a segment once and store it before the Proofread stage
+
+The system SHALL record on a segment that its last draft was made, whatever the draft's outcome, SHALL never make a second one for it in any later run, and SHALL commit the decisions of a run's last drafts together before the Proofread stage starts. It SHALL store no last draft for a segment the person edited, reviewed or skipped while the draft was being made, and SHALL count a last draft in the run's totals only by moving its segment from flagged to accepted.
+
+**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`. In plain words: a paragraph the model cannot translate must not cost one more call on every Continue, and the audit and the Proofread stage must read the text the last drafts left. A run stopped half-way through them keeps what it decided, and the next run makes only the ones still missing.
+
+#### Scenario: The last draft is made once
+
+- **WHEN** the last draft of `ch03.md:7` is refused too, the run completes, and the person chooses Continue translation
+- **THEN** the new run makes no draft call for `ch03.md:7`
+
+#### Scenario: An edit saved while the last draft is being made is kept
+
+- **WHEN** the run pauses on a provider error during the last draft of `ch03.md:7`, the person saves the edit `Він мовчав.` for it, and the run resumes and decides the draft
+- **THEN** `ch03.md:7` keeps `Він мовчав.` and no last draft is stored for it
+
+#### Scenario: A last draft is not counted twice
+
+- **WHEN** a run flags 2 segments, and the last draft of one is accepted while the other stays FLAGGED
+- **THEN** the run's record counts that segment accepted and 1 segment flagged
+
+#### Scenario: A stop during the last drafts keeps the rest for the next run
+
+- **WHEN** 5 segments wait for a last draft and the run is stopped after the second one is decided
+- **THEN** the 2 decisions are stored, the run ends Cancelled, and the other 3 segments still wait for their last draft
+
+#### Scenario: The Proofread stage reads the text a last draft left
+
+- **WHEN** the last draft of `ch03.md:7` is accepted with a REPAIR-level `terminal-mark` finding
+- **THEN** the mark list of the same run holds `ch03.md:7`
+
+### Requirement: Judge each edit of a proofread reply on its own
+
+WHEN a proofread reply holds several edits for one segment, the system SHALL apply them one at a time in the reply's order, each to the text as the kept edits before it left it, and SHALL keep or refuse each edit by "Keep a proofread rewrite only when the never-worse gate keeps it" on its own, so that a refused edit never discards a kept one.
+
+**Source**: `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`. In plain words: when the model rewrote a whole paragraph, one bad change threw away the good ones with it (60 of 63 changed items were refused). An edit is a few words, so each can be judged alone and a real fix survives a neighbour that is refused.
+
+#### Scenario: One edit is kept and one refused
+
+- **WHEN** the reply for `ch04.md:8` (`Івар взял ключ і вийшов. Він не обернулся.`) holds the edits `взял` → `взяв` and `Він не обернулся.` → `Він обернувся.`, and the second one loses a negation the source holds
+- **THEN** the stored text is `Івар взяв ключ і вийшов. Він не обернулся.`, the segment's verdict is kept, and a WARN line names the second edit refused with the gate's veto
+
+#### Scenario: An edit whose words an earlier kept edit removed is dropped
+
+- **WHEN** the current translation of `ch04.md:8` is `Він купив кобылу.` and the reply holds the edits `кобылу` → `кобилу`, kept, and then `кобылу` → `конячку`
+- **THEN** the second edit is dropped, because `кобылу` is no longer in the text, and the stored text is `Він купив кобилу.`
+
+#### Scenario: Edits that cancel out change nothing
+
+- **WHEN** the current translation of `ch04.md:8` is `Він пішов додому довгою дорогою.` and the reply holds the edits `пішов` → `рушив` and `рушив` → `пішов`, both kept
+- **THEN** `ch04.md:8` keeps its text and its status, gets the verdict unchanged, and no revision is stored
+
+### Requirement: Report a run's progress and outcome to every subscriber
+
+WHILE a job runs, the system SHALL notify every subscriber, in order, when a stage starts (Prepare, Translate or Proofread), a model call starts and finishes, a segment starts, is drafted and is decided, a name scan adds entries, a segment is reused from the translation memory, the job pauses or resumes, and the job finishes; every decision and pause SHALL carry a progress snapshot, and a job SHALL end with a successful result that names no file.
+
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: chapter summaries are no longer written (they cost 6.8 % of a run and no effect on the text was measured), so there is no summary event; everything else a subscriber is told stays as it was.
+
+#### Scenario: Events for a three-segment book
+
+- **WHEN** a TXT book with the three segments `One.`, `Two.` and `Three.` and an empty glossary is translated on Fast with no pause points, and the one batch reply is accepted for every segment
+- **THEN** a subscriber receives, in order: Prepare stage started; Translate stage started; a segment-started event for each segment; a draft model-call-started and a model-call-finished event for the batch; for each segment a segment-drafted and a segment-decided event, the decided events having pending counts 2, 1 and 0; Proofread stage started; finished as Completed
+- **AND** no export stage is announced, and no memory-updated event is sent for the glossary or the translation memory
+
+#### Scenario: Section and chunk ride on each decision
+
+- **WHEN** a Balanced run decides a segment in the 41st of the 66 chunks of the 7th of 11 body units
+- **THEN** that decision's snapshot carries section 7 of 11 and chunk 41 of 66
+
+#### Scenario: The auxiliary unit is not a section
+
+- **WHEN** a run over an EPUB of 11 body units, with `Book metadata (title/author)` on, decides the book's title `aux:title`
+- **THEN** that decision's snapshot carries section 11 of 11
+
+#### Scenario: A repaired segment is counted apart
+
+- **WHEN** one segment is accepted after its one repair and two are accepted on their first draft
+- **THEN** the last snapshot counts 2 auto-accepted and 1 repaired-and-accepted
+
+#### Scenario: A second run reports the whole project
+
+- **WHEN** a run over a 12-segment book is stopped after deciding 5 segments, and a second run decides the other 7
+- **THEN** the second run's Completed report counts all 12 segments
+
+#### Scenario: A failed job still returns its report
+
+- **WHEN** pause on error is off and a three-segment job ends Failed because the model answered `ErrorCode.unreachable` for the batch holding the second and third segments
+- **THEN** the result is successful
+- **AND** its report says Failed with `ErrorCode.unreachable`, 3 segments, 1 accepted and 0 flagged, and names no file
+
+#### Scenario: The result carries the counts and the flagged segments
+
+- **WHEN** a job ends
+- **THEN** its result carries the book format, how the job ended (Completed, Cancelled or Failed), the segment, accepted and flagged counts as the project holds them, each flagged segment with its reason — one flagged with a block-level finding left after its one repair reported with `ErrorCode.validation` — and the error when Failed
+
+### Requirement: State the context size and the expected output of every call of a run
+
+The system SHALL plan every model call a run makes — drafts, format re-asks, repairs and proofread calls — within the run's one window ("Size a run's calls from the detected window"), and every draft, repair and proofread call SHALL also state the output it expects: the output allowance of its items.
+
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: chapter summaries are no longer written (they cost 6.8 % of a run and no effect on the text was measured), so the calls a run plans are drafts, format re-asks, repairs and proofread calls. Each still fits the run's one window and says how long an answer it expects.
+
+#### Scenario: A draft to Ollama carries the context size
+
+- **WHEN** a run drafts `Book.md:0` through the provider `ollama` for a model that reports a context length of 32,768
+- **THEN** the request carries `"num_ctx":16384`, the window the `inference` capability decides
+
+#### Scenario: A draft states its output allowance
+
+- **WHEN** a Balanced run drafts `Book.md:0`, whose source display text `He opened the old door.` has 23 characters, from `en` to `uk`
+- **THEN** the draft request states 15 expected output tokens
+
+#### Scenario: The allowance follows length, band and script
+
+- **WHEN** a draft, repair or proofread call is built
+- **THEN** its items' output allowance is estimated from the length of their source display text, the upper bound of the language pair's length band and the target language's script
+
+#### Scenario: A pre-scan call states no expected output
+
+- **WHEN** a run builds a pre-scan call
+- **THEN** it states no expected output and carries its own output cap ("Cap the output of every call at the reserve the context builder computes")
+
+### Requirement: Tag every activity-log entry with one of seven kinds
+
+Every entry the activity log holds SHALL carry one kind from a fixed vocabulary of seven, each shown by its tag, with a status role from the token catalogue, a mark that is not its colour, and text from the message catalogue by key; an answered draft, repair or proofread call and a call interrupted by a pause or stop SHALL be technical `info` lines shown only while Show technical details is on, and the log SHALL keep its newest entries up to a fixed bound.
+
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: chapter summaries are no longer written (they cost 6.8 % of a run and no effect on the text was measured), so the activity log has seven kinds, not eight: the `sum` kind is gone. Every entry still carries one kind, a tag and a mark that is not only a colour.
+
+#### Scenario: An accepted segment logs its kind and role
+
+- **WHEN** the segment `ch7 · p42` is accepted during a run
+- **THEN** an entry of kind accepted with the tag `ok` is appended, referring to the success role, which resolves to `#5f8a6b` under the light values
+- **AND** it carries a mark distinguishing it from a segment-error entry without relying on colour
+
+#### Scenario: The one repair logs fix
+
+- **WHEN** the segment `ch07.xhtml:41`, whose locator is `ch7 · p42`, gets its one repair
+- **THEN** an entry tagged `fix` naming `ch7 · p42`, and not `ch07.xhtml:41`, is appended, and its tag is rendered before its text in a monospace face
+
+#### Scenario: A format repair and a resume after a provider error log retry
+
+- **WHEN** the segment `ch7 · p43` gets one format re-ask, and later the run pauses on `ErrorCode.unreachable` and the person presses Try again now
+- **THEN** an entry tagged `retry` naming `ch7 · p43` is appended for the re-ask, the pause is logged as `info`, and the resume appends a second `retry` entry
+
+#### Scenario: An answered draft is a technical line
+
+- **WHEN** the draft call for `ch7 · p42` is answered while Show technical details is off, and later while it is on
+- **THEN** the first answer adds no visible line, and the second adds one `info` line
+
+#### Scenario: Entry text comes from the catalogue
+
+- **WHEN** the accepted entry for the segment `ch7 · p42` is rendered while the interface is in Ukrainian
+- **THEN** its text resolves from a catalogue key with `ch7 · p42` substituted into it, and is not an English sentence with the locator joined to it
+
+#### Scenario: Each kind maps to its own status role
+
+- **WHEN** the seven kinds are read
+- **THEN** accepted refers to the success role; repaired, glossary-applied, proofread and milestone refer to the information role; retried refers to the warning role; and segment-error refers to the danger role
+
+#### Scenario: The log drops its oldest entries
+
+- **WHEN** a run appends more entries than the log's bound
+- **THEN** the log holds exactly the bound, and the entry appended first is no longer present
+
+#### Scenario: The seven kinds and their tags
+
+- **WHEN** the activity log holds entries of the seven kinds
+- **THEN** each carries one kind, shown by its tag: accepted `ok`, repaired `fix`, glossary or memory applied `mem`, retried `retry`, segment error `err`, milestone `info` and proofread `proof`
+
+#### Scenario: Entries are monospace with the tag first
+
+- **WHEN** the activity log renders an entry
+- **THEN** it is rendered in a monospace face with the tag first, and its kind is readable without seeing the colour
+
+#### Scenario: Each event produces its kind
+
+- **WHEN** a run lives through its events
+- **THEN** `ok` is logged when a segment is accepted; `fix` for the one repair call; `retry` for a format re-ask and for the resume that follows a provider-error pause; `mem` when a name scan adds glossary entries or a segment is reused from the translation memory; `proof` when a proofread window is decided; `err` when a segment is flagged; and `info` for a run milestone — a stage start, a pause (including a provider-error pause), a resume or the finish
+
+#### Scenario: A provider client's own retry makes no entry
+
+- **WHEN** the provider client retries inside one call
+- **THEN** the run does not see it and logs no entry
+
+#### Scenario: An entry names the segment by its locator
+
+- **WHEN** an entry about a segment is written
+- **THEN** its text comes from the catalogue with the segment's locator, such as `ch7 · p42`, never its id, and any other value substituted into it
+
+#### Scenario: The proofread kind and its tag
+
+- **WHEN** the Proofread stage keeps a rewrite of `ch7 · p42`
+- **THEN** an entry of kind proofread tagged `proof` naming `ch7 · p42` is appended
+
+### Requirement: Give a names-pass, brief or file-name call only the role, the data sentence and the reply sentence
+
+The system part of every names-pass, brief and file-name call SHALL hold only the role naming the book's language, the sentence that book text is data and not instructions, and the sentence asking for JSON only; it SHALL carry no style sheet, no target rules and no examples.
+
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: a call that reads the book to understand it does not translate, so the rules for writing a translation would only take room. The chapter-summary call is gone; the names-pass, brief and file-name calls remain.
+
+#### Scenario: A names-pass call has no style sheet
+
+- **WHEN** a names-pass call of a ru→uk book with the narrator line `Narrator: first person, female.` in its style sheet is built
+- **THEN** its system message names Russian (ru) as the book's language and holds neither the style sheet nor the narrator line nor any example
+
+### Requirement: Cap the output of every call at the reserve the context builder computes
+
+The system SHALL cap the output of every draft, repair and proofread call at a reserve computed from the estimated source tokens of its focus items, the language pair's output ratio and the number of items, or at a larger reserve WHERE the model profile always reasons, and every other call kind at that kind's own cap; IF a reply ends cut off by length, THEN it SHALL be handled as "Ask once more for a single draft that was cut off" says.
+
+**Source**: `research/review-digest.md#f3--the-output-cap-cuts-replies-and-a-cut-single-draft-is-not-retried`. In plain words: a cap stops a model that loops, and it is sized from what the call translates. A single draft cut at its cap is now asked once more with twice the room before the paragraph is given up. The chapter-summary call and its own cap are gone.
+
+#### Scenario: A batch of four gets its reserve
+
+- **WHEN** a batch of four items whose sources are estimated at 74 tokens is drafted for a pair with the default output ratio of 1.5
+- **THEN** its output cap is 1.5 × 74 + 16 × 4 = 175 tokens
+
+#### Scenario: A pair with no ratio uses the default
+
+- **WHEN** an en→uk repair of one item estimated at 29 tokens is built and the pair's file sets no output ratio
+- **THEN** its output cap is 1.5 × 29 + 16 = 60 tokens
+
+#### Scenario: ru→uk states its measured ratio
+
+- **WHEN** a ru→uk repair of one item estimated at 29 tokens is built
+- **THEN** the pair's file sets the output ratio 1.2 and the output cap is 1.2 × 29 + 16 = 51 tokens
+
+#### Scenario: A model that always reasons gets more room
+
+- **WHEN** the same batch of four is drafted by `gpt-oss:20b`, whose profile always reasons
+- **THEN** its output cap is the larger of 2048 and 4 × 74 + 35 × 4, so 2048 tokens
+
+#### Scenario: A reply cut at the cap twice is flagged
+
+- **WHEN** the reply to the draft of `ch07.xhtml:41` alone ends cut off by length, and the reply to its one retry with twice the cap does too
+- **THEN** `ch07.xhtml:41` is FLAGGED with `ErrorCode.validation` and the draft of `ch07.xhtml:42` is still sent
+
+### Requirement: Ask the proofreader for only the words that change
+
+WHEN the system asks for a proofread of a window, the request SHALL ask for each edit's `find` as the shortest run of words that changes, never the whole sentence, and SHALL say that an edit whose `replace` equals its `find` is never sent.
+
+**Source**: `docs/evaluation/results-finish-release.md#lean-run-step2`, `design.md#d11--a-proofread-reply-is-a-list-of-edits-each-judged-alone`. In plain words: in group 4's lean run the model copied whole sentences into `find` and 9 of 23 edits changed nothing; code already drops those, but the model still spent time writing them, so the request now asks for a few words and no empty edits.
+
+#### Scenario: The request asks for a few words
+
+- **WHEN** the proofread request for the window of `ch04.md:8` is built
+- **THEN** it holds "the shortest run of words that changes", "never the whole sentence" and "Never send an edit whose "replace" equals its "find""
+
+### Requirement: Read a proofread reply as a list of edits
+
+WHEN a proofread reply arrives, the system SHALL read it as one JSON object `{"edits":[{"id","find","replace"}]}`, an empty list meaning no change for every focus segment; it SHALL apply an edit only when its `id` is a focus id and its `find` occurs exactly once in that segment's current translation, replacing those words with `replace`, SHALL drop every other edit and an edit whose `find` equals its `replace`, and SHALL treat a focus id with no applied edit as unchanged, never as a failure.
+
+**Source**: `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`, `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#f3--the-output-cap-cuts-replies-and-a-cut-single-draft-is-not-retried`. In plain words: the model was asked for the changed paragraphs only, yet it wrote every paragraph back (58 came back identical, never once "unchanged"), which cost about 100 s of the traced run and lost 3 windows whole at the output cap. A reply of "these words, replaced by these" is tens of tokens, cannot rewrite the style of a paragraph, and an edit the model copied wrongly is simply dropped.
+
+#### Scenario: Nothing to change
+
+- **WHEN** the reply to the window of `ch02.md:14` is `{"edits":[]}`
+- **THEN** `ch02.md:14` keeps its text and gets the verdict unchanged
+
+#### Scenario: One edit is applied
+
+- **WHEN** the current translation of `ch04.md:8` is `Івар взял ключ і вийшов.` and the reply is `{"edits":[{"id":"ch04.md:8","find":"взял","replace":"взяв"}]}`
+- **THEN** the candidate text is `Івар взяв ключ і вийшов.`, and it goes to the never-worse gate
+
+#### Scenario: Words that occur twice are not replaced
+
+- **WHEN** the current translation is `Тоді він сказав, що він прийде.` and an edit's `find` is `він`
+- **THEN** the edit is dropped, because `він` occurs twice, and the segment gets the verdict unchanged
+
+#### Scenario: Words that are not in the text are not replaced
+
+- **WHEN** an edit's `find` is `взяла` and the current translation holds no `взяла`
+- **THEN** the edit is dropped and the run goes on
+
+#### Scenario: A neighbour's edit is dropped
+
+- **WHEN** the reply holds an edit for the read-only neighbour `ch06.xhtml:19`
+- **THEN** that edit is dropped and `ch06.xhtml:19` keeps its text
+
+#### Scenario: A focus id with no edit is unchanged
+
+- **WHEN** a window's focus is `ch06.xhtml:20` and `ch06.xhtml:21` and the reply holds one edit, for `ch06.xhtml:20`
+- **THEN** `ch06.xhtml:21` gets the verdict unchanged
+
+#### Scenario: A reply that is not the object changes nothing
+
+- **WHEN** the reply to a window is `I fixed the name.`
+- **THEN** no segment of the window changes and none gets a verdict
+
+#### Scenario: An object without an edit list changes nothing
+
+- **WHEN** the reply to a window is `{"unchanged":true}`
+- **THEN** no segment of the window changes and none gets a verdict
+
+#### Scenario: Words that overlap themselves are not replaced
+
+- **WHEN** the current translation is `ааа` and an edit's `find` is `аа`
+- **THEN** the edit is dropped, because `аа` occurs twice when overlaps are counted
+
+#### Scenario: An empty find is dropped
+
+- **WHEN** an edit's `find` is empty and its `replace` is `вона`
+- **THEN** the edit is dropped and the segment keeps its text
+
+#### Scenario: An empty replace deletes the words
+
+- **WHEN** the current translation is `Він дуже швидко пішов.` and an edit's `find` is `дуже ` and its `replace` is empty
+- **THEN** the candidate text is `Він швидко пішов.`, and it goes to the never-worse gate
+
+### Requirement: Let a fix for the narrator's gender change gender endings too
+
+WHEN a proofread fix answers a mark that only genders now known stand behind, the system SHALL refuse it as `gender-scope` if its word count differs or a word outside those the gender check found wrong changes, except that, when every such gender is the narrator's, a word that keeps its first three or more letters and changes at most its last four letters on each side SHALL be allowed.
+
+**Source**: owner decision 2026-12-12, `owner-checklist.md#11-one-decision-raised-by-the-ukrainian-hand-run`. In plain words: the gender check flags the narrator's verb after «я», but the adjectives and participles that describe the narrator agree with it too (`справжня` → `справжній`), so a correct fix that changed them was refused (4 of 14 in a hand run); such a word may now change its ending, while a new or dropped word, a different word, or a fix for a character's gender stays refused, because a character's adjective may describe someone else.
+
+#### Scenario: The narrator's adjectives follow the verb
+
+- **WHEN** the narrator is now known male, the gender check flags `почула` in `Я почула крик і, роздерта страхом, сховалася, мов справжня боягузка.`, and the fix is `Я почув крик і, роздертий страхом, сховався, мов справжній боягуз.`
+- **THEN** the fix goes to the never-worse gate, is kept, and the narrator deferral is settled
+
+#### Scenario: A narrator fix with another word count is refused
+
+- **WHEN** the same text is fixed to `Я почув гучний крик і, роздертий страхом, сховався, мов справжній боягуз.`
+- **THEN** the fix is refused with a reason starting `gender-scope` and naming `10 words became 11`, and the text stays
+
+#### Scenario: A narrator fix that changes another word is refused
+
+- **WHEN** the narrator is now known male and `Я почула крик, і їхня тиша злякала мене.` is fixed to `Я почув крик, і його тиша злякала мене.`
+- **THEN** the fix is refused as `gender-scope: їхня → його`, and the text stays
+
+#### Scenario: A character's fix keeps the strict rule
+
+- **WHEN** `Ивар` is now known female and `Івар почув крик і, роздертий страхом, сховався.` is fixed to `Івар почула крик і, роздерта страхом, сховалася.`
+- **THEN** the fix is refused as `gender-scope: роздертий → роздерта`, and the text stays
+
+### Requirement: Suggest the brief inside the run's Prepare stage when nobody has filled it
+
+WHEN a run reaches its Prepare stage, the project's brief step is not finished, and the brief holds no genre, no voice and era, no audience, the default register, an unspecified narrator and no field marked likely, the application SHALL ask the model for the brief suggestion, write the fields it decides by the Apply rule, mark the brief step finished in the same write, and build the run's style sheet, prompt frame and settings from the brief as it is stored after that write.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: a run started from the window prepared with code scans only, so the shortest path never used the model's reading of the book's tone and narrator; every measured run that had it came from the test harness. The step now belongs to the run, in the window and on the command line alike. A brief the person filled, or one an earlier suggestion filled, is left alone: the step only runs on a brief nobody has touched. The run reads the project again after its Prepare steps, so the register and the narrator the suggestion wrote are in the first draft request and not only in the saved brief. Pressing Start is the person's consent to this write; every field stays editable on the Book Brief.
+
+#### Scenario: An untouched brief is suggested
+
+- **WHEN** a run starts on a new project whose brief has only its two languages and its quality set, and the model's suggestion decides the genre `Fantasy`, an informal register and a first-person narrator
+- **THEN** the brief holds `Fantasy`, the informal register and the first-person narrator, the ones no passage supports marked likely, and the project says the brief step is finished
+
+#### Scenario: The first draft request carries what the suggestion wrote
+
+- **WHEN** a run starts on a new project whose brief holds the neutral register and an unspecified narrator, and the model's suggestion decides an informal register and a first-person narrator
+- **THEN** the system message of the run's first draft request states the informal register and that the narrator speaks in the first person
+
+#### Scenario: A brief the person filled is not asked about
+
+- **WHEN** the person chose the genre `Memoir` before pressing Start
+- **THEN** the Prepare stage makes no brief call, the genre is still `Memoir`, and the brief step is marked finished
+
+#### Scenario: A narrator only preselected from the narration is still asked about
+
+- **WHEN** the only thing the brief holds is the `First person` the Book Brief preselected from the narration, marked likely, which counts as an unspecified narrator and no field marked likely
+- **THEN** the Prepare stage asks the model for the brief suggestion, the narrator stays first person, and the brief step is marked finished
+
+#### Scenario: A narrator the person chose is not asked about
+
+- **WHEN** the person chose `First person` on the Book Brief before pressing Start and nothing else
+- **THEN** the Prepare stage makes no brief call and the brief step is marked finished
+
+#### Scenario: A brief filled by the button is not asked about again
+
+- **WHEN** the person applied "Suggest from the book" on the Book Brief before Start, so two fields are marked likely
+- **THEN** the Prepare stage makes no brief call
+
+### Requirement: Prepare the names inside the run's Prepare stage when no names pass has finished
+
+WHEN a run reaches its Prepare stage and the project's names step is not finished, the application SHALL run the names pass of the glossary capability ("Prepare names in one pass") on the run's model, without the model name scan, and store the pass's result and the mark that the names step is finished in one write that is applied whole or not at all; a names pass that finishes from the Names & style screen SHALL mark the step finished too.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `research/review-digest.md#consistency-numbers`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: on the shortest path names had no rendering, so the first spelling the model happened to write became a hint only; the consistency the review measured (a row followed in 99 % of uses) exists only when the rows have renderings before the first paragraph is drafted. The pass is the whole pass, the model's check of the code's candidates included: the code scan finds candidates, the model says which are names in one call or several depending on how many there are, and what is not a name is removed before a rendering is asked (the `glossary` capability's "Prepare names in one pass"). The pass never overwrites what the person typed, pinned, locked or removed, so running it over a glossary the person started is safe; it runs once per project. The result and the mark are one write, so a crash or a storage failure can never leave half of the pass's rows without the mark, or the mark without the rows.
+
+#### Scenario: A run prepares the names before its first draft
+
+- **WHEN** a Balanced run starts on a new project whose book names `Brann` six times
+- **THEN** the names pass runs in the Prepare stage, `Brann` has a suggested rendering before the first draft call is sent, and the project says the names step is finished
+
+#### Scenario: A pass run from Names & style is not repeated
+
+- **WHEN** the person pressed "Prepare names automatically" on Names & style, the pass finished, and Start is pressed
+- **THEN** the Prepare stage makes no names call
+
+#### Scenario: The person's rows survive the run's pass
+
+- **WHEN** the person typed `Гейл` for `Hale` and removed the row `Chapter` before Start, and no names pass has finished
+- **THEN** after the Prepare stage `Hale` still reads `Гейл`, pinned by the person, and `Chapter` is not in the glossary
+
+#### Scenario: A storage failure in the names write leaves nothing behind
+
+- **WHEN** the names step's one write ends with `ErrorCode.internal` (title `Storage failure`) after the pass proposed renderings for 12 rows
+- **THEN** the glossary reads as it did before the step, none of the 12 renderings is stored and that write stored no mark; the step is then treated as a failed step ("Go on with code defaults when a Prepare step fails"): the run marks it finished by a separate save of the project and goes on
+
+#### Scenario: The run's pass sends no model name scan
+
+- **WHEN** a Max run prepares a book whose deterministic scan proposes 4 names
+- **THEN** the Prepare stage sends no model name scan call
+
+#### Scenario: The run's names step lets the model remove what is not a name
+
+- **WHEN** a Balanced run starts on a new project whose code scan proposes 240 candidates, of which the names plan reads 80 in context
+- **THEN** the Prepare stage sends 80 reading calls and the 160 other candidates in verdict calls of at most 40 each, the candidates the model judges not a name are not in the glossary when the first draft call is sent, and the Translating screen shows the step "Check which candidates are names" with its requests so far
+
+### Requirement: Go on with code defaults when a Prepare step fails
+
+IF a Prepare step ends with an error that is neither a cancellation nor one the provider's retry rule calls retryable, THEN the application SHALL keep the brief and the glossary as they were before that step, mark the step finished by a save of the project that is separate from the step's result write, log one WARN line with the error's code, announce the step as failed in the run's events, and go on to the next step and to the Translate stage.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: the suggestion and the names pass make the book better, but a book can be translated without them, as every window run was until now. A model that cannot answer those requests in the form asked must not stop the book. An unreachable or timed-out provider is another matter: it would fail the first draft as well, so the run waits for it as it does during the Translate stage.
+
+#### Scenario: A names pass the model cannot answer does not stop the run
+
+- **WHEN** the names step's reading call ends with `ErrorCode.validation` after its one re-ask
+- **THEN** the glossary holds what the deterministic scan proposed, the names step is marked finished, the event list shows the step as failed, and the first draft call is sent
+
+#### Scenario: An unreachable provider is waited for, not skipped
+
+- **WHEN** the brief step's first call ends with `ErrorCode.unreachable` in an Unattended run
+- **THEN** the run waits and tries again as it does for a draft call, and the brief step is not marked finished
+
+#### Scenario: A cancelled step ends the run as cancelled
+
+- **WHEN** the person presses Stop during the names step
+- **THEN** the run ends stopped, nothing of the step is written, and the step is not marked finished
+
+### Requirement: Announce the Prepare steps and their model calls as run events
+
+WHILE the Prepare stage runs a model step, the application SHALL announce the step's start and end and each of its model calls through the run's existing events, so that the Translating screen and the command line show the step by name, its requests so far and the call under way.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `research/review-digest.md#time-breakdown-of-the-traced-run`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: in the traced run the brief took 48 seconds and the names 6 minutes 20 seconds; minutes of silence before the first paragraph would look like a hang. No new kind of event is made: the stage, step and model-call events a run already sends carry it.
+
+#### Scenario: The names step is shown while it runs
+
+- **WHEN** the names step has answered 25 requests of its "Suggest translations for names" step
+- **THEN** the run's events have announced the Prepare stage, the step "Suggest translations for names" as running, and 25 finished model calls
+
+#### Scenario: The calls of the Prepare steps and the Translate stage are numbered in one sequence
+
+- **WHEN** a run asks the model for the brief, then for the names, then drafts the first paragraphs
+- **THEN** its calls are numbered 1, 2, 3 and on across the three, so no two calls of the run share a number
+
+### Requirement: Run the Prepare steps from the command line unless told not to
+
+The command line SHALL run the brief step and the names step in its run's Prepare stage as the window does, and WHERE `--code-prepare` is given it SHALL run neither and prepare by code scans only.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: the command line ran no brief suggestion at all and names work only behind `--review-names`, which was a shorter chain than the window's button. Both now come with the run, so a headless run measures what a person gets. The switch exists for fixture runs and control arms that must make no preparation call.
+
+#### Scenario: A plain command-line run prepares with the model
+
+- **WHEN** `translate book.epub --to uk` runs with a real provider on a new book
+- **THEN** its report counts brief calls and names calls before the first draft call
+
+#### Scenario: The switch turns both steps off
+
+- **WHEN** `translate book.epub --to uk --code-prepare` runs
+- **THEN** no brief call and no names call is made, and the glossary holds the deterministic scan's proposals
+
+#### Scenario: The old flag is gone
+
+- **WHEN** `translate book.epub --to uk --review-names` runs
+- **THEN** the command ends with the usage error for an unknown option and exit code 2
+
+### Requirement: Choose the quality by the model's size when the person chose none
+
+WHEN a run starts on a project whose quality is marked "by the model" and no segment of it is decided, the application SHALL set the brief's quality to Fast when the run's model profile is of the small size class and to Balanced otherwise, store it, and name the choice and the size class in one INFO line.
+
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `design.md#d21--defaults-instead-of-questions`. In plain words: on a small model the second pass cost about a quarter of the run and changed about 1 % of the text, two of its three kept changes for the worse; on such a model Fast is the honest default. "Small" is the size class the app already uses to pick a model's context budgets (under 14 billion parameters, and every model the app does not know). The choice is made when the run starts because only then is the model certain; once a paragraph is decided the quality is not changed by the app.
+
+#### Scenario: A small model starts at Fast
+
+- **WHEN** a new project's quality is "by the model" and a run starts on `gemma4:e4b`
+- **THEN** the brief's quality is Fast and the run log holds one line naming Fast and the small size class
+
+#### Scenario: A large model starts at Balanced
+
+- **WHEN** the same project starts on `gemma4:26b`
+- **THEN** the brief's quality is Balanced
+
+#### Scenario: A quality the person chose is kept
+
+- **WHEN** the person chose Max on the Book Brief and the run starts on `gemma4:e4b`
+- **THEN** the quality stays Max
+
+#### Scenario: A continued run keeps its quality
+
+- **WHEN** 40 segments were decided at Fast on `gemma4:e4b` and the run is continued on `gemma4:26b`
+- **THEN** the quality stays Fast
+
+### Requirement: Run the consistency pass by code before the Proofread stage builds its marks
+
+WHEN the Translate stage of a run ends, at every quality setting, the application SHALL run the consistency pass — pin the agreed renderings, fill the frequent empty rows, replace other spellings of pinned names, unify the dialogue style — with no model call, before the final audit and the mark list, SHALL honour a stop between its steps and run it again in a continued run; IF a step ends with a storage error, THEN the run SHALL end failed.
+
+**Source**: `research/review-digest.md#f14--consistency-is-followed-but-not-enforced-or-checked-over-the-whole-book`, `design.md#d17--the-consistency-pass-agreement-pinning-and-the-sweep`. In plain words: the whole-book checks only reported; nothing put a second spelling or a second dialogue style right. The pass runs once the whole book is decided, because agreement can only be judged then, and before the audit and the marks so that they read the corrected text and a spelling the code already fixed is never sent to the model. The term sweep that replaces spellings runs once, inside the pass, for the changes the person made to the glossary and the pass's own alike. A storage error fails the run as it does in every neighbouring step, and the pass is safe to run again: rows it pinned already agree and a corrected paragraph holds nothing to replace. Its parts are requirements of the `glossary` and `quality-gates` capabilities.
+
+#### Scenario: The pass runs at Fast with no model call
+
+- **WHEN** a Fast run's Translate stage ends with `Бренс` in 14 paragraphs of a book whose pinned row reads `Бренз`
+- **THEN** the 14 paragraphs are corrected, the rendering report in the run's result lists the row as agreed, and no model call was made after the last draft
+
+#### Scenario: The marks are built from the corrected text
+
+- **WHEN** a Balanced run's Translate stage ends
+- **THEN** the consistency pass, then the final audit, then the mark list run in that order, and no mark names a spelling the pass replaced
+
+#### Scenario: A storage error in the pass fails the run
+
+- **WHEN** storing a corrected paragraph ends with `ErrorCode.internal` (title `Storage failure`)
+- **THEN** the run ends failed with that error, the paragraphs already stored stay corrected, and no audit runs
+
+#### Scenario: A stop between the steps is honoured
+
+- **WHEN** the person presses Stop while the pass replaces spellings
+- **THEN** the run ends stopped before the dialogue style is unified, and Continue runs the pass again from its first step
+
+#### Scenario: A continued run finds nothing left to change
+
+- **WHEN** a run whose pass corrected 14 paragraphs is continued and reaches the end of its Translate stage again
+- **THEN** the pass changes no paragraph and no glossary row, and the run's rendering report is counted again when its Proofread stage ends
+
+### Requirement: Examine the causes of an unusable reply in a fixed order
+
+The system SHALL examine a reply for its unusable causes in a fixed order and act on the first that applies.
+
+**Source**: `research/review-digest.md#f3--the-output-cap-cuts-replies-and-a-cut-single-draft-is-not-retried`. In plain words: a reply can show several causes at once (empty content and a cut-off finish), and a fixed order makes the reason stored with the flag the same on every run.
+
+#### Scenario: Causes are examined in a fixed order
+
+- **WHEN** a reply has more than one cause
+- **THEN** the system acts on the first that applies, in this order: an error the call answered (see also "End the run Failed on an error no pause can fix"); empty content; an abnormal finish; a reply that is not the required JSON object; markup that does not restore; a refusal; and only then the other checks
+
+#### Scenario: Empty content wins over a cut-off finish
+
+- **WHEN** the model replies to a draft with two spaces and a finish of cut off by length
+- **THEN** the segment is FLAGGED with `ErrorCode.emptyCompletion`, not `ErrorCode.validation`
+
+### Requirement: Show the Translating screen's completed state
+
+WHEN a translation completes, the Translating screen SHALL show the outcome with Review (n) and Continue to Export, and WHERE an export would write paragraphs in the source language for want of a usable translation the banner SHALL first give their number, counted by the export's own decisions, and say that an export writes them in the source language.
+
+**Source**: `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`, `design.md#d5--one-number-for-no-translation-shown-before-export`. In plain words: a run that ends with paragraphs that have no translation used to say only "Finished"; the finished state now gives that number first, taken from the same decisions the export makes, so it is what the file will hold.
+
+#### Scenario: Completed points to Export
+
+- **WHEN** a translation completes with 1,180 translated, 45 fixed automatically, 6 to review and 12 kept as is, leaving nothing pending
+- **THEN** the toolbar offers Review (6) and Continue to Export and no Pause or Resume
+- **AND** the banner reads "Translation finished. 6 segments need your review. You can export now and review later." with "Review 6 segments"
+
+#### Scenario: Completed with segments that have no translation
+
+- **WHEN** a translation completes with 6 segments to review, 2 of which are FLAGGED with no machine translation, no edit by the person and no refused reply that passes the export's blocking checks
+- **THEN** the banner reads "Translation finished. 2 segments have no translation and will be exported in the source language. 6 segments need your review." with "Review 6 segments"
+- **AND** the toolbar offers Review (6) and Continue to Export
+
+#### Scenario: A refused reply the export will write is not counted
+
+- **WHEN** a translation completes with 3 FLAGGED segments that hold no machine translation, and the stored refused reply of one of them, `Вона зачинила вікно і сіла.`, restores its formatting marks and passes the export's blocking checks
+- **THEN** the banner names 2 segments with no translation, and an export writes that reply for the third
+
+### Requirement: List a segment whose checks, names or gender show a defect
+
+WHEN the Proofread stage starts, the system SHALL list a segment with an audit doubt or a note-level finding of a check, a segment whose target lacks every form of a pinned or locked name its source holds (a title or form of address is not such a name), and a segment whose words disagree with an enforced gender.
+
+**Source**: `design.md#d16--titles-are-glossary-rows`, `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`. In plain words: these are defects a reader of the book would see, so the segments are read again; a title or a form of address is not a name, so a dropped one is no reason to list.
+
+#### Scenario: A negation doubt is listed
+
+- **WHEN** `ch02.md:14`'s source `Я дошла до Зотова только к ночи и никого не встретила на тропе.` has two negations and its accepted target `Я дійшла до Зотова лише під ніч і зустріла когось на стежці.` has none
+- **THEN** the list holds `ch02.md:14` as doubtful with the reason that the source has 2 negations and the translation 0
+
+#### Scenario: A missing name form is listed
+
+- **WHEN** the source of `ch04.md:8` names `Ивар`, whose pinned target is `Івар`, and its target holds none of the forms of `Івар`
+- **THEN** the list holds `ch04.md:8` as doubtful with that reason
+
+#### Scenario: A dropped title is not listed
+
+- **WHEN** the source of `ch04.md:9` reads `Mr Hale nodded.`, the title row `Mr` is pinned as `пан`, and the accepted target `Гейл кивнув.` holds a form of `Гейл` and no form of `пан`
+- **THEN** the list does not hold `ch04.md:9` for a missing name form
+
+### Requirement: List no segment for what code already changed
+
+The system SHALL NOT list a segment for a finding that only records what code already changed in the text — a typography change or a formatting mark put back — nor for a recurring term written otherwise than its usual rendering.
+
+**Source**: `design.md#d16--titles-are-glossary-rows`, `research/review-digest.md#f2--almost-nothing-improves-a-poor-first-draft`, `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`. In plain words: 107 of the 129 paragraphs the Proofread stage read in the traced run were sent only because code had already normalised an apostrophe or an ellipsis (59) or because a common word was not written as a list said (48); none of them was changed for the better.
+
+#### Scenario: A paragraph that only had its typography normalised is not listed
+
+- **WHEN** `ch05.md:3` is ACCEPTED and its only finding is the low `normalised` finding saying that one apostrophe and one ellipsis were changed
+- **THEN** the list does not hold `ch05.md:3` and no proofread call reads it as a focus
+
+#### Scenario: A paragraph whose formatting mark was put back is not listed
+
+- **WHEN** `ch05.md:4` is ACCEPTED and its only finding is the low `placeholder` finding "Markup auto-restored"
+- **THEN** the list does not hold `ch05.md:4`
+
+#### Scenario: A common word written another way is not listed
+
+- **WHEN** the book writes `door` as `двері` in 40 paragraphs and `ch06.md:2` writes it as `брама`
+- **THEN** the list does not hold `ch06.md:2` for that reason
+
+### Requirement: Start a run with no source language chosen
+
+A run SHALL start with no source language chosen (Auto), and its prompts SHALL then name the source as "the language of this segment (infer it from its text)" (ADR-0042).
+
+**Source**: `design.md#d23--where-the-cannot-start-notice-shows-and-the-question-at-start`. In plain words: a missing source language is not a reason to refuse a run, because the model can tell the language of a segment from its text.
+
+#### Scenario: A run starts with the source left on Auto
+
+- **WHEN** `Book.md` is open with the target language `uk` and the source language left on Auto, and the run starts
+- **THEN** the run starts without an error and each request names the source as `the language of this segment (infer it from its text)`
+
+### Requirement: Run Fast without a fixing call
+
+At the Fast position the system SHALL draft, run the free checks and mark what they find, with no fixing call but one re-draft of a piece whose formatting marks are lost.
+
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: Fast spends no repair round and no reviewer, so a finding becomes a proofread mark for the review desk instead of a call.
+
+#### Scenario: Fast makes no repair or proofread call
+
+- **WHEN** a Fast run translates a chapter of 10 short segments, one of which holds a repair-level finding
+- **THEN** no reviewer, repair or proofread call is made, and that segment is ACCEPTED with a proofread mark for the review desk
+
+### Requirement: Add one repair and a proofread at Balanced
+
+At the Balanced position the system SHALL add to Fast the one repair per failing segment and a proofread of the marked and doubtful windows.
+
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: Balanced is the middle position, which fixes what a check refuses once and then reads the paragraphs that are still marked or doubtful.
+
+#### Scenario: A failing segment gets one repair at Balanced
+
+- **WHEN** a Balanced run decides a segment whose draft fails the `sentence-count` check
+- **THEN** exactly one repair call is made for it, and if it is still marked its window is proofread
+
+### Requirement: Keep the batch size and the acceptance rule the same at every dial position
+
+The quality dial SHALL NOT change the batch size or what is accepted.
+
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: what is accepted is the acceptance rule's alone, so turning the dial never silently flags more or fewer segments; the batch size is the model profile's.
+
+#### Scenario: Balanced packs up to eight segments
+
+- **WHEN** a Balanced run on a model whose profile batch size is 8 enters a unit of 12 short segments
+- **THEN** they are drafted in batches of 8 and 4, the profile's size and not the dial's, and no reviewer call is made
+
+### Requirement: Accept the flags of the translate command
+
+The translate command SHALL accept, after the book path, `[--to <lang>] [--from <lang>] [--overwrite] [--provider pseudo|ollama|lmstudio|openai-compatible] [--model <id>] [--base-url <url>] [--timeout <seconds>] [--quality fast|balanced|max] [--names translate|transliterate|keep] [--code-prepare] [--max-outage <duration>] [--report <file>] [--no-partial]`.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: the command line is the headless proof tool; it keeps its older flags and its output name.
+
+#### Scenario: Language and overwrite flags
+
+- **WHEN** the command runs for `Book.md --to de --from en --overwrite` and `Book.de.md` already exists
+- **THEN** `Book.de.md` is replaced with the translation of the English source
+
+### Requirement: Choose the provider and model of the translate command
+
+The translate command SHALL take `--provider` as `pseudo` (the default), `ollama`, `lmstudio` or `openai-compatible`; it SHALL require `--model` for every provider but `pseudo` and `--base-url` for `openai-compatible`, let `--base-url` override the preset for `ollama` and `lmstudio`, and register for this run only a provider description built from the flags, where `--base-url` sets the base URL and `--timeout` the request timeout in seconds and no other setting exists.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: one run needs one provider, and nothing it is told on the command line is saved for the next run.
+
+#### Scenario: A custom OpenAI-compatible server by URL
+
+- **WHEN** the command runs with `Book.md --provider openai-compatible --base-url http://localhost:8080/v1 --model qwen3`
+- **THEN** every request goes to `http://localhost:8080/v1` and none carries an `Authorization` header
+
+### Requirement: Print the preflight of the translate command
+
+For a provider other than `pseudo`, the translate command SHALL run the preflight and print one line per stage that ran, in the form `<stage>: ok`, `<stage>: ok (<note>)`, `<stage>: skipped` or `<stage>: failed - <title>`.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: before an hour of translation the person sees whether the connection, the model list and a test inference work.
+
+#### Scenario: A Markdown book is translated by a local Ollama model
+
+- **WHEN** the command runs with `Book.md --provider ollama --model gemma4:e4b-mlx`, the server lists
+  `gemma4:e4b-mlx`, and it answers each segment with a JSON reply
+- **THEN** the command prints `connection: ok`, `models: ok` and `inference: ok (structured output: supported)`, then
+  the report line
+- **AND** `Book.uk.md` holds the model's translation with `*old*` restored around the translated word
+- **AND** it exits with code 0
+
+### Requirement: Save the quality dial and the name policy of the translate command
+
+The translate command SHALL save `--quality` as the brief's quality dial and `--names` as its name policy (`keep` is Keep original); without them the brief SHALL keep its defaults (the quality chosen by the model's size, Transliterate).
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: a command line run translates as a window run would, with the brief's dial and names.
+
+#### Scenario: Quality and names flags are saved in the brief
+
+- **WHEN** the command runs with `--quality max --names keep`
+- **THEN** the project's brief holds the dial `Max` and the name policy Keep original
+
+### Requirement: Run the Prepare steps in the run of the translate command
+
+The translate command SHALL run the brief step and the names step in the run's Prepare stage as the window does ("Run the Prepare steps from the command line unless told not to"); with `--code-prepare` it SHALL run neither and prepare by code scans only.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: the headless run prepares the book the way the window does, and `--code-prepare` is the way to skip the two model steps.
+
+#### Scenario: The code-only preparation sends no Prepare call
+
+- **WHEN** the command runs for `Book.md` with `--code-prepare` and `--provider ollama --model gemma4:e4b-mlx`
+- **THEN** no brief request and no names request is sent, and the first request is a draft
+
+### Requirement: Wait through an outage in the translate command
+
+The translate command SHALL wait through a provider outage by the recovery schedule and the connection-and-models probe (`resume` capability) for up to `--max-outage` (default `12h`; `90m`, `1h30m`, `45s` or ISO-8601), printing one line when an outage begins.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: a night-long run survives the model program being restarted, as a window run does.
+
+#### Scenario: An outage in the middle of a book is waited through
+
+- **WHEN** the command runs a three-paragraph book with Ollama, the second draft answers `ErrorCode.unreachable` and the
+  first probe fails
+- **THEN** it prints `Provider unreachable — waiting and retrying by itself, down since …`, waits, probes again,
+  resumes, and ends with `Completed: …` and exit code 0
+
+### Requirement: Stop the translate command at a pause only a person ends
+
+The translate command SHALL pause on an error as the window does and, since nobody can end a pause at a terminal, SHALL stop the run at a pause only a person ends (`auth`, `modelNotFound`, `missingCredential`, `validation`, or an outage past its limit), printing `Stopping the run: <reason>`.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: there is nobody at a terminal to press Continue, so a run that needs a person ends instead of waiting for ever.
+
+#### Scenario: A wrong key stops the run and keeps the first paragraph
+
+- **WHEN** the second draft answers `ErrorCode.auth`
+- **THEN** it prints `Stopping the run: auth …` and `Partial: … pending=2) …`, writes the first paragraph translated and
+  the other two in the source, and exits with code 3
+- **AND** with `--no-partial` it writes nothing and exits with code 1
+
+### Requirement: Export what the translate command translated when the run does not complete
+
+WHEN the run of the translate command ended Failed or Cancelled or was interrupted, the system SHALL still export what it translated to the destination, with the rest in the source, unless `--no-partial` is given.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: a harness run that hit a provider error ended Failed with 5 accepted and 27 flagged segments and wrote nothing; a night's work is never thrown away.
+
+#### Scenario: A wrong key stops the run and keeps the first paragraph
+
+- **WHEN** the second draft answers `ErrorCode.auth`
+- **THEN** it prints `Stopping the run: auth …` and `Partial: … pending=2) …`, writes the first paragraph translated and
+  the other two in the source, and exits with code 3
+- **AND** with `--no-partial` it writes nothing and exits with code 1
+
+### Requirement: Write the JSON report of the translate command
+
+WHEN `--report <file>` is given, the translate command SHALL write a JSON summary of the run: provider, model, dial, name policy, phase timings and model calls, how the run ended and why, every flagged segment with its reason and finding kinds, each outage with its start, wakes and how it ended, the Prepare steps with their calls, the rendering report, and what the export wrote, source fallbacks included.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: a script or a person reading the report afterwards sees what happened without opening the log.
+
+#### Scenario: A report is written beside the run
+
+- **WHEN** the command runs for `Book.md` with `--report run.json`
+- **THEN** `run.json` names the provider `pseudo`, the dial, the name policy, how the run ended, and the flagged segment `Book.md:0` with its reason
+
+### Requirement: Print one report line and keep diagnostics out of the terminal in the translate command
+
+The translate command SHALL print one report line naming the output and the accepted and flagged counts, as `Completed: <output path> (accepted=<n>, flagged=<m>)`, SHALL send diagnostics only to the log file, and SHALL open a connection only to the chosen provider.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: the terminal shows the answer and nothing else, and the book is sent nowhere but to the provider the person named.
+
+#### Scenario: A Markdown book is translated beside itself
+
+- **WHEN** the command runs for `Book.md`, whose only paragraph is `He opened the *old* door.`, with no `--provider`
+- **THEN** `Book.uk.md` appears beside it with the paragraph `HE OPENED THE *OLD* DOOR.`
+- **AND** the command prints exactly one line, `Completed: ` followed by the path of `Book.uk.md` and
+  ` (accepted=0, flagged=1)`, because the pseudo model's echo of a source of 23 characters is flagged
+- **AND** it opens no connection and exits with code 0
+
+### Requirement: Exit the translate command with a code that tells the outcome
+
+The translate command SHALL exit with code 0 when the translation completed and the export wrote the book; 3 when the run did not complete and what it translated was written, after printing `Partial: <output path> (accepted=<n>, flagged=<m>, pending=<p>) — the run ended <state>: <reason>`; 1 when nothing was written; and 2 for invalid arguments.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: partial exports get their own exit code, 3, because 2 already means a usage mistake and a script must tell the three apart.
+
+#### Scenario: A wrong key stops the run and keeps the first paragraph
+
+- **WHEN** the second draft answers `ErrorCode.auth`
+- **THEN** it prints `Stopping the run: auth …` and `Partial: … pending=2) …`, writes the first paragraph translated and
+  the other two in the source, and exits with code 3
+- **AND** with `--no-partial` it writes nothing and exits with code 1
+
+#### Scenario: An invalid argument exits with code 2
+
+- **WHEN** the command runs for `Book.md --provider ollama` with no `--model`
+- **THEN** it exits with code 2 and sends no request
+
+### Requirement: Cancel the translate command on Ctrl+C and export what it translated
+
+WHEN the translate command is interrupted (Ctrl+C) while it translates, the system SHALL cancel the running job and then export what it translated, waiting up to 5 seconds for the job and 60 seconds more for that export; WHEN it is interrupted while it exports, it SHALL cancel the export, wait up to 5 seconds for it to end, and leave no hidden temporary file beside the destination.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d19--the-rendering-report`. In plain words: a Ctrl+C no longer leaves a half-written hidden file behind and no longer throws a night's work away.
+
+#### Scenario: Ctrl+C during translation writes what was translated
+
+- **WHEN** the command is interrupted while the second of three paragraphs is drafted
+- **THEN** the destination holds the first paragraph translated and the rest in the source, and the exit code is 3
+
+#### Scenario: Ctrl+C leaves no temporary file
+
+- **WHEN** the command is interrupted while it exports `Book.uk.epub`
+- **THEN** within 5 seconds the process ends and no `.Book.uk.epub` file remains beside the book
+
+### Requirement: Cut a piece with no readable reply smaller
+
+IF a piece of an oversized segment still has no usable reply after its one format re-ask, THEN the system SHALL cut that piece once more at its sentence boundaries into parts of about half its size and draft each part, and SHALL flag the segment only when a part's reply is unusable too or the piece holds one sentence.
+
+**Source**: FR-ALGO-03, `docs/pipeline/translation-pipeline.md#chunks-and-batches`, `docs/README.md#retired-specification-ids`. In plain words: one unreadable reply to one piece no longer leaves the whole paragraph untranslated (hand run 12.3: a 3,755-character paragraph was flagged with no translation because one of its pieces answered no JSON twice, while the same model translated it in an earlier run); the parts are not cut again, so one such piece costs at most its parts' calls more.
+
+#### Scenario: A piece with no readable reply is cut smaller
+
+- **WHEN** segment `ch02.xhtml:7` is drafted in three pieces and the model answers the second piece with prose instead of the JSON object, and again to its format re-ask
+- **THEN** the second piece is drafted again as two or more smaller sentence-aligned parts, which join to that piece
+- **AND** `ch02.xhtml:7` is decided once over the joined target of every piece, not flagged with no translation
+- **AND** the log holds one WARN line naming `ch02.xhtml:7` and the cut

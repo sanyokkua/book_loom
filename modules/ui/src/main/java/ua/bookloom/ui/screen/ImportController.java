@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
@@ -22,6 +23,7 @@ import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.stage.FileChooser;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.document.BookFormat;
@@ -76,6 +78,7 @@ public final class ImportController {
     private final ImportVerdictView verdictView;
     private final ErrorPresenter errors;
     private final ProjectsViewModel projectsView;
+    private final ImportAutoAction autoAction;
     private final ChangeListener<ImportState> onState = (observed, was, now) -> show(now);
 
     @FXML
@@ -99,8 +102,8 @@ public final class ImportController {
     /**
      * Receives the collaborators the injector owns.
      *
-     * @param parts the state this screen shows, what a chosen file goes through before it is opened, and the fold and
-     *     the text browser shown under the verdict of an open book
+     * @param parts the state this screen shows, what a chosen file goes through before it is opened, the fold and the
+     *     text browser shown under the verdict of an open book, and the run Translate automatically starts
      * @param context the open book, whose structure the screen shows beside its details, the catalogue the built parts
      *     are worded from, and where Continue leads
      * @param confirm the question asked before Cancel drops a project that holds work
@@ -133,6 +136,7 @@ public final class ImportController {
         this.bookView = parts.bookView();
         this.errors = reporting.errors();
         this.projectsView = Objects.requireNonNull(projectsView, "projectsView");
+        this.autoAction = new ImportAutoAction(messages, navigator, parts.run(), parts.target());
         this.verdictView = new ImportVerdictView(
                 messages,
                 new ImportVerdictView.Actions(
@@ -156,7 +160,7 @@ public final class ImportController {
             log.debug("drop carried {} files; opening the first and ignoring the rest", paths.size());
         }
         final Path first = paths.get(0);
-        // A folder is no book: said at once, before the open-another question or a refusal from deep in the reader.
+        // A folder is no book: said at once, before a run is stopped for it or a refusal from deep in the reader.
         if (Files.isDirectory(first)) {
             log.debug("drop refused: {} is a folder", first.getFileName());
             toasts.raise(ToastOccasion.IMPORT_FOLDER);
@@ -175,7 +179,13 @@ public final class ImportController {
         log.trace("import screen state {}", viewModel.state().get());
         Tips.install(messages, browseButton, MessageKey.IMPORT_BROWSE_TIP);
         browseButton.setOnAction(event -> chooseFile());
-        browseButton.disableProperty().bind(viewModel.opening());
+        // A book waiting for the run to stop is on its way, so no second one is taken meanwhile.
+        browseButton
+                .disableProperty()
+                .bind(viewModel
+                        .opening()
+                        .or(Bindings.createBooleanBinding(
+                                () -> viewModel.state().get() instanceof ImportState.Stopping, viewModel.state())));
         dropzone.setOnDragEntered(event -> markDropzone(isDroppable(event)));
         dropzone.setOnDragExited(event -> markDropzone(false));
         dropzone.setOnDragOver(this::onDragOver);
@@ -185,7 +195,7 @@ public final class ImportController {
     }
 
     private boolean isDroppable(final DragEvent event) {
-        return !viewModel.opening().get() && event.getDragboard().hasFiles();
+        return !browseButton.isDisabled() && event.getDragboard().hasFiles();
     }
 
     private void markDropzone(final boolean active) {
@@ -288,20 +298,30 @@ public final class ImportController {
         }
     }
 
+    // Translate automatically is the main action; Continue, the step-by-step way, sits just before it.
     private Node detectedFooter() {
-        return StepFooter.of(
-                new StepFooter.Action(
-                        "import-cancel",
-                        messages.get(MessageKey.IMPORT_CANCEL),
-                        messages.get(MessageKey.IMPORT_CANCEL_TIP),
-                        "btn-ghost",
-                        this::onCancel),
-                new StepFooter.Action(
-                        "import-continue",
-                        messages.get(MessageKey.IMPORT_CONTINUE),
-                        messages.get(MessageKey.IMPORT_CONTINUE_TIP),
-                        "btn-primary",
-                        this::onContinue));
+        final StepFooter footer = StepFooter.of(
+                        new StepFooter.Action(
+                                "import-cancel",
+                                messages.get(MessageKey.IMPORT_CANCEL),
+                                messages.get(MessageKey.IMPORT_CANCEL_TIP),
+                                "btn-ghost",
+                                this::onCancel),
+                        autoAction.action())
+                .withRunGroup(List.of(continueButton()));
+        footer.forwardButton().setMinWidth(Region.USE_PREF_SIZE);
+        autoAction.follow(footer);
+        return footer;
+    }
+
+    private Button continueButton() {
+        final Button button = new Button(messages.get(MessageKey.IMPORT_CONTINUE));
+        button.setId("import-continue");
+        button.getStyleClass().add("btn-secondary");
+        button.setMinWidth(Region.USE_PREF_SIZE);
+        Tips.install(messages, button, MessageKey.IMPORT_CONTINUE_TIP);
+        button.setOnAction(event -> onContinue());
+        return button;
     }
 
     // A project the import just stored goes with Cancel unless a run decided something in it.

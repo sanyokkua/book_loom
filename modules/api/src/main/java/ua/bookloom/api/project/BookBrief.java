@@ -1,6 +1,5 @@
 package ua.bookloom.api.project;
 
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -27,15 +26,9 @@ import ua.bookloom.api.pipeline.QualityDial;
  * @param alsoTranslate the auxiliary-text switches
  * @param dial the chosen speed/quality dial
  * @param narrator who narrates the book; {@link Narrator#unspecified()} when the person has not said
- * @param apostrophe the apostrophe character of the translated book, exactly one code point, or null for the target
- *     file's default
- * @param quoteStyle the quotation marks of the translated book, or null for the target file's default
- * @param defaultAddress the default form of address between characters, or null when not declared
- * @param conventions declared language choices by name; copied, never null
  * @param likely the fields the analysis filled that the person has not confirmed; copied, never null
- * @param storyShape whether the chapters tell one story or separate ones, or null when no analysis has read it
- * @param chapterSummaries {@code true} or {@code false} when the person forced chapter summaries on or off, or null
- *     to follow the story shape; read it through {@link #summariesOn()}
+ * @param dialByModel whether the dial is the AI model's to choose: a run that starts before any segment is decided sets
+ *     it by the model's size; the person's own choice clears it
  */
 public record BookBrief(
         @Nullable String sourceLanguage,
@@ -52,13 +45,8 @@ public record BookBrief(
         AlsoTranslate alsoTranslate,
         QualityDial dial,
         Narrator narrator,
-        @Nullable String apostrophe,
-        @Nullable QuoteStyle quoteStyle,
-        @Nullable Address defaultAddress,
-        Map<String, String> conventions,
         Set<BriefField> likely,
-        @Nullable StoryShape storyShape,
-        @Nullable Boolean chapterSummaries) {
+        boolean dialByModel) {
 
     private static final int MIN_BALANCE = 0;
     private static final int MAX_BALANCE = 100;
@@ -74,18 +62,13 @@ public record BookBrief(
         Objects.requireNonNull(alsoTranslate, "alsoTranslate");
         Objects.requireNonNull(dial, "dial");
         Objects.requireNonNull(narrator, "narrator");
-        conventions = Map.copyOf(Objects.requireNonNull(conventions, "conventions"));
         likely = Set.copyOf(Objects.requireNonNull(likely, "likely"));
-        if (apostrophe != null && apostrophe.codePointCount(0, apostrophe.length()) != 1) {
-            throw new IllegalArgumentException(
-                    "apostrophe must be exactly one character, but was '" + apostrophe + "'");
-        }
         if (balance < MIN_BALANCE || balance > MAX_BALANCE) {
             throw new IllegalArgumentException("balance must be within [0,100], but was " + balance);
         }
     }
 
-    /** A brief with no policy keys declared: the target file's defaults apply to all of them. */
+    /** A brief with nothing marked as unconfirmed and the dial the person's own. */
     public BookBrief(
             @Nullable final String sourceLanguage,
             @Nullable final String targetLanguage,
@@ -116,13 +99,8 @@ public record BookBrief(
                 alsoTranslate,
                 dial,
                 narrator,
-                null,
-                null,
-                null,
-                Map.of(),
                 Set.of(),
-                null,
-                null);
+                false);
     }
 
     /** A brief with no narrator stated, which is what every brief made before the narrator existed holds. */
@@ -239,47 +217,24 @@ public record BookBrief(
      * @return a new brief with the quality dial
      */
     public BookBrief withDial(final QualityDial dial) {
-        return copy(sourceLanguage, targetLanguage, genre, voiceEra, audience, dial, narrator);
+        return copy(sourceLanguage, targetLanguage, genre, voiceEra, audience, dial, narrator)
+                .markedByModel(false);
     }
 
     /**
-     * Returns this brief with its apostrophe replaced, everything else kept.
+     * Returns this brief with the dial the AI model's size chose, still marked as the model's to choose, so a later
+     * start before any segment is decided may choose again.
      *
-     * @param apostrophe exactly one code point, or null for the target file's default
-     * @return a new brief with the apostrophe
+     * @param dial the dial chosen for the model
+     * @return a new brief with the dial, marked as chosen by the model
      */
-    public BookBrief withApostrophe(@Nullable final String apostrophe) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, storyShape, chapterSummaries);
+    public BookBrief withDialByModel(final QualityDial dial) {
+        return copy(sourceLanguage, targetLanguage, genre, voiceEra, audience, dial, narrator)
+                .markedByModel(true);
     }
 
-    /**
-     * Returns this brief with its quotation marks replaced, everything else kept.
-     *
-     * @param quoteStyle the replacement, or null for the target file's default
-     * @return a new brief with the quotation marks
-     */
-    public BookBrief withQuoteStyle(@Nullable final QuoteStyle quoteStyle) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, storyShape, chapterSummaries);
-    }
-
-    /**
-     * Returns this brief with its default form of address replaced, everything else kept.
-     *
-     * @param defaultAddress the replacement, or null when not declared
-     * @return a new brief with the address
-     */
-    public BookBrief withDefaultAddress(@Nullable final Address defaultAddress) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, storyShape, chapterSummaries);
-    }
-
-    /**
-     * Returns this brief with its declared conventions replaced, everything else kept.
-     *
-     * @param conventions the replacement; non-null
-     * @return a new brief with the conventions
-     */
-    public BookBrief withConventions(final Map<String, String> conventions) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, storyShape, chapterSummaries);
+    private BookBrief markedByModel(final boolean byModel) {
+        return keys(likely, byModel);
     }
 
     /**
@@ -289,64 +244,21 @@ public record BookBrief(
      * @return a new brief with the set
      */
     public BookBrief withLikely(final Set<BriefField> fields) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, fields, storyShape, chapterSummaries);
+        return keys(fields, dialByModel);
     }
 
     /**
-     * Returns this brief with another brief's keys and likely marks, for one the 14-argument constructor rebuilt.
+     * Returns this brief with another brief's likely marks and dial mark, for one the 14-argument constructor rebuilt.
      *
-     * @param other the non-null brief whose keys, likely set, story shape and summaries switch to take
+     * @param other the non-null brief whose likely set and dial mark to take
      * @return a new brief with those parts of {@code other}
      */
     public BookBrief withKeysOf(final BookBrief other) {
         Objects.requireNonNull(other, "other");
-        return keys(
-                other.apostrophe,
-                other.quoteStyle,
-                other.defaultAddress,
-                other.conventions,
-                other.likely,
-                other.storyShape,
-                other.chapterSummaries);
+        return keys(other.likely, other.dialByModel);
     }
 
-    /**
-     * Returns this brief with its story shape replaced, everything else kept.
-     *
-     * @param storyShape the replacement, or null when no analysis has read it
-     * @return a new brief with the story shape
-     */
-    public BookBrief withStoryShape(@Nullable final StoryShape storyShape) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, storyShape, chapterSummaries);
-    }
-
-    /**
-     * Returns this brief with its chapter-summaries switch replaced, everything else kept.
-     *
-     * @param chapterSummaries {@code true} or {@code false} to force it, or null to follow the story shape
-     * @return a new brief with the switch
-     */
-    public BookBrief withChapterSummaries(@Nullable final Boolean chapterSummaries) {
-        return keys(apostrophe, quoteStyle, defaultAddress, conventions, likely, storyShape, chapterSummaries);
-    }
-
-    /**
-     * Whether chapter summaries are on: forced, else on unless separate stories; no bean name, so it is never stored.
-     *
-     * @return {@code true} when chapter summaries are on, {@code false} otherwise
-     */
-    public boolean summariesOn() {
-        return chapterSummaries != null ? chapterSummaries : storyShape != StoryShape.SEPARATE_STORIES;
-    }
-
-    private BookBrief keys(
-            @Nullable final String apostrophe,
-            @Nullable final QuoteStyle quoteStyle,
-            @Nullable final Address defaultAddress,
-            final Map<String, String> conventions,
-            final Set<BriefField> likely,
-            @Nullable final StoryShape storyShape,
-            @Nullable final Boolean chapterSummaries) {
+    private BookBrief keys(final Set<BriefField> likely, final boolean byModel) {
         return new BookBrief(
                 sourceLanguage,
                 targetLanguage,
@@ -362,13 +274,8 @@ public record BookBrief(
                 alsoTranslate,
                 dial,
                 narrator,
-                apostrophe,
-                quoteStyle,
-                defaultAddress,
-                conventions,
                 likely,
-                storyShape,
-                chapterSummaries);
+                byModel);
     }
 
     private BookBrief copy(

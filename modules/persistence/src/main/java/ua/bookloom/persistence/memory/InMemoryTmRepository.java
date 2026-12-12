@@ -24,6 +24,7 @@ public final class InMemoryTmRepository implements TmRepository {
 
     private final InMemoryStore store;
 
+    // test seam: implements the port's seeding method for the contract tests
     @Override
     public Result<TmEntry> put(final TmEntry entry) {
         Objects.requireNonNull(entry, "entry");

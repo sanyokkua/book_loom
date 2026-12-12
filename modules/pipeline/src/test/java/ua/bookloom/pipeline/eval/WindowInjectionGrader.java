@@ -14,8 +14,7 @@ import ua.bookloom.pipeline.eval.MiniScorer.Verdict;
 
 /**
  * The {@code window-injection} grader (design D24): reads recorded translate-family calls and counts the map-block
- * entries none of whose forms occur in the call's window, and the block-8 entries ("Book so far", "Recently") whose
- * forms are absent from the book's text up to the window's end. It holds its own section names and its own letter
+ * entries none of whose forms occur in the call's window. It holds its own section names and its own letter
  * matching, so it never agrees with the prompt builder by sharing its mistake. A "Locked names" line names a token, not
  * a source name, so that block is not graded.
  */
@@ -25,9 +24,7 @@ import ua.bookloom.pipeline.eval.MiniScorer.Verdict;
 final class WindowInjectionGrader {
 
     private static final String USER_MARK = "[user] ";
-    private static final List<String> MAP_HEADINGS =
-            List.of("[Glossary", "[Suggested renderings", "[Established renderings", "[Characters");
-    private static final List<String> BLOCK8_HEADINGS = List.of("[Book so far", "[Recently");
+    private static final List<String> MAP_HEADINGS = List.of("[Glossary", "[Suggested renderings", "[Characters");
     private static final String PAIRS_HEADING = "[Previous pairs";
     private static final String NEXT_HEADING = "[Next item after the batch";
     private static final String SOURCE_PREFIX = "Source: ";
@@ -40,13 +37,11 @@ final class WindowInjectionGrader {
     private static final Pattern COMMA = Pattern.compile(",");
     private static final Pattern ARROW = Pattern.compile("\\s[→—]\\s");
 
-    private record Call(String items, List<String> windowLines, List<String> mapLines, List<String> block8Lines) {}
+    private record Call(String items, List<String> windowLines, List<String> mapLines) {}
 
-    static Verdict grade(final List<Exchange> calls, final List<String> bookTexts, final List<MiniGold.Entry> gold) {
+    static Verdict grade(final List<Exchange> calls, final List<MiniGold.Entry> gold) {
         int mapChecked = 0;
-        int block8Checked = 0;
         final List<String> mapOutside = new ArrayList<>();
-        final List<String> block8Outside = new ArrayList<>();
         for (final Exchange exchange : calls) {
             final Call call = parse(exchange.prompt());
             if (call == null) {
@@ -59,16 +54,10 @@ final class WindowInjectionGrader {
                     mapOutside.add(name);
                 }
             }
-            final String upToEnd = String.join("\n", bookTexts.subList(0, lastPosition(call, bookTexts) + 1));
-            for (final String line : call.block8Lines()) {
-                block8Checked++;
-                block8Outside.addAll(unseen(line, upToEnd, gold));
-            }
         }
-        log.debug("window injection mapChecked={} block8Checked={}", mapChecked, block8Checked);
-        final String detail = "mapChecked=" + mapChecked + " mapOutside=" + mapOutside.size() + " " + mapOutside
-                + " block8Checked=" + block8Checked + " block8Outside=" + block8Outside.size() + " " + block8Outside;
-        return new Verdict(mapOutside.isEmpty() && block8Outside.isEmpty(), detail);
+        log.debug("window injection mapChecked={}", mapChecked);
+        final String detail = "mapChecked=" + mapChecked + " mapOutside=" + mapOutside.size() + " " + mapOutside;
+        return new Verdict(mapOutside.isEmpty(), detail);
     }
 
     private static Call parse(final String prompt) {
@@ -90,7 +79,7 @@ final class WindowInjectionGrader {
                 .map(l -> TAG.matcher(l.substring(SOURCE_PREFIX.length())).replaceAll(""))
                 .forEach(windowLines::add);
         windowLines.addAll(sections(user, List.of(NEXT_HEADING)));
-        return new Call(text, windowLines, sections(user, MAP_HEADINGS), sections(user, BLOCK8_HEADINGS));
+        return new Call(text, windowLines, sections(user, MAP_HEADINGS));
     }
 
     private static String between(final String text, final String open, final String close) {
@@ -152,14 +141,6 @@ final class WindowInjectionGrader {
         return found.isEmpty() ? List.of(name) : found;
     }
 
-    /** The gold names a block-8 line mentions that the book has not yet said by the window's end. */
-    private static List<String> unseen(final String line, final String upToEnd, final List<MiniGold.Entry> gold) {
-        return gold.stream()
-                .filter(e -> occurs(allForms(e), line) && !occurs(allForms(e), upToEnd))
-                .map(MiniGold.Entry::lemma)
-                .toList();
-    }
-
     private static List<String> allForms(final MiniGold.Entry entry) {
         return Stream.concat(Stream.of(entry.lemma()), entry.forms().stream()).toList();
     }
@@ -171,21 +152,5 @@ final class WindowInjectionGrader {
                                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
                         .matcher(text)
                         .find());
-    }
-
-    /** The highest book position holding one of the window's source lines. */
-    private static int lastPosition(final Call call, final List<String> bookTexts) {
-        int last = 0;
-        for (final String line : call.windowLines()) {
-            for (final String part : line.lines().toList()) {
-                for (int i = bookTexts.size() - 1; i > last && !part.isBlank(); i--) {
-                    if (bookTexts.get(i).contains(part.strip())) {
-                        last = i;
-                    }
-                }
-            }
-        }
-        log.trace("window ends at position {} of {}", last, bookTexts.size());
-        return last;
     }
 }

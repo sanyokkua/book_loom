@@ -20,7 +20,6 @@ import ua.bookloom.api.pipeline.ExportService;
 import ua.bookloom.api.pipeline.GlossaryService;
 import ua.bookloom.api.pipeline.JobListener;
 import ua.bookloom.api.pipeline.JobReport;
-import ua.bookloom.api.pipeline.LexiconService;
 import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.ReviewMode;
@@ -34,19 +33,18 @@ import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
 import ua.bookloom.pipeline.export.ExportServiceImpl;
 import ua.bookloom.pipeline.glossary.GlossaryModelScans;
 import ua.bookloom.pipeline.glossary.GlossaryServiceImpl;
-import ua.bookloom.pipeline.glossary.LexiconReading;
 import ua.bookloom.pipeline.glossary.NameServices;
 import ua.bookloom.pipeline.glossary.NamesPassImpl;
 import ua.bookloom.pipeline.glossary.PreScan;
 import ua.bookloom.pipeline.glossary.SuggestTargets;
-import ua.bookloom.pipeline.glossary.TermChoice;
 import ua.bookloom.pipeline.glossary.TermReview;
 import ua.bookloom.pipeline.heal.QualityLoop;
 import ua.bookloom.pipeline.index.BookIndex;
-import ua.bookloom.pipeline.lexicon.LexiconServiceImpl;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
 import ua.bookloom.pipeline.review.RetryDraft;
+import ua.bookloom.pipeline.run.PrepPorts;
 import ua.bookloom.pipeline.run.RunStores;
+import ua.bookloom.pipeline.setup.SetupAssistantImpl;
 
 /**
  * The package-private job wiring of the whole-book tests ({@link TranslationJobTestSupport}, {@link BatchedJobs}) made
@@ -85,7 +83,7 @@ public final class SequenceJobs {
             return Objects.requireNonNull(project.stores().openProjects().get(project.id()), "open document");
         }
 
-        /** The project's book index, as the glossary and lexicon services read it. */
+        /** The project's book index, as the glossary service reads it. */
         public BookIndex index() {
             return Objects.requireNonNull(project.stores().openProjects().index(project.id()), "book index");
         }
@@ -167,10 +165,8 @@ public final class SequenceJobs {
                 project.stores().projects(),
                 project.stores().segments(),
                 project.stores().glossary(),
-                project.stores().lexicon(),
                 project.stores().promptFrames(),
                 project.stores().runs(),
-                project.stores().summaries(),
                 new PromptTemplates(),
                 new ObjectMapper(),
                 Guice.createInjector().getInstance(QualityLoop.class),
@@ -183,11 +179,10 @@ public final class SequenceJobs {
      * Names &amp; style as the app wires it, over the prepared book's own stores.
      *
      * @param glossary the production glossary service
-     * @param lexicon the production lexicon service
      */
-    public record Names(GlossaryService glossary, LexiconService lexicon) {}
+    public record Names(GlossaryService glossary) {}
 
-    /** The glossary and lexicon services over the prepared book's stores (the names eval reaches them from here). */
+    /** The glossary service over the prepared book's stores (the names eval reaches them from here). */
     public static Names names(final Prepared prepared) {
         final PromptTemplates templates = new PromptTemplates();
         final ObjectMapper mapper = new ObjectMapper();
@@ -200,35 +195,31 @@ public final class SequenceJobs {
                 new PreScan(templates, mapper, stores.glossary(), review, suggest),
                 review,
                 suggest,
-                new LexiconReading(templates, mapper, new TermChoice(templates, mapper)),
                 Clock.systemUTC());
-        return new Names(
-                new GlossaryServiceImpl(
-                        stores.glossary(),
-                        stores.segments(),
-                        prepared.project.deferrals(),
-                        stores.projects(),
-                        stores.openProjects(),
-                        scans,
-                        stores.summaries()),
-                new LexiconServiceImpl(
-                        stores.lexicon(), stores.glossary(), stores.projects(), stores.openProjects(), scans));
+        return new Names(new GlossaryServiceImpl(
+                stores.glossary(),
+                stores.segments(),
+                prepared.project.deferrals(),
+                stores.projects(),
+                stores.openProjects(),
+                scans));
     }
 
     /** The autonomous names pass ("Prepare names automatically") over the prepared book's own stores. */
     public static NamesPass namesPass(final Prepared prepared) {
+        return namesPass(prepared, prepared.stores());
+    }
+
+    /** As {@link #namesPass(Prepared)}, over {@code stores}, which may replace one of the prepared book's own. */
+    public static NamesPass namesPass(final Prepared prepared, final RunStores stores) {
         final PromptTemplates templates = new PromptTemplates();
         final ObjectMapper mapper = new ObjectMapper();
-        final RunStores stores = prepared.stores();
         final SuggestTargets suggest = new SuggestTargets(templates, mapper);
         final TermReview review = new TermReview(templates, mapper, stores.glossary(), suggest);
         return new NamesPassImpl(
                 stores,
                 prepared.project.deferrals(),
-                new NameServices(
-                        new PreScan(templates, mapper, stores.glossary(), review, suggest),
-                        suggest,
-                        new LexiconReading(templates, mapper, new TermChoice(templates, mapper))),
+                new NameServices(new PreScan(templates, mapper, stores.glossary(), review, suggest), suggest),
                 templates,
                 mapper,
                 Clock.systemUTC());
@@ -253,6 +244,47 @@ public final class SequenceJobs {
         // The eval's variants reach the run frame and the context builder through the job's templates.
         final TranslationJobImpl job = BatchedJobs.batchedJob(
                 prepared.project, model, new RunRequest(prepared.project.id(), mode, window), new PromptTemplates());
+        job.subscribe(listener);
+        return job.run();
+    }
+
+    /** The setup and names services a run that prepares with the model needs, over the prepared book's own stores. */
+    public static PrepPorts prepPorts(final Prepared prepared) {
+        return prepPorts(prepared, prepared.stores());
+    }
+
+    /** As {@link #prepPorts(Prepared)}, over {@code stores}, which may replace one of the prepared book's own. */
+    public static PrepPorts prepPorts(final Prepared prepared, final RunStores stores) {
+        return new PrepPorts(
+                new SetupAssistantImpl(
+                        stores.projects(),
+                        stores.segments(),
+                        stores.glossary(),
+                        stores.openProjects(),
+                        new PromptTemplates(),
+                        new ObjectMapper(),
+                        Clock.systemUTC()),
+                namesPass(prepared, stores));
+    }
+
+    /**
+     * Runs the batched job over a new project with the run's own Prepare stage on (the brief, the names and the
+     * narrator re-check), as the window and the command line start it.
+     *
+     * @param window the context window the provider reported, or null for the run's default
+     */
+    public static Result<JobReport> runPreparing(
+            final Prepared prepared,
+            final ChatModel model,
+            final ReviewMode mode,
+            @Nullable final Integer window,
+            final JobListener listener) {
+        final TranslationJobImpl job = BatchedJobs.batchedJob(
+                prepared.project,
+                model,
+                new RunRequest(prepared.project.id(), mode, window, null, null, true),
+                new PromptTemplates(),
+                prepPorts(prepared));
         job.subscribe(listener);
         return job.run();
     }

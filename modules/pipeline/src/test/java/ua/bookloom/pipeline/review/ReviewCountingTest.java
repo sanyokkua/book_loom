@@ -11,10 +11,8 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.Unit;
 import ua.bookloom.api.pipeline.ReviewCounts;
 import ua.bookloom.api.project.AlsoTranslate;
-import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
-import ua.bookloom.api.project.Severity;
 
 /** The one counts rule the review desk and the export report share. */
 class ReviewCountingTest {
@@ -37,7 +35,7 @@ class ReviewCountingTest {
         final ReviewCounts counts =
                 ReviewCounting.count(records, AlsoTranslate.defaults().keptKinds());
 
-        assertThat(counts).isEqualTo(new ReviewCounts(13, 6, 1, 2, 1, 1, 2, 1, 0));
+        assertThat(counts).isEqualTo(new ReviewCounts(13, 6, 1, 2, 1, 1, 2, 1, 0, 0, 0, 0, 1));
     }
 
     @Test
@@ -80,41 +78,62 @@ class ReviewCountingTest {
                 .isEqualTo(new ReviewCounts(1, 0, 0, 0, 0, 0, 1, 0, 0));
     }
 
-    private static SegmentRecord noTarget(final String id, final String raisedBy) {
-        return body(id, SegmentStatus.FLAGGED, SegmentPath.DRAFT)
+    // A person's edit is the paragraph's target, so export writes it translated and the partial-export line must not
+    // count it as a flagged paragraph with no translation.
+    @Test
+    void count_flaggedWithEditAndNoMachineTarget_isNotCountedAsWithoutTarget() {
+        final SegmentRecord edited = body("a", SegmentStatus.FLAGGED, SegmentPath.DRAFT)
                 .withMachineTarget(null, null)
-                .withFindings(List.of(new QaFinding("markup", Severity.HIGH, "marks lost", raisedBy)));
+                .withUserTarget("Моя правка.", "Моя правка.");
+        final SegmentRecord bare =
+                body("b", SegmentStatus.FLAGGED, SegmentPath.DRAFT).withMachineTarget(null, null);
+
+        final ReviewCounts counts = ReviewCounting.count(
+                List.of(edited, bare), AlsoTranslate.defaults().keptKinds());
+
+        assertThat(counts.flagged()).isEqualTo(2);
+        assertThat(counts.flaggedWithoutTarget()).isEqualTo(1);
     }
 
+    // A flagged segment with no translation of any kind that has had no last draft is Translate work still.
     @Test
-    void count_lostMarksNoTargetFlagged_countedAsSourceFallback() {
-        final List<SegmentRecord> records = List.of(noTarget("a", "placeholder"), noTarget("b", "placeholder"));
+    void count_flaggedNoTargetNotYetLastDrafted_isAwaitingLastDraft() {
+        final List<SegmentRecord> records = List.of(
+                body("a", SegmentStatus.FLAGGED, SegmentPath.DRAFT).withMachineTarget(null, null),
+                body("b", SegmentStatus.FLAGGED, SegmentPath.REPAIRED).withMachineTarget(null, null),
+                body("c", SegmentStatus.FLAGGED, SegmentPath.DRAFT));
 
         final ReviewCounts counts =
                 ReviewCounting.count(records, AlsoTranslate.defaults().keptKinds());
 
-        assertThat(counts.sourceFallback()).isEqualTo(2);
+        assertThat(counts.awaitingLastDraft()).isEqualTo(2);
         assertThat(counts.flaggedWithoutTarget()).isEqualTo(2);
     }
 
     @Test
-    void count_lostMarksEditedByPerson_notCounted() {
-        final SegmentRecord edited = noTarget("a", "placeholder").withUserTarget("Моя правка.", "Моя правка.");
+    void count_flaggedNoTargetAfterItsLastDraft_isNotAwaiting() {
+        final List<SegmentRecord> records = List.of(
+                body("a", SegmentStatus.FLAGGED, SegmentPath.LAST_DRAFT).withMachineTarget(null, null),
+                body("b", SegmentStatus.FLAGGED, SegmentPath.DRAFT)
+                        .withMachineTarget(null, null)
+                        .withReviewed(true),
+                body("c", SegmentStatus.FLAGGED, SegmentPath.DRAFT)
+                        .withMachineTarget(null, null)
+                        .withUserTarget("Моя правка.", "Моя правка."));
 
-        assertThat(ReviewCounting.count(
-                                List.of(edited), AlsoTranslate.defaults().keptKinds())
-                        .sourceFallback())
-                .isZero();
+        final ReviewCounts counts =
+                ReviewCounting.count(records, AlsoTranslate.defaults().keptKinds());
+
+        assertThat(counts.awaitingLastDraft()).isZero();
     }
 
+    // A last draft the checks accepted is a model translation nobody reviewed, as a first draft's accept is.
     @Test
-    void count_otherNoTargetFlag_notCounted() {
-        final SegmentRecord refused = noTarget("a", "reply");
+    void count_acceptedLastDraft_isAutoAccepted() {
+        final List<SegmentRecord> records = List.of(body("l", SegmentStatus.ACCEPTED, SegmentPath.LAST_DRAFT));
 
-        assertThat(ReviewCounting.count(
-                                List.of(refused), AlsoTranslate.defaults().keptKinds())
-                        .sourceFallback())
-                .isZero();
+        assertThat(ReviewCounting.count(records, AlsoTranslate.defaults().keptKinds()))
+                .isEqualTo(new ReviewCounts(1, 1, 0, 0, 0, 0, 0, 0, 0));
     }
 
     private static SegmentRecord body(final String id, final SegmentStatus status, final SegmentPath path) {

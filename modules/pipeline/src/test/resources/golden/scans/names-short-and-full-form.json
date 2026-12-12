@@ -22,8 +22,6 @@
     "firstSentence" : "Dax Orlo arrived at the harbour office before dawn.",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ ],
-  "frequentWords" : [ ],
   "windows" : {
     "Ysolde" : {
       "count" : 12,
@@ -106,16 +104,6 @@
       "examples" : [ "Dax Orlo arrived at the harbour office before dawn.", "Dax Orlo drank his tea standing up." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Dax",
-    "mentions" : 19
-  }, {
-    "term" : "Ysolde",
-    "mentions" : 12
-  }, {
-    "term" : "Dax Orlo",
-    "mentions" : 8
-  } ],
   "pronouns" : {
     "Ysolde" : {
       "female" : [ "she", "she", "she", "she", "she", "she" ],

@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
@@ -38,6 +39,9 @@ import ua.bookloom.llm.response.ReasoningScrubber;
 @Slf4j
 final class OpenAiReplyReader {
 
+    // A gateway's route: one short word of letters and a dot, so "qwen2.7b" is never read as "7b" routed.
+    private static final Pattern ROUTE = Pattern.compile("[a-z]{2,10}\\.");
+
     // OpenRouter ends a choice this way when the hosting company failed; the reply's error object says why.
     private static final String FINISHED_WITH_ERROR = "error";
 
@@ -55,14 +59,17 @@ final class OpenAiReplyReader {
     }
 
     Result<ChatResponse> read(final String requestedModel, final HttpReply reply, final Duration elapsed) {
+        if (reply.body().isBlank()) {
+            return unreadable(requestedModel, UnreadableReply.Why.EMPTY, null);
+        }
         try {
             final OpenAiChatResponse decoded = mapper.readValue(reply.body(), OpenAiChatResponse.class);
             if (decoded == null) {
-                return unreadable(requestedModel, null);
+                return unreadable(requestedModel, UnreadableReply.Why.NO_CHOICES, null);
             }
             return response(requestedModel, reply, decoded, elapsed);
         } catch (JsonProcessingException failure) {
-            return unreadable(requestedModel, failure);
+            return unreadable(requestedModel, UnreadableReply.Why.ofParseFailure(failure), failure);
         }
     }
 
@@ -118,14 +125,14 @@ final class OpenAiReplyReader {
         if (decoded.choices() == null
                 || decoded.choices().isEmpty()
                 || decoded.choices().getFirst() == null) {
-            return unreadable(requestedModel, null);
+            return unreadable(requestedModel, UnreadableReply.Why.NO_CHOICES, null);
         }
         if (FINISHED_WITH_ERROR.equals(decoded.choices().getFirst().finishReason())) {
             return Result.err(HttpErrorMapper.mapFailedChoice(reply, config, requestedModel));
         }
         final OpenAiChatResponse.Message message = decoded.choices().getFirst().message();
         if (message == null || message.content() == null) {
-            return unreadable(requestedModel, null);
+            return unreadable(requestedModel, withoutText(message), null);
         }
         final FinishReason finishReason =
                 finishReason(decoded.choices().getFirst().finishReason());
@@ -191,11 +198,22 @@ final class OpenAiReplyReader {
         return null;
     }
 
-    // A server may name the model with another letter case, with its variant, or with its publisher in front of the id.
+    // A server may name the model with another letter case, with its variant, with its publisher in front of the id,
+    // or with the route a gateway sent it by ("global.", "us.") in front of it.
     private static boolean isSameModel(final String requested, final String answered) {
         final String asked = ModelVariant.of(requested).id().toLowerCase(Locale.ROOT);
         final String named = ModelVariant.of(answered).id().toLowerCase(Locale.ROOT);
-        return asked.equals(named) || asked.endsWith("/" + named) || named.endsWith("/" + asked);
+        return asked.equals(named)
+                || asked.endsWith("/" + named)
+                || named.endsWith("/" + asked)
+                || isRouted(asked, named)
+                || isRouted(named, asked);
+    }
+
+    private static boolean isRouted(final String id, final String routed) {
+        return routed.endsWith("." + id)
+                && ROUTE.matcher(routed.substring(0, routed.length() - id.length()))
+                        .matches();
     }
 
     private AppError wrongModel(final String requested, final String answered) {
@@ -240,8 +258,23 @@ final class OpenAiReplyReader {
                 null));
     }
 
-    private Result<ChatResponse> unreadable(final String modelId, final @Nullable Throwable cause) {
-        return Result.err(UnreadableReply.error(config, modelId, cause));
+    private Result<ChatResponse> unreadable(
+            final String modelId, final UnreadableReply.Why why, final @Nullable Throwable cause) {
+        return Result.err(UnreadableReply.error(config, modelId, why, cause));
+    }
+
+    // A message with no text is told apart by what it holds instead: a tool call, a refusal, or nothing at all.
+    private static UnreadableReply.Why withoutText(final OpenAiChatResponse.@Nullable Message message) {
+        final UnreadableReply.Why why;
+        if (message != null && message.hasToolCalls()) {
+            why = UnreadableReply.Why.TOOL_CALL;
+        } else if (message != null && message.hasRefusal()) {
+            why = UnreadableReply.Why.REFUSAL;
+        } else {
+            why = UnreadableReply.Why.NO_MESSAGE;
+        }
+        log.debug("Reply with no text read messagePresent={} why={}", message != null, why);
+        return why;
     }
 
     private static FinishReason finishReason(final @Nullable String wireReason) {

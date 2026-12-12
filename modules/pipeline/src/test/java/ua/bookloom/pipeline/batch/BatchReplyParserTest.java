@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import ua.bookloom.pipeline.checks.ReplyClosers;
 
 /** One scenario table: what each failure of a batch reply is named, per id. */
 class BatchReplyParserTest {
@@ -57,7 +58,8 @@ class BatchReplyParserTest {
 
         assertThat(reply.readable()).isTrue();
         assertThat(reply.acceptedIds()).containsExactly("1", "2", "3", "4");
-        assertThat(reply.isClean()).isTrue();
+        assertThat(reply.failingIds()).isEmpty();
+        assertThat(reply.count(ItemStatus.EXTRA)).isZero();
         assertThat(reply.outcome("4"))
                 .hasValueSatisfying(outcome -> assertThat(outcome.target()).isEqualTo(T4));
     }
@@ -147,7 +149,6 @@ class BatchReplyParserTest {
                 .hasValueSatisfying(outcome -> assertThat(outcome.status()).isEqualTo(ItemStatus.EXTRA));
         assertThat(reply.acceptedIds()).containsExactly("1", "2", "3", "4");
         assertThat(reply.failingIds()).isEmpty();
-        assertThat(reply.isClean()).isFalse();
     }
 
     @Test
@@ -325,7 +326,8 @@ class BatchReplyParserTest {
 
         final BatchReply parsed = PARSER.parse(reply, ITEMS.subList(0, 2), "en", "uk");
 
-        assertThat(parsed.isClean()).isTrue();
+        assertThat(parsed.failingIds()).isEmpty();
+        assertThat(parsed.count(ItemStatus.EXTRA)).isZero();
         assertThat(parsed.outcome("1"))
                 .hasValueSatisfying(o -> assertThat(o.target()).isEqualTo(T1));
     }
@@ -355,7 +357,10 @@ class BatchReplyParserTest {
         final Map<String, String> entries = clean();
         entries.put("2", "Він довго казав «terms» і {щось} ще.");
 
-        assertThat(parse(write(entries)).isClean()).isTrue();
+        final BatchReply parsed = parse(write(entries));
+
+        assertThat(parsed.failingIds()).isEmpty();
+        assertThat(parsed.count(ItemStatus.EXTRA)).isZero();
     }
 
     @Test
@@ -368,5 +373,21 @@ class BatchReplyParserTest {
 
         assertThat(parsed.outcome("2"))
                 .hasValueSatisfying(outcome -> assertThat(outcome.target()).isEqualTo(T2));
+    }
+
+    @Test
+    void parse_runawayTail_readsLastItemWithoutItsBrackets() {
+        final String reply = "{\"items\":[{\"id\":\"1\",\"target\":\"Він пішов.\"},"
+                + "{\"id\":\"2\",\"target\":\"«Хто там?»}]}\"" + "\n".repeat(70);
+
+        final BatchReply parsed = PARSER.parse(
+                reply, List.of(new BatchItem("1", "He left."), new BatchItem("2", "\"Who is there?\"")), "en", "uk");
+
+        // the parser keeps the closers it read inside the string; the gate cuts them with ReplyClosers.strip
+        assertThat(parsed.outcome("2")).hasValueSatisfying(outcome -> {
+            assertThat(outcome.problems()).isEmpty();
+            assertThat(ReplyClosers.strip("\"Who is there?\"", outcome.target()))
+                    .contains("«Хто там?»");
+        });
     }
 }

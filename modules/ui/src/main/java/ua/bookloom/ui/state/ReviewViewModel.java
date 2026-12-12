@@ -91,7 +91,7 @@ public final class ReviewViewModel {
         this.refusals = new ReviewRefusals(
                 Objects.requireNonNull(reporting, "reporting").toasts(), reporting.errors(), refused::show, messages);
         this.retry = services.retry();
-        this.acts = new ReviewActs(queries, mirror, refusals, executor);
+        this.acts = new ReviewActs(queries, refusals, executor, availability);
         mirror.runState().addListener((observed, was, now) -> {
             refreshAvailability();
             counts.afterRun(now, this::refreshCount);
@@ -166,7 +166,7 @@ public final class ReviewViewModel {
         return availability.acceptNote();
     }
 
-    /** Whether Accept is offered: actions are, the editor is clean, the segment is flagged or accepted, translated. */
+    // test seam: whether Accept is offered, read by the editor and end-to-end tests without the window
     public ReadOnlyBooleanProperty acceptAvailable() {
         return availability.accept();
     }
@@ -180,11 +180,12 @@ public final class ReviewViewModel {
     public void refreshCount() {
         final OpenedBook book = current.book().get();
         if (book != null) {
-            counts.read(book.projectId(), counts.flagged().get(), this::publishCount);
+            counts.read(book.projectId(), counts.flagged().get(), flagged -> counts.publish(mirror, flagged));
         }
     }
 
     /** Reads the list and the count again for the open book, keeping the selection and any typing. FX thread only. */
+    // test seam: the list reread that keeps selection and typing; no screen rereads yet, production uses openOn
     public void open() {
         final OpenedBook book = current.book().get();
         if (book == null) {
@@ -327,23 +328,20 @@ public final class ReviewViewModel {
         problem.set(null);
         refused.sent("saveEdit".equals(name) ? editor.storedText() : null);
         final ReviewActs.Request request = new ReviewActs.Request(
-                name,
-                book.projectId(),
-                segment,
-                list.order(),
-                filter.get(),
-                counts.flagged().get(),
-                list.marks(book.projectId()));
+                name, book.projectId(), segment, list.order(), filter.get(), list.marks(book.projectId()));
         return acts.act(request, call, this::done);
     }
 
+    // The count is read last, so this read is the newest and a mirror refresh during publishDecided cannot drop it.
     private void done(final ReviewActs.Done done) {
-        publishCount(done.remaining());
         list.publish(done.listed(), done.rows());
         show(done.next());
-        final SegmentView segment = done.request().segment();
-        mirror.review().publishDecided(done.request().name(), segment.segmentId());
-        refusals.confirm(done.request().name(), segment.locator(), done.remaining());
+        final ReviewActs.Request request = done.request();
+        mirror.review().publishDecided(request.name(), request.segment().segmentId());
+        counts.read(request.projectId(), counts.flagged().get(), remaining -> {
+            counts.publish(mirror, remaining);
+            refusals.confirm(request.name(), request.segment().locator(), remaining);
+        });
     }
 
     private void load(final ReviewFilter chosen, final @Nullable String segmentId, final boolean widen) {
@@ -370,10 +368,6 @@ public final class ReviewViewModel {
         } else {
             show(view);
         }
-    }
-
-    private void publishCount(final int flagged) {
-        counts.publish(mirror, flagged);
     }
 
     private void show(final @Nullable SegmentView view) {

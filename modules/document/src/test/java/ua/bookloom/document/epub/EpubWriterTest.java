@@ -56,7 +56,7 @@ class EpubWriterTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         final List<ZipRecord> written = readZip(output);
         assertThat(written)
@@ -87,7 +87,7 @@ class EpubWriterTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         final List<ZipRecord> written = readZip(output);
         assertThat(methodOf(written, "OEBPS/images/cover.jpg")).isEqualTo(ZipEntry.STORED);
@@ -123,7 +123,7 @@ class EpubWriterTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         final byte[] chapterBytes = contentOf(output, "OEBPS/c01.xhtml");
         final org.jsoup.nodes.Document parsed = Jsoup.parse(new String(chapterBytes, StandardCharsets.UTF_8));
@@ -145,7 +145,7 @@ class EpubWriterTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         assertThat(contentOf(output, "OEBPS/fonts/serif.otf")).isEqualTo(fontBytes);
     }
@@ -165,7 +165,7 @@ class EpubWriterTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         assertThat(contentOf(output, "OEBPS/styles.css")).isEqualTo(css.getBytes(StandardCharsets.UTF_8));
     }
@@ -183,7 +183,7 @@ class EpubWriterTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         assertThat(dcLanguagesOf(output)).containsExactly("uk", "la");
     }
@@ -201,7 +201,7 @@ class EpubWriterTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         assertThat(dcLanguagesOf(output)).containsExactly("uk");
         // The reported bug: an appended element serialized with no dc: prefix at all
@@ -227,7 +227,7 @@ class EpubWriterTest {
         final String laterTarget = "Translated paragraph five.";
         final Document edited = withSegmentTargets(parsed, Map.of(0, longerTarget, 5, laterTarget));
 
-        final Path output = new EpubWriter(registry).write(edited, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(edited, tempDir.resolve("out.epub"), null, "uk");
 
         final List<String> paragraphs = paragraphTextsOf(output);
         assertThat(paragraphs.get(0)).isEqualTo(longerTarget);
@@ -243,7 +243,7 @@ class EpubWriterTest {
                 "never-registered", BookFormat.EPUB, null, null, null, null, "deadbeef", Map.of(), List.of());
 
         final var arg1 = tempDir.resolve("out.epub");
-        assertThatThrownBy(() -> writer.write(unopened, arg1, "uk")).isInstanceOf(DocumentNotOpenException.class);
+        assertThatThrownBy(() -> writer.write(unopened, arg1, null, "uk")).isInstanceOf(DocumentNotOpenException.class);
     }
 
     private static Document withSegmentTargets(Document document, Map<Integer, String> targetsByOrder) {

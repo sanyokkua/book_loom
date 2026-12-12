@@ -45,7 +45,7 @@ class TranslatingScrollStabilityTest extends TranslatingScreenTestBase {
         chooseModel();
         showTranslating();
         resizeScene(960, 640);
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
         mirror().live()
                 .publishCalls(LiveCallFixtures.calls(

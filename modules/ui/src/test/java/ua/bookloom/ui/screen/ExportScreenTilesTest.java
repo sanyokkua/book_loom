@@ -7,10 +7,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import ua.bookloom.api.pipeline.ProofreadSummary;
 import ua.bookloom.api.project.ExportRecord;
+import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.TooltipProbe;
 
 /**
@@ -114,41 +118,102 @@ class ExportScreenTilesTest extends ExportScreenTestBase {
         assertThat(labelText("export-reviewed-value")).isEqualTo("6");
     }
 
-    // IF the tile row hid what the Proofread stage left, THEN a restart would erase the summary the export was written
-    // with.
+    // IF the summary were kept in the stored record only, THEN a restart would erase what the export was written with;
+    // it is the list's own line, not a loose one under the tiles.
     @Test
-    void proofreadLine_storedExport_readsSummary() throws TimeoutException {
-        repository()
-                .recordExport(
-                        "p1",
-                        new ExportRecord(
-                                Instant.parse("2026-10-20T09:00:00Z"),
-                                Path.of("Frankenstein.uk.epub"),
-                                70,
-                                72,
-                                0,
-                                0,
-                                50,
-                                6,
-                                new ua.bookloom.api.pipeline.ProofreadSummary(12, 3),
-                                List.of()));
+    void proofreadLine_storedExport_isTheListsCheckAfterARestart() throws TimeoutException {
+        repository().recordExport("p1", storedExport());
         desk.willAnswerCounts(counts(68));
         openAndShowExport(EPUB);
 
         awaitFx(() -> "70 of 142".equals(labelText("export-written-value")));
 
-        assertThat(labelText("export-proofread-line")).isEqualTo("Proofread: 12 segments re-read, 3 waiting for you");
+        assertThat(optional("export-proofread-line")).isNull();
+        assertThat(labelText("export-check-proofread"))
+                .isEqualTo("Proofread: 12 segments re-read, 3 worth a second look");
+        assertThat(optional("export-check-reopened")).isNull();
     }
 
     @Test
-    void proofreadLine_noExport_isHidden() throws TimeoutException {
+    void proofreadLine_noExport_isAbsent() throws TimeoutException {
         desk.willAnswerCounts(counts(68));
         openAndShowExport(EPUB);
 
         awaitFx(() -> "74 of 142".equals(labelText("export-written-value")));
 
-        final Node line = required("export-proofread-line");
-        assertThat(line.isVisible()).isFalse();
-        assertThat(line.isManaged()).isFalse();
+        assertThat(optional("export-proofread-line")).isNull();
+        assertThat(optional("export-check-proofread")).isNull();
+    }
+
+    // IF the sentence stood loose under the tiles as well, THEN the screen would say it twice in two indents.
+    @Test
+    void result_afterExport_saysTheProofreadLineOnce() throws TimeoutException {
+        desk.willAnswerCounts(counts(68));
+        openAndShowExport(EPUB);
+        exportService().reportWith(report(Path.of("Frankenstein.uk.epub"), List.of(), new ProofreadSummary(12, 3)));
+        onFx(() -> button("export-run").fire());
+        awaitFx(() -> exports().outcome().get() != null);
+
+        final List<String> lines = ThemeTestSupport.onFx(() -> scene.getRoot().lookupAll(".label").stream()
+                .filter(node -> !insideCard(node))
+                .map(node -> ((Label) node).getText())
+                .filter(text -> text != null && text.contains("Proofread:"))
+                .toList());
+
+        assertThat(optional("export-proofread-line")).isNull();
+        assertThat(lines).containsExactly("Proofread: 12 segments re-read, 3 worth a second look");
+    }
+
+    // IF a warning's words started at the left edge, THEN they would sit 14 pt left of the ticked lines above.
+    @Test
+    void check_warningAndTick_startTheirWordsAtOneX() throws TimeoutException {
+        desk.willAnswerCounts(counts(68));
+        openAndShowExport(EPUB);
+        exportService().reportWith(report(Path.of("Frankenstein.uk.epub"), List.of(), new ProofreadSummary(12, 3)));
+        onFx(() -> button("export-run").fire());
+        awaitFx(() -> exports().outcome().get() != null);
+
+        final double tick = wordsX("export-check-reopened");
+        final double warning = wordsX("export-check-proofread");
+
+        assertThat(warning).isCloseTo(tick, org.assertj.core.data.Offset.offset(0.6));
+    }
+
+    private double wordsX(final String id) {
+        return ThemeTestSupport.onFx(() -> {
+            final Text words = required(id).lookupAll(".text").stream()
+                    .map(Text.class::cast)
+                    .filter(text -> !"✓".equals(text.getText()))
+                    .findFirst()
+                    .orElseThrow();
+            // The old line carried its tick in its own text: its words began after "✓ ".
+            final Text lead = new Text(words.getText().startsWith("✓ ") ? "✓ " : "");
+            lead.setFont(words.getFont());
+            return words.localToScene(words.getBoundsInLocal()).getMinX()
+                    + lead.getLayoutBounds().getWidth();
+        });
+    }
+
+    private static boolean insideCard(final Node node) {
+        for (Node up = node; up != null; up = up.getParent()) {
+            if ("export-complete-card".equals(up.getId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static ExportRecord storedExport() {
+        return new ExportRecord(
+                Instant.parse("2026-10-20T09:00:00Z"),
+                Path.of("Frankenstein.uk.epub"),
+                70,
+                72,
+                0,
+                0,
+                50,
+                6,
+                new ProofreadSummary(12, 3),
+                List.of());
     }
 }

@@ -2,39 +2,27 @@ package ua.bookloom.ui.state;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import ua.bookloom.api.pipeline.ChapterSummaryKept;
 import ua.bookloom.api.pipeline.ProofreadItem;
 import ua.bookloom.api.pipeline.ProofreadWindowRead;
 import ua.bookloom.api.project.ProofreadOutcome;
 import ua.bookloom.ui.i18n.MessageKey;
 
 /**
- * The activity log's entries for a kept chapter summary and a read proofread window: the `sum` and `proof` kinds,
- * naming the chapter or the segments and never their text.
+ * The activity log's kinds and its entry for a read proofread window: the `proof` kind, naming the segments and never
+ * their text.
  */
 class ActivityLogTest extends LiveSessionTestBase {
 
-    private static final String TEXT = "Він знайшов листа. Вона поїхала до міста.";
-
-    // IF a kept summary left no `sum` line naming its chapter, THEN the log would not show which chapters the later
-    // drafts are told about; the summary's text is book text and stays out of the entry.
+    // IF a kind for work the run no longer does stayed in the list, THEN the log's filter would offer an empty kind.
     @Test
-    void summaryKept_kindSumNamesChapter() {
-        final RunSession session = session();
-
-        session.onEvent(new ChapterSummaryKept("unit-3#0", 3, 2, TEXT));
-        tick(session);
-
-        assertThat(logEntries()).singleElement().satisfies(entry -> {
-            assertThat(entry.kind()).isEqualTo(LogKind.SUMMARY);
-            assertThat(entry.kind().tag()).isEqualTo("sum");
-            assertThat(entry.messageKey()).isEqualTo(MessageKey.LOG_CHAPTER_SUMMARY_KEPT);
-            assertThat(entry.args()).containsExactly("3");
-            assertThat(entry.technical()).isFalse();
-        });
+    void kinds_listed_areSeven() {
+        assertThat(Arrays.stream(LogKind.values()).map(LogKind::tag).toList())
+                .containsExactly("ok", "fix", "mem", "proof", "retry", "err", "info");
     }
+
     // IF a read proofread window left no `proof` line naming where it read, THEN the log could not say what the last
     // pass touched; the texts are book text and stay out of the entry.
     @Test
@@ -50,7 +38,8 @@ class ActivityLogTest extends LiveSessionTestBase {
                         "Ліна сказала.",
                         ProofreadOutcome.KEPT,
                         "",
-                        List.of()))));
+                        List.of(),
+                        false))));
         tick(session);
 
         assertThat(logEntries()).singleElement().satisfies(entry -> {

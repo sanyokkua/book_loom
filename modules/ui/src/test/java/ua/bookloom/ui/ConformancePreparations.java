@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.testfx.util.WaitForAsyncUtils;
@@ -34,6 +35,7 @@ import ua.bookloom.api.pipeline.SetupAssistant;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Register;
+import ua.bookloom.ui.state.ActivityKind;
 import ua.bookloom.ui.state.BookBriefViewModel;
 import ua.bookloom.ui.state.ExportViewModel;
 import ua.bookloom.ui.state.FlaggedRow;
@@ -41,9 +43,11 @@ import ua.bookloom.ui.state.ImportState;
 import ua.bookloom.ui.state.ImportViewModel;
 import ua.bookloom.ui.state.LiveRow;
 import ua.bookloom.ui.state.RecoveryState;
+import ua.bookloom.ui.state.ResultOffer;
 import ua.bookloom.ui.state.ReviewViewModel;
 import ua.bookloom.ui.state.RunState;
 import ua.bookloom.ui.state.SettingsViewModel;
+import ua.bookloom.ui.state.SetupHelper;
 import ua.bookloom.ui.state.StateMirror;
 import ua.bookloom.ui.state.StructureChecks;
 import ua.bookloom.ui.state.StructureChecksViewModel;
@@ -91,7 +95,7 @@ final class ConformancePreparations {
             case GLOSSARY_WHILE_HIDDEN -> listAGlossaryAndHideThePass();
             case BOOK_WITHOUT_LANGUAGE -> openABookWithoutLanguage();
             case BRIEF_SUGGESTED -> suggestTheBrief();
-            case BRIEF_UKRAINIAN_TARGET -> new ImportPreparations(injector, projects).openIntoUkrainian();
+            case BRIEF_TOLD_AS_I -> new ImportPreparations(injector, projects).openABookToldAsI();
             case PROJECTS_LISTED -> listProjects();
             case PROJECTS_EMPTY -> awaitNode("projects-empty-card");
             case READY_QUANT_CHIP -> new ImportPreparations(injector, projects).chooseAModelWithAGoodQuant();
@@ -207,19 +211,16 @@ final class ConformancePreparations {
     private void suggestTheBrief() throws TimeoutException {
         openABookWithoutLanguage();
         final BookBriefViewModel brief = injector.getInstance(BookBriefViewModel.class);
-        onFx(() -> {
-            injector.getInstance(SettingsViewModel.class).model().set("gemma3:12b");
-            return null;
-        });
         scriptTheDiaryAnswer();
         onFx(() -> {
+            injector.getInstance(SettingsViewModel.class).model().set("gemma3:12b");
             brief.styleSuggestion().ask();
             return null;
         });
         WaitForAsyncUtils.waitFor(
                 WAIT_SECONDS,
                 TimeUnit.SECONDS,
-                () -> onFx(() -> brief.styleSuggestion().pending().get() != null));
+                () -> onFx(() -> heldStyleOffer().isPresent()));
         pressApply();
         WaitForAsyncUtils.waitFor(
                 WAIT_SECONDS,
@@ -244,16 +245,13 @@ final class ConformancePreparations {
     // What the dialog's Apply button does: the offer's action writes the brief and ends the dialog.
     private void pressApply() {
         onFx(() -> {
-            java.util.Objects.requireNonNull(injector.getInstance(ua.bookloom.ui.state.ActivityTracker.class)
-                            .running()
-                            .getFirst()
-                            .progress()
-                            .outcome()
-                            .offer())
-                    .apply()
-                    .run();
+            heldStyleOffer().orElseThrow().apply().run();
             return null;
         });
+    }
+
+    private Optional<ResultOffer> heldStyleOffer() {
+        return injector.getInstance(SetupHelper.class).heldOffer(ActivityKind.SUGGEST_STYLE);
     }
 
     private void refuseABook() throws TimeoutException {
@@ -296,10 +294,10 @@ final class ConformancePreparations {
     }
 
     private void completeARun() {
-        final JobReport report = new JobReport(BookFormat.TXT, JobState.COMPLETED, 10, 10, 0, List.of(), null);
+        final JobReport report = new JobReport(BookFormat.TXT, JobState.COMPLETED, 10, 10, 0, List.of(), null, null);
         final StateMirror mirror = injector.getInstance(StateMirror.class);
-        mirror.publishRunStarted("Frankenstein.epub", null);
-        mirror.publishOutcome(RunState.COMPLETED, report, null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
+        mirror.publishOutcome(RunState.COMPLETED, report, null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
     }
 
@@ -352,7 +350,7 @@ final class ConformancePreparations {
     // A run with a call waiting and two rows in it, so the strip, the live list and the prompt context are drawn.
     private void startARun() {
         final StateMirror mirror = injector.getInstance(StateMirror.class);
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         final List<PromptSection> prompt = LiveCallFixtures.smallPrompt();
         LiveRowFixtures.publishRunning(
                 mirror.live(),
@@ -365,7 +363,7 @@ final class ConformancePreparations {
         final AppError unreachable =
                 AppError.of(ErrorCode.unreachable, "Unreachable", "Nothing is listening at http://localhost:11434.");
         final StateMirror mirror = injector.getInstance(StateMirror.class);
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror.publishRunState(RunState.PAUSED);
         mirror.review().publishProviderError(unreachable);
         WaitForAsyncUtils.waitForFxEvents();

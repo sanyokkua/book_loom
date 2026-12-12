@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.document.AttributeAnchor;
 import ua.bookloom.api.document.ByteSpanAnchor;
 import ua.bookloom.api.document.Document;
@@ -31,6 +32,7 @@ import ua.bookloom.document.model.DocumentNotOpenException;
  * the application's own re-open reads it as UTF-8 (ADR-0029). A translation the source's code page cannot hold is
  * never refused and never written as {@code ?}.
  */
+@Slf4j
 @RequiredArgsConstructor(onConstructor_ = {@Inject})
 public final class TxtWriter {
 
@@ -49,6 +51,11 @@ public final class TxtWriter {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(destination, "destination");
         Objects.requireNonNull(targetLanguage, "targetLanguage");
+        log.debug(
+                "Writing plain text document={} destination={} hasBom={}",
+                document.id(),
+                destination.getFileName(),
+                document.hasBom());
         final OpenTxtRegistry.ParsedTxt parsed =
                 registry.find(document.id()).orElseThrow(() -> new DocumentNotOpenException(document.id()));
 
@@ -59,6 +66,7 @@ public final class TxtWriter {
                 replacementsOf(document),
                 document.id(),
                 document.format());
+        log.debug("Plain text assembled bytes={} charset={}", output.length, parsed.charset());
         try {
             Files.write(destination, output);
         } catch (IOException e) {
@@ -80,6 +88,10 @@ public final class TxtWriter {
                 }
             }
         }
+        log.debug(
+                "Plain text replacements={} of units={}",
+                replacements.size(),
+                document.units().size());
         return replacements;
     }
 

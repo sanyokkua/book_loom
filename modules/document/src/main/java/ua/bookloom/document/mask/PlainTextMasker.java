@@ -5,6 +5,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Masks a plain-text (TXT) segment. Plain text has no inline markup to protect, so its text masks to itself unless it
@@ -16,6 +17,7 @@ import lombok.NoArgsConstructor;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PlainTextMasker {
@@ -31,7 +33,9 @@ public final class PlainTextMasker {
     public static MaskedContent mask(String text) {
         Objects.requireNonNull(text, "text");
         final MaskWriter writer = new MaskWriter();
-        if (!LineStructure.isLineBased(text)) {
+        final boolean lineBased = LineStructure.isLineBased(text);
+        log.debug("Masking plain text chars={} lineBased={}", text.length(), lineBased);
+        if (!lineBased) {
             writer.appendCharacterData(text);
             return writer.build();
         }

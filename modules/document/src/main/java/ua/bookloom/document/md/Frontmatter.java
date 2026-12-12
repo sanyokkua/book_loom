@@ -141,16 +141,6 @@ final class Frontmatter {
             Objects.requireNonNull(block, "block");
             Objects.requireNonNull(body, "body");
         }
-
-        /**
-         * The character offset the body starts at within the whole file, which every source span must be shifted
-         * by before it can address the original buffer.
-         *
-         * @return the body's start offset in characters
-         */
-        int bodyCharOffset() {
-            return block.length();
-        }
     }
 
     /**

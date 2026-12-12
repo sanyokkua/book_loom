@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.inject.Inject;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
@@ -13,6 +14,7 @@ import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.pipeline.TranslationEngine;
 import ua.bookloom.api.pipeline.TranslationJob;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
+import ua.bookloom.pipeline.run.PrepPorts;
 import ua.bookloom.pipeline.run.RunStores;
 
 /**
@@ -29,11 +31,14 @@ public final class TranslationEngineImpl implements TranslationEngine {
     private final RunChecks checks;
     private final RunPacing pacing;
     private final RunLogSources logSources;
+    private final @Nullable PrepPorts prep;
 
     /**
      * Creates an engine with the application-wide tolerant JSON mapper, the stores every run reads and writes, the
-     * checks every run decides and revises through, the pacing a run's recovery waits and ticks follow, and the
-     * sources a run's log lines take their facts from.
+     * checks every run decides and revises through, the pacing a run's recovery waits and ticks follow, the sources a
+     * run's log lines take their facts from, and the services a run's Prepare stage asks the model through.
+     *
+     * @param prep the setup assistant and names pass, or null for an engine whose runs refuse to prepare with the model
      */
     @Inject
     public TranslationEngineImpl(
@@ -43,7 +48,9 @@ public final class TranslationEngineImpl implements TranslationEngine {
             final RunStores stores,
             final RunChecks checks,
             final RunPacing pacing,
-            final RunLogSources logSources) {
+            final RunLogSources logSources,
+            @Nullable final PrepPorts prep) {
+        this.prep = prep;
         this.documents = Objects.requireNonNull(documents, "documents");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.templates = Objects.requireNonNull(templates, "templates");
@@ -51,6 +58,18 @@ public final class TranslationEngineImpl implements TranslationEngine {
         this.checks = Objects.requireNonNull(checks, "checks");
         this.pacing = Objects.requireNonNull(pacing, "pacing");
         this.logSources = Objects.requireNonNull(logSources, "logSources");
+    }
+
+    /** Creates an engine whose runs prepare with the code's scans only; a request that asks for the model is refused. */
+    public TranslationEngineImpl(
+            final DocumentPort documents,
+            final ObjectMapper mapper,
+            final PromptTemplates templates,
+            final RunStores stores,
+            final RunChecks checks,
+            final RunPacing pacing,
+            final RunLogSources logSources) {
+        this(documents, mapper, templates, stores, checks, pacing, logSources, null);
     }
 
     @Override
@@ -79,6 +98,7 @@ public final class TranslationEngineImpl implements TranslationEngine {
                 stores,
                 checks,
                 pacing,
-                logSources.factsFor(request));
+                logSources.factsFor(request),
+                prep);
     }
 }

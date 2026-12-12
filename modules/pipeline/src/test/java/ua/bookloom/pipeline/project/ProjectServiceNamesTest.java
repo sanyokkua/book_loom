@@ -24,6 +24,7 @@ import ua.bookloom.api.pipeline.ProjectService;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.IdSource;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.document.DocumentModule;
@@ -192,7 +193,8 @@ class ProjectServiceNamesTest {
                 NameOrigin.AUTO,
                 twin.title(),
                 twin.createdAt(),
-                twin.lastOpenedAt());
+                twin.lastOpenedAt(),
+                PrepareState.none());
         assertThat(projects.save(seeded).isOk()).isTrue();
 
         final Project changed = saved(service.updateBrief(first, twin.brief().withLanguages("en", "uk")));

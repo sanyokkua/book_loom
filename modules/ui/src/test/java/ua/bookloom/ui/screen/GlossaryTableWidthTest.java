@@ -8,9 +8,12 @@ import java.util.Optional;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.skin.TableColumnHeader;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.Result;
@@ -155,5 +158,32 @@ class GlossaryTableWidthTest extends TranslatingScreenTestBase {
         assertThat(ThemeTestSupport.onFx(() -> visibleAcrossBar(table))).isEmpty();
         assertThat(ThemeTestSupport.onFx(() -> headersOutside(table))).isEmpty();
         assertThat(ThemeTestSupport.onFx(() -> FitProbe.cutParts(table))).isEmpty();
+    }
+
+    // IF an empty Forms column kept its 76 px minimum and 122 px start, THEN the Target column went short of room.
+    @Test
+    void formsColumn_noRowHasForms_isAsWideAsItsHeader() throws Exception {
+        final TableView<?> table = showGlossaryAt(1024, "en");
+
+        final double[] widths = ThemeTestSupport.onFx(() -> {
+            final TableColumn<?, ?> forms = table.getColumns().get(2);
+            final double header = Math.ceil(((Label) forms.getGraphic()).prefWidth(-1)) + 22;
+            return new double[] {forms.getWidth(), forms.getMinWidth(), header};
+        });
+
+        assertThat(widths[1]).as("minimum").isEqualTo(widths[2]);
+        assertThat(widths[0]).as("width").isBetween(widths[1], widths[1] + 1);
+    }
+
+    // IF a row with forms found the column narrow, THEN its forms would be cut.
+    @Test
+    void formsColumn_aRowHasForms_keepsItsStartingWidth() throws Exception {
+        final TableView<?> table = showGlossaryAt(
+                1424, "en", List.of(VICTOR, VICTOR.withForms(List.of("Віктора")).withTarget("Віктор")));
+
+        awaitFx(() -> ThemeTestSupport.onFx(() -> table.getColumns().get(2).getMinWidth()) >= 76);
+
+        assertThat(ThemeTestSupport.onFx(() -> table.getColumns().get(2).getWidth()))
+                .isGreaterThanOrEqualTo(76);
     }
 }

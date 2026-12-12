@@ -15,15 +15,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
+import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.Unit;
+import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentRecord;
-import ua.bookloom.pipeline.DisplayText;
-import ua.bookloom.pipeline.checks.CheckFinding;
-import ua.bookloom.pipeline.checks.FindingKind;
-import ua.bookloom.pipeline.checks.TextChecks;
 import ua.bookloom.pipeline.glossary.TargetText;
 import ua.bookloom.pipeline.typography.Normalisation;
 import ua.bookloom.pipeline.typography.TypographyNormalizer;
@@ -68,6 +66,44 @@ record EffectiveTargets(
             final List<String> sourceFallbacks,
             final List<String> noTarget) {
         this(document, maskedTargets, sourceFallbacks, noTarget, List.of());
+    }
+
+    /**
+     * Decides what an export of a stored project writes, from the project's own brief: the one call the writer and the
+     * count shown before it both make, so they cannot disagree.
+     *
+     * @param project the non-null stored project, whose brief names a target language
+     * @param opened the non-null book as the project holds it open
+     * @param records the non-null stored records of the project
+     * @param documents the non-null reader of the book's format, which restores a masked target into a segment
+     * @return the book to write and the lists of segments written in their source
+     */
+    static EffectiveTargets ofStored(
+            final Project project,
+            final Document opened,
+            final List<SegmentRecord> records,
+            final DocumentPort documents) {
+        Objects.requireNonNull(project, "project");
+        Objects.requireNonNull(documents, "documents");
+        final Set<SegmentKind> kept = project.brief().alsoTranslate().keptKinds();
+        log.debug("export step=effective-targets project={} keptKinds={}", project.id(), kept);
+        return apply(
+                opened,
+                records,
+                kept,
+                (segment, masked) -> documents.unmask(opened.format(), segment, masked),
+                project.brief().sourceLanguage(),
+                Objects.requireNonNull(project.brief().targetLanguage(), "target language"));
+    }
+
+    /**
+     * The segments an export writes in the source language for want of a usable translation.
+     *
+     * @return the segments with no target and no fit refused reply plus those whose target cannot be restored; never
+     *     negative
+     */
+    int untranslated() {
+        return noTarget.size() + sourceFallbacks.size();
     }
 
     /**
@@ -238,36 +274,19 @@ record EffectiveTargets(
     private static @Nullable Segment candidate(
             final Segment segment, final SegmentRecord record, final Decision decision) {
         final String rejected = record.rejectedTarget();
-        if (rejected == null || rejected.isBlank()) {
-            return null;
-        }
-        final Result<String> restored = decision.unmask().apply(segment, rejected);
-        if (restored.isErr()) {
-            log.debug("segment={} refused reply not fit: its placeholders do not match", segment.id());
-            return null;
-        }
-        final String shown = DisplayText.of(rejected);
-        final String origin = DisplayText.of(segment.masked());
-        final List<FindingKind> blocking = blockingKinds(origin, shown, decision.languages());
-        if (shown.equals(origin) || !blocking.isEmpty()) {
-            log.debug(
-                    "segment={} refused reply not fit: echo={} blocking={}",
-                    segment.id(),
-                    shown.equals(origin),
-                    blocking);
+        final Optional<String> written = RefusedReplies.written(
+                segment,
+                rejected,
+                decision.unmask(),
+                decision.languages().source(),
+                decision.languages().target());
+        if (rejected == null || written.isEmpty()) {
             return null;
         }
         log.debug("segment={} export fallback=refused-reply-used", segment.id());
         decision.masked().put(segment.id(), rejected);
         decision.candidates().add(segment.id());
-        return segment.withDecision(record.status(), Objects.requireNonNull(restored.data()));
-    }
-
-    private static List<FindingKind> blockingKinds(final String origin, final String shown, final Languages languages) {
-        return TextChecks.run(origin, shown, languages.source(), languages.target(), List.of(), List.of()).stream()
-                .filter(CheckFinding::blocking)
-                .map(CheckFinding::kind)
-                .toList();
+        return segment.withDecision(record.status(), written.get());
     }
 
     private static @Nullable String writtenTarget(final SegmentRecord record) {

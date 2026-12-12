@@ -57,7 +57,7 @@ class RequestTimeoutsTest {
     void forChat_helper_useCallLimits() {
         final ProviderConfig base = config(Duration.ofMinutes(3));
 
-        assertThat(RequestTimeouts.forChat(base, request(CallKind.CHAPTER_SUMMARY, null))
+        assertThat(RequestTimeouts.forChat(base, request(CallKind.FILE_NAME, null))
                         .requestTimeout())
                 .isEqualTo(CallLimits.HELPER_TIMEOUT);
         assertThat(RequestTimeouts.forChat(base, request(CallKind.DRAFT, 100_000))
@@ -66,8 +66,8 @@ class RequestTimeoutsTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"PRESCAN", "REVIEW_TERMS", "SUGGEST_TARGETS", "CHAPTER_SUMMARY", "TERM_CHOICE"})
-    void forChat_prescanOrSummary_isTwoMinutes(CallKind kind) {
+    @CsvSource({"PRESCAN", "REVIEW_TERMS", "SUGGEST_TARGETS"})
+    void forChat_prescanOrGlossaryHelper_isTwoMinutes(CallKind kind) {
         final ProviderConfig bounded = RequestTimeouts.forChat(config(Duration.ofMinutes(3)), request(kind, null));
 
         assertThat(bounded.requestTimeout()).isEqualTo(Duration.ofMinutes(2));

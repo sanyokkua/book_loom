@@ -7,12 +7,13 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.llm.ModelSelection;
-import ua.bookloom.api.project.BookBrief;
 
 /**
- * Keeps the run notice that names the input a start is missing — the book, the target language or the model — in step
- * with what the person has supplied: set when a start is refused or the brief has no target language, withdrawn the
- * moment that input exists, so a ready start never reads as refused. FX thread only.
+ * Keeps the run notice that names the input a start is missing — the book or the model — in step with what the person
+ * has supplied: set when a start is refused, withdrawn the moment that input exists, so a ready start never reads as
+ * refused. A missing target language is never published (design D23): the two screens with a Start are locked without
+ * one, and Import asks for it before it starts, so a start that still lacks it is refused without a notice.
+ * FX thread only.
  */
 @Slf4j
 final class MissingInputNotice {
@@ -34,12 +35,16 @@ final class MissingInputNotice {
      * Refuses a start that lacks an input.
      *
      * @return the chosen model when nothing is missing, or empty after publishing the notice that names the first
-     *     missing input
+     *     missing input (none for a missing target language)
      */
     Optional<ModelSelection> refuseIfMissing() {
         final Optional<ModelSelection> selection = settings.selection();
         final Optional<RunNotice.Input> missing =
                 RunNotice.Input.firstMissing(current.brief().get(), selection.isPresent());
+        if (missing.isPresent() && missing.get() == RunNotice.Input.TARGET_LANGUAGE) {
+            log.debug("run refused: the target language is missing; its steps are locked, so no notice is published");
+            return Optional.empty();
+        }
         if (missing.isPresent()) {
             log.debug("run refused: {} is missing", missing.get());
             notice.set(new RunNotice.MissingInput(missing.get()));
@@ -55,15 +60,6 @@ final class MissingInputNotice {
 
     void bookChanged(final @Nullable OpenedBook book) {
         clearIfSupplied(RunNotice.Input.BOOK, () -> book != null);
-    }
-
-    void briefChanged(final @Nullable BookBrief brief) {
-        if (brief != null && brief.targetLanguage() == null && notice.get() == null) {
-            log.debug("the brief has no target language: Start is refused at once, until one is chosen");
-            notice.set(new RunNotice.MissingInput(RunNotice.Input.TARGET_LANGUAGE));
-            return;
-        }
-        clearIfSupplied(RunNotice.Input.TARGET_LANGUAGE, () -> brief != null && brief.targetLanguage() != null);
     }
 
     // Withdraws a refusal that named the input once that input exists.

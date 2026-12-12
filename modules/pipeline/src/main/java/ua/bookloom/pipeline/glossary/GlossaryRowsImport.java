@@ -11,7 +11,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.project.OpenProjects;
@@ -26,7 +25,6 @@ import ua.bookloom.util.text.GlossaryKeys;
  * @param glossary where the entries are stored
  * @param segments the decided segments a changed target is checked against
  * @param deferrals where a segment a changed target touches is deferred
- * @param summaries the kept chapter summaries a changed pinned or locked target is written into
  * @param openProjects where the segments naming an entry are read from, for a gender that arrives
  * @param languageTag the source language's tag for the name clusters, or null when it is not known
  * @param targetLanguage the project's target language, whose file says whether a row's stress marks are removed; null
@@ -37,7 +35,6 @@ record GlossaryRowsImport(
         GlossaryRepository glossary,
         SegmentRepository segments,
         DeferralRepository deferrals,
-        SummaryRepository summaries,
         OpenProjects openProjects,
         @Nullable String languageTag,
         @Nullable String targetLanguage) {
@@ -46,7 +43,6 @@ record GlossaryRowsImport(
         Objects.requireNonNull(glossary, "glossary");
         Objects.requireNonNull(segments, "segments");
         Objects.requireNonNull(deferrals, "deferrals");
-        Objects.requireNonNull(summaries, "summaries");
         Objects.requireNonNull(openProjects, "openProjects");
     }
 
@@ -132,7 +128,7 @@ record GlossaryRowsImport(
     }
 
     private Result<Integer> deferAll(final List<EntryChange> retargeted, final List<SegmentRecord> decided) {
-        final TermChanges.Stores stores = new TermChanges.Stores(deferrals, summaries, openProjects);
+        final TermChanges.Stores stores = new TermChanges.Stores(deferrals, openProjects);
         int added = 0;
         for (final EntryChange change : retargeted) {
             final Result<Integer> recorded = TermChanges.record(

@@ -6,18 +6,15 @@ import javafx.beans.binding.Bindings;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 
-/** The top of a {@link TermTableCard}: the title with its row count, the note under it and the "How it works" link. */
+/** The top of a {@link TermTableCard}: the title with its row count, the note under it. */
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs, so it
 // cannot see the private constructor @NoArgsConstructor generates (ADR-0024).
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
@@ -25,12 +22,13 @@ import ua.bookloom.ui.i18n.Messages;
 final class CardHeading {
 
     private static final double COUNT_GAP = 8;
-    private static final double HELP_GAP = 2;
 
     static List<Node> of(
             final Messages messages, final String id, final TermTableCard.Texts texts, final ObservableList<?> items) {
         final Node heading = heading(messages, texts, items);
-        return texts.note() == null ? List.of(heading) : List.of(heading, noteBlock(messages, id, texts));
+        return texts.note() == null
+                ? List.of(heading)
+                : List.of(heading, note(messages, id, Objects.requireNonNull(texts.note())));
     }
 
     // The title with how many rows the table holds, so an empty card reads "0" before its empty state does.
@@ -52,28 +50,6 @@ final class CardHeading {
         title.setWrapText(true);
         title.setMinHeight(Region.USE_PREF_SIZE);
         return title;
-    }
-
-    private static VBox noteBlock(final Messages messages, final String id, final TermTableCard.Texts texts) {
-        final VBox block = new VBox(HELP_GAP, note(messages, id, Objects.requireNonNull(texts.note())));
-        if (texts.help() != null) {
-            final Hyperlink link = new Hyperlink(messages.get(texts.help().link()));
-            link.setId(id + "-help-link");
-            Tips.install(messages, link, MessageKey.RECURRING_HELP_LINK_TIP);
-            final Label help = new Label(messages.get(texts.help().text()));
-            help.setId(id + "-help");
-            help.getStyleClass().add("muted");
-            help.setWrapText(true);
-            help.setMinHeight(Region.USE_PREF_SIZE);
-            help.setVisible(false);
-            help.setManaged(false);
-            link.setOnAction(event -> {
-                help.setVisible(!help.isVisible());
-                help.setManaged(help.isVisible());
-            });
-            block.getChildren().addAll(link, help);
-        }
-        return block;
     }
 
     private static Label note(final Messages messages, final String id, final MessageKey key) {

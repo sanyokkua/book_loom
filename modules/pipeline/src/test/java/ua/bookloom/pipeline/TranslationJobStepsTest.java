@@ -20,7 +20,6 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
@@ -97,15 +96,6 @@ class TranslationJobStepsTest {
                 .toList();
     }
 
-    // The book is one chapter, its last: the switch's default is on, so its summary step is planned and done with no
-    // call.
-    private static void assertLastChapterStepOnly(final List<JobEvent> events) {
-        assertThat(planned(events, StepKind.SUMMARY)).containsExactly(1);
-        assertThat(ended(events, StepKind.SUMMARY))
-                .extracting(StepChanged::itemRef, StepChanged::result)
-                .containsExactly(tuple("Book.txt:0", StepResult.NO_CALL));
-    }
-
     private static int total(final List<JobEvent> events, final StepKind kind) {
         return planned(events, kind).stream().mapToInt(Integer::intValue).sum();
     }
@@ -123,7 +113,6 @@ class TranslationJobStepsTest {
                 .filteredOn(change -> change.result() == StepResult.NO_CALL)
                 .extracting(StepChanged::itemRef)
                 .containsExactly("Book.txt:0", "Book.txt:6");
-        assertLastChapterStepOnly(events);
         assertThat(planned(events, StepKind.PROOFREAD)).isEmpty();
     }
 
@@ -132,21 +121,16 @@ class TranslationJobStepsTest {
         final List<JobEvent> events = run(job(twelveParagraphs(QualityDial.BALANCED), tenDrafts()));
 
         assertThat(planned(events, StepKind.DRAFT)).containsExactly(12);
-        assertLastChapterStepOnly(events);
         assertThat(planned(events, StepKind.PROOFREAD)).isEmpty();
     }
 
-    // Max: one chunk of 12; the one chapter is the book's last, so its summary step needs no call
-    // (12.6); no segment is marked, so the Proofread stage plans only its whole-book round: the 10 drafted paragraphs
-    // (the two kept verbatim are no story text to read) in windows of the default batch of 2.
+    // Max: one chunk of 12; no segment is marked, so the Proofread stage plans only its whole-book round: the 10
+    // drafted paragraphs (the two kept verbatim are no story text to read) in windows of the default batch of 2.
     @Test
-    void run_maxTwelveSegments_plansOneSummaryStepAndMakesNoSummaryCall() {
-        final ScriptedChatModel model = tenDrafts();
-        final List<JobEvent> events = run(job(twelveParagraphs(QualityDial.MAX), model));
+    void run_maxTwelveSegments_plansTwelveDraftsAndFiveProofreadWindows() {
+        final List<JobEvent> events = run(job(twelveParagraphs(QualityDial.MAX), tenDrafts()));
 
         assertThat(planned(events, StepKind.DRAFT)).containsExactly(12);
-        assertLastChapterStepOnly(events);
-        assertThat(model.requests()).noneMatch(request -> request.callKind() == CallKind.CHAPTER_SUMMARY);
         assertThat(planned(events, StepKind.PROOFREAD)).containsExactly(5);
         assertThat(ended(events, StepKind.PROOFREAD)).hasSize(5).allMatch(change -> change.result() == StepResult.DONE);
     }

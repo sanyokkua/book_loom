@@ -25,6 +25,8 @@ public final class PlaceholderFlow extends TextFlow {
     public PlaceholderFlow(final String id) {
         setId(id);
         getStyleClass().add("placeholder-flow");
+        // Snapped, an inline chip or mark is rounded up to whole pixels and its line stands taller than a text line.
+        setSnapToPixel(false);
     }
 
     /**
@@ -47,8 +49,16 @@ public final class PlaceholderFlow extends TextFlow {
             case PLAIN -> plain(piece.text());
             // The chip shows the mark by its number, as the editor does, never the stored "g" name.
             case TOKEN -> label(piece.text().substring(1), "placeholder-chip");
-            case EVIDENCE -> label(piece.text(), "evidence-mark");
+            case EVIDENCE -> marked(piece.text());
         };
+    }
+
+    // A label's text box stands taller than a text line, which made a marked line taller than the others; a flow
+    // around plain text is exactly one line high and still draws the mark's background.
+    private static TextFlow marked(final String words) {
+        final TextFlow mark = new TextFlow(plain(words));
+        mark.getStyleClass().add("evidence-mark");
+        return mark;
     }
 
     private static Text plain(final String words) {

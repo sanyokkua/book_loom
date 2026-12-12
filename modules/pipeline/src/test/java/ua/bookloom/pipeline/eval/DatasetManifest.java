@@ -14,6 +14,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A dataset is trusted only while its files hash to what its manifest says. File paths are relative to the {@code eval}
@@ -69,10 +70,22 @@ record DatasetManifest(String id, int version, String pair, boolean ownerData, L
 
     /** The manifest of {@code folder} with every listed file hashed again (LF line ends) and the root hash rebuilt. */
     static DatasetManifest of(final Path folder) {
+        return of(folder, null);
+    }
+
+    /** Like {@link #of(Path)}; when {@code ownerData} is true, the listed paths are relative to {@code dataRoot}. */
+    static DatasetManifest of(final Path folder, final @Nullable Path dataRoot) {
         final DatasetManifest stored = load(folder);
-        final Path evalRoot = folder.toAbsolutePath().getParent().getParent();
+        if (stored.ownerData() && dataRoot == null) {
+            throw new IllegalStateException(
+                    "ownerData manifest needs a data root (BOOKLOOM_PANEL_DIR): " + stored.id());
+        }
+        final Path root = stored.ownerData()
+                ? dataRoot
+                : folder.toAbsolutePath().getParent().getParent();
+        log.debug("hashing dataset id={} ownerData={} root={}", stored.id(), stored.ownerData(), root);
         final List<FileHash> hashed = stored.files().stream()
-                .map(f -> new FileHash(f.path(), hashFile(evalRoot.resolve(f.path()), f.path())))
+                .map(f -> new FileHash(f.path(), hashFile(root.resolve(f.path()), f.path())))
                 .sorted(Comparator.comparing(FileHash::path))
                 .toList();
         final String lines =

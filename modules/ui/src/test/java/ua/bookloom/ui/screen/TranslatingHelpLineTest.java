@@ -1,10 +1,18 @@
 package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
+import java.util.Locale;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.kordamp.ikonli.feather.Feather;
+import org.kordamp.ikonli.javafx.FontIcon;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.settings.AppSetting;
@@ -17,6 +25,7 @@ import ua.bookloom.ui.state.RunState;
 /** The help line about sleep and keep-awake: shown while a translation runs, closable once for each project. */
 class TranslatingHelpLineTest extends TranslatingScreenTestBase {
 
+    private static final double EDGE_TOLERANCE = 1;
     private static final String LINE = "translating-help-sleep";
     private static final String CLOSE = "translating-help-sleep-close";
     private static final String AWAKE_TEXT = "BookLoom keeps the computer awake while it translates. Closing a laptop"
@@ -27,7 +36,7 @@ class TranslatingHelpLineTest extends TranslatingScreenTestBase {
     private void runningWithABookOpen() throws Exception {
         readyToStart();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
     }
 
@@ -97,6 +106,40 @@ class TranslatingHelpLineTest extends TranslatingScreenTestBase {
         showTranslating();
 
         assertThat(isShown(LINE)).isFalse();
+    }
+
+    // IF the note drew its icon inside its words, THEN it was marked differently from every other information banner.
+    @Test
+    void helpLine_running_carriesTheInfoIcon() throws Exception {
+        runningWithABookOpen();
+        awaitFx(() -> isShown(LINE));
+
+        final FontIcon icon = (FontIcon) required(LINE).lookup(".banner-icon");
+
+        assertThat(icon.getIconCode()).isEqualTo(Feather.INFO);
+    }
+
+    // IF the close button followed the end of the words, THEN it stood in the middle of the note when its one
+    // sentence (keep-awake off) was shorter than the note.
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void keepAwakeNote_closeButton_isAtTheBannersRightEdge(final String language) throws Exception {
+        useLocale(Locale.forLanguageTag(language));
+        injector.getInstance(KeepAwakeGate.class).seed(false);
+        runningWithABookOpen();
+        awaitFx(() -> isShown(CLOSE));
+
+        final double[] edges = ThemeTestSupport.onFx(() -> {
+            final Region line = (Region) required(LINE);
+            final Node close = required(CLOSE);
+            final Bounds lineBounds = line.localToScene(line.getLayoutBounds());
+            final Bounds closeBounds = close.localToScene(close.getLayoutBounds());
+            return new double[] {
+                closeBounds.getMaxX(), lineBounds.getMaxX() - line.getInsets().getRight()
+            };
+        });
+
+        assertThat(edges[0]).isCloseTo(edges[1], within(EDGE_TOLERANCE));
     }
 
     private String projectId() {

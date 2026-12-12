@@ -50,22 +50,6 @@ public final class EpubWriter {
     private final OpenEpubRegistry registry;
 
     /**
-     * Reassembles {@code document} and writes it to {@code destination} in EPUB, setting the target language, with
-     * no source language — the writer falls back to the package's own declared language (task 4.6).
-     *
-     * @param document the document to reassemble, in the state its segments should be written back in
-     * @param destination the file to write
-     * @param targetLanguage the language to declare in the written book (for example an ISO 639-1 code)
-     * @return {@code destination}
-     * @throws DocumentNotOpenException if {@code document}'s id was never registered by {@link EpubReader#read}
-     * @throws CorruptContainerException if the OPF has no {@code <metadata>} element to set the language in
-     */
-    public Path write(Document document, Path destination, String targetLanguage) {
-        Objects.requireNonNull(targetLanguage, "targetLanguage");
-        return write(document, destination, null, targetLanguage);
-    }
-
-    /**
      * Reassembles {@code document} and writes it to {@code destination} in EPUB, rewriting every language
      * attribute that carries {@code sourceLanguage} — or, when {@code sourceLanguage} is {@code null}, the
      * package's own first declared {@code dc:language} — to {@code targetLanguage} (task 4.6, design.md D14 §1).
@@ -83,12 +67,19 @@ public final class EpubWriter {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(destination, "destination");
         Objects.requireNonNull(targetLanguage, "targetLanguage");
+        log.debug(
+                "Writing EPUB document={} destination={} sourceLanguage={} targetLanguage={}",
+                document.id(),
+                destination.getFileName(),
+                sourceLanguage,
+                targetLanguage);
         final ParsedEpub parsed =
                 registry.find(document.id()).orElseThrow(() -> new DocumentNotOpenException(document.id()));
 
         final EpubSortKeys sortKeys = EpubSortKeys.snapshot(sourceOpf(parsed));
         final Set<String> changed = new HashSet<>(writeSegmentsBack(document, parsed));
         EpubLanguageRewriter.rewrite(parsed, document, sourceLanguage, targetLanguage, changed);
+        log.debug("EPUB segments written back changedResources={}", changed.size());
         repackage(parsed.withOpfDocument(sortKeys.withoutStale(parsed.opfDocument())), document, destination, changed);
         return destination;
     }
@@ -113,6 +104,10 @@ public final class EpubWriter {
     private static Set<String> writeSegmentsBack(Document document, ParsedEpub parsed) {
         final List<Unit> bodyUnits =
                 document.units().stream().filter(unit -> !unit.isAuxiliary()).toList();
+        log.debug(
+                "Writing segments back bodyUnits={} units={}",
+                bodyUnits.size(),
+                document.units().size());
         final Set<String> resources = new HashSet<>();
         final Map<String, String> bodyTargets = new HashMap<>();
         for (final Unit unit : document.units()) {
@@ -157,6 +152,10 @@ public final class EpubWriter {
      * compressed, not converting a stored one into a compressed one.
      */
     private static void repackage(ParsedEpub parsed, Document document, Path destination, Set<String> changed) {
+        log.debug(
+                "Repackaging the archive entries={} changedResources={}",
+                parsed.rawEntries().size(),
+                changed.size());
         try (OutputStream out = Files.newOutputStream(destination);
                 ZipOutputStream zip = new ZipOutputStream(out)) {
             writeStored(zip, mimetypeEntry(parsed));
@@ -183,6 +182,7 @@ public final class EpubWriter {
 
     private static void writeStored(ZipOutputStream zip, RawEntry entry) throws IOException {
         final byte[] content = entry.content();
+        log.debug("Writing a stored entry name={} bytes={}", entry.name(), content.length);
         final ZipEntry zipEntry = new ZipEntry(entry.name());
         zipEntry.setMethod(ZipEntry.STORED);
         zipEntry.setSize(content.length);
@@ -220,10 +220,12 @@ public final class EpubWriter {
     private static byte[] payloadFor(
             RawEntry entry, ParsedEpub parsed, Map<String, org.jsoup.nodes.Document> treesByHref, Set<String> changed) {
         if (entry.name().equals(parsed.opfPath())) {
+            log.debug("Entry is the package document name={}", entry.name());
             return XmlDocumentSerializer.serialize(parsed.opfDocument(), entry.content());
         }
         final org.jsoup.nodes.Document tree = treesByHref.get(entry.name());
         if (tree != null) {
+            log.debug("Entry is a content document name={}", entry.name());
             return serializeContentDocument(tree, entry.content());
         }
         return parsed.navigation().payload(entry, changed).orElse(entry.content());
@@ -250,6 +252,7 @@ public final class EpubWriter {
      */
     private static void writeWithOriginalMethod(ZipOutputStream zip, RawEntry entry, byte[] content)
             throws IOException {
+        log.debug("Writing entry name={} method={}", entry.name(), entry.method());
         if (entry.method() == ZipEntry.STORED) {
             writeStored(zip, new RawEntry(entry.name(), entry.order(), ZipEntry.STORED, content));
             return;

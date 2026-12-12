@@ -13,11 +13,10 @@ import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatModel;
-import ua.bookloom.api.pipeline.QualityDial;
 
 /**
  * The names suite's runner (15i.E1) driven offline: Names &amp; style runs over each committed book through the real
- * {@code GlossaryService} and {@code LexiconService} with a scripted model, and the final glossary and lexicon are
+ * {@code GlossaryService} with a scripted model, and the final glossary is
  * scored against the book's gold. A book marked a known failure must still end wrong, so the test fails the day a
  * task fixes it and the flag is dropped; every other book must end clean.
  */
@@ -48,7 +47,7 @@ class NamesRunnerTest {
         assertThat(row.score().isClean()).as(id + " " + row.score().json()).isTrue();
     }
 
-    // Since 15i.N5 no committed book is a known failure; the test stays for the next shape a task records as red.
+    // The misattributed-she book is a known failure design D6 accepts: its man keeps the model's unverified female.
     @ParameterizedTest(name = "{0}", allowZeroInvocations = true)
     @MethodSource("knownFailureBooks")
     void run_bookMarkedKnownFailure_stillEndsWrong(final String id, final NamesBook book) {
@@ -62,20 +61,20 @@ class NamesRunnerTest {
                 .isFalse();
     }
 
-    // IF the book's own pronoun tally (she x5, he x9) did not outweigh the model's windows, THEN the man would end with
-    // a woman's gender that nothing marks as a guess; with the tally he ends male, and suggested at worst (15i.N1).
+    // The model cites another woman's "she" for Corin; a pronoun count no longer overrules it (design D6), so he keeps
+    // the model's female as an unverified suggestion, and no wrong gender is verified (15i.N1).
     @Test
-    void run_misattributedShe_corinEndsMaleAndNoWrongGenderIsVerified() {
+    void run_misattributedShe_noWrongGenderIsVerified() {
         final NamesScore score = run(NamesBook.byId("misattributed-she")).score();
 
         assertThat(score.wrongButVerified()).isZero();
         assertThat(score.eligible()).isEqualTo(2);
-        assertThat(score.genderCorrect()).isEqualTo(2);
+        assertThat(score.genderCorrect()).isEqualTo(1);
     }
 
     // IF the scan dropped the bartender's name for the common word it is also written as, THEN the one real name the
     // gold keeps would be lost and the man scored wrong for gender and type: the name is read in context and kept as a
-    // man, and the common "mark" is no name and no recurring term (15i.N5).
+    // man, and the common "mark" is no name (15i.N5).
     @Test
     void run_bartenderMark_keepsMarkAsAManAndTheCommonMarkIsNoTerm() {
         final NamesScore score = run(NamesBook.byId("bartender-mark")).score();
@@ -86,12 +85,11 @@ class NamesRunnerTest {
         assertThat(score.typeCorrect()).isEqualTo(2);
         assertThat(score.wrongButVerified()).isZero();
         assertThat(score.junkKept()).isZero();
-        assertThat(score.recurringJunkKept()).isZero();
     }
 
-    // IF the short and the full spelling kept their pronouns apart, THEN three "she" and two "she" would each be too
-    // little to decide, and a model unsure of the short form would leave one woman with two genders; pooled, five of
-    // five decide both with no model (15i.N2).
+    // IF the short and the full spelling were judged apart, THEN a model unsure of the short form would leave one woman
+    // with two genders; the cluster gets one gender (15i.N2). Pronouns decide no gender since design D6, so the
+    // readings do.
     @Test
     void run_shortAndFullNameWithWeakEvidenceEach_endAsOneFemalePerson() {
         final NamesScore score = run(NamesBook.byId("short-and-full-weak")).score();
@@ -100,41 +98,6 @@ class NamesRunnerTest {
         assertThat(score.genderCorrect()).isEqualTo(3);
         assertThat(score.wrongButVerified()).isZero();
         assertThat(score.clusterRate()).isEqualTo(1.0);
-    }
-
-    // IF the recurring term were read as one more name to drop, THEN the distress call would be lost from the book (it
-    // is
-    // no name, so the glossary drops it); at Balanced the lexicon reads it in its windows, sees one sense in all of
-    // them
-    // and keeps it with the rendering the book will use (15i.N7).
-    @Test
-    void run_maydayAtBalanced_keepsTheDistressCallAsATermWithItsRendering() {
-        final NamesBook book = NamesBook.byId("mayday");
-        final NamesRunner runner = new NamesRunner(new NamesFakeModel(book), QualityDial.BALANCED);
-
-        final NamesRow row = runner.run(book, dir);
-
-        assertThat(row.error()).isNull();
-        assertThat(row.score().recurringKept()).isEqualTo(1);
-        assertThat(row.score().recurringDropped()).isZero();
-        assertThat(row.score().recurringJunkKept()).isZero();
-        assertThat(row.score().junkKept()).isZero();
-        assertThat(runner.lexicon())
-                .filteredOn(entry -> entry.term().equalsIgnoreCase("mayday"))
-                .singleElement()
-                .satisfies(entry -> assertThat(entry.chosen()).isEqualTo("мейдей"));
-    }
-
-    // At Fast the one-sentence batch choice keeps it too, with no rendering written by the choice itself.
-    @Test
-    void run_maydayAtFast_keepsTheDistressCallAsATerm() {
-        final NamesBook book = NamesBook.byId("mayday");
-
-        final NamesRow row = new NamesRunner(new NamesFakeModel(book), QualityDial.FAST).run(book, dir);
-
-        assertThat(row.error()).isNull();
-        assertThat(row.score().recurringKept()).isEqualTo(1);
-        assertThat(row.score().recurringJunkKept()).isZero();
     }
 
     @Test

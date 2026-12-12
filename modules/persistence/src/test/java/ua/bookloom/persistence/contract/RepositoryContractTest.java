@@ -27,6 +27,7 @@ import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.NameOrigin;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentCounts;
 import ua.bookloom.api.project.SegmentPath;
@@ -77,7 +78,8 @@ public abstract class RepositoryContractTest {
                 base.nameOrigin(),
                 base.title(),
                 base.createdAt(),
-                base.lastOpenedAt()));
+                base.lastOpenedAt(),
+                base.prepare()));
 
         assertThat(repository.find("p1").data())
                 .isPresent()
@@ -109,22 +111,18 @@ public abstract class RepositoryContractTest {
     // ===== SegmentRepository =================================================================================
 
     @Test
-    void firstPending_afterAcceptAndFlag_skipsFlaggedAndMovesToTheNextUnit() {
+    void countsAndFlagged_afterAcceptAndFlag_followEachStatusChange() {
         givenProjects("p1");
         final SegmentRepository repository = segmentRepository();
         final Set<SegmentKind> keptFrontmatter = seedFiveSegments(repository);
 
-        assertThat(firstPendingId(repository, keptFrontmatter)).contains("ch1:0");
-
         repository.update("p1", "ch1:0", r -> r.withStatus(SegmentStatus.ACCEPTED));
-        assertThat(firstPendingId(repository, keptFrontmatter)).contains("ch1:1");
         assertThat(repository.countsByStatus("p1", keptFrontmatter).data()).isEqualTo(new SegmentCounts(3, 1, 0, 0, 1));
 
         repository.update("p1", "ch1:1", r -> r.withStatus(SegmentStatus.FLAGGED));
         assertThat(repository.flagged("p1", keptFrontmatter).data())
                 .extracting(SegmentRecord::segmentId)
                 .containsExactly("ch1:1");
-        assertThat(firstPendingId(repository, keptFrontmatter)).contains("ch2:0");
     }
 
     // A flagged segment no target passed for keeps the model's refused reply, and a machine target clears it.
@@ -147,21 +145,15 @@ public abstract class RepositoryContractTest {
     }
 
     @Test
-    void firstPending_auxiliarySegments_respectKeptAuxiliaryKinds() {
+    void flagged_auxiliarySegments_respectKeptAuxiliaryKinds() {
         givenProjects("p1");
         final SegmentRepository repository = segmentRepository();
         final Set<SegmentKind> keptFrontmatter = seedFiveSegments(repository);
-        final Set<SegmentKind> keptNone = Set.of();
         repository.update("p1", "ch1:0", r -> r.withStatus(SegmentStatus.ACCEPTED));
         repository.update("p1", "ch1:1", r -> r.withStatus(SegmentStatus.ACCEPTED));
         repository.update("p1", "ch2:0", r -> r.withStatus(SegmentStatus.ACCEPTED));
 
-        assertThat(firstPendingId(repository, keptFrontmatter)).contains("aux:title");
-        assertThat(firstPendingId(repository, keptFrontmatter)).isNotEqualTo(Optional.of("aux:fm:title"));
-
         repository.update("p1", "aux:title", r -> r.withStatus(SegmentStatus.ACCEPTED));
-        assertThat(firstPendingId(repository, keptNone)).contains("aux:fm:title");
-
         repository.update("p1", "aux:fm:title", r -> r.withStatus(SegmentStatus.FLAGGED));
         assertThat(repository.flagged("p1", keptFrontmatter).data())
                 .extracting(SegmentRecord::segmentId)
@@ -179,22 +171,6 @@ public abstract class RepositoryContractTest {
         repository.update("p1", "ch1:0", r -> r.withStatus(SegmentStatus.REVISED));
 
         assertThat(repository.countsByStatus("p1", Set.of()).data()).isEqualTo(new SegmentCounts(0, 0, 1, 0, 0));
-    }
-
-    @Test
-    void byUnit_returnsThatUnitsSegmentsInDocumentOrder() {
-        givenProjects("p1");
-        final SegmentRepository repository = segmentRepository();
-        repository.saveAll(
-                "p1",
-                List.of(
-                        pending("p1", "ch1:0", "ch1", 0, SegmentKind.PARAGRAPH),
-                        pending("p1", "ch1:1", "ch1", 1, SegmentKind.PARAGRAPH),
-                        pending("p1", "ch2:0", "ch2", 0, SegmentKind.PARAGRAPH)));
-
-        assertThat(repository.byUnit("p1", "ch1").data())
-                .extracting(SegmentRecord::segmentId)
-                .containsExactly("ch1:0", "ch1:1");
     }
 
     @Test
@@ -275,11 +251,6 @@ public abstract class RepositoryContractTest {
                 record.context());
     }
 
-    private static Optional<String> firstPendingId(
-            final SegmentRepository repository, final Set<SegmentKind> keptAuxiliaryKinds) {
-        return repository.firstPending("p1", keptAuxiliaryKinds).data().map(SegmentRecord::segmentId);
-    }
-
     /**
      * Saves a project for each id: a stored adapter keeps a project's records only under a project that exists, as
      * the application always creates the project first.
@@ -307,7 +278,8 @@ public abstract class RepositoryContractTest {
                 NameOrigin.USER,
                 "Book",
                 Instant.parse("2026-01-01T00:00:00Z"),
-                Instant.parse("2026-01-02T00:00:00Z"));
+                Instant.parse("2026-01-02T00:00:00Z"),
+                PrepareState.none());
     }
 
     protected static SegmentRecord pending(

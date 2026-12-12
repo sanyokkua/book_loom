@@ -2,41 +2,45 @@ package ua.bookloom.pipeline.eval;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.inject.Guice;
+import com.google.inject.Injector;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.document.ByteSpanAnchor;
 import ua.bookloom.api.document.DocumentPort;
-import ua.bookloom.api.document.PlaceholderPair;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.document.SegmentKind;
 import ua.bookloom.api.document.SegmentStatus;
-import ua.bookloom.api.llm.ChatRequest;
+import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.project.BookBrief;
-import ua.bookloom.api.project.LexiconEntry;
+import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.SegmentTranslator;
-import ua.bookloom.pipeline.Tokens;
 import ua.bookloom.pipeline.batch.BatchDrafter;
+import ua.bookloom.pipeline.batch.BatchItem;
 import ua.bookloom.pipeline.batch.BatchPromptBuilder;
+import ua.bookloom.pipeline.batch.BatchReply;
 import ua.bookloom.pipeline.batch.BatchReplyParser;
+import ua.bookloom.pipeline.batch.ItemOutcome;
 import ua.bookloom.pipeline.chunk.Chunk;
 import ua.bookloom.pipeline.context.AcceptedTargets;
 import ua.bookloom.pipeline.context.TranslateContext;
 import ua.bookloom.pipeline.context.TranslatePlanner;
 import ua.bookloom.pipeline.dial.DialParameters;
+import ua.bookloom.pipeline.heal.DraftOutcome;
 import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.heal.LoopSettings;
+import ua.bookloom.pipeline.heal.QualityLoop;
+import ua.bookloom.pipeline.heal.RepairReply;
+import ua.bookloom.pipeline.heal.SegmentOutcome;
 import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.memory.TmLookup;
 import ua.bookloom.pipeline.prompt.CallFrame;
@@ -49,10 +53,11 @@ import ua.bookloom.pipeline.run.PromptRequests.PreparedBatch;
 import ua.bookloom.pipeline.run.RunSettings;
 
 /**
- * The project a prompt eval case stands for, held in the places a run holds its own: the glossary and lexicon in the
+ * The project a prompt eval case stands for, held in the places a run holds its own: the glossary in the
  * in-memory stores, the segments of one unit, the brief's style sheet and narrator, the quality dial's counts and the
- * window — and every request is built by the run's own {@link PromptRequests}. An eval therefore sends what the app
- * sends; the only inputs it makes up are the ones the case file states.
+ * window — and every call is made by the run's own draft step and batch drafter over its own {@link PromptRequests}.
+ * An eval therefore sends what the app sends and reads the reply as the app reads it; the only inputs it makes up are
+ * the ones the case file states.
  *
  * <p>The earlier pairs of the case are the unit's segments before the chunk, accepted with the case's targets, so a
  * call's window reads them as a run reads what it accepted; the rolling summary no longer reaches a draft (design D10).
@@ -63,8 +68,10 @@ public final class EvalProject {
     private static final String UNIT = "eval";
     private static final PromptTemplates TEMPLATES = new PromptTemplates();
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final DocumentPort DOCUMENTS =
-            Guice.createInjector(new DocumentModule()).getInstance(DocumentPort.class);
+    private static final Injector DOCUMENT_MODULE = Guice.createInjector(new DocumentModule());
+    private static final DocumentPort DOCUMENTS = DOCUMENT_MODULE.getInstance(DocumentPort.class);
+    private static final SentenceSplitter SPLITTER = DOCUMENT_MODULE.getInstance(SentenceSplitter.class);
+    private static final BatchReplyParser READER = new BatchReplyParser(MAPPER);
     private static final TmLookup NO_MEMORY = new TmLookup(null, List.of(), List.of());
 
     /** What a project is built from. */
@@ -96,6 +103,7 @@ public final class EvalProject {
     }
 
     private final RunSettings settings;
+    private final ModelCalls calls;
     private final PromptRequests requests;
     private final BatchDrafter drafter;
     private final List<Segment> chunk;
@@ -104,12 +112,14 @@ public final class EvalProject {
 
     private EvalProject(
             final RunSettings settings,
+            final ModelCalls calls,
             final PromptRequests requests,
             final BatchDrafter drafter,
             final List<Segment> chunk,
             final AcceptedTargets accepted,
             final TranslatePlanner planner) {
         this.settings = settings;
+        this.calls = calls;
         this.requests = requests;
         this.drafter = drafter;
         this.chunk = chunk;
@@ -159,8 +169,8 @@ public final class EvalProject {
                 setup.bookLanguage(),
                 brief.narrator());
         final RunSettings settings = settingsOf(brief, frame, window);
-        final Stores stores = stores(setup);
-        final EvalBook book = EvalBook.of(setup, brief, stores.glossary(), stores.lexicon(), window, TEMPLATES);
+        final GlossaryRepository glossary = glossaryOf(setup);
+        final EvalBook book = EvalBook.of(setup, brief, glossary, window, TEMPLATES);
         final TranslatePlanner planner = book.planner();
         final List<Segment> chunk = book.chunk();
         final BatchDrafter drafter = new BatchDrafter(
@@ -170,24 +180,20 @@ public final class EvalProject {
                 frame.sourceLanguage(),
                 frame.targetLanguage(),
                 BatchDrafter.DEFAULT_INITIAL_SIZE);
-        final PromptRequests requests = requestsOf(stores, settings, chunk, calls, drafter, planner);
-        return new EvalProject(settings, requests, drafter, chunk, book.accepted(), planner);
+        final PromptRequests requests = requestsOf(glossary, settings, chunk, calls, drafter, planner);
+        return new EvalProject(settings, calls, requests, drafter, chunk, book.accepted(), planner);
     }
 
-    /** The glossary and the lexicon in the in-memory stores a run reads them from. */
-    private record Stores(GlossaryRepository glossary, LexiconRepository lexicon) {}
-
-    private static Stores stores(final Setup setup) {
+    /** The glossary in the in-memory store a run reads it from. */
+    private static GlossaryRepository glossaryOf(final Setup setup) {
         final var injector = Guice.createInjector(new InMemoryPersistenceModule());
         final GlossaryRepository glossary = injector.getInstance(GlossaryRepository.class);
-        final LexiconRepository lexicon = injector.getInstance(LexiconRepository.class);
         setup.glossary().forEach(term -> glossary.add(term.entry(PROJECT)));
-        setup.context().lexicon().forEach(entry -> lexicon.put(lexiconEntry(entry)));
-        return new Stores(glossary, lexicon);
+        return glossary;
     }
 
     private static PromptRequests requestsOf(
-            final Stores stores,
+            final GlossaryRepository glossary,
             final RunSettings settings,
             final List<Segment> chunk,
             final ModelCalls calls,
@@ -197,8 +203,7 @@ public final class EvalProject {
         final SegmentTranslator translator =
                 new SegmentTranslator(documentGate, calls, BookFormat.TXT, planner, MAPPER);
         final Result<PromptRequests> read = PromptRequests.read(
-                stores.glossary(),
-                stores.lexicon(),
+                glossary,
                 settings,
                 new Chunk(UNIT, chunk, false),
                 documentGate,
@@ -210,10 +215,6 @@ public final class EvalProject {
         return setup.context().narrator() == null
                 ? brief
                 : brief.withNarrator(setup.context().narrator());
-    }
-
-    private static LexiconEntry lexiconEntry(final EvalContext.Rendering rendering) {
-        return new LexiconEntry(PROJECT, rendering.term(), List.of(), rendering.rendering(), null, null);
     }
 
     static List<Segment> segments(final List<String> texts, final int offset) {
@@ -249,25 +250,7 @@ public final class EvalProject {
      * has neither, which is what keeps the repair cases' rejected targets in need of a model.
      */
     public Segment judged(final int index) {
-        final Segment bare = chunk.get(index);
-        return new Segment(
-                bare.id(),
-                bare.unit(),
-                bare.order(),
-                bare.kind(),
-                bare.sourceInner(),
-                bare.masked(),
-                placeholders(bare.masked()),
-                bare.sourceHash(),
-                bare.prevKey(),
-                bare.nextKey(),
-                bare.anchor(),
-                bare.targetInner(),
-                bare.status(),
-                bare.confidence(),
-                null,
-                pairs(bare.masked()),
-                List.of());
+        return JudgedSegments.of(chunk.get(index));
     }
 
     /** The chunk gate a run restores replies through, so a reply is judged by the same placeholder rules. */
@@ -278,26 +261,6 @@ public final class EvalProject {
     /** The run's draft step over this project, whose {@code adopt} reads a reply with no repair. */
     public SegmentTranslator translator() {
         return requests.translator();
-    }
-
-    // The document gate restores each token from the segment's map, so every token the text holds needs an entry; the
-    // eval's text has no markup behind a token, so the original is empty.
-    private static java.util.Map<String, String> placeholders(final String masked) {
-        final java.util.Map<String, String> map = new java.util.LinkedHashMap<>();
-        Tokens.inOrder(masked).forEach(token -> map.put(token.substring(1, token.length() - 1), ""));
-        return map;
-    }
-
-    // The document module pairs the tokens of an inline element; the eval's texts hold either one lone token or tokens
-    // that open and close in turn.
-    private static List<PlaceholderPair> pairs(final String masked) {
-        final List<String> tokens = Tokens.inOrder(masked);
-        if (tokens.size() < 2 || tokens.size() % 2 != 0) {
-            return List.of();
-        }
-        return IntStream.range(0, tokens.size() / 2)
-                .mapToObj(i -> new PlaceholderPair(tokens.get(2 * i), tokens.get(2 * i + 1), null))
-                .toList();
     }
 
     public RunSettings settings() {
@@ -343,9 +306,45 @@ public final class EvalProject {
         return Objects.requireNonNull(read.data(), () -> "window: " + read.error());
     }
 
-    /** The request a run sends for the segment at {@code index}'s first draft. */
-    public ChatRequest draftRequest(final int index) {
-        return requests.draftRequest(chunk.get(index), translateContext(index), mask(index));
+    /**
+     * Drafts the segment at {@code index} as a run drafts a segment no batch answered, through the project's calls: the
+     * request, the reading of its reply and any re-ask or repair the run makes of it are the run's own.
+     */
+    public Result<DraftOutcome> draft(final int index) {
+        return requests.translator()
+                .translateSplit(
+                        chunk.get(index),
+                        translateContext(index),
+                        mask(index),
+                        SPLITTER,
+                        requests.currentPart(),
+                        false);
+    }
+
+    /**
+     * Drafts the segment at {@code index} and decides it in the run's own quality loop, as a run decides a segment no
+     * batch answered: a draft whose marks the code cannot put back gets the run's one repair there.
+     */
+    public Result<SegmentOutcome> decide(final int index) {
+        return draft(index)
+                .flatMap(drafted -> new QualityLoop()
+                        .start(List.of(repairable(index, drafted)), loop(), gate(), calls)
+                        .nextDecision());
+    }
+
+    // A run attaches the call that repairs a draft with the context and mask it was drafted with (ChunkDrafting).
+    private DraftOutcome repairable(final int index, final DraftOutcome outcome) {
+        return outcome instanceof DraftOutcome.Drafted drafted && drafted.repairCall() == null
+                ? drafted.withRepair(
+                        requests.translator().repairCall(chunk.get(index), translateContext(index), mask(index)))
+                : outcome;
+    }
+
+    /** Sends the run's one repair of the segment at {@code index}'s {@code previous} text, which holds {@code defects}. */
+    public Result<RepairReply> repair(final int index, final String previous, final List<QaFinding> defects) {
+        return requests.translator()
+                .repairCall(chunk.get(index), translateContext(index), mask(index))
+                .send(previous, defects, calls);
     }
 
     /** The batch of the whole chunk as the run would make it, or empty when the window takes fewer than two. */
@@ -365,9 +364,30 @@ public final class EvalProject {
         return Objects.requireNonNull(prepared.data(), () -> "batch: " + prepared.error());
     }
 
-    /** The request of a prepared batch's one call. */
-    public ChatRequest batchRequest(final PreparedBatch prepared) {
-        return requests.batchRequest(prepared);
+    /**
+     * The target a batch-of-one reply gives the segment at {@code index}, read by the run's own batch reader.
+     *
+     * @return the target, or empty when the reply is unreadable or gives the item none
+     */
+    public Optional<String> targetOf(final String reply, final int index) {
+        final BatchReply read = READER.parse(
+                reply,
+                List.of(new BatchItem("1", mask(index).maskedText())),
+                frame().sourceLanguage(),
+                frame().targetLanguage());
+        return read.outcome("1").map(ItemOutcome::target).filter(target -> !target.isBlank());
+    }
+
+    /** Sends a prepared batch's one call through the run's drafter, which reads the reply per id. */
+    public Result<BatchReply> draftBatch(final PreparedBatch prepared) {
+        final List<Segment> shown =
+                prepared.shown().stream().map(BatchSlot::segment).toList();
+        return drafter.draft(
+                prepared.plan(),
+                prepared.items(),
+                shown.stream().map(Segment::id).toList(),
+                shown.stream().map(Segment::sourceInner).toList(),
+                null);
     }
 
     /** The drafter that reads a batch's reply and sends its call. */

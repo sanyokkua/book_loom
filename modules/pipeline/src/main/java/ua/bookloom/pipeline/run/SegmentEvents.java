@@ -89,17 +89,13 @@ final class SegmentEvents {
      *     in place
      */
     void contextAssembled(final String segmentId, final ContextSnapshot snapshot) {
-        final ContextSnapshot shown = new ContextSnapshot(
-                snapshot.frameHash(),
-                displaySections(snapshot.sections()),
-                snapshot.chapterSummaryKeys(),
-                snapshot.retry());
+        final ContextSnapshot shown =
+                new ContextSnapshot(snapshot.frameHash(), displaySections(snapshot.sections()), snapshot.retry());
         log.debug(
-                "Sending ContextAssembled segmentId={} frame={} sections={} summaries={}",
+                "Sending ContextAssembled segmentId={} frame={} sections={}",
                 segmentId,
                 shown.frameHash(),
-                shown.sections().stream().map(PromptSection::slot).toList(),
-                shown.chapterSummaryKeys().size());
+                shown.sections().stream().map(PromptSection::slot).toList());
         emit.accept(new ContextAssembled(segmentId, shown));
     }
 

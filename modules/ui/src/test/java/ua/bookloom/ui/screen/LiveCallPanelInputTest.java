@@ -52,7 +52,7 @@ class LiveCallPanelInputTest extends LiveCardTestBase {
 
     @Test
     void answeredCall_hasNoReplyNoteButTheReply() {
-        showDetailed(waiting().answered("{\"items\":[]}", null, Duration.ofSeconds(1)), Stage.ACCEPTED);
+        showDetailed(waiting().answered("{\"items\":[]}", null, Duration.ofSeconds(1), null), Stage.ACCEPTED);
 
         assertThat(isShown(CALL + "-reply-note")).isFalse();
         onFx(() -> ((TitledPane) required(CALL + "-reply")).setExpanded(true));

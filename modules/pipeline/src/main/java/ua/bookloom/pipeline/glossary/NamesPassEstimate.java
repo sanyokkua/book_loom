@@ -20,10 +20,8 @@ import ua.bookloom.pipeline.glossary.NamesPlan.Minutes;
 /**
  * The calls a names pass will send, counted before the first one (15i.N8, 15i review): the names reading of the dial's
  * plan, the batched review of the open names it does not read, one summary per name read at Max (an upper bound), the
- * bare-name knowledge of the names nobody settled (one call per {@value NameKnowledgeCalls#NAME_KNOWLEDGE_BATCH}), the
- * recurring terms (the batch choice over the model scan's pool past the words read one by one, those words, a quarter
- * of the rest as the words the choice keeps — the share the 2026-10-13 rounds kept at most — and the key terms
- * reviewed), and the renderings of names and terms with one further call per batch for refused renderings. The calls
+ * bare-name knowledge of the names nobody settled (one call per {@value NameKnowledgeCalls#NAME_KNOWLEDGE_BATCH}) and
+ * the renderings of the names with one further call per batch for refused renderings. The calls
  * are counted by kind and timed by the seconds measured on the chosen model when every kind has them, else at the
  * dial's built-in names-reading pace, scaled by the model's measured seconds per drafted segment.
  */
@@ -31,9 +29,6 @@ import ua.bookloom.pipeline.glossary.NamesPlan.Minutes;
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class NamesPassEstimate {
-
-    /** The share of the batch-chosen pool past the words read one by one that is then read, as a divisor. */
-    private static final int CHOSEN_SHARE_DIVISOR = 4;
 
     /** Each rendering batch may earn one further call for its refused renderings. */
     private static final int RENDERING_CALLS_PER_BATCH = 2;
@@ -64,7 +59,8 @@ final class NamesPassEstimate {
             final Map<CallKind, MeasuredSpeed> stored) {
         Objects.requireNonNull(open, "open");
         Objects.requireNonNull(stored, "stored");
-        final NamesPlan plan = NamesPlan.of(dial, NamesPlan.candidates(open, story));
+        final NamesPlan plan = NamesPlan.of(
+                dial, NamesPlan.candidates(dial, open, story, NamesPlan.pooledPronouns(dial, open, story, language)));
         final Set<String> read = new HashSet<>();
         plan.read().forEach(candidate -> read.add(candidate.entry().id()));
         final int unread =
@@ -76,13 +72,10 @@ final class NamesPassEstimate {
                 calls,
                 CallKind.NAME_KNOWLEDGE,
                 Math.ceilDiv(NameKnowledgeCalls.askedOf(open).size(), NameKnowledgeCalls.NAME_KNOWLEDGE_BATCH));
-        final int terms = termCalls(calls, story, dial, language);
         add(
                 calls,
                 CallKind.SUGGEST_TARGETS,
-                RENDERING_CALLS_PER_BATCH
-                        * (Math.ceilDiv(open.size(), SuggestTargets.SUGGEST_BATCH)
-                                + Math.ceilDiv(terms, SuggestTargets.SUGGEST_BATCH)));
+                RENDERING_CALLS_PER_BATCH * Math.ceilDiv(open.size(), SuggestTargets.SUGGEST_BATCH));
         log.debug("Names pass estimate dial={} calls={} stored kinds={}", dial, calls, stored.keySet());
         return time(dial, calls, stored);
     }
@@ -127,27 +120,5 @@ final class NamesPassEstimate {
         if (count > 0) {
             calls.merge(kind, count, Integer::sum);
         }
-    }
-
-    // The recurring terms: the batch choice over the pool past the words read one by one, those words and a share of
-    // the rest read in windows (none at Fast), and the key terms reviewed (by the batch choice at Fast). Returns all.
-    private static int termCalls(
-            final Map<CallKind, Integer> calls,
-            final BookSlice story,
-            final QualityDial dial,
-            @Nullable final String language) {
-        final int pool = KeyTermScan.frequentWords(story.index(), story.ordinals(), language, LexiconReading.SCAN_POOL)
-                .size();
-        final int first = Math.min(pool, LexiconReading.readFirst(dial));
-        final int rest = pool - first;
-        final int keyTerms = KeyTermScan.candidates(story.index(), story.ordinals(), language)
-                .size();
-        final boolean fast = dial == QualityDial.FAST;
-        final int choice =
-                Math.ceilDiv(rest, TermChoice.BATCH_SIZE) + (fast ? Math.ceilDiv(keyTerms, TermChoice.BATCH_SIZE) : 0);
-        final int reading = fast ? 0 : first + Math.ceilDiv(rest, CHOSEN_SHARE_DIVISOR) + keyTerms;
-        add(calls, CallKind.TERM_CHOICE, choice);
-        add(calls, CallKind.TERM_READING, reading);
-        return choice + reading;
     }
 }

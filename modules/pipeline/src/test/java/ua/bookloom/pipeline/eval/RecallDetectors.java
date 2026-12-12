@@ -20,7 +20,6 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.DisplayText;
 import ua.bookloom.pipeline.audit.AuditFindings;
 import ua.bookloom.pipeline.audit.FinalAudit;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.context.CharacterSheet;
 import ua.bookloom.pipeline.qa.QaEvaluator;
 import ua.bookloom.pipeline.qa.QaResult;
@@ -30,7 +29,7 @@ import ua.bookloom.pipeline.qa.SoftCheckInput;
  * Runs every deterministic detector on an exported book against its source: per aligned segment the run's own
  * evaluation (the refusal gate, every text check and the soft checks, as {@link QaEvaluator#evaluate} runs them), then
  * the final audit over the whole book. A detector is named by its finding's {@code raisedBy}; the audit's names carry
- * the {@code audit:} prefix. The word validator is the offline one, so {@code unknown-word} never fires here.
+ * the {@code audit:} prefix.
  */
 @Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
@@ -73,7 +72,7 @@ final class RecallDetectors {
             final List<GlossaryEntry> glossary,
             final List<SegmentRecord> records) {
         final Map<String, List<String>> checks = new LinkedHashMap<>();
-        FinalAudit.scan(new FinalAudit.Book(brief, original, glossary, WordValidator.none()), records)
+        FinalAudit.scan(new FinalAudit.Book(brief, original, glossary), records)
                 .forEach((id, findings) -> checks.put(id, AuditFindings.checksOf(findings)));
         log.debug("Recall audit doubts {} segment(s)", checks.size());
         return checks;
@@ -97,7 +96,7 @@ final class RecallDetectors {
                 book.narrator(),
                 pairs(glossary),
                 CharacterSheet.select(List.of(source), glossary, book.sourceLanguage()));
-        final QaResult result = QaEvaluator.evaluate(List.of(), input, WordValidator.none());
+        final QaResult result = QaEvaluator.evaluate(List.of(), input);
         final List<String> fired =
                 result.findings().stream().map(QaFinding::raisedBy).distinct().toList();
         log.debug("Recall checks segmentId={} fired={}", source.id(), fired);

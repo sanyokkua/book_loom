@@ -43,6 +43,7 @@ class ProofreadSummariesTest {
     private static final QaFinding ADDRESS_MIX =
             new QaFinding("language", Severity.MEDIUM, "ти and Ви mixed", "address-mix");
 
+    // The flagged segment is what the review desk lists under "To review"; the other waiting segments are the rest.
     // Twelve windows read; a flagged segment that also waits on a gender, an unread proofread mark and a gender
     // deferral are three waiting segments, and a read segment with a mark no longer waits.
     @Test
@@ -57,7 +58,7 @@ class ProofreadSummariesTest {
 
         final ProofreadSummary summary = ProofreadSummaries.of(book(), records, open);
 
-        assertThat(summary).isEqualTo(new ProofreadSummary(12, 3, List.of(new GenderWait("Orrin", 2)), 0, 2));
+        assertThat(summary).isEqualTo(new ProofreadSummary(12, 3, List.of(new GenderWait("Orrin", 2)), 0, 2, 1));
     }
 
     // A rewrite the never-worse gate refused left the text as it was, so its mark still waits.
@@ -72,7 +73,7 @@ class ProofreadSummariesTest {
     }
 
     private static MarkList.Book book() {
-        return new MarkList.Book(BRIEF, BOOK, List.of(ORRIN), List.of());
+        return new MarkList.Book(BRIEF, BOOK, List.of(ORRIN));
     }
 
     private static Deferral waitingOnOrrin(final String id, final int position) {

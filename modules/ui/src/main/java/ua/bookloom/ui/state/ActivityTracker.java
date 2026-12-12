@@ -3,7 +3,6 @@ package ua.bookloom.ui.state;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -22,7 +21,6 @@ import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.StepChanged;
 import ua.bookloom.api.pipeline.StepsPlanned;
 import ua.bookloom.ui.KeepAwake;
-import ua.bookloom.ui.i18n.MessageKey;
 
 /**
  * Every model or provider activity under way, so that one that would compete with another for the model is not
@@ -128,11 +126,6 @@ public final class ActivityTracker {
         log.info("activity {} #{} started; running now {}", kind, id, kinds());
         awake.hold(kind);
         return new Handle(id, kind);
-    }
-
-    /** {@return a binding that is {@code true} while blocking work runs with its dialog shown, not in the background} */
-    public BooleanBinding blocking() {
-        return bindings.blocking();
     }
 
     /** {@return a binding holding the oldest blocking activity whose dialog is shown, or {@code null} for none} */
@@ -250,7 +243,6 @@ public final class ActivityTracker {
 
         private final long id;
         private final ActivityKind kind;
-        private final StepTimer timer = new StepTimer();
         private boolean ended;
         private boolean awakeReleased;
 
@@ -269,38 +261,13 @@ public final class ActivityTracker {
             update(shown -> shown.requests() == count ? shown : shown.withRequests(count));
         }
 
-        /** Words the card's heading more closely than the kind's name; ignored once ended. */
-        public void title(final MessageKey title) {
-            Objects.requireNonNull(title, "title");
-            update(shown -> shown.withTitle(title));
-        }
-
         /**
-         * Says how far a counted step has got; the time left is the step's elapsed time per unit finished in it times
-         * the units left. A step begins when it announces nothing done or its text changes. Ignored once ended.
-         *
-         * @param done the units finished, from 0
-         * @param total the units in the step, at least 1 and at least {@code done}
-         * @param stepText what the step is, already worded
-         */
-        public void progress(final int done, final int total, final String stepText) {
-            Objects.requireNonNull(stepText, "stepText");
-            final double fraction = total <= 0 ? 0 : Math.min(1.0, (double) done / total);
-            final Instant now = clock.instant();
-            log.debug("activity {} #{} step '{}' at {} of {}", kind, id, stepText, done, total);
-            update(shown -> {
-                final Duration eta = timer.eta(shown.startedAt(), done, total, stepText, now);
-                return shown.withProgress(shown.progress().withFigures(fraction, stepText, eta));
-            });
-        }
-
-        /**
-         * Says what is being done when how far it has got is not known; clears any fraction and time left.
+         * Says what is being done.
          *
          * @param stepText what is being done, already worded; {@code null} for none
          */
         public void indeterminate(final @Nullable String stepText) {
-            update(shown -> shown.withProgress(shown.progress().withFigures(null, stepText, null)));
+            update(shown -> shown.withProgress(shown.progress().withStepText(stepText)));
         }
 
         /** Replaces the card's detail lines, in the order they are shown. */

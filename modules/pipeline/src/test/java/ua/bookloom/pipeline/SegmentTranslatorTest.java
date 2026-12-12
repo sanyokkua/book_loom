@@ -54,8 +54,8 @@ class SegmentTranslatorTest {
     void translate_knownSource_recordsExactSystemAndUserMessages() {
         final Segment segment = markdownSegment(MARKED_SOURCE, null);
         final ScriptedChatModel model = acceptingModel();
-        DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment);
+        DraftStepFixtures.draft(
+                DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", "en"), segment);
         assertThat(model.requests()).singleElement().satisfies(request -> {
             assertThat(request.messages().getFirst().content()).contains("from English into Ukrainian.");
             assertThat(request.messages().get(1).content())
@@ -69,8 +69,8 @@ class SegmentTranslatorTest {
     void translate_unknownSource_recordsExactSystemPromptWithoutSource() {
         final Segment segment = markdownSegment(MARKED_SOURCE, null);
         final ScriptedChatModel model = acceptingModel();
-        DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", null)
-                .translate(segment);
+        DraftStepFixtures.draft(
+                DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", null), segment);
         assertThat(model.requests().getFirst().messages().getFirst().content())
                 .contains("from the language of this segment (infer it from its text) into Ukrainian.");
     }
@@ -80,8 +80,8 @@ class SegmentTranslatorTest {
     void translate_resolvedRequestedSource_recordsRequestedLanguageInsteadOfDeclaredLanguage() {
         final Segment segment = markdownSegment(MARKED_SOURCE, "en");
         final ScriptedChatModel model = acceptingModel();
-        DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", "de")
-                .translate(segment);
+        DraftStepFixtures.draft(
+                DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", "de"), segment);
         assertThat(model.requests().getFirst().messages().getFirst().content())
                 .contains("from German into Ukrainian.")
                 .doesNotContain("from English");
@@ -92,8 +92,8 @@ class SegmentTranslatorTest {
     void translate_segment_requestsDraftTemperatureAndSchema() {
         final Segment segment = markdownSegment(MARKED_SOURCE, null);
         final ScriptedChatModel model = acceptingModel();
-        DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment);
+        DraftStepFixtures.draft(
+                DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", "en"), segment);
         assertThat(model.requests()).singleElement().satisfies(request -> {
             assertThat(request.temperature()).isEqualTo(0.2);
             assertThat(request.responseFormat())
@@ -107,9 +107,8 @@ class SegmentTranslatorTest {
     void translate_documentedJsonReply_restoresTheDraft() {
         final Segment segment = markdownSegment(MARKED_SOURCE, null);
         final ScriptedChatModel model = response("Він відчинив ⟦g0⟧старі⟦g1⟧ двері.", FinishReason.STOP);
-        final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
-                        documents, model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment);
+        final Result<DraftOutcome> result = DraftStepFixtures.draft(
+                DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", "en"), segment);
         assertThat(DraftStepFixtures.drafted(result))
                 .extracting(DraftOutcome.Drafted::restoredTarget, DraftOutcome.Drafted::maskedForm)
                 .containsExactly("Він відчинив *старі* двері.", "Він відчинив ⟦g0⟧старі⟦g1⟧ двері.");
@@ -120,9 +119,8 @@ class SegmentTranslatorTest {
     void translate_mapReply_restoresTheDraft() {
         final Segment segment = markdownSegment(MARKED_SOURCE, null);
         final ScriptedChatModel model = response("Він відчинив ⟦g0⟧старі⟦g1⟧ двері.", FinishReason.STOP);
-        final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
-                        documents, model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment);
+        final Result<DraftOutcome> result = DraftStepFixtures.draft(
+                DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", "en"), segment);
         assertThat(DraftStepFixtures.drafted(result).restoredTarget()).isEqualTo("Він відчинив *старі* двері.");
     }
 
@@ -132,9 +130,8 @@ class SegmentTranslatorTest {
         final Segment segment = txtSegment("  Hello world\n");
         final ScriptedChatModel model = response("\nHELLO WORLD  ", FinishReason.STOP);
 
-        final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
-                        documents, model, BookFormat.TXT, "uk", "en")
-                .translate(segment);
+        final Result<DraftOutcome> result = DraftStepFixtures.draft(
+                DraftStepFixtures.segmentTranslator(documents, model, BookFormat.TXT, "uk", "en"), segment);
 
         assertThat(DraftStepFixtures.drafted(result).restoredTarget()).isEqualTo("  HELLO WORLD\n");
     }
@@ -150,9 +147,10 @@ class SegmentTranslatorTest {
             final Consumer<Result<DraftOutcome>> expectation) {
         final Segment segment = markdownSegment(MARKED_SOURCE, null);
 
-        final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
-                        portDecorator.apply(documents), model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment);
+        final Result<DraftOutcome> result = DraftStepFixtures.draft(
+                DraftStepFixtures.segmentTranslator(
+                        portDecorator.apply(documents), model, BookFormat.MARKDOWN, "uk", "en"),
+                segment);
 
         expectation.accept(result);
         assertThat(model.requests()).hasSize(1);
@@ -173,9 +171,9 @@ class SegmentTranslatorTest {
         final SegmentTranslator translator =
                 DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", null);
 
-        final Result<DraftOutcome> firstResult = translator.translate(first);
-        final Result<DraftOutcome> secondResult = translator.translate(second);
-        final Result<DraftOutcome> thirdResult = translator.translate(third);
+        final Result<DraftOutcome> firstResult = DraftStepFixtures.draft(translator, first);
+        final Result<DraftOutcome> secondResult = DraftStepFixtures.draft(translator, second);
+        final Result<DraftOutcome> thirdResult = DraftStepFixtures.draft(translator, third);
 
         assertThat(DraftStepFixtures.drafted(firstResult).restoredTarget()).isEqualTo("FIRST.");
         assertThat(Objects.requireNonNull(secondResult.error()).cause()).isSameAs(failure);
@@ -217,11 +215,6 @@ class SegmentTranslatorTest {
                         response("  \n", FinishReason.OTHER),
                         UnaryOperator.identity(),
                         flagged(ErrorCode.emptyCompletion)),
-                arguments(
-                        "LENGTH",
-                        response("HE OPENED", FinishReason.LENGTH),
-                        UnaryOperator.identity(),
-                        flagged(ErrorCode.validation)),
                 arguments(
                         "OTHER",
                         response("HE OPENED", FinishReason.OTHER),

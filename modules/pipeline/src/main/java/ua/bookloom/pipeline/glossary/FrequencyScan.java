@@ -298,16 +298,21 @@ public final class FrequencyScan {
      * @param index the project's book index; never null
      * @param ordinals the ordinals of the segments to scan, in reading order; never null
      * @param sourceLanguage the BCP 47 tag of the book's language, or null when it is not known
+     * @param targetLanguage the target language tag giving the titles' renderings, or null when not chosen
      * @param glossary where the entries and the removal memory are read; nothing is written
-     * @return unlocked entries with no target, type other and gender unknown, in candidate order; or the read's error
+     * @return the name entries (unlocked, no target, type other, gender unknown) in candidate order, then the title
+     *     rows ({@link TitleScan}); or the read's error
      */
     public static Result<List<GlossaryEntry>> newTerms(
             final String projectId,
             final BookIndex index,
             final List<Integer> ordinals,
             @Nullable final String sourceLanguage,
+            @Nullable final String targetLanguage,
             final GlossaryRepository glossary) {
-        return found(projectId, index, ordinals, sourceLanguage, glossary).map(ScanEntries.Found::proposals);
+        return found(projectId, index, ordinals, sourceLanguage, glossary)
+                .flatMap(names -> TitleScan.addTo(
+                        projectId, index, ordinals, sourceLanguage, targetLanguage, glossary, names.proposals()));
     }
 
     /**
@@ -344,14 +349,16 @@ public final class FrequencyScan {
      * @param index the project's book index; never null
      * @param ordinals the ordinals of the segments to scan, in reading order; never null
      * @param sourceLanguage the BCP 47 tag of the book's language, or null when it is not known
+     * @param targetLanguage the target language tag giving the titles' renderings, or null when not chosen
      * @param glossary where the entries and the removal memory are read; nothing is written
-     * @return the proposals; or the read's error
+     * @return the proposals, the title rows ({@link TitleScan}) after the names; or the read's error
      */
     public static Result<ScanProposals> proposals(
             final String projectId,
             final BookIndex index,
             final List<Integer> ordinals,
             @Nullable final String sourceLanguage,
+            @Nullable final String targetLanguage,
             final GlossaryRepository glossary) {
         Objects.requireNonNull(projectId, "projectId");
         Objects.requireNonNull(index, INDEX);
@@ -364,6 +371,8 @@ public final class FrequencyScan {
                 .collect(Collectors.toSet());
         return glossary.all(projectId)
                 .flatMap(held -> ScanEntries.of(projectId, found, glossary, held, sourceLanguage))
-                .map(entries -> new ScanProposals(entries.proposals(), readingOnly));
+                .flatMap(names -> TitleScan.addTo(
+                        projectId, index, ordinals, sourceLanguage, targetLanguage, glossary, names.proposals()))
+                .map(entries -> new ScanProposals(entries, readingOnly));
     }
 }

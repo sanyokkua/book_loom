@@ -17,13 +17,16 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
@@ -45,6 +48,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Every kind of control the screens use tells its state in both themes: keyboard focus draws a ring in the focus role
@@ -85,6 +89,7 @@ class ThemeFocusStatesTest extends FxTestBase {
                 Named.of("text field", new Sample(() -> new TextField("Victor"), null, "focus")),
                 Named.of("combo box", new Sample(ThemeFocusStatesTest::combo, null, "focus")),
                 Named.of("check box", new Sample(() -> new CheckBox("Bilingual"), null, "focus")),
+                Named.of("radio button", new Sample(() -> new RadioButton("Allow"), null, "focus")),
                 Named.of("switch", new Sample(() -> new ToggleSwitch("Locked"), null, "focus")),
                 Named.of("segmented picker", new Sample(ThemeFocusStatesTest::segmented, null, "focus")),
                 Named.of("slider", new Sample(() -> new Slider(0, 1, 0.5), null, "focus")),
@@ -92,6 +97,7 @@ class ThemeFocusStatesTest extends FxTestBase {
                 Named.of("list", new Sample(ThemeFocusStatesTest::list, null, "focus")),
                 Named.of("table", new Sample(ThemeFocusStatesTest::table, null, "focus")),
                 Named.of("tree", new Sample(ThemeFocusStatesTest::tree, null, "focus")),
+                Named.of("fold", new Sample(() -> fold("import-fold"), null, "focus")),
                 Named.of("navigation entry", new Sample(() -> button("nav-item"), "shell-nav", "nav-focus")),
                 Named.of(
                         "title bar button",
@@ -137,6 +143,53 @@ class ThemeFocusStatesTest extends FxTestBase {
         });
 
         assertThat(owner).isSameAs(picker.getButtons().get(1));
+    }
+
+    // IF the ring stayed on the whole fold, THEN it would be the one control whose ring wraps its content too.
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void fold_focused_ringIsOnTheTitleNotThePane(final boolean dark) {
+        final TitledPane fold =
+                (TitledPane) ThemeTestSupport.onFx(() -> place(new Sample(() -> fold("import-fold"), null, "focus")));
+        ThemeTestSupport.applyTheme(scene, dark);
+        tabInto();
+
+        final Color ring = (Color) role("focus");
+        final Region title = (Region) ThemeTestSupport.onFx(() -> fold.lookup(".title"));
+
+        assertThat(ThemeTestSupport.onFx(() -> Contrast.strokeColours(title.getBorder())))
+                .contains(ring);
+        assertThat(ThemeTestSupport.onFx(() -> Contrast.strokeColours(fold.getBorder())))
+                .doesNotContain(ring);
+    }
+
+    // IF Modena's focused-arrow shadow and fill stayed, THEN a focused fold's arrow would glow where no other arrow
+    // does.
+    @ParameterizedTest
+    @ValueSource(strings = {"import-fold", "context-section"})
+    void fold_focused_arrowHasNoEffect(final String foldClass) {
+        final TitledPane focused =
+                (TitledPane) ThemeTestSupport.onFx(() -> place(new Sample(() -> fold(foldClass), null, "focus")));
+        final Region restArrow = ThemeTestSupport.onFx(() -> {
+            final TitledPane other = fold(foldClass);
+            ((VBox) focused.getParent()).getChildren().add(other);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            return (Region) other.lookup(".arrow");
+        });
+        tabInto();
+
+        final Region arrow = ThemeTestSupport.onFx(() -> (Region) focused.lookup(".arrow"));
+
+        assertThat(ThemeTestSupport.onFx(arrow::getEffect)).isNull();
+        assertThat(fill(arrow)).isEqualTo(fill(restArrow));
+    }
+
+    private static TitledPane fold(final String styleClass) {
+        final TitledPane fold = new TitledPane("About this book", new Label("Body"));
+        fold.getStyleClass().add(styleClass);
+        fold.setExpanded(false);
+        return fold;
     }
 
     static Stream<Arguments> quietButtonsInEachBlock() {

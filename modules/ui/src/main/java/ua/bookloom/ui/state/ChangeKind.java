@@ -1,6 +1,6 @@
 package ua.bookloom.ui.state;
 
-/** What an operation did to one row of the glossary or the recurring terms. */
+/** What an operation did to one row of the glossary. */
 public enum ChangeKind {
     /** The operation created the row. */
     ADDED,

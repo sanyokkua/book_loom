@@ -156,17 +156,6 @@ public final class CallKindTotals {
             }
             return Optional.of((double) promptEval.toNanos() / firstTokenCallElapsed.toNanos());
         }
-
-        /**
-         * The share of the prompt tokens the cache served, over the calls that reported a cache figure.
-         *
-         * @return the share from 0 to 1, or empty when no call reported both a cache figure and its prompt tokens
-         */
-        public Optional<Double> cachedShare() {
-            return cachedReported == 0 || cachedPromptBase == 0
-                    ? Optional.empty()
-                    : Optional.of((double) cachedPromptTokens / cachedPromptBase);
-        }
     }
 
     /**

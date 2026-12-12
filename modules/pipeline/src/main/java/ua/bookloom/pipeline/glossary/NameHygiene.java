@@ -34,19 +34,6 @@ public final class NameHygiene {
     private static final Set<String> SYMBOL_CONNECTORS = Set.of("&", "+");
 
     /**
-     * Why a name candidate should be left out of the glossary.
-     *
-     * @param term the non-blank candidate
-     * @param candidates every term proposed or held beside it, itself included
-     * @param languageTag the source language's tag, or null when it is not known (no English rules are assumed)
-     * @return the reason, or empty when the candidate is fine
-     */
-    public static Optional<String> rejection(
-            final String term, final Collection<String> candidates, @Nullable final String languageTag) {
-        return rejection(term, candidates, languageTag, null);
-    }
-
-    /**
      * Why a name candidate should be left out, judging a fragment of a connected name from the book's own text: such a
      * fragment ({@code Smith} of <code>Smith &amp; Wesson</code>) stays when the book uses it alone often enough.
      *

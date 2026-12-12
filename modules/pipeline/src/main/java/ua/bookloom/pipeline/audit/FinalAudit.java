@@ -26,7 +26,6 @@ import ua.bookloom.api.project.Severity;
 import ua.bookloom.pipeline.DisplayText;
 import ua.bookloom.pipeline.Tokens;
 import ua.bookloom.pipeline.checks.NegationCount;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.project.SegmentLocators;
 import ua.bookloom.pipeline.prompt.NegationPairs;
 import ua.bookloom.pipeline.qa.CheckName;
@@ -56,16 +55,14 @@ public final class FinalAudit {
      * @param brief the non-null Book Brief whose languages and policies the checks hold the text against
      * @param document the non-null opened book the stored records describe
      * @param glossary the non-null glossary entries of the project
-     * @param words the non-null word validator
      */
-    public record Book(BookBrief brief, Document document, List<GlossaryEntry> glossary, WordValidator words) {
+    public record Book(BookBrief brief, Document document, List<GlossaryEntry> glossary) {
 
         /** Rejects a missing part and copies the glossary. */
         public Book {
             Objects.requireNonNull(brief, "brief");
             Objects.requireNonNull(document, "document");
             Objects.requireNonNull(glossary, "glossary");
-            Objects.requireNonNull(words, "words");
             glossary = List.copyOf(glossary);
         }
     }
@@ -244,7 +241,7 @@ public final class FinalAudit {
                 brief.narrator());
         // The audit reads a kept foreign run restored in place and cannot tell it from a copied phrase; the run-time
         // check already blocked the copy, so the audit leaves the Latin-run doubt out.
-        return QaEvaluator.textChecks(input, book.words()).stream()
+        return QaEvaluator.textChecks(input).stream()
                 .filter(result -> result.check() != CheckName.SPACING)
                 .filter(result -> result.check() != CheckName.LATIN_RUN)
                 .filter(result -> !isEnglishQuoteNote(result))

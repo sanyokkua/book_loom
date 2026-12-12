@@ -47,16 +47,13 @@ class PromptShapeTest {
     private static final Map<String, String> OTHER_REPLY_KEYS = Map.ofEntries(
             Map.entry("review-terms", "verdicts"),
             Map.entry("suggest-targets", "suggestions"),
-            Map.entry("chapter_summary", "summary"),
-            Map.entry("proofread", "unchanged"),
+            Map.entry("proofread", "edits"),
             Map.entry("draft-batch-json", "items"),
             Map.entry("suspicious-words", "words"),
             Map.entry("brief-suggestion", "genre"),
-            Map.entry("term-choice", "terms"),
             Map.entry("book-knowledge", "known"),
             Map.entry("brief-synthesis", "genre"),
             Map.entry("term-reading", "windows"),
-            Map.entry("lexicon-reading", "windows"),
             Map.entry("term-summary", "usage"),
             Map.entry("name-knowledge", "items"));
 
@@ -103,6 +100,15 @@ class PromptShapeTest {
 
         assertThat(TokenEstimator.estimate(system(name), "en"))
                 .isLessThanOrEqualTo(large ? LARGE_SYSTEM_BUDGET : SYSTEM_BUDGET);
+    }
+
+    // IF the edit line let the model copy a whole sentence into "find", THEN each edit paid for the sentence twice;
+    // IF it allowed find = replace, THEN the model sent edits that change nothing (9 of 23 in the lean run).
+    @Test
+    void render_proofread_asksForTheShortestChangedWordsAndNoEditThatChangesNothing() {
+        assertThat(prompt(PromptName.PROOFREAD))
+                .contains("the shortest run of words that changes", "never the whole sentence")
+                .contains("Never send an edit whose \"replace\" equals its \"find\"");
     }
 
     // IF the brief call invited the model's memory of a famous book, THEN its answer could not be checked against the
@@ -218,49 +224,6 @@ class PromptShapeTest {
         assertThat(user).contains("Arlo — 7 mentions", "[1] [[Arlo]] sat down.").doesNotContain("{{", "}}");
     }
 
-    // 15i.N7: the example reply copies the quote before it labels the window, as the schema orders it, and ends with
-    // the term's number of senses and its one rendering.
-    @Test
-    void render_lexiconReading_exampleReplyPutsEachQuoteBeforeItsUsage() {
-        final JsonNode example = prompt(PromptName.LEXICON_READING)
-                .lines()
-                .filter(line -> line.contains("{") && !line.contains("<"))
-                .map(line -> line.substring(line.indexOf('{')))
-                .map(PromptShapeTest::tree)
-                .filter(node -> node.has("windows") && node.path("windows").size() > 0)
-                .findFirst()
-                .orElseThrow();
-        final java.util.List<String> fields = new java.util.ArrayList<>();
-        example.path("windows").get(0).fieldNames().forEachRemaining(fields::add);
-
-        assertThat(fields).containsExactly("window", "quote", "usage");
-        assertThat(example.has("senses")).isTrue();
-        assertThat(example.has("rendering")).isTrue();
-    }
-
-    // IF the model were not told that one rendering must fit every window, THEN it would give the rendering of the
-    // first window; IF it were not told a word of two senses is no term, THEN "bank" would be kept.
-    @Test
-    void render_lexiconReading_asksOneRenderingThatFitsEveryWindowAndNamesEveryUsage() {
-        final String task = user(PromptName.LEXICON_READING).toLowerCase(java.util.Locale.ROOT);
-
-        assertThat(task)
-                .contains("one rendering", "every window", "\"term\"", "\"word\"", "\"name\"", "senses", "[[")
-                .containsAnyOf("two senses", "more than one sense", "different senses");
-    }
-
-    @Test
-    void render_lexiconReading_userCarriesTheTermLineAndTheWindows() {
-        final String user = TEMPLATES.renderTask(
-                PromptName.LEXICON_READING,
-                FRAME,
-                Map.of("term", "beacon — 5 mentions", "windows", "[1] The [[beacon]] was lit."));
-
-        assertThat(user)
-                .contains("beacon — 5 mentions", "[1] The [[beacon]] was lit.")
-                .doesNotContain("{{", "}}");
-    }
-
     // The draft system is sent with every segment of a book; a small model must still read its last rule.
     @Test
     void render_draftSystemWithExamples_staysWithinSevenHundredTokens() {
@@ -293,7 +256,7 @@ class PromptShapeTest {
             return PlannedPrompts.filledAnalysisText(name, FRAME, MASKED, ChatRole.SYSTEM);
         }
         return name.systemSlots().isPresent()
-                ? TEMPLATES.renderSystem(name, FRAME)
+                ? TEMPLATES.renderSystem(name, FRAME, Map.of())
                 : PlannedPrompts.plan(PromptName.TRANSLATE, MASKED).systemText();
     }
 

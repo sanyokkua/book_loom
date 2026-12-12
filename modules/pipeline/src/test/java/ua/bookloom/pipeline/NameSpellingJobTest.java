@@ -2,28 +2,18 @@ package ua.bookloom.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.pipeline.BatchedJobs.batchedJob;
-import static ua.bookloom.pipeline.ChunkRunFixtures.userMessage;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.brief;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.project;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.report;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import ua.bookloom.api.Result;
-import ua.bookloom.api.llm.ChatModel;
-import ua.bookloom.api.llm.ChatRequest;
-import ua.bookloom.api.llm.ChatResponse;
-import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.project.Gender;
@@ -39,8 +29,6 @@ import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
  */
 class NameSpellingJobTest {
 
-    private static final Pattern ITEM = Pattern.compile("<s id=\"(\\d+)\">(.*)</s>");
-    private static final Pattern SHOWN = Pattern.compile("<s id=\"1\">(.*?)</s>", Pattern.DOTALL);
     private static final String SPELLING_LINE = "Zerubin → Зерубін";
     private static final String P4 = "Zerubin sat in the dark.";
     private static final List<List<String>> CHAPTERS = List.of(
@@ -75,36 +63,10 @@ class NameSpellingJobTest {
     }
 
     /** Never reports terms; drifts to «Зерубин» in the fourth chapter unless its prompt names «Зерубін». */
-    private static final class DriftingModel implements ChatModel {
-
-        private final List<ChatRequest> requests = new CopyOnWriteArrayList<>();
-
-        @Override
-        public Result<ChatResponse> chat(final ChatRequest request) {
-            requests.add(request);
-            final String user = userMessage(request);
-            // The next source after a batch may be the fourth chapter's paragraph; only translating it can drift.
-            final String name =
-                    user.contains(">" + P4 + "</s>") && !user.contains(SPELLING_LINE) ? "Зерубин" : "Зерубін";
-            final Matcher items = ITEM.matcher(user);
-            final List<String> entries = new ArrayList<>();
-            while (items.find()) {
-                entries.add("{\"id\":\"" + items.group(1) + "\",\"target\":\"" + target(items.group(2), name) + "\"}");
-            }
-            final String reply = !entries.isEmpty()
-                    ? "{\"items\":[" + String.join(",", entries) + "]}"
-                    : TranslationJobTestSupport.targetReply(target(shown(user), name));
-            return Result.ok(new ChatResponse(reply, FinishReason.STOP));
-        }
-
-        private static String shown(final String user) {
-            final Matcher matcher = SHOWN.matcher(user);
-            return matcher.find() ? matcher.group(1) : "";
-        }
-
-        private static String target(final String source, final String name) {
-            return TARGETS.getOrDefault(source, source).formatted(name);
-        }
+    private static MappedModel driftingModel() {
+        // The next source after a batch may be the fourth chapter's paragraph; only translating it can drift.
+        return new MappedModel((user, source) -> TARGETS.getOrDefault(source, source)
+                .formatted(user.contains(">" + P4 + "</s>") && !user.contains(SPELLING_LINE) ? "Зерубин" : "Зерубін"));
     }
 
     private TestProject book(final boolean locked, @Nullable final String target) {
@@ -133,7 +95,7 @@ class NameSpellingJobTest {
 
     @Test
     void run_nameWithNoTarget_theFourthChapterIsShownTheSpellingTheBookUsed() {
-        final DriftingModel model = new DriftingModel();
+        final MappedModel model = driftingModel();
         final TestProject project = book(false, null);
 
         report(batchedJob(project, model, new RunRequest(project.id(), ReviewMode.UNATTENDED))
@@ -146,7 +108,7 @@ class NameSpellingJobTest {
 
     @Test
     void run_nameWithTheMansOwnTarget_isNeverReplacedByWhatTheBookUsed() {
-        final DriftingModel model = new DriftingModel();
+        final MappedModel model = driftingModel();
         final TestProject project = book(false, "Зерубин");
 
         report(batchedJob(project, model, new RunRequest(project.id(), ReviewMode.UNATTENDED))

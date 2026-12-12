@@ -62,13 +62,6 @@ public interface TranslationJob {
     void pauseAt(Set<PausePoint> points);
 
     /**
-     * Returns the current lifecycle state.
-     *
-     * @return the current state
-     */
-    JobState state();
-
-    /**
      * Adds a listener for ordered events emitted on the job thread.
      *
      * @param listener the non-null event listener

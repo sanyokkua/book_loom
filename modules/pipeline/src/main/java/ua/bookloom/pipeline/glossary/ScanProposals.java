@@ -28,35 +28,34 @@ public record ScanProposals(List<GlossaryEntry> entries, Set<String> readingOnly
     }
 
     /**
-     * The entries seeded with the genders their first names, pronouns and verbs, and declension suggest (in that
-     * order, so each later source fills only what the earlier left unknown, and strong book evidence may replace a
-     * rule's gender), then without a term kept only for
-     * the reading that the dial's plan would not read — so Fast, which reads only likely characters, keeps a common
-     * word with a capital only when the pronouns already made it a person.
+     * The entries with their unsure marks and with no gender, without a term kept only for the reading that the dial's
+     * plan would not read — so Fast, which reads only likely characters, keeps a common word with a capital only when
+     * pronouns follow it; the pronouns choose the reading and set no gender (design D6).
      *
      * @param story the slice the scan read; never null
      * @param language the language the code reads the book in; null under Auto
      * @param dial the project's quality dial; null when no reading follows, which drops every such term
-     * @return the seeded entries to add; never null
+     * @return the entries to add; never null
      */
     public List<GlossaryEntry> seededFor(
             final BookSlice story, @Nullable final String language, @Nullable final QualityDial dial) {
         Objects.requireNonNull(story, "story");
         final List<String> texts = story.visibleTexts();
-        final List<GlossaryEntry> seeded = UnsureMarks.marked(
-                DeclensionGender.seeded(
-                        PronounGender.seeded(GivenNames.seeded(entries, language), texts, language), texts, language),
-                texts,
-                language);
+        final List<GlossaryEntry> marked = UnsureMarks.marked(entries, texts, language);
         if (readingOnly.isEmpty()) {
-            return seeded;
+            return marked;
         }
         final Set<String> read = dial == null
                 ? Set.of()
-                : NamesPlan.of(dial, NamesPlan.candidates(seeded, story)).read().stream()
+                : NamesPlan.of(
+                                dial,
+                                NamesPlan.candidates(
+                                        dial, marked, story, NamesPlan.pooledPronouns(dial, marked, story, language)))
+                        .read()
+                        .stream()
                         .map(candidate -> candidate.entry().term())
                         .collect(Collectors.toSet());
-        final List<GlossaryEntry> kept = seeded.stream()
+        final List<GlossaryEntry> kept = marked.stream()
                 .filter(entry -> !readingOnly.contains(entry.term()) || read.contains(entry.term()))
                 .toList();
         log.debug(
@@ -65,7 +64,7 @@ public record ScanProposals(List<GlossaryEntry> entries, Set<String> readingOnly
                 readingOnly.size(),
                 readingOnly.stream().filter(read::contains).count(),
                 kept.size(),
-                seeded.size());
+                marked.size());
         return kept;
     }
 }

@@ -159,6 +159,7 @@ class TranslationJobConsistencyTest {
         final ScriptedChatModel model = new ScriptedChatModel()
                 .answer(target(T0))
                 .answer(cutOffReply())
+                .answer(cutOffReply())
                 .answer(target(T2))
                 .answer(target(T3));
         final TestProject project = project(ChunkRunFixtures.fourParagraphs(tempDir), brief("en", "uk"));
@@ -253,6 +254,7 @@ class TranslationJobConsistencyTest {
     void run_flaggedSegment_writesNoMemoryEntry() {
         final ScriptedChatModel model = new ScriptedChatModel()
                 .answer(target(T0))
+                .answer(cutOffReply())
                 .answer(cutOffReply())
                 .answer(target(T2))
                 .answer(target(T3));

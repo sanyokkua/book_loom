@@ -110,7 +110,8 @@ class ProjectsScreenTest extends ProjectsScreenTestBase {
                         stored.nameOrigin(),
                         title,
                         stored.createdAt(),
-                        stored.lastOpenedAt()),
+                        stored.lastOpenedAt(),
+                        stored.prepare()),
                 base.decidedSegments(),
                 base.latestRun(),
                 null));

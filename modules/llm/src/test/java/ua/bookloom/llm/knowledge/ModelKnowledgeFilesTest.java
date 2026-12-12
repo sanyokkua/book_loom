@@ -89,10 +89,10 @@ class ModelKnowledgeFilesTest {
     void load_glimmerAndBolt_haveNoneRows() {
         final KnowledgeTables tables = bundled();
 
-        assertThat(tables.languageRow("muse-glimmer").orElseThrow().listKind()).isEqualTo(ListKind.NONE);
-        assertThat(tables.languageRow("nemotron-3.5-bolt").orElseThrow().listKind())
+        assertThat(languageRow(tables, "muse-glimmer").orElseThrow().listKind()).isEqualTo(ListKind.NONE);
+        assertThat(languageRow(tables, "nemotron-3.5-bolt").orElseThrow().listKind())
                 .isEqualTo(ListKind.NONE);
-        assertThat(tables.languageRow("nemotron-3.5-bolt").orElseThrow().matchKind())
+        assertThat(languageRow(tables, "nemotron-3.5-bolt").orElseThrow().matchKind())
                 .isEqualTo(MatchKind.EXACT);
     }
 
@@ -127,13 +127,13 @@ class ModelKnowledgeFilesTest {
 
         final Result<KnowledgeTables> result = loadWith(GOOD_QUANT, lang);
 
-        assertThat(dataOf(result).languageRow("k").orElseThrow().source()).isEqualTo("card, with \"comma\"");
+        assertThat(languageRow(dataOf(result), "k").orElseThrow().source()).isEqualTo("card, with \"comma\"");
     }
 
     @ParameterizedTest
     @CsvSource({"uk,false", "ru,true", "zh,true"})
     void load_qwen25_isCompleteWithoutUk(String code, boolean listed) {
-        final LanguageRow row = bundled().languageRow("qwen2.5").orElseThrow();
+        final LanguageRow row = languageRow(bundled(), "qwen2.5").orElseThrow();
 
         assertThat(row.listKind()).isEqualTo(ListKind.COMPLETE);
         assertThat(row.codes().contains(code)).isEqualTo(listed);
@@ -141,8 +141,8 @@ class ModelKnowledgeFilesTest {
 
     @Test
     void load_mamayLm_isPositiveOnlyWithRunEvidence() {
-        final LanguageRow mamay = bundled().languageRow("mamaylm").orElseThrow();
-        final LanguageRow lapa = bundled().languageRow("lapa").orElseThrow();
+        final LanguageRow mamay = languageRow(bundled(), "mamaylm").orElseThrow();
+        final LanguageRow lapa = languageRow(bundled(), "lapa").orElseThrow();
 
         assertThat(mamay.listKind()).isEqualTo(ListKind.POSITIVE_ONLY);
         assertThat(mamay.codes()).containsExactlyInAnyOrder("uk", "en");
@@ -153,7 +153,7 @@ class ModelKnowledgeFilesTest {
 
     @Test
     void load_qwen3_isPositiveOnlyWithRussianUkrainianAndEnglish() {
-        final LanguageRow qwen3 = bundled().languageRow("qwen3").orElseThrow();
+        final LanguageRow qwen3 = languageRow(bundled(), "qwen3").orElseThrow();
 
         assertThat(qwen3.listKind()).isEqualTo(ListKind.POSITIVE_ONLY);
         assertThat(qwen3.codes()).containsExactlyInAnyOrder("ru", "uk", "en");
@@ -161,9 +161,15 @@ class ModelKnowledgeFilesTest {
 
     @Test
     void load_gemma4_carriesTheBookLoomEnToUkRunAndNvfp4MeasurementOnE4b() {
-        final LanguageRow gemma4 = bundled().languageRow("gemma4").orElseThrow();
+        final LanguageRow gemma4 = languageRow(bundled(), "gemma4").orElseThrow();
 
         assertThat(gemma4.listKind()).isEqualTo(ListKind.NONE);
         assertThat(gemma4.evidence()).contains("BOOKLOOM-RUN:en>uk@e4b").contains("BOOKLOOM-QUANT:nvfp4@e4b");
+    }
+
+    private static java.util.Optional<LanguageRow> languageRow(final KnowledgeTables tables, final String key) {
+        return tables.languageRows().stream()
+                .filter(row -> row.key().equals(key))
+                .findFirst();
     }
 }

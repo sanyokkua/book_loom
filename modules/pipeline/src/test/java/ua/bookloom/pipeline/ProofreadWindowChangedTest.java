@@ -2,14 +2,13 @@ package ua.bookloom.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
-import static ua.bookloom.pipeline.ProofreadProjects.decideAll;
-import static ua.bookloom.pipeline.ProofreadProjects.lines;
+import static ua.bookloom.pipeline.ProofreadProjects.BELL;
+import static ua.bookloom.pipeline.ProofreadProjects.BELL_BROKEN;
+import static ua.bookloom.pipeline.ProofreadProjects.markedBell;
 import static ua.bookloom.pipeline.ProofreadProjects.ok;
 import static ua.bookloom.pipeline.ProofreadProjects.openDeferrals;
 import static ua.bookloom.pipeline.ProofreadProjects.update;
-import static ua.bookloom.pipeline.TranslationJobTestSupport.brief;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.job;
-import static ua.bookloom.pipeline.TranslationJobTestSupport.project;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.report;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.stored;
 
@@ -30,9 +29,7 @@ import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
-import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.SegmentRecord;
-import ua.bookloom.api.project.Severity;
 import ua.bookloom.pipeline.TranslationJobTestSupport.TestProject;
 import ua.bookloom.pipeline.review.SegmentActions;
 
@@ -44,7 +41,6 @@ import ua.bookloom.pipeline.review.SegmentActions;
 class ProofreadWindowChangedTest {
 
     private static final String PROOFREAD = "proofread";
-    private static final int SIXTEEN = 16;
 
     @TempDir
     private Path tempDir;
@@ -54,24 +50,20 @@ class ProofreadWindowChangedTest {
         TranslationJobTestSupport.shutdownAll();
     }
 
-    private static final String BELL = "Book.md:3";
-    private static final String BELL_BROKEN = "Дзвін ударив 3 разы на світанку.";
     private static final String BELL_MENDED = "Дзвін ударив 3 разів на світанку.";
-    private static final QaFinding BELL_FINDING =
-            new QaFinding("gender", Severity.MEDIUM, "A word to check.", "name-gender");
 
     // The person reverts their edit while the window's call waits: the answer written for the edit is not stored, the
     // call is made again from the reverted text, and that answer becomes the machine target.
     @Test
     void window_revertedWhileTheCallWaited_redoesTheCallFromTheRevertedText() {
-        final TestProject project = markedBell(QualityDial.BALANCED);
+        final TestProject project = markedBell(tempDir, QualityDial.BALANCED);
         update(
                 project,
                 BELL,
                 record -> record.withStatus(SegmentStatus.REVISED).withUserTarget(BELL_BROKEN, BELL_BROKEN));
         final ScriptedChatModel model = new ScriptedChatModel()
-                .answerTo(PROOFREAD, rewrite(BELL, "Дзвін ударив 3 рази на світанку."))
-                .answerTo(PROOFREAD, rewrite(BELL, BELL_MENDED));
+                .answerTo(PROOFREAD, edit("разы", "рази"))
+                .answerTo(PROOFREAD, edit("разы", "разів"));
 
         runActingDuringCalls(project, model, List.of(() -> ok(actions(project).revert(project.id(), BELL))));
 
@@ -85,10 +77,10 @@ class ProofreadWindowChangedTest {
     // edit itself untouched.
     @Test
     void window_editedWhileTheCallWaited_redoesTheCallFromTheEditAsAProposal() {
-        final TestProject project = markedBell(QualityDial.BALANCED);
+        final TestProject project = markedBell(tempDir, QualityDial.BALANCED);
         final ScriptedChatModel model = new ScriptedChatModel()
-                .answerTo(PROOFREAD, rewrite(BELL, BELL_MENDED))
-                .answerTo(PROOFREAD, rewrite(BELL, "Дзвін ударив 3 рази на світанку тут."));
+                .answerTo(PROOFREAD, edit("разы", "разів"))
+                .answerTo(PROOFREAD, edit("разы", "рази"));
 
         runActingDuringCalls(
                 project,
@@ -109,10 +101,10 @@ class ProofreadWindowChangedTest {
     // is left unread.
     @Test
     void window_changedDuringBothCalls_storesNeitherAnswerAfterOneRedo() {
-        final TestProject project = markedBell(QualityDial.BALANCED);
+        final TestProject project = markedBell(tempDir, QualityDial.BALANCED);
         final ScriptedChatModel model = new ScriptedChatModel()
-                .answerTo(PROOFREAD, rewrite(BELL, BELL_MENDED))
-                .answerTo(PROOFREAD, rewrite(BELL, BELL_MENDED));
+                .answerTo(PROOFREAD, edit("разы", "разів"))
+                .answerTo(PROOFREAD, edit("разы", "разів"));
 
         runActingDuringCalls(
                 project,
@@ -129,28 +121,8 @@ class ProofreadWindowChangedTest {
         assertThat(openDeferrals(project)).noneMatch(deferral -> deferral.proposal() != null);
     }
 
-    /** Sixteen decided lines, the one at {@code BELL} holding a Russian letter and a repair-level finding. */
-    private TestProject markedBell(final QualityDial dial) {
-        final TestProject project = project(
-                TestBooks.markdown(
-                        tempDir.resolve("Book.md"),
-                        "Hale went away.\n\n"
-                                + lines(SIXTEEN - 1, line -> "The bell rang " + (line + 1) + " times at dawn.")),
-                brief("en", "uk", dial));
-        decideAll(project, SIXTEEN, line -> "Дзвін ударив " + line + " разів на світанку.");
-        ProofreadProjects.decide(project, "Book.md:0", "Хейл пішов.");
-        update(
-                project,
-                BELL,
-                record -> record.withStatus(SegmentStatus.ACCEPTED)
-                        .withMachineTarget(BELL_BROKEN, BELL_BROKEN)
-                        .withFindings(List.of(BELL_FINDING)));
-        return project;
-    }
-
-    private static Result<ChatResponse> rewrite(final String id, final String target) {
-        return Result.ok(new ChatResponse(
-                "{\"items\":[{\"id\":\"" + id + "\",\"target\":\"" + target + "\"}]}", FinishReason.STOP));
+    private static Result<ChatResponse> edit(final String find, final String replace) {
+        return Result.ok(new ChatResponse(TestReplies.proofreadEdits(BELL, find, replace), FinishReason.STOP));
     }
 
     private static SegmentActions actions(final TestProject project) {

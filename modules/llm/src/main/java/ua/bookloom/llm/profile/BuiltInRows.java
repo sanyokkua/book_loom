@@ -42,6 +42,7 @@ public final class BuiltInRows implements ProfileRows {
      *
      * @return every built-in row; never null
      */
+    // test seam: the whole table, for the integrity tests (no duplicate names, every row valid)
     public List<BuiltInRow> rows() {
         return rows;
     }

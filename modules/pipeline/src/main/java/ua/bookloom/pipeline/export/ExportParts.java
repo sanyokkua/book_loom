@@ -7,7 +7,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
@@ -25,7 +24,6 @@ import ua.bookloom.pipeline.project.OpenProjects;
  * @param deferrals the open deferrals the proofread summary counts as waiting
  * @param glossary the stored glossary the glossary side file is written from
  * @param runs the run history the report names the last run from
- * @param lexicon the recurring terms the proofread mark list reads
  */
 record ExportParts(
         ProjectRepository projects,
@@ -35,8 +33,7 @@ record ExportParts(
         ExportMoveOperation moves,
         DeferralRepository deferrals,
         GlossaryRepository glossary,
-        RunRepository runs,
-        LexiconRepository lexicon) {
+        RunRepository runs) {
 
     /** Rejects a missing collaborator. */
     ExportParts {
@@ -48,7 +45,6 @@ record ExportParts(
         Objects.requireNonNull(deferrals, "deferrals");
         Objects.requireNonNull(glossary, "glossary");
         Objects.requireNonNull(runs, "runs");
-        Objects.requireNonNull(lexicon, "lexicon");
     }
 
     /** The project's last run, which the report names; null when it never ran or the history cannot be read. */

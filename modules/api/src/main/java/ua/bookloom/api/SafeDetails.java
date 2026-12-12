@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>This is a privacy control expressed as a type rather than as a review rule. {@code details} is rendered into an
  * expandable panel in the UI and written to the log file, so anything reaching it has left the process's control.
- * The allowlist — a failure reason token, HTTP status, endpoint host, model name, timeout, attempt count, QA finding
+ * The allowlist — a failure reason token, HTTP status, endpoint host, model name, timeout, QA finding
  * names, the expected/observed placeholder multisets, a folder's own name and the prompt and window token counts of
  * a prompt that did not fit, the engine found at an address — is therefore enforced twice over: it is exactly this record's
  * <strong>component set</strong>, and it is exactly its <strong>method set</strong>. There is deliberately no
@@ -37,7 +37,6 @@ import org.jspecify.annotations.Nullable;
  * final String details = SafeDetails.empty()
  *         .withHttpStatus(429)
  *         .withEndpoint(URI.create("http://localhost:11434/api/chat"))
- *         .withAttempt(2, 3)
  *         .render();
  * }
  *
@@ -47,7 +46,6 @@ import org.jspecify.annotations.Nullable;
  * @param endpointHost the endpoint's host, with its port when one is given, and every other URI part discarded, or {@code null}
  * @param modelName the model identifier, flattened and capped, or {@code null}
  * @param timeoutMillis the configured or elapsed timeout in milliseconds, or {@code null}
- * @param attempt the rendered {@code attempt/max} pair, or {@code null}
  * @param qaFindings the rendered QA finding names, or {@code null}
  * @param expectedPlaceholders the space-joined expected placeholder tokens, or {@code null}
  * @param observedPlaceholders the space-joined observed placeholder tokens, or {@code null}
@@ -65,7 +63,6 @@ public record SafeDetails(
         @Nullable String endpointHost,
         @Nullable String modelName,
         @Nullable Long timeoutMillis,
-        @Nullable String attempt,
         @Nullable String qaFindings,
         @Nullable String expectedPlaceholders,
         @Nullable String observedPlaceholders,
@@ -103,7 +100,7 @@ public record SafeDetails(
      * @return an instance with every allowlisted field absent
      */
     public static SafeDetails empty() {
-        return new SafeDetails(null, null, null, null, null, null, null, null, null, null, null, null, null);
+        return new SafeDetails(null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     /**
@@ -119,7 +116,6 @@ public record SafeDetails(
                 endpointHost,
                 modelName,
                 timeoutMillis,
-                attempt,
                 qaFindings,
                 expectedPlaceholders,
                 observedPlaceholders,
@@ -150,7 +146,6 @@ public record SafeDetails(
                         SafeText.flatten(hostWithPort(host, port)),
                         modelName,
                         timeoutMillis,
-                        attempt,
                         qaFindings,
                         expectedPlaceholders,
                         observedPlaceholders,
@@ -174,7 +169,6 @@ public record SafeDetails(
                 endpointHost,
                 SafeText.flatten(model),
                 timeoutMillis,
-                attempt,
                 qaFindings,
                 expectedPlaceholders,
                 observedPlaceholders,
@@ -198,31 +192,6 @@ public record SafeDetails(
                 endpointHost,
                 modelName,
                 timeout.toMillis(),
-                attempt,
-                qaFindings,
-                expectedPlaceholders,
-                observedPlaceholders,
-                folderName,
-                promptTokens,
-                windowTokens,
-                engine);
-    }
-
-    /**
-     * Records which attempt failed, out of how many were permitted.
-     *
-     * @param attemptNumber the one-based attempt number
-     * @param maxAttempts the attempt budget
-     * @return a copy carrying the attempt pair
-     */
-    public SafeDetails withAttempt(int attemptNumber, int maxAttempts) {
-        return new SafeDetails(
-                reason,
-                httpStatus,
-                endpointHost,
-                modelName,
-                timeoutMillis,
-                attemptNumber + "/" + maxAttempts,
                 qaFindings,
                 expectedPlaceholders,
                 observedPlaceholders,
@@ -255,7 +224,6 @@ public record SafeDetails(
                 endpointHost,
                 modelName,
                 timeoutMillis,
-                attempt,
                 summarised,
                 expectedPlaceholders,
                 observedPlaceholders,
@@ -303,7 +271,6 @@ public record SafeDetails(
                 endpointHost,
                 modelName,
                 timeoutMillis,
-                attempt,
                 qaFindings,
                 String.join(" ", expected),
                 SafeText.observed(observed),
@@ -327,7 +294,6 @@ public record SafeDetails(
                 endpointHost,
                 modelName,
                 timeoutMillis,
-                attempt,
                 qaFindings,
                 expectedPlaceholders,
                 observedPlaceholders,
@@ -354,7 +320,6 @@ public record SafeDetails(
                         endpointHost,
                         modelName,
                         timeoutMillis,
-                        attempt,
                         qaFindings,
                         expectedPlaceholders,
                         observedPlaceholders,
@@ -383,7 +348,6 @@ public record SafeDetails(
                 endpointHost,
                 modelName,
                 timeoutMillis,
-                attempt,
                 qaFindings,
                 expectedPlaceholders,
                 observedPlaceholders,
@@ -413,7 +377,6 @@ public record SafeDetails(
                 endpointHost,
                 modelName,
                 timeoutMillis,
-                attempt,
                 qaFindings,
                 expectedPlaceholders,
                 observedPlaceholders,
@@ -432,13 +395,12 @@ public record SafeDetails(
      * @return the rendered detail string, or {@code null} when no field is set
      */
     public @Nullable String render() {
-        final List<String> parts = new ArrayList<>(13);
+        final List<String> parts = new ArrayList<>(12);
         append(parts, "reason", reason);
         append(parts, "httpStatus", httpStatus);
         append(parts, "endpointHost", endpointHost);
         append(parts, "model", modelName);
         append(parts, "timeoutMs", timeoutMillis);
-        append(parts, "attempt", attempt);
         append(parts, "qaFindings", qaFindings);
         append(parts, "expectedPlaceholders", expectedPlaceholders);
         append(parts, "observedPlaceholders", observedPlaceholders);

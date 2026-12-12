@@ -46,8 +46,8 @@ class JudgementSuitesTest {
         assertThat(item(report, "Odile:gender").answers()).containsExactly("FEMALE", "FEMALE", "FEMALE");
     }
 
-    // A field the second seed answers otherwise agrees at 2/3, below the 0.8 target; a gender the book's pronouns
-    // decide is the code's, so the model's other answer cannot move it.
+    // A field the second seed answers otherwise agrees at 2/3, below the 0.8 target; since pronouns decide no gender
+    // (design D6), the model's other answer moves Bram's too.
     @Test
     void stability_modelThatChangesItsAnswerUnderOneSeed_reportsTwoThirdsBelowTheTarget() {
         final JudgementBook book = JudgementBook.byId(BOOK);
@@ -58,8 +58,9 @@ class JudgementSuitesTest {
         assertThat(item(report, "register").answers()).containsExactly("NEUTRAL", "CASUAL", "NEUTRAL");
         assertThat(item(report, "register").agreement()).isEqualTo(2.0 / 3);
         assertThat(item(report, "Odile:gender").answers()).containsExactly("FEMALE", "MALE", "FEMALE");
-        assertThat(item(report, "Bram:gender").answers()).containsExactly("MALE", "MALE", "MALE");
-        assertThat(report.belowTarget()).containsExactly(BOOK + ":register", BOOK + ":Odile:gender");
+        assertThat(item(report, "Bram:gender").answers()).containsExactly("MALE", "FEMALE", "MALE");
+        assertThat(report.belowTarget())
+                .containsExactly(BOOK + ":register", BOOK + ":Odile:gender", BOOK + ":Bram:gender");
         assertThat(report.json())
                 .startsWith("{\"suite\":\"stability\",\"model\":\"fake\",\"target\":0.8,\"agreement\":0.667,")
                 .contains("\"meetsTarget\":false", "\"seeds\":[1,2,3]")

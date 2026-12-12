@@ -12,10 +12,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.llm.ReasoningControl;
-import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.chunk.TokenEstimator;
 
@@ -34,11 +32,11 @@ class WindowBudgetsTest {
 
         @Override
         public List<MapEntry> map(final Window window) {
-            return WindowMap.selectCounted(window, List.of(), map, List.of(), LexiconFilter.of(SOURCE, TARGET), TARGET);
+            return WindowMap.selectCounted(window, List.of(), map, List.of(), TARGET);
         }
 
         @Override
-        public int promptTokens(final Window window, final MapLines lines, final List<String> summaries) {
+        public int promptTokens(final Window window, final MapLines lines) {
             final List<TokenEstimator.Message> messages = new ArrayList<>();
             window.previous().forEach(pair -> {
                 messages.add(new TokenEstimator.Message(pair.maskedSource(), SOURCE));
@@ -51,7 +49,7 @@ class WindowBudgetsTest {
             if (next != null) {
                 messages.add(new TokenEstimator.Message(next, SOURCE));
             }
-            Stream.of(lines.glossary(), lines.locked(), lines.suggested(), lines.lexicon(), summaries)
+            Stream.of(lines.glossary(), lines.locked(), lines.suggested())
                     .flatMap(List::stream)
                     .forEach(line -> messages.add(new TokenEstimator.Message(line, TARGET)));
             return SYSTEM_TOKENS + TokenEstimator.estimateCall(messages, 0);
@@ -64,12 +62,11 @@ class WindowBudgetsTest {
     }
 
     private static WindowBudgets.Budget budget(final WindowBudgets.Shares shares) {
-        return new WindowBudgets.Budget(shares, WINDOW, SOURCE, TARGET);
+        return new WindowBudgets.Budget(shares, WINDOW, SOURCE);
     }
 
-    private static BookMap map(final List<GlossaryEntry> entries, final List<LexiconEntry> terms) {
-        final BookBrief brief = FrameFixtures.brief(SOURCE, TARGET);
-        return BookMap.of(entries, terms, brief);
+    private static BookMap map(final List<GlossaryEntry> entries) {
+        return new BookMap(entries);
     }
 
     private static GlossaryEntry entry(
@@ -92,29 +89,25 @@ class WindowBudgetsTest {
 
     @Test
     void fit_typicalBatchOfFour_staysWhole() {
-        final BookMap map = map(
-                List.of(
-                        entry("Ивар", "Івар", TermType.CHARACTER, Gender.MALE),
-                        entry("Глафира", "Глафіра", TermType.CHARACTER, Gender.FEMALE),
-                        entry("Зотов", "Зотов", TermType.CHARACTER, Gender.MALE),
-                        entry("Милтон", "Мілтон", TermType.PLACE, Gender.UNKNOWN)),
-                List.of());
-        // Two previous pairs of 115 source tokens each, 230 in all; four items of 35 tokens; one earlier summary.
+        final BookMap map = map(List.of(
+                entry("Ивар", "Івар", TermType.CHARACTER, Gender.MALE),
+                entry("Глафира", "Глафіра", TermType.CHARACTER, Gender.FEMALE),
+                entry("Зотов", "Зотов", TermType.CHARACTER, Gender.MALE),
+                entry("Милтон", "Мілтон", TermType.PLACE, Gender.UNKNOWN)));
+        // Two previous pairs of 115 source tokens each, 230 in all; four items of 35 tokens.
         final Window window = new Window(
                 List.of(
                         new WindowPair("ch2:8", text("Тогда", 330), text("Тоді", 330)),
                         new WindowPair("ch2:9", text("Потом", 330), text("Потім", 330))),
                 focus(text("Ивар", 100), text("Глафира", 100), text("Зотов", 100), text("Милтон", 100)),
                 null);
-        final List<String> summaries = List.of(text("Розділ", 300));
 
         final WindowBudgets.Fitted fitted =
-                WindowBudgets.fit(budget(WindowBudgets.SMALL), window, summaries, new EstimateSizer(map));
+                WindowBudgets.fit(budget(WindowBudgets.SMALL), window, new EstimateSizer(map));
 
-        assertThat(fitted.promptTokens()).isBetween(1300, 1360);
+        assertThat(fitted.promptTokens()).isBetween(1200, 1260);
         assertThat(fitted.window()).isEqualTo(window);
         assertThat(fitted.lines().glossary()).hasSize(4);
-        assertThat(fitted.summaries()).isEqualTo(summaries);
         assertThat(fitted.keptItems()).isEqualTo(4);
     }
 
@@ -128,8 +121,8 @@ class WindowBudgetsTest {
                 focus(text("Утром", 100)),
                 text("Вечером", 100));
 
-        final WindowBudgets.Fitted fitted = WindowBudgets.fit(
-                budget(WindowBudgets.SMALL), window, List.of(), new EstimateSizer(map(List.of(), List.of())));
+        final WindowBudgets.Fitted fitted =
+                WindowBudgets.fit(budget(WindowBudgets.SMALL), window, new EstimateSizer(map(List.of())));
 
         assertThat(fitted.window().previous()).extracting(WindowPair::segmentId).containsExactly("ch2:9");
         assertThat(fitted.window().nextSource()).isEqualTo(text("Вечером", 100));
@@ -137,12 +130,10 @@ class WindowBudgetsTest {
 
     @Test
     void fit_pinnedNameInWindow_neverDropped() {
-        final BookMap map = map(
-                List.of(
-                        entry("Зотов", "Зотов", TermType.CHARACTER, Gender.MALE),
-                        GlossaryEntry.of("Милтон", PROJECT, "Милтон", null, TermType.PLACE, Gender.UNKNOWN, false)
-                                .withSuggestedTarget("Мілтон")),
-                List.of(LexiconEntry.of(PROJECT, "фонарь").withChosen("ліхтар")));
+        final BookMap map = map(List.of(
+                entry("Зотов", "Зотов", TermType.CHARACTER, Gender.MALE),
+                GlossaryEntry.of("Милтон", PROJECT, "Милтон", null, TermType.PLACE, Gender.UNKNOWN, false)
+                        .withSuggestedTarget("Мілтон")));
         final Window window = new Window(
                 List.of(
                         new WindowPair("ch2:8", text("Тогда", 200), text("Тоді", 200)),
@@ -150,17 +141,14 @@ class WindowBudgetsTest {
                 focus("Зотов нёс фонарь к Милтон.", text("Утром", 100)),
                 text("Вечером", 100));
         // A ceiling of one token: everything that may go goes.
-        final WindowBudgets.Shares floor = new WindowBudgets.Shares(300, 600, 150, 600, 1);
+        final WindowBudgets.Shares floor = new WindowBudgets.Shares(300, 600, 150, 1);
 
-        final WindowBudgets.Fitted fitted =
-                WindowBudgets.fit(budget(floor), window, List.of("Раньше.", "Недавно."), new EstimateSizer(map));
+        final WindowBudgets.Fitted fitted = WindowBudgets.fit(budget(floor), window, new EstimateSizer(map));
 
         assertThat(fitted.lines().glossary()).containsExactly("Зотов → Зотов (character, male)");
         assertThat(fitted.lines().suggested()).isEmpty();
-        assertThat(fitted.lines().lexicon()).isEmpty();
         assertThat(fitted.window().previous()).isEmpty();
         assertThat(fitted.window().nextSource()).isNull();
-        assertThat(fitted.summaries()).isEmpty();
         assertThat(fitted.keptItems()).isEqualTo(1);
         assertThat(fitted.window().focus().segmentIds()).containsExactly("ch2:10");
     }
@@ -172,14 +160,14 @@ class WindowBudgetsTest {
                 List.of(new WindowPair("ch2:9", text("Потом", 200), text("Потім", 200))),
                 focus(text("Утром", 100)),
                 text("Вечером", 140));
-        final WindowBudgets.Sizer sizer = new EstimateSizer(map(List.of(), List.of()));
-        final int whole = sizer.promptTokens(window, MapLines.NONE, List.of());
+        final WindowBudgets.Sizer sizer = new EstimateSizer(map(List.of()));
+        final int whole = sizer.promptTokens(window, MapLines.NONE);
         final int withoutNext = whole - TokenEstimator.estimate(text("Вечером", 140), SOURCE);
         final int reserve = sizer.reserve(window.focus());
         final int contextWindow = withoutNext + reserve + 500;
 
-        final WindowBudgets.Fitted fitted = WindowBudgets.fit(
-                new WindowBudgets.Budget(WindowBudgets.LARGE, contextWindow, SOURCE, TARGET), window, List.of(), sizer);
+        final WindowBudgets.Fitted fitted =
+                WindowBudgets.fit(new WindowBudgets.Budget(WindowBudgets.LARGE, contextWindow, SOURCE), window, sizer);
 
         assertThat(fitted.window().nextSource()).isNull();
         assertThat(fitted.window().previous()).hasSize(1);

@@ -55,7 +55,7 @@ class EpubWriterLanguageTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         assertThat(dcLanguagesOf(output)).containsExactly("uk");
         assertThat(languageElementOccurrences(output)).isEqualTo(1);
@@ -74,7 +74,7 @@ class EpubWriterLanguageTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         assertThat(dctermsLanguageMetaOf(output)).isEqualTo("uk");
     }
@@ -92,7 +92,7 @@ class EpubWriterLanguageTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         assertThat(packageXmlLangOf(output)).isEqualTo("uk");
     }
@@ -131,7 +131,7 @@ class EpubWriterLanguageTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         assertThat(htmlOf(contentDocumentOf(output)).attr("xml:lang")).isEqualTo("la");
     }
@@ -170,7 +170,7 @@ class EpubWriterLanguageTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "uk");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "uk");
 
         assertThat(htmlOf(contentDocumentOf(output)).attr("lang")).isEqualTo("uk");
     }

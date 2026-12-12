@@ -20,7 +20,6 @@ import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.ForeignPassagePolicy;
 import ua.bookloom.api.project.Gender;
-import ua.bookloom.pipeline.glossary.PronounGender;
 import ua.bookloom.pipeline.glossary.TermReading;
 import ua.bookloom.pipeline.glossary.TermReading.Reading;
 import ua.bookloom.pipeline.glossary.TermReading.Subject;
@@ -42,8 +41,7 @@ class TermReadingWireMockTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final String TEXT = "Ilsa looked up from the chart. She nodded once.";
     private static final Window WINDOW = new Window(new Mention("Ilsa", 0, 0, 4, 0, true), 0, 0, TEXT, 0, 4);
-    private static final Subject ILSA =
-            new Subject("Ilsa", 7, new PronounGender.Evidence(List.of("she", "she"), List.of()), List.of());
+    private static final Subject ILSA = new Subject("Ilsa", 7, List.of());
     private static final String ANSWER = """
             {"windows":[{"window":1,"quote":"She nodded once","usage":"name","kind":"person","gender":"female"}],\
             "speaking":false,"brand":false}""";
@@ -102,7 +100,9 @@ class TermReadingWireMockTest {
             assertThat(fieldNames(item.path("properties")))
                     .containsExactly("window", "quote", "usage", "kind", "gender");
             assertThat(names(item.path("required"))).containsExactly("window", "quote", "usage", "kind", "gender");
-            assertThat(body.path("messages").get(1).path("content").asText()).contains("[[Ilsa]] looked up");
+            assertThat(body.path("messages").get(1).path("content").asText())
+                    .contains("[[Ilsa]] looked up", "Ilsa — 7 mentions")
+                    .doesNotContain("pronouns after it");
             assertThat(Objects.requireNonNull(result.data()).windows())
                     .extracting(WindowReading::vote)
                     .containsExactly(Gender.FEMALE);
@@ -120,6 +120,9 @@ class TermReadingWireMockTest {
             final JsonNode body = json(provider.chatBodies().getFirst());
             assertThat(body.path("temperature").asDouble()).isEqualTo(0.0);
             assertThat(body.path("max_tokens").asInt()).isEqualTo(240);
+            assertThat(body.path("messages").get(1).path("content").asText())
+                    .contains("Ilsa — 7 mentions")
+                    .doesNotContain("pronouns after it");
             final JsonNode format = body.path("response_format").path("json_schema");
             assertThat(format.path("name").asText()).isEqualTo("term-reading");
             assertThat(fieldNames(format.path("schema").path("properties")))

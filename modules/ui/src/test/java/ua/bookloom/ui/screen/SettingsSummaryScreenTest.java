@@ -6,6 +6,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.control.Button;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.Test;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.StageOutcome;
@@ -124,7 +126,52 @@ class SettingsSummaryScreenTest extends SettingsScreenTestBase {
 
         assertThat(text("settings-summary-title")).endsWith("— not answering");
         assertThat(required("settings-summary").getStyleClass()).contains("summary-card-bad");
+        assertThat(required("settings-summary").getStyleClass()).doesNotContain("summary-card-ok");
         assertThat(fold().isExpanded()).isTrue();
+    }
+
+    // IF the card were green before any test, THEN "no model chosen yet" would look as if it works (S-10).
+    @Test
+    void summaryCard_untestedProvider_isNeutral() {
+        openSettings();
+
+        assertThat(required("settings-summary").getStyleClass())
+                .contains("summary-card")
+                .doesNotContain("summary-card-ok", "summary-card-bad");
+        assertThat(summaryFill()).isEqualTo(ThemeTestSupport.resolveRole(scene, "surface"));
+        assertThat(summaryEdge()).isEqualTo(ThemeTestSupport.resolveRole(scene, "divider"));
+    }
+
+    // IF a passed test left the card neutral, THEN the one sign that the model works would be gone.
+    @Test
+    void summaryCard_testPassed_isOk() throws TimeoutException {
+        catalog.respondWith("gemma3:12b", "qwen3:8b");
+        openSettingsSettled();
+        onFx(() -> viewModel().model().set(MODEL));
+
+        checkWithReport(allPassed());
+
+        assertThat(required("settings-summary").getStyleClass())
+                .contains("summary-card-ok")
+                .doesNotContain("summary-card-bad");
+        assertThat(summaryFill()).isEqualTo(ThemeTestSupport.resolveRole(scene, "ok-bg"));
+        assertThat(summaryEdge()).isEqualTo(ThemeTestSupport.resolveRole(scene, "ok-bd"));
+    }
+
+    private Paint summaryFill() {
+        return ThemeTestSupport.onFx(() -> {
+            final Region card = (Region) required("settings-summary");
+            card.applyCss();
+            return card.getBackground().getFills().get(0).getFill();
+        });
+    }
+
+    private Paint summaryEdge() {
+        return ThemeTestSupport.onFx(() -> {
+            final Region card = (Region) required("settings-summary");
+            card.applyCss();
+            return card.getBorder().getStrokes().get(0).getTopStroke();
+        });
     }
 
     // IF the card's Test did not run the real model check, THEN it would be a button that looks busy and proves

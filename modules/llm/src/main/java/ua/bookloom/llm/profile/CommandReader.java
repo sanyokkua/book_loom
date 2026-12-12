@@ -81,7 +81,6 @@ final class CommandReader {
         final String hf = flagValue(rest, List.of("-hf", "-hfr", "--hf-repo"));
         final String file = flagValue(rest, List.of("-hff", "--hf-file"));
         final String model = flagValue(rest, List.of("-m", "--model"));
-        ctx.serverAlias = flagValue(rest, List.of("-a", "--alias"));
         if (hf != null) {
             ctx.inputForm = "cmd:llama-server -hf";
             if (file == null) {

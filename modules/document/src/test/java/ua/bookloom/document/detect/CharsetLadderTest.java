@@ -184,8 +184,9 @@ class CharsetLadderTest {
     }
 
     @Test
-    void detect_cyrillicWindows1251_reportsThatCharsetWithConfidence() {
-        final CharsetLadder.Detection detection = CharsetLadder.detect(CYRILLIC_PROSE.getBytes(WINDOWS_1251));
+    void detectAll_cyrillicWindows1251_reportsThatCharsetWithConfidence() {
+        final CharsetLadder.Detection detection =
+                CharsetLadder.detectAll(CYRILLIC_PROSE.getBytes(WINDOWS_1251)).getFirst();
 
         assertThat(detection).isNotNull();
         assertThat(detection.charset()).isEqualTo(WINDOWS_1251);

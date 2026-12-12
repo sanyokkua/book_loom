@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
@@ -35,7 +38,7 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
     }
 
     private void publishRunning(final int auto, final int repaired, final int flagged, final int pending) {
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().publishProgress(ProgressFixtures.detailed(7, 11, auto, repaired, flagged, pending, 41, 66));
         WaitForAsyncUtils.waitForFxEvents();
     }
@@ -52,7 +55,7 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         publishRunning(auto, repaired, flagged, 0);
         mirror().live().publishSourceKept(kept);
         publishFlaggedQueue(flagged);
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
     }
 
@@ -184,7 +187,7 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         showTranslating();
         publishRunning(700, 68, 3, 469);
 
-        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null);
+        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("translating-live-line"))
@@ -224,6 +227,39 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         assertThat(button("translating-review-flagged").getText()).isEqualTo("Review (92)");
     }
 
+    // IF the banner and the Review button gave one number for two kinds of segment while the card gave two, THEN the
+    // person would think the figures disagree.
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            en | Review 3 segments: 1 to review, 2 worth a second look | Review (3) | Opens the review desk: 1 to review, 2 worth a second look. | 1 to review | 2 worth a second look
+            uk | Переглянути 3 сегменти: на перевірку — 1, варто переглянути ще раз — 2 | Перегляд (3) | Відкриває стіл перегляду: на перевірку — 1, варто переглянути ще раз — 2. | на перевірку: 1 | варто переглянути ще раз: 2
+            """)
+    void finished_oneToReviewTwoDoubted_everyReviewCountSaysWhatItCounts(
+            final String tag,
+            final String action,
+            final String toolbar,
+            final String tip,
+            final String toReview,
+            final String secondLook)
+            throws Exception {
+        useLocale(Locale.forLanguageTag(tag));
+        bookReadyWithPending(0);
+        desk.willAnswerCounts(new ReviewCounts(1240, 0, 0, 1, 0, 0, 0, 0, 0, 2));
+        showTranslating();
+        publishRunning(1180, 45, 1, 0);
+        publishFlaggedQueue(1);
+        mirror().live().publishSuspicious(2);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(button("translating-review-segments").getText()).isEqualTo(action);
+        assertThat(button("translating-review-flagged").getText()).isEqualTo(toolbar);
+        assertThat(ua.bookloom.ui.TooltipProbe.tipText(required("translating-review-flagged")))
+                .isEqualTo(tip);
+        assertThat(labelText("translating-count-to-review")).isEqualTo(toReview);
+        assertThat(labelText("translating-count-second-look")).isEqualTo(secondLook);
+    }
+
     // IF a completed run showed only counts, THEN a person would have nowhere to go next.
     @Test
     void completed_noPending_showsTheOutcomeAndContinueToExportAndNoStartPauseOrResume() throws Exception {
@@ -250,7 +286,7 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         showTranslating();
         publishRunning(1180, 45, 3, 0);
         mirror().live().publishSuspicious(3);
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("translating-count-second-look")).isEqualTo("3 worth a second look");
@@ -264,10 +300,10 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         bookReadyWithPending(0);
         desk.willAnswerCounts(new ReviewCounts(40, 0, 0, 0, 0, 0, 0, 0, 2));
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().publishProgress(new JobProgress(JobStage.TRANSLATE, 1, 1, 40, 0, 0, 1, 1, 38, 0, 2));
         mirror().live().publishSourceKept(1);
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("translating-count-translated")).isEqualTo("38 translated");
@@ -286,6 +322,30 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
 
         assertThat(optional("export-card")).isNotNull();
         assertThat(optional("translating-screen")).isNull();
+    }
+
+    // IF Start on this screen still asked who narrates, THEN a run of a book told as "I" could not start without a
+    // guess; the run's Prepare stage reads the narrator from the book instead.
+    @Test
+    void start_unstatedNarrator_startsWithNoCard() throws Exception {
+        projects.on(
+                BOOK,
+                ua.bookloom.api.Result.ok(ua.bookloom.ui.BookFixtures.withNarratorHint(
+                        ua.bookloom.ui.BookFixtures.frankensteinImport(),
+                        ua.bookloom.ui.BookFixtures.firstPersonHint())));
+        openImport();
+        openBook(BOOK);
+        chooseTarget();
+        onFx(() -> injector.getInstance(SettingsViewModel.class).model().set(MODEL));
+        desk.willAnswerCounts(new ReviewCounts(1240, 0, 0, 0, 0, 3, 0, 0, 0));
+        showTranslating();
+        awaitFx(() -> "3".equals(labelText("translating-ready-pending")));
+
+        onFx(() -> button("translating-start").fire());
+        job.awaitRunStarted();
+
+        assertThat(scene.getRoot().lookupAll(".dialog-card")).isEmpty();
+        assertThat(engine.requests()).hasSize(1);
     }
 
     // IF a completed run with segments still pending offered no Start, THEN they could never be translated.
@@ -322,7 +382,8 @@ class TranslatingScreenStatesTest extends TranslatingScreenTestBase {
         mirror().publishOutcome(
                         RunState.FAILED,
                         null,
-                        AppError.of(ErrorCode.internal, "Unexpected error", "The run stopped unexpectedly."));
+                        AppError.of(ErrorCode.internal, "Unexpected error", "The run stopped unexpectedly."),
+                        () -> {});
         WaitForAsyncUtils.waitForFxEvents();
         final boolean dialogBeforeShowDetails = optional("error-note") != null;
         onFx(() -> button("translating-show-details").fire());

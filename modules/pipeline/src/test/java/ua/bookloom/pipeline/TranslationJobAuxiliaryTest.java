@@ -33,6 +33,7 @@ import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.PausePoint;
 import ua.bookloom.api.pipeline.Paused;
+import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.SegmentDecided;
 import ua.bookloom.api.project.AlsoTranslate;
 import ua.bookloom.api.project.Project;
@@ -145,6 +146,22 @@ class TranslationJobAuxiliaryTest {
         assertThat(countsFor(project, ALL_OFF))
                 .extracting(SegmentCounts::accepted, SegmentCounts::sourceKept, SegmentCounts::pending)
                 .containsExactly(1, 2, 0);
+        assertThat(stored(project, "aux:title"))
+                .extracting(SegmentRecord::status, SegmentRecord::machineTarget)
+                .containsExactly(SegmentStatus.ACCEPTED, "Тест");
+    }
+
+    // IF a title draft that opens with a label the source title lacks (an earlier "Title: …" line copied whole) were
+    // accepted, THEN the label would reach the exported book's title; the one repair writes the title alone.
+    @Test
+    void run_titleDraftAddsALabel_repairsTheLabelAway() {
+        final Path source = TestBooks.epub(tempDir.resolve("Book.epub"), List.of(List.of("One.")), "en");
+        final TestProject project = project(source, briefWith(METADATA_ONLY).withDial(QualityDial.BALANCED));
+        final ScriptedChatModel model =
+                replies("ONE.", "Назва: Тест").answerTo(ChunkRunFixtures.REPAIR, ChunkRunFixtures.target("Тест"));
+
+        report(job(project, model).run());
+
         assertThat(stored(project, "aux:title"))
                 .extracting(SegmentRecord::status, SegmentRecord::machineTarget)
                 .containsExactly(SegmentStatus.ACCEPTED, "Тест");

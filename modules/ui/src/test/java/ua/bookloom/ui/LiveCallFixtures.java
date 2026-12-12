@@ -65,7 +65,7 @@ public final class LiveCallFixtures {
     }
 
     public static CallSnapshot answered(final CallSnapshot waiting, final String reply) {
-        return waiting.answered(reply, null, Duration.ofSeconds(7));
+        return waiting.answered(reply, null, Duration.ofSeconds(7), null);
     }
 
     /** One system part and four user parts, in the order the draft prompt sends them. */

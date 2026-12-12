@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,6 +44,9 @@ public final class StopWords {
     private static final String EVERY_LANGUAGE = "*";
     private static final Map<String, Set<String>> LOADED = new ConcurrentHashMap<>();
     private static final Map<String, Set<String>> ALONE = new ConcurrentHashMap<>();
+    // Whether a list is bundled, by resource name: the lists are read for every name of every segment a mark pass
+    // looks at, and a class-path lookup each time is what such a pass spent its time on.
+    private static final Map<String, Boolean> BUNDLED = new ConcurrentHashMap<>();
 
     /**
      * The stop words of a book's language.
@@ -53,7 +57,7 @@ public final class StopWords {
      */
     public static Set<String> of(@Nullable final String languageTag) {
         final Optional<String> own = languageOf(languageTag).filter(StopWords::hasStopList);
-        log.debug("Stop words for language tag {} read from {}", languageTag, own.orElse("every bundled list"));
+        log.trace("Stop words for language tag {} read from {}", languageTag, own.orElse("every bundled list"));
         return own.map(StopWords::stopWordsOf).orElseGet(StopWords::everyStopWords);
     }
 
@@ -106,12 +110,24 @@ public final class StopWords {
      * @return the lower-cased titles of that language's list; of every bundled list together when the language is
      *     unknown; empty for a known language with no list
      */
-    static Set<String> titles(@Nullable final String languageTag) {
+    public static Set<String> titles(@Nullable final String languageTag) {
         final Optional<String> language = languageOf(languageTag);
         if (language.isEmpty()) {
             return listFor(TITLES_DIRECTORY, null);
         }
         return hasList(TITLES_DIRECTORY, language.get()) ? listFor(TITLES_DIRECTORY, languageTag) : Set.of();
+    }
+
+    /**
+     * Whether a term is a title of the source language's bundled list, which a book may write with a capital only.
+     *
+     * @param term the non-null term
+     * @param sourceLanguage the book's BCP 47 tag, or null when the language is not known
+     * @return {@code true} if the list holds the term, {@code false} otherwise
+     */
+    public static boolean isTitle(final String term, @Nullable final String sourceLanguage) {
+        Objects.requireNonNull(term, "term");
+        return StopWords.titles(sourceLanguage).contains(Occurrences.keyOf(term));
     }
 
     /**
@@ -147,12 +163,13 @@ public final class StopWords {
     }
 
     private static boolean hasList(final String directory, final String language) {
-        return StopWords.class.getResource(directory + language + ".txt") != null;
+        return BUNDLED.computeIfAbsent(
+                directory + language + ".txt", name -> StopWords.class.getResource(name) != null);
     }
 
     private static Set<String> listFor(final String directory, @Nullable final String languageTag) {
         final Optional<String> own = languageOf(languageTag).filter(language -> hasList(directory, language));
-        log.debug("List {} for language tag {} read from {}", directory, languageTag, own.orElse("every bundled list"));
+        log.trace("List {} for language tag {} read from {}", directory, languageTag, own.orElse("every bundled list"));
         return own.map(language -> LOADED.computeIfAbsent(directory + language, _ -> load(directory, language)))
                 .orElseGet(() -> LOADED.computeIfAbsent(directory + EVERY_LANGUAGE, _ -> loadEvery(directory)));
     }

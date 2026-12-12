@@ -20,12 +20,11 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
+import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.persistence.TmRepository;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.IdSource;
@@ -62,9 +61,8 @@ class RunStartTest {
                 injector.getInstance(RunRepository.class),
                 injector.getInstance(GlossaryRepository.class),
                 injector.getInstance(TmRepository.class),
-                injector.getInstance(SummaryRepository.class),
-                injector.getInstance(LexiconRepository.class),
-                injector.getInstance(PromptFrameRepository.class));
+                injector.getInstance(PromptFrameRepository.class),
+                injector.getInstance(SettingsRepository.class));
         final Path book = Files.writeString(tempDir.resolve("Book.md"), "Hello.");
         projectId = Objects.requireNonNull(
                 Objects.requireNonNull(service.create(book).data()).projectId());

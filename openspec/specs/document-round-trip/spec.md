@@ -23,7 +23,7 @@ The system SHALL additionally give every opened book exactly one auxiliary unit,
 the segments of its auxiliary text — metadata, navigation labels, page titles, image alternative text and frontmatter
 text values — and SHALL keep those segments out of the body units.
 
-**Source**: FR-DOC-01, FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-07, DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), `02_Architecture/03_DOCUMENT_MODEL.md#data-model`, `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`, ADR-0025 (`docs/spec_baseline/adr/ADR-0025-reassembly-replaces-run-inner-content.md`). In plain words: a book stops being a file and becomes two things — the structure, which is frozen, and a numbered list of the bits of text that may be translated. Everything downstream addresses text by segment id, so the numbering has to exist before anything can translate, store, review or export. The unit of that numbering is a *run* rather than a whole block because some converters write an entire chapter as one element whose paragraphs are separated only by line breaks; treating such a block as one segment produces a segment no model can accept. For the overwhelming majority of blocks — every one containing no line break — the run and the block are the same thing. The auxiliary unit is kept apart so that the reading order, the structure tree and the coverage measurement still describe the chapters alone, while the title, the table of contents and the image descriptions can still be translated. It comes last, so every body unit keeps the position it had before auxiliary text was read. A paragraph of a lone no-break space looks empty on the page, yet a plain whitespace test took it for text and a model was asked to translate it; anything a reader cannot see is now no segment in any of the four formats.
+**Source**: FR-DOC-01, FR-DOC-11, DD-07, DD-47, ADR-0025 (`docs/architecture/decisions.md#adr-0025--write-back-replaces-a-runs-inner-content`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a book stops being a file and becomes two things — the structure, which is frozen, and a numbered list of the bits of text that may be translated. Everything downstream addresses text by segment id, so the numbering has to exist before anything can translate, store, review or export. The unit of that numbering is a *run* rather than a whole block because some converters write an entire chapter as one element whose paragraphs are separated only by line breaks; treating such a block as one segment produces a segment no model can accept. For the overwhelming majority of blocks — every one containing no line break — the run and the block are the same thing. The auxiliary unit is kept apart so that the reading order, the structure tree and the coverage measurement still describe the chapters alone, while the title, the table of contents and the image descriptions can still be translated. It comes last, so every body unit keeps the position it had before auxiliary text was read. A paragraph of a lone no-break space looks empty on the page, yet a plain whitespace test took it for text and a model was asked to translate it; anything a reader cannot see is now no segment in any of the four formats.
 
 #### Scenario: A chapter with three paragraphs yields three ordered segments
 
@@ -83,7 +83,7 @@ buffer in place, so that no segment's span is invalidated by writing back any ot
 WHERE a segment's text is an attribute value in a tree-shaped document — an image's alternative text — the segment
 SHALL locate it by the element's stable node path plus the attribute's name.
 
-**Source**: DD-07, `02_Architecture/03_DOCUMENT_MODEL.md#data-model` ("a stable node path/id plus child index … not a byte offset and not an inserted sentinel node"), FR-DOC-TXT-3 (`01_Product/03_DOCUMENT_FORMATS.md#txt`), ADR-0025 (`docs/spec_baseline/adr/ADR-0025-reassembly-replaces-run-inner-content.md`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: the segment has to remember exactly which slot in the structure it came from, so a translation can be written back into that same slot. In a tree, a byte offset would be invalidated by the first edit of any earlier segment, and a sentinel node would mean the parser modified the structure it promised not to touch. Plain text and Markdown have no tree to point into, so their slots *are* byte spans — and they stay valid for exactly one reason: nothing ever writes into the buffer they index. The moment reassembly edited that buffer in place, every later span would be wrong, which is why the copy-from-original rule is part of the requirement rather than an implementation detail. An attribute value has no run to index, so its slot is named by the element and the attribute instead.
+**Source**: DD-07 ("a stable node path/id plus child index … not a byte offset and not an inserted sentinel node"), FR-DOC-TXT-3, ADR-0025 (`docs/architecture/decisions.md#adr-0025--write-back-replaces-a-runs-inner-content`), ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the segment has to remember exactly which slot in the structure it came from, so a translation can be written back into that same slot. In a tree, a byte offset would be invalidated by the first edit of any earlier segment, and a sentinel node would mean the parser modified the structure it promised not to touch. Plain text and Markdown have no tree to point into, so their slots *are* byte spans — and they stay valid for exactly one reason: nothing ever writes into the buffer they index. The moment reassembly edited that buffer in place, every later span would be wrong, which is why the copy-from-original rule is part of the requirement rather than an implementation detail. An attribute value has no run to index, so its slot is named by the element and the attribute instead.
 
 #### Scenario: Writing back an earlier segment does not invalidate a later anchor
 
@@ -140,9 +140,8 @@ protected span, even where that block's other runs own translatable text.
 The system SHALL preserve such a block through the skeleton alone where it stands on its own. Where a book has
 nested one inside a block that owns translatable text, the separate requirement covering that case applies instead.
 
-Source: DD-49, `01_Product/03_DOCUMENT_FORMATS.md#code-and-technical-content`, FR-DOC-EPUB-9, ADR-0031
-(`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`).
-In plain words: source code and mathematics must not be translated — renaming a variable or altering an equation
+Source: DD-49, FR-DOC-EPUB-9, ADR-0031
+(`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: source code and mathematics must not be translated — renaming a variable or altering an equation
 corrupts a technical book. They are excluded from the segment list entirely rather than marked as "do not
 translate", because a segment that exists still consumes the token budget and still has to be explained to the
 model. The code-only block is added because the structural block rule descends into it: a paragraph containing
@@ -220,7 +219,7 @@ system SHALL NOT regenerate, rebuild, or restructure the skeleton.
 WHEN the segment being written back is anchored to an attribute value, the system SHALL replace only that one
 attribute's value and SHALL leave the element, its other attributes and its content unchanged.
 
-**Source**: FR-DOC-03, `02_Architecture/03_DOCUMENT_MODEL.md#reassembly`, ADR-0025 (`docs/spec_baseline/adr/ADR-0025-reassembly-replaces-run-inner-content.md`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: reassembly edits the content of one run and nothing else. Re-serializing the parsed tree on export is expected and fine; building a new tree from the segments is not, because everything the segments do not capture — attributes, comments, structure, ordering — would be lost in the rebuild. The unit of replacement is a run's inner *content* rather than a single text node because a translated paragraph legitimately contains inline markup, and no text node can hold an element. Alternative text is the one closed exception to "only text changes": its value is replaced, and nothing around it moves.
+**Source**: FR-DOC-03, ADR-0025 (`docs/architecture/decisions.md#adr-0025--write-back-replaces-a-runs-inner-content`), ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/README.md#retired-specification-ids`. In plain words: reassembly edits the content of one run and nothing else. Re-serializing the parsed tree on export is expected and fine; building a new tree from the segments is not, because everything the segments do not capture — attributes, comments, structure, ordering — would be lost in the rebuild. The unit of replacement is a run's inner *content* rather than a single text node because a translated paragraph legitimately contains inline markup, and no text node can hold an element. Alternative text is the one closed exception to "only text changes": its value is replaced, and nothing around it moves.
 
 #### Scenario: Element identity survives reassembly
 
@@ -256,8 +255,7 @@ attribute's value and SHALL leave the element, its other attributes and its cont
 The system SHALL read `META-INF/container.xml` to locate the OPF package document, parse the OPF, and process content
 documents in the order the spine declares, supporting both EPUB 2 and EPUB 3 structural variants.
 
-Source: FR-DOC-EPUB-1, FR-DOC-EPUB-2 (`01_Product/03_DOCUMENT_FORMATS.md#epub`), FR-IMPORT-01.
-In plain words: the spine is the book's reading order, and it is not the same as the order files happen to sit in the
+Source: FR-DOC-EPUB-1, FR-DOC-EPUB-2, FR-IMPORT-01, `docs/README.md#retired-specification-ids`. In plain words: the spine is the book's reading order, and it is not the same as the order files happen to sit in the
 zip. Translating in zip order would produce a book whose context — and whose progress indicator — runs in the wrong
 sequence.
 
@@ -280,7 +278,7 @@ segments for it — except the EPUB 3 navigation document and the EPUB 2 NCX, wh
 read into auxiliary segments and written back, while their structure, order, `playOrder` values and link targets
 SHALL be carried through unchanged.
 
-**Source**: EC-EPUB-3 (`01_Product/03_DOCUMENT_FORMATS.md#epub-edge-cases`), FR-DOC-EPUB-8 (`01_Product/03_DOCUMENT_FORMATS.md#epub`), FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`. In plain words: stylesheets, images, fonts and any stray content document that the spine does not reference are carried, not read. The nav document and the NCX are the two exceptions, because they hold the table of contents a reader's navigation panel shows — one surveyed book kept 494 labels in English beside translated chapter headings. Only their label text changes; where each entry points and in what order stays exactly as it was. Which labels become segments — an NCX label that reads exactly like a navigation-document label does not — is stated in *Produce a book's auxiliary text as translatable segments*.
+**Source**: EC-EPUB-3, FR-DOC-EPUB-8, FR-DOC-11, `docs/README.md#retired-specification-ids`. In plain words: stylesheets, images, fonts and any stray content document that the spine does not reference are carried, not read. The nav document and the NCX are the two exceptions, because they hold the table of contents a reader's navigation panel shows — one surveyed book kept 494 labels in English beside translated chapter headings. Only their label text changes; where each entry points and in what order stays exactly as it was. Which labels become segments — an NCX label that reads exactly like a navigation-document label does not — is stated in *Produce a book's auxiliary text as translatable segments*.
 
 #### Scenario: A stylesheet is carried but not segmented
 
@@ -306,8 +304,7 @@ On export the system SHALL write the `mimetype` entry first and STORED (uncompre
 remaining entries, preserve each remaining entry's original compression method, and preserve the identity of every
 entry it did not translate.
 
-Source: FR-DOC-EPUB-3, FR-DOC-06, `02_Architecture/03_DOCUMENT_MODEL.md#repackaging`, DD-43.
-In plain words: an EPUB whose `mimetype` entry is compressed or not first is not a valid EPUB — readers reject it,
+Source: FR-DOC-EPUB-3, FR-DOC-06, DD-43, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: an EPUB whose `mimetype` entry is compressed or not first is not a valid EPUB — readers reject it,
 and the rejection message never mentions compression. This is the single most easily broken rule in the format and
 the one a naive re-zip breaks by default. Each entry's original compression method is preserved for a related
 reason: publishers deliberately store already-compressed images uncompressed, and the round-trip contract licenses
@@ -341,8 +338,7 @@ re-compressing an entry that was already compressed, not converting a stored ent
 The system SHALL preserve every element id, internal cross-reference target, image and embedded font unchanged across
 a round trip, and SHALL NOT rewrite an id even when it is duplicated or non-unique in the source.
 
-Source: FR-DOC-EPUB-4, FR-DOC-02, EC-EPUB-4, `01_Product/03_DOCUMENT_FORMATS.md#images-and-fonts`.
-In plain words: ids are what footnote links, cross-references and the table of contents point at, so rewriting one
+Source: FR-DOC-EPUB-4, FR-DOC-02, EC-EPUB-4, `docs/README.md#retired-specification-ids`. In plain words: ids are what footnote links, cross-references and the table of contents point at, so rewriting one
 silently breaks navigation somewhere else in the book. A duplicate id is the source's problem, and "fixing" it would
 break whichever link happened to depend on the duplication.
 
@@ -369,7 +365,7 @@ OPF `<package>` element's `xml:lang` attribute, and the `xml:lang` and `lang` at
 elements of each XHTML content document and of the navigation document. A language attribute carrying any other
 language SHALL be left unchanged, and the system SHALL NOT change the language attribute of any other element.
 
-**Source**: FR-DOC-07 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), FR-DOC-EPUB-6 (`01_Product/03_DOCUMENT_FORMATS.md#epub`), `02_Architecture/03_DOCUMENT_MODEL.md#repackaging`, ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §1. In plain words: a translated book that still declares itself English will be read aloud, hyphenated and spell-checked as English. Only the first `dc:language` is replaced because later entries may legitimately record other languages present in the book. Reading systems pick hyphenation, fonts and the text-to-speech voice from the language attributes on the package and on each chapter's root, not only from `dc:language` — one surveyed book kept `xml:lang="en"` on 116 chapters after being translated into Ukrainian — so those are rewritten too, but only where they carried the source language: a chapter marked as Latin is still Latin after translation. The source language is the run's, not only the package's, because a book whose package says English while its chapters say Ukrainian is translated from Ukrainian, and it is the chapters' `uk` that must become the target. Only the two root elements of each document are rewritten; this is a known limit — a chapter wrapped in `<div lang="en">` still says English inside its body.
+**Source**: FR-DOC-07, FR-DOC-EPUB-6, ADR-0037 (`docs/architecture/decisions.md#adr-0037--source-language-from-metadata-only`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §1, `docs/README.md#retired-specification-ids`. In plain words: a translated book that still declares itself English will be read aloud, hyphenated and spell-checked as English. Only the first `dc:language` is replaced because later entries may legitimately record other languages present in the book. Reading systems pick hyphenation, fonts and the text-to-speech voice from the language attributes on the package and on each chapter's root, not only from `dc:language` — one surveyed book kept `xml:lang="en"` on 116 chapters after being translated into Ukrainian — so those are rewritten too, but only where they carried the source language: a chapter marked as Latin is still Latin after translation. The source language is the run's, not only the package's, because a book whose package says English while its chapters say Ukrainian is translated from Ukrainian, and it is the chapters' `uk` that must become the target. Only the two root elements of each document are rewritten; this is a known limit — a chapter wrapped in `<div lang="en">` still says English inside its body.
 
 #### Scenario: The first entry is replaced and the second is left alone
 
@@ -442,8 +438,7 @@ archive, THEN the system SHALL return a validation failure naming the reason and
 document. WHEN a spine item names a file the archive does not contain, the system SHALL skip that item, read the
 remaining spine documents in spine order with dense unit orders, and report the number skipped.
 
-Source: EC-EPUB-2, `02_Architecture/09_ERROR_HANDLING.md#boundary-discipline`.
-In plain words: a book whose structure is missing cannot be translated and says so at import. A book whose table of
+Source: EC-EPUB-2, `docs/README.md#retired-specification-ids`. In plain words: a book whose structure is missing cannot be translated and says so at import. A book whose table of
 contents lists files an authoring tool deleted is a different case — one real book lists twenty pages and ships nine,
 and every reader shows the nine — so what exists is read and the gap is reported, not hidden behind a refusal.
 
@@ -481,9 +476,7 @@ The system SHALL pass a golden round-trip test in which a fixture EPUB is parsed
 edits, and the output is **canonical-equal** to the source: text entries compared by decompressed canonical content,
 entry order preserved, `mimetype` first and STORED, and unchanged binary entries compared by decompressed bytes.
 
-Source: FR-DOC-09, DD-43, `02_Architecture/03_DOCUMENT_MODEL.md#golden-round-trip-test`,
-`01_Product/03_DOCUMENT_FORMATS.md#round-trip-golden-requirement`.
-In plain words: this is the test that makes "we preserve the book" a fact rather than an intention. It compares
+Source: FR-DOC-09, DD-43, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: this is the test that makes "we preserve the book" a fact rather than an intention. It compares
 canonicalized forms rather than raw bytes because a faithful re-serializer legitimately normalizes entity spelling,
 attribute quoting and zip compression — insisting on identical bytes would fail for reasons that harm no reader.
 
@@ -504,8 +497,7 @@ attribute quoting and zip compression — insisting on identical bytes would fai
 The system SHALL compute a SHA-256 hash over the imported source file and carry it on the parsed document, and SHALL
 compute a separate SHA-256 hash over each segment's pre-mask inner content.
 
-Source: FR-IMPORT-08, `02_Architecture/03_DOCUMENT_MODEL.md#data-model`.
-In plain words: the document hash answers "is this the same file I imported last time", which is what makes resuming a
+Source: FR-IMPORT-08, `docs/README.md#retired-specification-ids`. In plain words: the document hash answers "is this the same file I imported last time", which is what makes resuming a
 run safe. The per-segment hash answers the same question one paragraph at a time, so an edited book can reuse the
 translations of the parts that did not change.
 
@@ -525,8 +517,7 @@ translations of the parts that did not change.
 Every operation the document port exposes SHALL return the shared result envelope carrying either data or one typed
 error, and SHALL NOT allow an exception to escape across the module boundary.
 
-Source: `02_Architecture/09_ERROR_HANDLING.md#boundary-discipline`, DD-14.
-In plain words: callers branch on a typed code rather than catching exceptions, so a parse failure reaches the user as
+Source: DD-14, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: callers branch on a typed code rather than catching exceptions, so a parse failure reaches the user as
 a message the UI already knows how to render, instead of as a stack trace nobody can act on.
 
 #### Scenario: An unexpected failure is wrapped rather than thrown
@@ -546,8 +537,7 @@ process the book normally and carry the obfuscated font bytes through unchanged,
 named.
 
 Source: FR-DOC-EPUB-7, EC-EPUB-1, EC-FONT-1, FR-IMPORT-04, ADR-0026
-(`docs/spec_baseline/adr/ADR-0026-drm-adjudication-by-encrypted-resource.md`), `02_Architecture/09_ERROR_HANDLING.md#error-code`.
-In plain words: encrypted content cannot be translated and must not be half-imported. Font obfuscation is recorded in
+(`docs/architecture/decisions.md#adr-0026--drm-judged-by-what-is-encrypted`), `docs/README.md#retired-specification-ids`. In plain words: encrypted content cannot be translated and must not be half-imported. Font obfuscation is recorded in
 the same file but is not encryption of the book — it is a routine embedding technique, and refusing books that use it
 would reject a large share of ordinary EPUBs. The decision is taken from *what* was encrypted rather than from the
 algorithm's name, because vendors spell those names inconsistently: a survey of 194 real books found 16 refused over
@@ -595,9 +585,8 @@ segmented, and SHALL NOT decide segment-bearing status from the element's tag na
 segment's kind, mapping to `HEADING`, `LIST_ITEM`, `TABLE_CELL` or `VERSE_LINE` where it is recognised and to
 `PARAGRAPH` otherwise.
 
-Source: FR-DOC-01, `02_Architecture/03_DOCUMENT_MODEL.md#data-model` ("the translatable inner content of a single
-block-level element … and so on"), ADR-0027 (`docs/spec_baseline/adr/ADR-0027-structural-block-segmentation.md`).
-In plain words: the specification lists paragraphs, headings and list items as examples and ends with "and so on",
+Source: FR-DOC-01 ("the translatable inner content of a single
+block-level element … and so on"), ADR-0027 (`docs/architecture/decisions.md#adr-0027--a-translatable-block-is-found-by-structure`), `docs/README.md#retired-specification-ids`. In plain words: the specification lists paragraphs, headings and list items as examples and ends with "and so on",
 so the importer has to decide for itself what a block is. Deciding by tag name fails silently: a survey of 194 real
 books found 42 of them — whole author catalogues — writing every paragraph as `<div class="paragraph">`, so a tag
 list covering `p`, `h1`–`h6` and `li` reached only 73.74% of the corpus text and left 41 books under 1%. Asking
@@ -634,8 +623,7 @@ distinct kind buys nothing until something downstream treats it differently, whi
 The system SHALL produce no segment for a block whose content is empty or whitespace-only once markup is
 disregarded, and SHALL preserve that block through the skeleton alone.
 
-Source: FR-DOC-01, FR-DOC-03, EC-IMG-1 (`01_Product/03_DOCUMENT_FORMATS.md#images-and-fonts`), ADR-0027.
-In plain words: a paragraph that holds only a picture or only a line break has nothing to translate, and turning it
+Source: FR-DOC-01, FR-DOC-03, EC-IMG-1, ADR-0027, `docs/README.md#retired-specification-ids`. In plain words: a paragraph that holds only a picture or only a line break has nothing to translate, and turning it
 into a segment costs a model call, a slot in the token budget and a step on the progress bar while inviting the model
 to mangle a tag it was never meant to see. Real books are full of them — one surveyed EPUB carries 1,965 such blocks
 out of 12,412, and one FB2 has 1,950 image-only paragraphs in a single section.
@@ -661,7 +649,7 @@ out of 12,412, and one FB2 has 1,950 image-only paragraphs in a single section.
 WHERE a segment-bearing block contains line-break elements, the system SHALL emit one segment per maximal run of
 content between them, in document order, and SHALL preserve the line-break elements themselves in the skeleton.
 
-Source: FR-DOC-01, FR-DOC-08, ADR-0025 (`docs/spec_baseline/adr/ADR-0025-reassembly-replaces-run-inner-content.md`), ADR-0027.
+Source: FR-DOC-01, FR-DOC-08, ADR-0025 (`docs/architecture/decisions.md#adr-0025--write-back-replaces-a-runs-inner-content`), ADR-0027.
 In plain words: some converters write a whole chapter as one element whose paragraphs are separated by line breaks
 rather than by real block elements. One surveyed EPUB holds 465,500 characters inside four elements separated by
 9,290 line breaks, and one FB2 holds 1,850,973 characters in two paragraphs separated by 11,945 of them. Treating
@@ -700,7 +688,7 @@ A body segment's id SHALL be its unit's id, a colon and its position in the unit
 `ncx:<navPoint id>`; `head-title:<content document href>`; `alt:<content document href>:<node path>` for an EPUB image
 and `alt:<file name>:img<k>` for a Markdown image; `fm:<key>` for a frontmatter value.
 
-**Source**: FR-DOC-01, FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `02_Architecture/03_DOCUMENT_MODEL.md#data-model`, `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`, `02_Architecture/06_DATA_MODEL_SQLITE.md#tables` (`segments.id` is the primary key), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: every segment id is built from its unit's id, and those ids are the primary key of the segment table, so two units sharing an id would collide the moment anything is stored. An FB2 book's bodies all come from one file and would otherwise share one identity, which is why a body's position is part of its id. Markdown and plain text now have two units — the body and the auxiliary unit — so "one unit per file" no longer describes them. Auxiliary segments are named after their slot rather than numbered, because slots come and go independently: a book that gains one table-of-contents entry must not renumber its title, or every translation and review decision stored under the old id would land on the wrong text.
+**Source**: FR-DOC-01, FR-DOC-11 (`segments.id` is the primary key), DD-47, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: every segment id is built from its unit's id, and those ids are the primary key of the segment table, so two units sharing an id would collide the moment anything is stored. An FB2 book's bodies all come from one file and would otherwise share one identity, which is why a body's position is part of its id. Markdown and plain text now have two units — the body and the auxiliary unit — so "one unit per file" no longer describes them. Auxiliary segments are named after their slot rather than numbered, because slots come and go independently: a book that gains one table-of-contents entry must not renumber its title, or every translation and review decision stored under the old id would land on the wrong text.
 
 #### Scenario: An FB2 book's two bodies get distinct unit ids
 
@@ -756,9 +744,7 @@ and `alt:<file name>:img<k>` for a Markdown image; `fm:<key>` for a frontmatter 
 The system SHALL produce the same unit ids, segment ids, segment order and anchors every time it parses the same
 source bytes.
 
-Source: FR-IMPORT-08, `03_NonFunctional/05_RELIABILITY_AND_RESUME.md`,
-`02_Architecture/06_DATA_MODEL_SQLITE.md#tables` (no anchor column exists).
-In plain words: anchors are never stored — on resume they are recomputed by parsing the file again — so a parse that
+Source: FR-IMPORT-08 (no anchor column exists), `docs/README.md#retired-specification-ids`. In plain words: anchors are never stored — on resume they are recomputed by parsing the file again — so a parse that
 produced different anchors the second time would write translations into the wrong places after a restart. Nothing
 in the system states this today, and it becomes load-bearing here because the number of parsers it must hold for
 goes from one to four.
@@ -775,8 +761,7 @@ WHEN a book file is opened, the system SHALL resolve its format from the file na
 resolution against the file's leading bytes, and parse it with the reader for that format, supporting EPUB, FB2,
 `.fb2.zip`, Markdown and TXT.
 
-Source: FR-IMPORT-01 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), FR-DOC-06, ADR-0004.
-In plain words: the port has to know which of the four formats it is holding before it can parse anything, and the
+Source: FR-IMPORT-01, FR-DOC-06, ADR-0004, `docs/README.md#retired-specification-ids`. In plain words: the port has to know which of the four formats it is holding before it can parse anything, and the
 file name is the only signal that can tell Markdown from TXT — every plain-text file is also valid Markdown, so
 content alone cannot decide. The leading bytes are checked as well because `.epub` and `.fb2.zip` are both zip
 archives and would otherwise be interchangeable.
@@ -804,9 +789,7 @@ IF a path's extension names no supported format, or its leading bytes contradict
 the path is not a regular file, THEN the system SHALL return a validation failure naming the reason and SHALL NOT
 return a document.
 
-Source: FR-IMPORT-05 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`),
-`02_Architecture/09_ERROR_HANDLING.md#boundary-discipline`.
-In plain words: an unknown input has to fail as an unknown input. Falling back to "try each parser and keep whichever
+Source: FR-IMPORT-05, `docs/README.md#retired-specification-ids`. In plain words: an unknown input has to fail as an unknown input. Falling back to "try each parser and keep whichever
 succeeds" would be worse than useless, because Markdown accepts literally any bytes — a corrupt EPUB would parse as a
 Markdown book whose text is the base64 of a zip, and the user would only discover it after translating it. The
 awkward inputs are real: a downloaded book can arrive as a `.txt.zip` bundle containing images and shortcuts, or as
@@ -840,9 +823,7 @@ The system SHALL enforce a limit on a container's entry count, on its total unco
 entry's compression ratio, and SHALL return a validation failure rather than exhausting memory when a limit is
 exceeded. These limits SHALL apply to **every** zip container the system opens — an `.epub` and a `.fb2.zip` alike.
 
-Source: FR-IMPORT-05, `03_NonFunctional/03_PRIVACY_AND_OFFLINE.md`,
-`02_Architecture/09_ERROR_HANDLING.md#boundary-discipline`.
-In plain words: a book file is untrusted input from the internet. A small archive can be crafted to expand to
+Source: FR-IMPORT-05, `docs/README.md#retired-specification-ids`. In plain words: a book file is untrusted input from the internet. A small archive can be crafted to expand to
 hundreds of gigabytes, and the importer reads every entry into memory, so without limits a malicious file takes the
 whole application down instead of producing an error message. The limits are stated over *any* container rather than
 over EPUB because this change opens a second zip-backed format, and a cap that guards one of two entry points guards
@@ -870,10 +851,8 @@ neither: an attacker picks the extension.
 IF a container's entry names cannot be decoded as UTF-8, THEN the system SHALL re-read the container using the zip
 format's historical default encoding rather than reporting the container as corrupt.
 
-Source: FR-IMPORT-05 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import` — "reject … with a clear reason", read
-here as a bar on rejecting a readable book with a wrong one), FR-DOC-FB2-2
-(`01_Product/03_DOCUMENT_FORMATS.md#fb2`), design.md D12.
-In plain words: archives produced by older tools store their entry names in a legacy code page, without the flag
+Source: FR-IMPORT-05 ("reject … with a clear reason", read
+here as a bar on rejecting a readable book with a wrong one), FR-DOC-FB2-2, design.md D12, `docs/README.md#retired-specification-ids`. In plain words: archives produced by older tools store their entry names in a legacy code page, without the flag
 that says so. Reading one with a UTF-8 decoder throws, and the failure surfaces as "this file is not a valid
 container" — a wrong diagnosis for a perfectly readable book. Retrying with the historical default reads it. This is
 a robustness measure rather than a frozen obligation: no edge case in the specification names it, and the surveyed
@@ -896,9 +875,7 @@ trip. Entity references SHALL be expanded to the characters they stand for — f
 standard named-entity list bundled with the application — and the application SHALL never fetch a DTD or any other
 external resource a book names.
 
-Source: FR-DOC-FB2-1 (`01_Product/03_DOCUMENT_FORMATS.md#fb2`), FR-DOC-02,
-`02_Architecture/03_DOCUMENT_MODEL.md#xml-round-trip-config`.
-In plain words: FB2 keeps everything in one file, so everything the file carries is at risk from one careless
+Source: FR-DOC-FB2-1, FR-DOC-02, `docs/README.md#retired-specification-ids`. In plain words: FB2 keeps everything in one file, so everything the file carries is at risk from one careless
 re-serializer. A parser that collapses CDATA to text or drops a comment produces a book that still opens and is
 still a different document — and in verse, the whitespace between blocks is the line layout. Entities are the one
 thing deliberately not kept as written: a reader shows the character, so the character is what fidelity means.
@@ -935,9 +912,8 @@ line as `VERSE_LINE`, and a `<td>` or `<th>` cell as `TABLE_CELL` — SHALL desc
 `<cite>`, `<epigraph>` and `<poem>` to reach the blocks inside them, and SHALL preserve poem, stanza, table row and
 column grouping in the skeleton.
 
-Source: FR-DOC-FB2-5 (`01_Product/03_DOCUMENT_FORMATS.md#fb2`), FR-DOC-01, FR-DOC-08, EC-FB2-4, EC-VERSE-1,
-EC-VERSE-2 (`01_Product/03_DOCUMENT_FORMATS.md#verse-tables-notes`).
-In plain words: verse is the case that breaks naive segmentation. If a whole stanza became one segment, the model
+Source: FR-DOC-FB2-5, FR-DOC-01, FR-DOC-08, EC-FB2-4, EC-VERSE-1,
+EC-VERSE-2, `docs/README.md#retired-specification-ids`. In plain words: verse is the case that breaks naive segmentation. If a whole stanza became one segment, the model
 would return prose and the line breaks would be gone; if the grouping lived in the segment rather than the skeleton,
 reassembly would have to rebuild it. So each line is its own segment and the stanza structure is never sent at all.
 
@@ -975,8 +951,7 @@ reassembly would have to rebuild it. So each line is its own segment and the sta
 WHEN an FB2 document contains a `<body name="notes">`, the system SHALL emit segments for the note bodies it
 contains and SHALL preserve every note's element id and every cross-reference target that points at it, unchanged.
 
-Source: FR-DOC-FB2-6, EC-FB2-3 (`01_Product/03_DOCUMENT_FORMATS.md#fb2-edge-cases`), FR-DOC-08, EC-VERSE-3.
-In plain words: footnotes are ordinary prose and are translated by default, but the link from the text to the note is
+Source: FR-DOC-FB2-6, EC-FB2-3, FR-DOC-08, EC-VERSE-3, `docs/README.md#retired-specification-ids`. In plain words: footnotes are ordinary prose and are translated by default, but the link from the text to the note is
 an id, and rewriting one breaks the jump in a way nothing else in the book reveals. The note text changes; the
 plumbing does not.
 
@@ -992,8 +967,7 @@ plumbing does not.
 The system SHALL preserve every FB2 `<binary>` element's base64 payload exactly, SHALL NOT re-encode, re-wrap or
 re-line-break it, and SHALL produce no segment for it.
 
-Source: FR-DOC-FB2-4 (`01_Product/03_DOCUMENT_FORMATS.md#fb2`), FR-DOC-02, EC-IMG-1.
-In plain words: an FB2 book's cover and illustrations live inside the XML as base64 text, not as separate files. That
+Source: FR-DOC-FB2-4, FR-DOC-02, EC-IMG-1, `docs/README.md#retired-specification-ids`. In plain words: an FB2 book's cover and illustrations live inside the XML as base64 text, not as separate files. That
 makes them look like ordinary character data to a writer that is free to re-wrap long content, and re-wrapping
 rewrites the image without breaking anything a structural comparison would notice — which is why the payload is
 compared exactly rather than canonically.
@@ -1010,8 +984,7 @@ compared exactly rather than canonically.
 WHERE the source is a `.fb2.zip` container, the system SHALL read the single FB2 document it contains, treat the
 result as an FB2 document, and on export SHALL write a zip container back preserving the member's name.
 
-Source: FR-DOC-FB2-2 (`01_Product/03_DOCUMENT_FORMATS.md#fb2`), FR-IMPORT-01, FR-DOC-06.
-In plain words: the zip wrapper is packaging, not format — the book inside is an ordinary FB2 and behaves identically
+Source: FR-DOC-FB2-2, FR-IMPORT-01, FR-DOC-06, `docs/README.md#retired-specification-ids`. In plain words: the zip wrapper is packaging, not format — the book inside is an ordinary FB2 and behaves identically
 once unpacked. Export has to put the wrapper back because export re-emits the container it was given, and a user who
 imported a `.fb2.zip` expects a `.fb2.zip`.
 
@@ -1034,10 +1007,7 @@ IF a `.fb2.zip` container declares an encrypted entry, THEN the system SHALL ref
 outcome — `ErrorCode.validation` carrying a message that identifies the book as protected rather than as malformed —
 and SHALL NOT import any part of it.
 
-Source: FR-IMPORT-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-DRM-1
-(`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`),
-`02_Architecture/09_ERROR_HANDLING.md#error-code`.
-In plain words: encrypted content cannot be translated, and half-importing it would leave the user with a book whose
+Source: FR-IMPORT-04, EC-DRM-1, `docs/README.md#retired-specification-ids`. In plain words: encrypted content cannot be translated, and half-importing it would leave the user with a book whose
 missing parts are invisible. FB2 has no encryption manifest of its own, so the only thing there is to detect is the
 zip's own encryption flag — and that is enough, because an unreadable entry is unreadable either way. As with the
 EPUB refusal, the code is `ErrorCode.validation` because the error vocabulary carries no DRM constant; the message is
@@ -1056,9 +1026,7 @@ WHEN an FB2 document is exported, the system SHALL write it in the encoding the 
 the output is representable in that encoding, and OTHERWISE SHALL write it in UTF-8 and rewrite the XML declaration
 to match.
 
-Source: FR-DOC-FB2-3, EC-FB2-1 (`01_Product/03_DOCUMENT_FORMATS.md#fb2-edge-cases`), FR-DOC-02,
-`01_Product/03_DOCUMENT_FORMATS.md#encoding-and-bom`.
-In plain words: a `windows-1251` book whose declaration still says `windows-1251` but whose bytes are UTF-8 is
+Source: FR-DOC-FB2-3, EC-FB2-1, FR-DOC-02, `docs/README.md#retired-specification-ids`. In plain words: a `windows-1251` book whose declaration still says `windows-1251` but whose bytes are UTF-8 is
 unreadable, and so is the reverse. The decision has to be made against the characters actually being written — not
 guessed from the target language — because the character that forces the switch is usually an em-dash or a curly
 quote nobody predicted, not the alphabet.
@@ -1082,9 +1050,7 @@ quote nobody predicted, not the alphabet.
 On export the system SHALL set the target language by replacing the first `<lang>` element within `<title-info>`,
 adding one if none is present, and SHALL leave `<src-lang>` and any `<src-title-info>` block unchanged.
 
-Source: FR-DOC-FB2-7 (`01_Product/03_DOCUMENT_FORMATS.md#fb2`), FR-DOC-07,
-`02_Architecture/03_DOCUMENT_MODEL.md#repackaging`.
-In plain words: FB2 records two languages — what the book is, and what it was translated from. Setting the first is
+Source: FR-DOC-FB2-7, FR-DOC-07, `docs/README.md#retired-specification-ids`. In plain words: FB2 records two languages — what the book is, and what it was translated from. Setting the first is
 the point of the export; overwriting the second destroys the only remaining record that the book started out in
 another language, which the translated file cannot recover. Real books record the source language as `<src-lang>`
 inside `title-info` far more often than as a separate `<src-title-info>` block, so both must be left alone.
@@ -1112,8 +1078,7 @@ WHERE detection is reached and the bytes decode without error under more than on
 SHALL prefer the encoding under which the decoded text is coherent in a known script over one under which the same
 bytes decode to unrelated characters.
 
-Source: `01_Product/03_DOCUMENT_FORMATS.md#encoding-and-bom`, FR-DOC-02, FR-DOC-FB2-3, FR-DOC-TXT-1.
-In plain words: getting the encoding wrong corrupts every non-Latin character in the book, and the corruption is not
+Source: FR-DOC-02, FR-DOC-FB2-3, FR-DOC-TXT-1, `docs/README.md#retired-specification-ids`. In plain words: getting the encoding wrong corrupts every non-Latin character in the book, and the corruption is not
 visible until someone reads the translated text. The order encodes evidence strength: a byte-order mark is a fact, a
 declaration is a claim, and detection is a guess, so each is consulted only when the stronger evidence above it is
 absent. The mark is recorded separately from the charset because re-emitting a file that had none with one added is
@@ -1162,9 +1127,7 @@ and render their Russian text as `Ñïàñèáî` instead of `Спасибо`, w
 IF an FB2 document's declared encoding disagrees with the encoding detected from its bytes with high confidence,
 THEN the system SHALL return a validation failure and SHALL NOT substitute the detected encoding.
 
-Source: EC-FB2-2 (`01_Product/03_DOCUMENT_FORMATS.md#fb2-edge-cases`) — "never silently corrupt",
-`02_Architecture/09_ERROR_HANDLING.md#boundary-discipline`.
-In plain words: the frozen edge case allows either refusing or honouring a reliably detected encoding, and binds only
+Source: EC-FB2-2 — "never silently corrupt", `docs/README.md#retired-specification-ids`. In plain words: the frozen edge case allows either refusing or honouring a reliably detected encoding, and binds only
 one thing — never corrupt silently. Refusal is chosen because a book decoded under the wrong charset is not visibly
 broken: it imports, it segments, it translates, and the damage surfaces as mojibake in the finished file after the
 whole run. Note that the check cannot be "try to decode and see if it fails": the encodings real books misdeclare —
@@ -1190,8 +1153,7 @@ translatable **leaf** block — a heading as `HEADING`, a paragraph as `PARAGRAP
 `LIST_ITEM`, a table cell as `TABLE_CELL`, a paragraph inside a block quote as `PARAGRAPH` — and SHALL NOT emit a
 segment for a container block such as a list, a list item, a block quote or a table.
 
-Source: FR-DOC-MD-1, FR-DOC-MD-4 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), FR-DOC-01, FR-DOC-08, ADR-0027.
-In plain words: Markdown has no single correct spelling — `*em*` and `_em_` are the same document — so the tree, not
+Source: FR-DOC-MD-1, FR-DOC-MD-4, FR-DOC-01, FR-DOC-08, ADR-0027, `docs/README.md#retired-specification-ids`. In plain words: Markdown has no single correct spelling — `*em*` and `_em_` are the same document — so the tree, not
 the text, is what has to be preserved. Segments come from leaf blocks only because a container's extent can enclose
 things that must never be touched: a real list item can hold a paragraph, then a fenced code block, then more prose,
 and replacing the item's extent would destroy the code.
@@ -1224,9 +1186,7 @@ and replacing the item's extent would destroy the code.
 The system SHALL produce no segment for a fenced code block or an indented code block, SHALL preserve each through
 the skeleton alone, and SHALL preserve a fenced block's info string and its content exactly.
 
-Source: FR-DOC-MD-2 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), DD-49,
-`01_Product/03_DOCUMENT_FORMATS.md#code-and-technical-content`, EC-CODE-1.
-In plain words: translating a code listing renames variables and breaks the program the book is teaching. They are
+Source: FR-DOC-MD-2, DD-49, EC-CODE-1, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: translating a code listing renames variables and breaks the program the book is teaching. They are
 excluded from the segment list entirely rather than marked "do not translate", because a segment that exists still
 costs token budget and still has to be explained to the model. The info string goes with it: a fence that loses its
 declared language means every listing in the book stops being syntax-highlighted.
@@ -1255,8 +1215,7 @@ declared language means every listing in the book stops being syntax-highlighted
 WHERE a Markdown file contains a raw HTML block, the system SHALL preserve that block's content exactly and SHALL
 produce no segment for it.
 
-Source: EC-MD-2 (`01_Product/03_DOCUMENT_FORMATS.md#markdown-edge-cases`), FR-DOC-MD-4, FR-DOC-02.
-In plain words: a raw HTML block is a single opaque run of text as far as the Markdown tree is concerned, so there is
+Source: EC-MD-2, FR-DOC-MD-4, FR-DOC-02, `docs/README.md#retired-specification-ids`. In plain words: a raw HTML block is a single opaque run of text as far as the Markdown tree is concerned, so there is
 nothing yet to address the prose inside it by. Preserving it whole is the half of the edge case that can be honoured
 without a second parser nested inside the first; translating the text nodes within it needs that mechanism and is
 not part of this change.
@@ -1278,7 +1237,7 @@ WHERE a character of the output cannot be represented in the encoding the source
 instead write the whole spliced text as UTF-8, as *Write a TXT or Markdown export as UTF-8 when its encoding cannot
 hold the translation* states; every character outside the substituted spans SHALL still be the source's character.
 
-**Source**: FR-DOC-MD-4, FR-DOC-03, DD-43, `02_Architecture/03_DOCUMENT_MODEL.md#repackaging`, ADR-0025 (`docs/spec_baseline/adr/ADR-0025-reassembly-replaces-run-inner-content.md`), ADR-0029 (`docs/spec_baseline/adr/ADR-0029-transcode-to-utf8-on-unrepresentable-target-text.md`), `01_Product/03_DOCUMENT_FORMATS.md#markdown`. In plain words: re-rendering a Markdown file from its tree normalises formatting everywhere — emphasis markers, bullet characters, fence styles, and whether the file ends with a newline — in parts of the document nobody translated. Copying the original and replacing only translated spans makes every untouched byte identical by construction, which is both stronger and simpler. The frontmatter `lang` value is the one span outside a segment that changes, because it is where a Markdown book says what language it is in. A switch to UTF-8 re-encodes every byte but changes no character.
+**Source**: FR-DOC-MD-4, FR-DOC-03, DD-43, ADR-0025 (`docs/architecture/decisions.md#adr-0025--write-back-replaces-a-runs-inner-content`), ADR-0029 (`docs/architecture/decisions.md#adr-0029--switch-to-utf-8-when-the-target-text-does-not-fit`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: re-rendering a Markdown file from its tree normalises formatting everywhere — emphasis markers, bullet characters, fence styles, and whether the file ends with a newline — in parts of the document nobody translated. Copying the original and replacing only translated spans makes every untouched byte identical by construction, which is both stronger and simpler. The frontmatter `lang` value is the one span outside a segment that changes, because it is where a Markdown book says what language it is in. A switch to UTF-8 re-encodes every byte but changes no character.
 
 #### Scenario: An untranslated round trip is byte-identical
 
@@ -1308,8 +1267,7 @@ The system SHALL treat a TXT file as a sequence of paragraphs separated by one o
 `PARAGRAPH` segment per paragraph in file order, produce no segment for a run of blank lines, and preserve the
 file's line endings, indentation and trailing whitespace.
 
-Source: FR-DOC-TXT-1, FR-DOC-TXT-2 (`01_Product/03_DOCUMENT_FORMATS.md#txt`), FR-DOC-01.
-In plain words: plain text has no markup, so the blank line is the only structure there is — it is what separates one
+Source: FR-DOC-TXT-1, FR-DOC-TXT-2, FR-DOC-01, `docs/README.md#retired-specification-ids`. In plain words: plain text has no markup, so the blank line is the only structure there is — it is what separates one
 paragraph from the next, and it is also what a poem uses to separate stanzas. Line endings and indentation are
 likewise the whole of the formatting, which is why they are preserved rather than normalized. Runs of several blank
 lines are common in real files and must not produce empty segments.
@@ -1340,7 +1298,7 @@ WHERE a character of the output cannot be represented in the encoding the source
 instead write the whole spliced text as UTF-8, as *Write a TXT or Markdown export as UTF-8 when its encoding cannot
 hold the translation* states; every character outside the substituted spans SHALL still be the source's character.
 
-**Source**: FR-DOC-TXT-3 (`01_Product/03_DOCUMENT_FORMATS.md#txt`), FR-DOC-03, DD-43, `02_Architecture/03_DOCUMENT_MODEL.md#repackaging`, ADR-0029 (`docs/spec_baseline/adr/ADR-0029-transcode-to-utf8-on-unrepresentable-target-text.md`). In plain words: because everything outside a translated paragraph is copied rather than regenerated, a TXT round trip with nothing translated is byte-identical by construction — the encoding, the line endings and the byte-order mark survive because nothing re-encodes them. The one exception is a translation the source's code page cannot hold: then the whole file is re-encoded as UTF-8, every character kept. This is the one format where byte equality is the correct assertion rather than an over-strict one.
+**Source**: FR-DOC-TXT-3, FR-DOC-03, DD-43, ADR-0029 (`docs/architecture/decisions.md#adr-0029--switch-to-utf-8-when-the-target-text-does-not-fit`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: because everything outside a translated paragraph is copied rather than regenerated, a TXT round trip with nothing translated is byte-identical by construction — the encoding, the line endings and the byte-order mark survive because nothing re-encodes them. The one exception is a translation the source's code page cannot hold: then the whole file is re-encoded as UTF-8, every character kept. This is the one format where byte equality is the correct assertion rather than an over-strict one.
 
 #### Scenario: An untranslated round trip is byte-identical
 
@@ -1363,7 +1321,7 @@ WHERE a Markdown document's frontmatter holds a top-level `lang` key, the system
 target language tag, keeping the value's quote style, SHALL change nothing else in the frontmatter, and SHALL leave a
 `language` key as it is.
 
-**Source**: FR-DOC-07 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`) read against `02_Architecture/03_DOCUMENT_MODEL.md#repackaging`, which specifies a language update for EPUB and FB2 only; DD-43; FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`); the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12). In plain words: the export contract takes a target language for every format, but TXT has nowhere to put it and a Markdown file has a place only when its frontmatter already declares one. Inventing a place — a `lang:` key in frontmatter that had none, a header line in TXT — would add content the source never had, and would break the byte-exact round trip. A Markdown file that already says `lang: en` is different: leaving it would make the translated file claim to be English, so its value — and only its value, in the quotes it had — becomes the target. A `language` key is left alone; the rewrite is limited to `lang` on purpose.
+**Source**: FR-DOC-07 read against which specifies a language update for EPUB and FB2 only; DD-43; FR-DOC-MD-3; the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the export contract takes a target language for every format, but TXT has nowhere to put it and a Markdown file has a place only when its frontmatter already declares one. Inventing a place — a `lang:` key in frontmatter that had none, a header line in TXT — would add content the source never had, and would break the byte-exact round trip. A Markdown file that already says `lang: en` is different: leaving it would make the translated file claim to be English, so its value — and only its value, in the quotes it had — becomes the target. A `language` key is left alone; the rewrite is limited to `lang` on purpose.
 
 #### Scenario: A Markdown export adds no language key
 
@@ -1406,9 +1364,7 @@ each format provides for them, and SHALL record no value where the source provid
 WHERE an EPUB package nests its Dublin Core metadata elements inside a legacy wrapper element rather than placing
 them directly under the metadata element, the system SHALL read them from that nested location.
 
-Source: FR-IMPORT-07 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), FR-IMPORT-03, EC-LANG-1
-(`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), `02_Architecture/03_DOCUMENT_MODEL.md#data-model`.
-In plain words: the declared language is what a later step compares against the language actually detected from the
+Source: FR-IMPORT-07, FR-IMPORT-03, EC-LANG-1, `docs/README.md#retired-specification-ids`. In plain words: the declared language is what a later step compares against the language actually detected from the
 content, so the mismatch state has something to compare. Title and author are what the import card shows the user.
 Both are frequently absent or wrong in real books — one surveyed FB2 declares English on a French book and another
 declares no language at all — so absence has to be representable rather than guessed at. The added clause covers an
@@ -1462,10 +1418,7 @@ The measurement SHALL compare like with like for every format: the text taken fr
 the source SHALL both have inline markup removed, and both SHALL be decoded with the encoding resolved for that
 document rather than an assumed one.
 
-Source: FR-DOC-01, FR-DOC-09, ADR-0027 (`docs/spec_baseline/adr/ADR-0027-structural-block-segmentation.md`), DD-49
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-49-code-and-technical-content-preservation`),
-`04_Build_and_Release/06_TESTING_STRATEGY.md`.
-In plain words: every other assertion in the document suite checks that nothing was *damaged*, and a book that
+Source: FR-DOC-01, FR-DOC-09, ADR-0027 (`docs/architecture/decisions.md#adr-0027--a-translatable-block-is-found-by-structure`), DD-49, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: every other assertion in the document suite checks that nothing was *damaged*, and a book that
 yields no segments at all satisfies every one of them perfectly — the skeleton round-trips, the bytes match, the
 gate is green, and the product does nothing. This is the only assertion that checks that something *happened*. A
 survey of 194 real books found 42 that would have imported empty with no test noticing. The wording widens from
@@ -1536,10 +1489,8 @@ edits, and asserting the fixture's declared segment count, its declared placehol
 comparison and its coverage floor. Each fixture's expectations SHALL be declared with the fixture and SHALL NOT be
 computed from the parser's own output.
 
-Source: FR-DOC-09 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), FR-DOC-01, FR-DOC-04, ADR-0027
-(`docs/spec_baseline/adr/ADR-0027-structural-block-segmentation.md`), `04_Build_and_Release/06_TESTING_STRATEGY.md`,
-`01_Product/03_DOCUMENT_FORMATS.md#round-trip-golden-requirement`.
-In plain words: a fixture that exists but is not asserted proves nothing. The placeholder count joins the segment
+Source: FR-DOC-09, FR-DOC-01, FR-DOC-04, ADR-0027
+(`docs/architecture/decisions.md#adr-0027--a-translatable-block-is-found-by-structure`), `docs/README.md#retired-specification-ids`. In plain words: a fixture that exists but is not asserted proves nothing. The placeholder count joins the segment
 count for the same reason the segment count exists: a masker that silently stopped emitting tokens would pass every
 identity check trivially — mask nothing, restore nothing, compare equal — and only a number declared by hand next to
 the fixture catches it.
@@ -1590,10 +1541,7 @@ asserted against a re-parsed canonical tree instead.
 WHERE the source's title information declares no language element, the output SHALL carry one declaring the target
 language, and the golden comparison SHALL treat that single added element as expected rather than as a difference.
 
-Source: FR-DOC-09 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-43, FR-DOC-FB2-7, FR-DOC-07,
-`01_Product/03_DOCUMENT_FORMATS.md#round-trip-golden-requirement`,
-`02_Architecture/03_DOCUMENT_MODEL.md#golden-round-trip-test`, EC-FB2-1.
-In plain words: canonical XML comparison absorbs the entity spelling and attribute quoting a faithful writer may
+Source: FR-DOC-09, DD-43, FR-DOC-FB2-7, FR-DOC-07, EC-FB2-1, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: canonical XML comparison absorbs the entity spelling and attribute quoting a faithful writer may
 legitimately change, while still catching a lost element, a dropped comment or a rewritten id. It also absorbs the
 encoding declaration and may re-wrap long text — which is why those two are asserted separately, since they are
 precisely what FB2 puts at risk. The encoding is compared as a *value* rather than as declaration text because real
@@ -1650,9 +1598,7 @@ The system SHALL pass a golden round-trip test in which a fixture Markdown book 
 segment edits, and re-parsing the output yields a CommonMark syntax tree **structurally equal** to the source's,
 compared by node type, order, nesting and literal text rather than by object identity.
 
-Source: FR-DOC-09, DD-43, `01_Product/03_DOCUMENT_FORMATS.md#round-trip-golden-requirement`,
-`02_Architecture/03_DOCUMENT_MODEL.md#golden-round-trip-test`, FR-DOC-MD-4.
-In plain words: Markdown has no canonical text form, so the tree is the canonical form and comparing it is what the
+Source: FR-DOC-09, DD-43, FR-DOC-MD-4, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: Markdown has no canonical text form, so the tree is the canonical form and comparing it is what the
 round-trip contract asks for. The comparison must be structural rather than an equality check on two tree objects,
 because syntax-tree nodes compare by identity — a test written that way passes only when both sides are the same
 object, which means it can never fail.
@@ -1678,7 +1624,7 @@ The system SHALL pass a golden round-trip test in which a fixture TXT book is pa
 segment edits, and the output is **byte-for-byte identical** to the source, including its byte-order mark and line
 endings.
 
-**Source**: FR-DOC-09, DD-43 (`01_Product/03_DOCUMENT_FORMATS.md#round-trip-golden-requirement`), FR-DOC-TXT-3. In plain words: TXT is the one format where exact bytes are the right assertion rather than an over-strict one, because a zero-edit export never re-encodes anything — it copies the original buffer and substitutes spans, and only a translated character the source's code page cannot hold switches a file to UTF-8, which a zero-edit export never carries. Anything weaker than byte equality here would fail to notice a charset or line-ending change that the mechanism makes impossible, and so would fail to notice the mechanism being replaced by one that does not. The encoding-switched case is compared by its re-parsed text instead, as *Write a TXT or Markdown export as UTF-8 when its encoding cannot hold the translation* states.
+**Source**: FR-DOC-09, DD-43, FR-DOC-TXT-3, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: TXT is the one format where exact bytes are the right assertion rather than an over-strict one, because a zero-edit export never re-encodes anything — it copies the original buffer and substitutes spans, and only a translated character the source's code page cannot hold switches a file to UTF-8, which a zero-edit export never carries. Anything weaker than byte equality here would fail to notice a charset or line-ending change that the mechanism makes impossible, and so would fail to notice the mechanism being replaced by one that does not. The encoding-switched case is compared by its re-parsed text instead, as *Write a TXT or Markdown export as UTF-8 when its encoding cannot hold the translation* states.
 
 #### Scenario: A no-edit TXT round trip is byte-identical
 
@@ -1692,9 +1638,7 @@ WHEN an EPUB content document contains an element written in XML self-closing fo
 raw text — `<script/>`, `<style/>` or `<noscript/>` — the system SHALL parse the elements that follow it as
 markup, and SHALL NOT treat the remainder of the document as that element's text content.
 
-Source: FR-DOC-01, FR-IMPORT-01 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`,
-`#fr-import`), `02_Architecture/01_SYSTEM_ARCHITECTURE.md#skeleton-and-segments`.
-In plain words: `<script src="js/book.js"/>` is valid XHTML and is unrepresentable in HTML, where a `<script>`
+Source: FR-DOC-01, FR-IMPORT-01, `docs/README.md#retired-specification-ids`. In plain words: `<script src="js/book.js"/>` is valid XHTML and is unrepresentable in HTML, where a `<script>`
 element ends only at a literal `</script>`. An HTML parser therefore swallows everything after it — including the
 whole `<body>` — as script text, and the book imports with no segments, no error, and nothing for the user to
 translate. Twelve of 194 surveyed books do exactly this, all from one converter. The three element names are the
@@ -1754,10 +1698,8 @@ IF an element in the source is written in XML self-closing form and its HTML con
 system SHALL NOT emit an additional copy of that element, SHALL NOT move a sibling element inside it, and SHALL NOT
 duplicate its `id` attribute.
 
-Source: FR-DOC-03, FR-DOC-09 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-43,
-ADR-0025 (`docs/spec_baseline/adr/ADR-0025-reassembly-replaces-run-inner-content.md`),
-`02_Architecture/01_SYSTEM_ARCHITECTURE.md#skeleton-and-segments`.
-In plain words: "the skeleton is never regenerated, only text nodes change" has to hold on a write that changes no
+Source: FR-DOC-03, FR-DOC-09, DD-43,
+ADR-0025 (`docs/architecture/decisions.md#adr-0025--write-back-replaces-a-runs-inner-content`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: "the skeleton is never regenerated, only text nodes change" has to hold on a write that changes no
 text at all, or it does not hold anywhere. Three real books show it failing today. One duplicates an index anchor's
 `id` four times and pulls a chapter heading inside it. Others write a book, and writing the result again produces
 different bytes — so the operation has no stable answer. The fixed-point phrasing is deliberate: it is checkable
@@ -1803,9 +1745,7 @@ the system SHALL preserve every one of those line breaks in the output.
 IF a preformatted block's content does not begin with a line break, or begins with a carriage-return–line-feed pair,
 or is empty, THEN the system SHALL NOT insert a line break that the source did not have.
 
-Source: FR-DOC-03, FR-DOC-09 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-43, DD-49,
-`02_Architecture/01_SYSTEM_ARCHITECTURE.md#skeleton-and-segments`.
-In plain words: HTML discards one line break immediately after a preformatted block's start tag, and a serializer
+Source: FR-DOC-03, FR-DOC-09, DD-43, DD-49, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: HTML discards one line break immediately after a preformatted block's start tag, and a serializer
 is required to put one back when the content begins with one. Doing the first without the second deletes a line of
 the book every time it is written. Inside a preformatted block that line is content — a blank line in a poem — and
 DD-49 requires such blocks to survive untouched. One leading break is safe because both sides discard it alike;
@@ -1858,9 +1798,7 @@ IF target text supplied for a segment cannot be parsed as the inline markup its 
 containing a bare `&` or `<` that does not open a valid entity or element — THEN the system SHALL return a failed
 result carrying `ErrorCode.validation`, and SHALL NOT return `ErrorCode.internal`.
 
-Source: FR-DOC-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`),
-`02_Architecture/09_ERROR_HANDLING.md#boundary-discipline`, DD-14.
-In plain words: `internal` means "something happened that we did not foresee", and the error envelope requires every
+Source: FR-DOC-03, DD-14, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: `internal` means "something happened that we did not foresee", and the error envelope requires every
 failure we *can* name to be named where it is recognized. Malformed translated markup is foreseeable — a model
 returns "Tom & Jerry" — and it is the caller's problem to act on, not a bug report. All seven surveyed FB2 books
 return `internal` for it today, while the same input on an EPUB is accepted, because the two formats parse the
@@ -1900,10 +1838,7 @@ round trip is not faithful, so that a run can distinguish "nothing threw" from "
 The verification SHALL be excluded from the merge gate and from the standard test task, SHALL be skipped when no
 corpus directory is configured, and SHALL record every book's outcome rather than stopping at the first failure.
 
-Source: FR-DOC-09 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), FR-DOC-04, DD-43, DD-49
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-49-code-and-technical-content-preservation`),
-`04_Build_and_Release/06_TESTING_STRATEGY.md#live-local`, `04_Build_and_Release/02_QUALITY_GATES.md`.
-In plain words: every defect the previous change fixed was found by running real books through the writer, and none
+Source: FR-DOC-09, FR-DOC-04, DD-43, DD-49, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: every defect the previous change fixed was found by running real books through the writer, and none
 of them was visible to the hand-authored fixtures. The mask-then-restore probe is added for the same reason: a
 zero-edit round trip never exercises the restore path at all, so without it masking would be proven only against
 fixtures. The placeholder statistics are recorded because DD-49 warns that "naive masking would explode the
@@ -1952,11 +1887,7 @@ WHEN a book is parsed, the system SHALL produce, for every segment, a masked for
 protected span is replaced by an opaque placeholder token, and an ordered map from each emitted token to the exact
 source fragment it replaced.
 
-Source: FR-DOC-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`),
-`02_Architecture/03_DOCUMENT_MODEL.md#inline-masking`,
-`01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`, DD-19
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-19-paragraph-chunking`).
-In plain words: the model is shown prose with numbered holes where the formatting was, and a map that says what each
+Source: FR-DOC-04, DD-19, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the model is shown prose with numbered holes where the formatting was, and a map that says what each
 hole held. Every segment shipped so far has carried its inline markup straight through to the model, which is why
 nothing downstream can check that a translation kept the book's formatting.
 
@@ -1989,9 +1920,7 @@ in a masked form or in a target.
 The placeholder map SHALL key each entry by the token's **index form** without its brackets — `g0`, not `⟦g0⟧` —
 so that one key corresponds to exactly one token in the masked form.
 
-Source: FR-DOC-04, FR-DOC-05 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`),
-`02_Architecture/03_DOCUMENT_MODEL.md#inline-masking` (the normative token grammar).
-In plain words: the grammar is what the multiset gate counts and what restoring substitutes, so it has to be exact
+Source: FR-DOC-04, FR-DOC-05 (the normative token grammar), `docs/README.md#retired-specification-ids`. In plain words: the grammar is what the multiset gate counts and what restoring substitutes, so it has to be exact
 in both directions. Requiring the closing bracket as part of the match is also what stops `⟦g1⟧` being mistaken for
 the beginning of `⟦g12⟧` — the frozen spec asks for that with a "longest-first" caution, and a whole-grammar match
 gets it by construction. The key form is stated because the two frozen documents that mention it disagree — the
@@ -2013,11 +1942,9 @@ a persisted map cannot be read back under one spelling if it was written under t
 The system SHALL assign placeholder indices densely from `0`, in the order the protected spans first appear in the
 segment.
 
-Source: FR-DOC-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`),
-`02_Architecture/03_DOCUMENT_MODEL.md#inline-masking` ("assigned densely from `0` in first-appearance order").
-In plain words: zero-based is what the normative uniqueness clause states, and what the masking bullet above it
-illustrates, even though the worked appendix in `01_Product/05_TRANSLATION_ALGORITHM.md` and the templates in
-`01_Product/12_PROMPT_CATALOG.md` illustrate with `⟦g1⟧` as their first token — those are marked non-normative.
+Source: FR-DOC-04 ("assigned densely from `0` in first-appearance order"), `docs/README.md#retired-specification-ids`. In plain words: zero-based is what the normative uniqueness clause states, and what the masking bullet above it
+illustrates, even though the old specification's worked appendix and prompt templates
+illustrate with `⟦g1⟧` as their first token — those are marked non-normative.
 Dense numbering also makes a gate failure readable: a gap in the sequence means something was lost, with no
 ambiguity about whether the index ever existed.
 
@@ -2040,13 +1967,8 @@ among them is still translated.
 
 IF such elements nest, THEN the system SHALL emit a well-formed set of pairs whose nesting mirrors the source.
 
-Source: FR-DOC-04, FR-DOC-EPUB-9 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`,
-`01_Product/03_DOCUMENT_FORMATS.md#epub`), EC-INLINE-1
-(`01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`), DD-49
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-49-code-and-technical-content-preservation`),
-`02_Architecture/03_DOCUMENT_MODEL.md#inline-masking` (paired-markup placeholder group), ADR-0031
-(`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`).
-In plain words: a link's target and an index anchor's id must survive untouched, but the words a reader sees between
+Source: FR-DOC-04, FR-DOC-EPUB-9, EC-INLINE-1, DD-49 (paired-markup placeholder group), ADR-0031
+(`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a link's target and an index anchor's id must survive untouched, but the words a reader sees between
 `<a>` and `</a>` are ordinary prose and must still be translated. Swallowing the whole element into one token would
 hide those words from the model; leaving the element visible would let the model rewrite the href. The
 protected-span carve-out is what keeps this requirement from claiming an inline code span too — that span has
@@ -2107,14 +2029,8 @@ no child nodes; a comment; a processing instruction; a CDATA section; an entity 
 or U+27E7 `⟧` occurring in character data. Markdown is unaffected by the element names, naming no elements at all
 and masking its backtick code span atomically under its own requirement below.
 
-Source: FR-DOC-04, FR-DOC-EPUB-9, FR-DOC-MD-2 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`,
-`01_Product/03_DOCUMENT_FORMATS.md#epub`, `#markdown`), DD-49
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-49-code-and-technical-content-preservation`), EC-CODE-3, EC-CODE-4
-(`01_Product/03_DOCUMENT_FORMATS.md#code-edge-cases`), EC-IMG-1
-(`01_Product/03_DOCUMENT_FORMATS.md#images-and-fonts`),
-`02_Architecture/03_DOCUMENT_MODEL.md#inline-masking` (atomic placeholders), `#xml-round-trip-config`, ADR-0031
-(`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`).
-In plain words: translating an identifier, a keyword or a mathematical expression corrupts the book, so nothing
+Source: FR-DOC-04, FR-DOC-EPUB-9, FR-DOC-MD-2, DD-49, EC-CODE-3, EC-CODE-4, EC-IMG-1 (atomic placeholders), ADR-0031
+(`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: translating an identifier, a keyword or a mathematical expression corrupts the book, so nothing
 inside an XHTML code span or inside a `<math>` in either format may reach the model at all — one token swallows
 the whole span. (An FB2 `<code>` is the deliberate exception, and is treated below.) A vector graphic
 is on the list because it is image content, which is never translated, and because left to the structural rule its
@@ -2229,11 +2145,8 @@ WHEN a `<pre>` listing or a block-level MathML element occurs among the children
 text, the system SHALL mask it as a protected span, and the restored content SHALL be identical to the source
 content it replaced.
 
-Source: FR-DOC-04, FR-DOC-EPUB-9 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`,
-`01_Product/03_DOCUMENT_FORMATS.md#epub`), DD-49
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-49-code-and-technical-content-preservation`), ADR-0031
-(`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`).
-In plain words: "a code listing is never a segment, it lives in the skeleton alone" is written for a listing that
+Source: FR-DOC-04, FR-DOC-EPUB-9, DD-49, ADR-0031
+(`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: "a code listing is never a segment, it lives in the skeleton alone" is written for a listing that
 stands on its own, and it holds there. A listing that a book has nested inside a text-owning block has no such
 option — that block *is* a segment, so the listing either becomes a placeholder or reaches the model as raw `<pre>`
 markup inside the prose. The nesting is only reachable in a non-paragraph block, because an HTML parser closes an
@@ -2270,11 +2183,8 @@ that an element whose name appears in no format specification is masked identica
 protected spans that are named individually, because "never translate the interior" is a fact about those elements
 that no structural signal carries.
 
-Source: FR-DOC-04, FR-DOC-EPUB-5 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`,
-`01_Product/03_DOCUMENT_FORMATS.md#epub`), ADR-0027
-(`docs/spec_baseline/adr/ADR-0027-structural-block-segmentation.md`),
-`02_Architecture/03_DOCUMENT_MODEL.md#inline-masking`.
-In plain words: the frozen spec lists `<em>`, `<a href>`, `<sup>` and `<span>` as examples, not as a closed set, and
+Source: FR-DOC-04, FR-DOC-EPUB-5, ADR-0027
+(`docs/architecture/decisions.md#adr-0027--a-translatable-block-is-found-by-structure`), `docs/README.md#retired-specification-ids`. In plain words: the frozen spec lists `<em>`, `<a href>`, `<sup>` and `<span>` as examples, not as a closed set, and
 a whitelist of block tags already failed this project once — it reached 73.74% of a 194-book corpus and left 42
 books importing essentially empty, because real publishing toolchains invent their own element names. The same
 toolchains invent inline names, and an unmasked unknown element is worse than an unsegmented one: it reaches the
@@ -2296,12 +2206,9 @@ The system SHALL leave every piece of character data in a segment that is not it
 translatable in the masked form, including the text that follows an inline element's closing tag, and including
 numerals occurring in running prose.
 
-Source: FR-DOC-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`),
-`02_Architecture/03_DOCUMENT_MODEL.md#inline-masking` (which both lists "inline descendant elements **and their
-tails**" among what is replaced and states that "Prose numerals are NOT masked"),
-`01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`, ADR-0031
-(`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`).
-In plain words: masking hides formatting, not words. The frozen phrase "and their tails" reads, taken alone, as
+Source: FR-DOC-04 (which both lists "inline descendant elements **and their
+tails**" among what is replaced and states that "Prose numerals are NOT masked"), ADR-0031
+(`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/README.md#retired-specification-ids`. In plain words: masking hides formatting, not words. The frozen phrase "and their tails" reads, taken alone, as
 though the text after `</em>` were masked too — but a reading that masked tails would leave the model almost nothing
 to translate, which cannot be what a masking scheme is for, and the worked appendix reads the same way. ADR-0031
 records the deviation. A numeral in running prose stays visible for a different reason: the target language has to
@@ -2338,11 +2245,8 @@ rule below, which masks a character that is also character data.
 IF a segment's character data contains U+27E6 `⟦` or U+27E7 `⟧`, THEN the system SHALL replace each such character
 with its own placeholder token, and restoring SHALL return the original character exactly.
 
-Source: FR-DOC-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), EC-INLINE-5, EC-CODE-2
-(`01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`, `#code-edge-cases`),
-`02_Architecture/03_DOCUMENT_MODEL.md#inline-masking` (escape rule), ADR-0031
-(`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`).
-In plain words: a book that happens to print a mathematical white square bracket must not have that bracket read as
+Source: FR-DOC-04, EC-INLINE-5, EC-CODE-2 (escape rule), ADR-0031
+(`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/README.md#retired-specification-ids`. In plain words: a book that happens to print a mathematical white square bracket must not have that bracket read as
 part of a placeholder. The frozen rule says such a bracket is "escaped before masking and un-escaped on unmask" but
 never says with what, and names only the opening bracket. Treating both brackets as ordinary protected spans meets
 the obligation exactly — the model never sees a bare bracket, so no token can be forged from one — and it gets the
@@ -2394,12 +2298,9 @@ restoration covered by the placeholder-multiset gate for free, which a private e
 IF a segment's format expresses inline structure as markup — EPUB or FB2 — THEN the masked form SHALL contain the
 segment's character data in its decoded form, with no markup and no entity or character-reference syntax.
 
-Source: FR-DOC-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`),
-`02_Architecture/03_DOCUMENT_MODEL.md#data-model` ("the model sees clean block-level prose interleaved with
-placeholders"), `#inline-masking`, DD-43
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`), ADR-0031
-(`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`).
-In plain words: if the model is handed `Smith &amp; Sons`, it is being asked to translate escaped syntax and graded
+Source: FR-DOC-04 ("the model sees clean block-level prose interleaved with
+placeholders"), DD-43, ADR-0031
+(`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: if the model is handed `Smith &amp; Sons`, it is being asked to translate escaped syntax and graded
 on reproducing it. Decoding first means it reads `Smith & Sons` and answers in prose — which is also what makes the
 restored fragment safe, because everything the model returns can then be treated as text rather than parsed as
 markup.
@@ -2430,7 +2331,7 @@ and without a trailing comment, with `\"` inside double quotes and `''` inside s
 character. WHERE the segment is a Markdown image's alternative text, its source text SHALL be the text between the
 image's brackets with each backslash escape read as the character it escapes.
 
-**Source**: FR-DOC-MD-1 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), FR-DOC-TXT-3 (`#txt`), FR-DOC-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-43 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`), ADR-0031 (`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`). In plain words: these two formats reassemble by splicing bytes back into the file they came from, so any re-spelling of the text is a change to the document. `\*` in Markdown source means a literal asterisk and `AT&amp;T` means `AT&T`, but writing either decoded form back into the buffer would change what the next parse sees. The contrast with EPUB and FB2 is deliberate: there the segment is re-parsed into a tree, here it is copied into a file. The two auxiliary slots are the exception because each is written back through quoting or escaping of its own — YAML quotes for a frontmatter value, bracket escapes for an image description — and a quote or backslash left in the text would be escaped a second time on the way back.
+**Source**: FR-DOC-MD-1, FR-DOC-TXT-3, FR-DOC-04, DD-43, ADR-0031 (`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: these two formats reassemble by splicing bytes back into the file they came from, so any re-spelling of the text is a change to the document. `\*` in Markdown source means a literal asterisk and `AT&amp;T` means `AT&T`, but writing either decoded form back into the buffer would change what the next parse sees. The contrast with EPUB and FB2 is deliberate: there the segment is re-parsed into a tree, here it is copied into a file. The two auxiliary slots are the exception because each is written back through quoting or escaping of its own — YAML quotes for a frontmatter value, bracket escapes for an image description — and a quote or backslash left in the text would be escaped a second time on the way back.
 
 #### Scenario: A Markdown backslash escape is left as written
 
@@ -2458,10 +2359,7 @@ WHEN a segment is masked, the system SHALL assert that every emitted token is un
 the placeholder map is a bijection over exactly the tokens present in the masked form, considering only the masked
 form and not the contents of the mapped fragments.
 
-Source: FR-DOC-04, FR-DOC-05 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`),
-`02_Architecture/03_DOCUMENT_MODEL.md#inline-masking` (uniqueness validation at mask time),
-`02_Architecture/09_ERROR_HANDLING.md#boundary-discipline`.
-In plain words: the multiset gate can only mean something if the source side of the comparison is trustworthy. The
+Source: FR-DOC-04, FR-DOC-05 (uniqueness validation at mask time), `docs/README.md#retired-specification-ids`. In plain words: the multiset gate can only mean something if the source side of the comparison is trustworthy. The
 frozen rule calls a violation "a parser-side invariant failure, not a model error", so if one ever escapes it is
 reported as an internal failure of the importer and never as a translation problem. The clause about mapped
 fragments is what keeps the check honest in the one case where it would otherwise cry wolf: a code span whose own
@@ -2484,10 +2382,8 @@ that book.
 The system SHALL keep each segment's source content exactly as parsed, and SHALL keep its content hash equal to the
 SHA-256 of that source content after Unicode NFC normalization.
 
-Source: FR-DOC-04, FR-IMPORT-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`, `#fr-import`), FR-ALGO-A3
-(`01_Product/05_TRANSLATION_ALGORITHM.md`), `02_Architecture/03_DOCUMENT_MODEL.md#data-model` (`sourceHash` is
-"SHA-256 over the exact `sourceInner` (pre-mask, NFC-normalized)"), `02_Architecture/06_DATA_MODEL_SQLITE.md#tables`.
-In plain words: the segment hash keys translation memory, resume, and per-segment change detection. If masking moved
+Source: FR-DOC-04, FR-IMPORT-08, FR-ALGO-A3 (`sourceHash` is
+"SHA-256 over the exact `sourceInner` (pre-mask, NFC-normalized)"), `docs/README.md#retired-specification-ids`. In plain words: the segment hash keys translation memory, resume, and per-segment change detection. If masking moved
 it, every stored translation in every project would miss on the next run, and a book already half-translated would
 restart. Masking adds a second view of the segment; it does not redefine the first.
 
@@ -2531,7 +2427,7 @@ placeholder, SHALL NOT alter the target text, and SHALL NOT attempt a repair or 
 Apart from those rules, the position of an **atomic** token — an image, a code span, a line break — SHALL NOT affect
 the comparison, and a whole pair SHALL be free to move within the target as long as it stays properly formed.
 
-**Source**: FR-DOC-05, FR-QA-01, FR-QA-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`, `#fr-qa`), EC-INLINE-2 (`01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`), `02_Architecture/03_DOCUMENT_MODEL.md#unmask-and-validate`, `02_Architecture/05_PIPELINE_ENGINE.md#qa-checks` (tag integrity is a hard gate, pre-QA), ADR-0031 (`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`), ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §9. In plain words: the model may rewrite every word and may move the formatting around the sentence, because word order differs between languages — but it may not lose, invent or duplicate a piece of formatting, and it may not turn a piece of formatting inside out. A swapped pair — `⟦g1⟧OLD⟦g0⟧` for `⟦g0⟧old⟦g1⟧` — passed the old count-only check and produced a closing tag before its opening one; EPUB silently "repaired" it, FB2 refused it at write time, and the export failed at the very end with no segment named. Checking order here flags that one segment instead. Two more shapes passed the count and the order and still damaged the book: a pair emptied of its words — `⟦g0⟧⟦g1⟧OLD` for `⟦g0⟧old⟦g1⟧` — keeps the tokens and loses the emphasis on the word, so a pair that held text must still hold text; and a line break moved across a pair's edge changes where the written paragraph splits into runs, so the re-opened book has a different number of segments and the whole export fails at its final check. A pair stretched over every word — `⟦g0⟧«Понад усе», — сказав він.⟦g1⟧` for the drop cap `⟦g0⟧“A⟦g1⟧bove all,” he said.` — kept count, order and text, yet a tree reader makes the outermost element owning text of its own the segment's block, so the written paragraph re-opened as a segment of that `<span>` with no markup left, and its drop-cap style covered the whole paragraph; a target must therefore keep text outside its pairs when the source did. An image may still move freely, and a line break may move within its own pair, because that is an ordinary word-order change. This is the one check no confidence score and no judge verdict can outvote, and it runs before any of them. It reports; it never fixes. A small model on the fixture book returned `⟦g0⟧Інститут ⟦g1⟧Мерідіанського Зондування⟧ відправив…` for `The ⟦g0⟧Meridian Survey Institute⟦g1⟧ sent…`: count, order, text in the pair and text outside all held, so the reply was accepted, the stray `⟧` reached the written book as text and the bold moved onto one word; only the export's re-open caught it. Any bracket glyph outside a whole token is therefore refused, and a pair that wrapped a phrase must still wrap a comparable share of the sentence. The deterministic repair a caller may ask for afterwards first rejoins a split or misspelt token and drops the remaining stray glyphs, then places tokens, and its result passes this gate.
+**Source**: FR-DOC-05, FR-QA-01, FR-QA-04, EC-INLINE-2 (tag integrity is a hard gate, pre-QA), ADR-0031 (`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §9, `docs/README.md#retired-specification-ids`. In plain words: the model may rewrite every word and may move the formatting around the sentence, because word order differs between languages — but it may not lose, invent or duplicate a piece of formatting, and it may not turn a piece of formatting inside out. A swapped pair — `⟦g1⟧OLD⟦g0⟧` for `⟦g0⟧old⟦g1⟧` — passed the old count-only check and produced a closing tag before its opening one; EPUB silently "repaired" it, FB2 refused it at write time, and the export failed at the very end with no segment named. Checking order here flags that one segment instead. Two more shapes passed the count and the order and still damaged the book: a pair emptied of its words — `⟦g0⟧⟦g1⟧OLD` for `⟦g0⟧old⟦g1⟧` — keeps the tokens and loses the emphasis on the word, so a pair that held text must still hold text; and a line break moved across a pair's edge changes where the written paragraph splits into runs, so the re-opened book has a different number of segments and the whole export fails at its final check. A pair stretched over every word — `⟦g0⟧«Понад усе», — сказав він.⟦g1⟧` for the drop cap `⟦g0⟧“A⟦g1⟧bove all,” he said.` — kept count, order and text, yet a tree reader makes the outermost element owning text of its own the segment's block, so the written paragraph re-opened as a segment of that `<span>` with no markup left, and its drop-cap style covered the whole paragraph; a target must therefore keep text outside its pairs when the source did. An image may still move freely, and a line break may move within its own pair, because that is an ordinary word-order change. This is the one check no confidence score and no judge verdict can outvote, and it runs before any of them. It reports; it never fixes. A small model on the fixture book returned `⟦g0⟧Інститут ⟦g1⟧Мерідіанського Зондування⟧ відправив…` for `The ⟦g0⟧Meridian Survey Institute⟦g1⟧ sent…`: count, order, text in the pair and text outside all held, so the reply was accepted, the stray `⟧` reached the written book as text and the bold moved onto one word; only the export's re-open caught it. Any bracket glyph outside a whole token is therefore refused, and a pair that wrapped a phrase must still wrap a comparable share of the sentence. The deterministic repair a caller may ask for afterwards first rejoins a split or misspelt token and drops the remaining stray glyphs, then places tokens, and its result passes this gate.
 
 #### Scenario: A stray bracket glyph fails the gate
 
@@ -2668,11 +2564,8 @@ tokens omitted rather than dropping them silently.
 
 The failure SHALL NOT include the segment's source text, the target text, or any file path.
 
-Source: FR-DOC-05 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`),
-`02_Architecture/05_PIPELINE_ENGINE.md#tiered-loop` (the one repair names the expected multiset, "restore exactly:
-…"), `02_Architecture/09_ERROR_HANDLING.md#safe-details-allowlist`,
-`03_NonFunctional/03_PRIVACY_AND_OFFLINE.md#offline-invariant`.
-In plain words: the repair tier that comes later has to tell the model exactly which tokens to put back, and it can
+Source: FR-DOC-05 (the one repair names the expected multiset, "restore exactly:
+…"), `docs/README.md#retired-specification-ids`. In plain words: the repair tier that comes later has to tell the model exactly which tokens to put back, and it can
 only do that if the failure carries all of them — a truncated list produces a repair prompt that asks for part of
 the formatting and silently drops the rest, which is worse than asking for none. **That argument holds for the
 expected side and not for the observed one**, and the asymmetry is the point: the expected multiset is the system's
@@ -2727,10 +2620,8 @@ model wrote it, subject to the composition rules below.
 The system SHALL NOT read a placeholder token that appears inside a restored fragment as a token to be substituted
 again.
 
-Source: FR-DOC-04, FR-DOC-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`),
-`02_Architecture/03_DOCUMENT_MODEL.md#unmask-and-validate` (step 1), `#reassembly`, ADR-0025
-(`docs/spec_baseline/adr/ADR-0025-reassembly-replaces-run-inner-content.md`).
-In plain words: restoring is a substitution, not a re-derivation — the fragment that comes back is byte-for-byte the
+Source: FR-DOC-04, FR-DOC-03 (step 1), ADR-0025
+(`docs/architecture/decisions.md#adr-0025--write-back-replaces-a-runs-inner-content`), `docs/README.md#retired-specification-ids`. In plain words: restoring is a substitution, not a re-derivation — the fragment that comes back is byte-for-byte the
 fragment that went in, which is the only way an anchor's id, a link's href, or a font-dependent `<span>`'s class
 survives translation. The single-pass clause matters because a code span may legitimately contain the literal text
 `⟦g0⟧`; substituting into the output of a substitution would expand it a second time and destroy the book's own
@@ -2776,7 +2667,7 @@ restorable and the book exportable. A C1 control, which XML 1.0 permits, SHALL N
 This escaping SHALL apply only when a target is restored, and SHALL NOT apply to target text supplied directly for
 reassembly.
 
-**Source**: FR-DOC-04, FR-DOC-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `02_Architecture/03_DOCUMENT_MODEL.md#unmask-and-validate`, `#xml-round-trip-config`, ADR-0031 (`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`), ADR-0025 (`docs/spec_baseline/adr/ADR-0025-reassembly-replaces-run-inner-content.md`). In plain words: after masking, every piece of markup in a translated segment came from a fragment the parser itself recorded — so nothing the model wrote needs to be markup, and nothing it wrote should be parsed as markup. A model that writes "x < y" or "Tom & Jerry" is writing ordinary prose, and the book should say so rather than refusing the write. The last clause draws the boundary: reassembly still accepts inline markup written straight into a target, because that is how a reviewer's manual edit and the corpus harness both work, and escaping there would turn a restored `<em>` into the literal text `&lt;em&gt;` — the exact defect ADR-0025 exists to remove.
+**Source**: FR-DOC-04, FR-DOC-03, ADR-0031 (`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), ADR-0025 (`docs/architecture/decisions.md#adr-0025--write-back-replaces-a-runs-inner-content`), `docs/README.md#retired-specification-ids`. In plain words: after masking, every piece of markup in a translated segment came from a fragment the parser itself recorded — so nothing the model wrote needs to be markup, and nothing it wrote should be parsed as markup. A model that writes "x < y" or "Tom & Jerry" is writing ordinary prose, and the book should say so rather than refusing the write. The last clause draws the boundary: reassembly still accepts inline markup written straight into a target, because that is how a reviewer's manual edit and the corpus harness both work, and escaping there would turn a restored `<em>` into the literal text `&lt;em&gt;` — the exact defect ADR-0025 exists to remove.
 
 The refusal clause is the one case where "treat it as character data" has nothing to treat: a character outside
 XML's own `Char` production is not character data in that format at any spelling, escaped or not. Leaving it
@@ -2843,12 +2734,8 @@ text* states.
 WHEN a restored fragment carries an entity reference the source document declared, the system SHALL parse it with
 that declaration in scope so the reference survives, and SHALL NOT resolve any entity declared outside the document.
 
-Source: FR-DOC-FB2-1 (`01_Product/03_DOCUMENT_FORMATS.md#fb2`), FR-DOC-02
-(`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`),
-`02_Architecture/03_DOCUMENT_MODEL.md#xml-round-trip-config`,
-`03_NonFunctional/03_PRIVACY_AND_OFFLINE.md#offline-invariant`, ADR-0031
-(`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`).
-In plain words: an entity reference is masked atomically, so its fragment is the reference itself — and a fragment
+Source: FR-DOC-FB2-1, FR-DOC-02, ADR-0031
+(`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/README.md#retired-specification-ids`. In plain words: an entity reference is masked atomically, so its fragment is the reference itself — and a fragment
 is re-parsed on its own, outside the document that declared it. Without the declaration in scope that parse fails
 with "the entity was referenced, but not declared", which would make every FB2 segment containing a non-breaking
 space impossible to write back; the surveyed corpus carries 10,377 of them. Carrying the source's own internal
@@ -2892,10 +2779,8 @@ translatable. Any other inline construct SHALL be masked as a single atomic toke
 A hard line break SHALL be masked as a single atomic token whose fragment is the trailing whitespace or backslash
 that spells it, taken from the end of the preceding text run.
 
-Source: FR-DOC-MD-1, FR-DOC-MD-2, FR-DOC-MD-4 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), FR-DOC-04,
-FR-DOC-10 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), EC-MD-1
-(`01_Product/03_DOCUMENT_FORMATS.md#markdown-edge-cases`), DD-49
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-49-code-and-technical-content-preservation`).
+Source: FR-DOC-MD-1, FR-DOC-MD-2, FR-DOC-MD-4, FR-DOC-04,
+FR-DOC-10, EC-MD-1, DD-49, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`.
 
 #### Scenario: An unchecked task marker stays protected while its label translates
 
@@ -3009,7 +2894,7 @@ WHERE the segment's content is inline content owned by a block marker the skelet
 cell — the system SHALL NOT neutralise a block construct type that the structure comparison disregards for that
 kind, since neutralising it spends a visible character on a difference the comparison is about to ignore.
 
-**Source**: FR-DOC-MD-4 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), FR-DOC-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), ADR-0031 (`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`). In plain words: this is the same rule that turns a model's stray `<` into `&lt;` for EPUB, applied to the format whose markup is punctuation rather than tags. A translation containing `5 * 3`, a footnote marker, or an asterisked aside is ordinary prose, and the book should print it rather than gain emphasis the author never wrote. The block-level half is not an afterthought: a translated sentence beginning `1985.` becomes an ordered list, `- як казав автор` a bullet list, and `# Це не заголовок` a heading, and every one of those would otherwise fail a chunk over a character the frozen spec never protected. A frontmatter value and an image description are not Markdown content and are not escaped this way (see *Restore an image's alternative text and a frontmatter value as plain text*).
+**Source**: FR-DOC-MD-4, FR-DOC-04, ADR-0031 (`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/README.md#retired-specification-ids`. In plain words: this is the same rule that turns a model's stray `<` into `&lt;` for EPUB, applied to the format whose markup is punctuation rather than tags. A translation containing `5 * 3`, a footnote marker, or an asterisked aside is ordinary prose, and the book should print it rather than gain emphasis the author never wrote. The block-level half is not an afterthought: a translated sentence beginning `1985.` becomes an ordered list, `- як казав автор` a bullet list, and `# Це не заголовок` a heading, and every one of those would otherwise fail a chunk over a character the frozen spec never protected. A frontmatter value and an image description are not Markdown content and are not escaped this way (see *Restore an image's alternative text and a frontmatter value as plain text*).
 
 **"SHALL NOT fail" has three exceptions, not two, and the third is this bound.** Each round of neutralisation
 re-parses the candidate and acts on one construct, so the round limit is in practice a cap on how many
@@ -3110,7 +2995,7 @@ IF the two multisets differ, either paired-content or task-marker condition fail
 above holds, THEN the system SHALL return a failed result carrying `ErrorCode.validation`, and SHALL NOT attempt a
 repair inside `:document`.
 
-**Source**: FR-DOC-MD-4 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), FR-DOC-05 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), EC-MD-1 (`01_Product/03_DOCUMENT_FORMATS.md#markdown-edge-cases`), DD-43 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`), ADR-0031 (`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`). In plain words: a restored Markdown segment is spliced straight into the file, so a translation that changes its structure — a link whose label came loose, a task marker moved after its label, a second block inside a heading — would change the book the next parser sees. Comparing the kinds of construct on both sides catches that and fails the one segment instead of the book. The check is for body segments only: a frontmatter value and an image description are not Markdown content and are restored as plain text.
+**Source**: FR-DOC-MD-4, FR-DOC-05, EC-MD-1, DD-43, ADR-0031 (`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a restored Markdown segment is spliced straight into the file, so a translation that changes its structure — a link whose label came loose, a task marker moved after its label, a second block inside a heading — would change the book the next parser sees. Comparing the kinds of construct on both sides catches that and fails the one segment instead of the book. The check is for body segments only: a frontmatter value and an image description are not Markdown content and are restored as plain text.
 
 #### Scenario: Link delimiters cannot be detached from their label
 
@@ -3182,10 +3067,7 @@ repair inside `:document`.
 WHEN the same file is parsed twice, the system SHALL produce, for every segment, the same masked form and the same
 placeholder map in the same order.
 
-Source: FR-IMPORT-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`),
-`02_Architecture/03_DOCUMENT_MODEL.md#inline-masking` (first-appearance order), DD-43
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`).
-In plain words: resume, translation-memory lookup and change detection all assume a second parse of an unchanged
+Source: FR-IMPORT-08 (first-appearance order), DD-43, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: resume, translation-memory lookup and change detection all assume a second parse of an unchanged
 book agrees with the first. A masker whose numbering depended on iteration order over a hash map would break all
 three, intermittently, in a way no single test run would show.
 
@@ -3199,10 +3081,7 @@ three, intermittently, in a way no single test run would show.
 WHEN a segment's masked form is supplied back as its own target, the system SHALL produce restored content that is
 equal to the segment's source content for TXT and Markdown, and canonical-equal to it for EPUB and FB2.
 
-Source: FR-DOC-04, FR-DOC-09 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-43
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`),
-`02_Architecture/03_DOCUMENT_MODEL.md#unmask-and-validate`.
-In plain words: mask-then-restore with no translation in between must be a no-op, or masking is losing something no
+Source: FR-DOC-04, FR-DOC-09, DD-43, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: mask-then-restore with no translation in between must be a no-op, or masking is losing something no
 other test would catch. Equal rather than canonical-equal for the two buffer formats, because their restored text is
 spliced back into the file as bytes and has nothing to normalize; canonical-equal for the two tree formats, because
 decoding a character reference and re-escaping it may legitimately choose a different spelling for the same
@@ -3235,10 +3114,7 @@ character — the same allowance the golden round trip already makes.
 WHEN a document is reassembled and no segment carries target text, the system SHALL produce an output that is
 canonical-equal to the source for EPUB, FB2 and Markdown, and byte-for-byte identical for TXT.
 
-Source: FR-DOC-09, FR-EXPORT-02 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`, `#fr-export`), DD-43
-(`00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`),
-`02_Architecture/03_DOCUMENT_MODEL.md#reassembly`.
-In plain words: masking adds a second view of a segment and must not touch the first. The four golden round-trip
+Source: FR-DOC-09, FR-EXPORT-02, DD-43, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: masking adds a second view of a segment and must not touch the first. The four golden round-trip
 tests are the whole fidelity guarantee of this project, and a change that quietly moved one of them would be trading
 proven behaviour for unproven behaviour. Stated as its own requirement so that it is checked deliberately rather
 than assumed because the goldens happen to be green.
@@ -3269,9 +3145,7 @@ WHEN a caller releases an opened book, the system SHALL drop what it holds in me
 book was open. WHEN the same book is released again, the system SHALL report that it was not open. IF a released book
 is written, THEN the system SHALL fail with `ErrorCode.internal` and create no file.
 
-**Source:** `docs/spec_baseline/implementation_plan/CHANGE_BACKLOG.md#decision-debt` (finding D3),
-`02_Architecture/03_DOCUMENT_MODEL.md#data-model`.
-In plain words: an opened EPUB holds every unzipped entry and a parsed tree per chapter until something lets it go.
+**Source:** (finding D3), `docs/README.md#retired-specification-ids`. In plain words: an opened EPUB holds every unzipped entry and a parsed tree per chapter until something lets it go.
 Without a release, every translated book would stay in memory until the app quits.
 
 #### Scenario: Releasing a book twice
@@ -3290,7 +3164,7 @@ WHEN a TXT paragraph is masked and it has at least two lines of which either two
 a dash or `1.`/`1)`) or none is longer than 60 characters, the system SHALL put a line-break token that stands for
 nothing before each line end inside it, so a target that merges the lines fails the placeholder gate.
 
-**Source**: FR-DOC-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`. In plain words: in the gemma4:e4b run on the earth-gravity fixture, the TXT lists and one stanza came back as one line each and were accepted, because nothing marked where a line ended; and a Markdown stanza whose model wrote a space after a hard-break token restored as `землю,\ він`, failed the structure check and stayed in English. A merged reply now gets its line end put back by position (the restore-missing repair) or a repair note saying the token ends a line; a space next to the token is simply put back as the line end it was.
+**Source**: FR-DOC-05, `docs/README.md#retired-specification-ids`. In plain words: in the gemma4:e4b run on the earth-gravity fixture, the TXT lists and one stanza came back as one line each and were accepted, because nothing marked where a line ended; and a Markdown stanza whose model wrote a space after a hard-break token restored as `землю,\ він`, failed the structure check and stayed in English. A merged reply now gets its line end put back by position (the restore-missing repair) or a repair note saying the token ends a line; a space next to the token is simply put back as the line end it was.
 
 #### Scenario: A TXT list keeps one item per line
 
@@ -3306,7 +3180,7 @@ WHEN a TXT paragraph has at least one line longer than 60 characters and fewer t
 marker, the system SHALL treat it as prose wrapped at a column and SHALL put no line-break token that stands for nothing
 in its masked form.
 
-**Source**: FR-DOC-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`. In plain words: a paragraph hard-wrapped at a column is one sentence flow, and a model must be free to re-wrap it.
+**Source**: FR-DOC-05, `docs/README.md#retired-specification-ids`. In plain words: a paragraph hard-wrapped at a column is one sentence flow, and a model must be free to re-wrap it.
 
 #### Scenario: Wrapped prose carries no line-break token
 
@@ -3318,7 +3192,7 @@ in its masked form.
 Export verification SHALL ignore a placeholder that stands for nothing, since whether a paragraph carries one depends
 on its line lengths, which a translation changes.
 
-**Source**: FR-DOC-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`. In plain words: a translation changes line lengths, so a paragraph may legitimately gain or lose a line-break token that stands for nothing, and that must not fail the export check.
+**Source**: FR-DOC-05, `docs/README.md#retired-specification-ids`. In plain words: a translation changes line lengths, so a paragraph may legitimately gain or lose a line-break token that stands for nothing, and that must not fail the export check.
 
 #### Scenario: A line-break token that stands for nothing does not fail the check
 
@@ -3332,7 +3206,7 @@ WHEN a target is restored, the system SHALL first replace the whitespace on both
 the masked form has next to a line end with the masked form's own whitespace there, leaving the token where the target
 put it — for Markdown and TXT alike.
 
-**Source**: FR-DOC-05 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`. In plain words: a model that writes a space after a hard-break token would otherwise restore as a stray backslash and a space; the space is simply put back as the line end it was.
+**Source**: FR-DOC-05, `docs/README.md#retired-specification-ids`. In plain words: a model that writes a space after a hard-break token would otherwise restore as a stray backslash and a space; the space is simply put back as the line end it was.
 
 #### Scenario: A Markdown stanza with a space after its hard break
 
@@ -3346,7 +3220,7 @@ WHEN a caller asks the document port to repair a target the placeholder gate ref
 repaired target that passes that gate, or `ErrorCode.validation` when none does, without calling a model and without
 changing any word of the target. Two modes SHALL exist: restore missing and re-place all.
 
-**Source**: FR-DOC-05, FR-QA-01 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`, `#fr-qa`), EC-INLINE-2 (`01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`), ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: a small model that translated every word but dropped one token of a pair should not lose its translation. The two real paragraphs that reached an export broken — a drop cap and an italic phrase before a closing quote — each lost exactly one token; putting it back where the source had it is a deterministic step any person could take by hand. The repaired target still has to pass the whole gate, so the repair can never let through what the gate refuses, and the caller records that the markup was put back so a person can check it. A token the text never had is different: a small model writes one in place of a name (`і ⟦g1⟧ ніколи` for `and Vance never`), and dropping it silently deleted that name in the gemma4:e4b run on the earth-gravity fixture, so only a token glued to a word may go.
+**Source**: FR-DOC-05, FR-QA-01, EC-INLINE-2, ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: a small model that translated every word but dropped one token of a pair should not lose its translation. The two real paragraphs that reached an export broken — a drop cap and an italic phrase before a closing quote — each lost exactly one token; putting it back where the source had it is a deterministic step any person could take by hand. The repaired target still has to pass the whole gate, so the repair can never let through what the gate refuses, and the caller records that the markup was put back so a person can check it. A token the text never had is different: a small model writes one in place of a name (`і ⟦g1⟧ ніколи` for `and Vance never`), and dropping it silently deleted that name in the gemma4:e4b run on the earth-gravity fixture, so only a token glued to a word may go.
 
 #### Scenario: Nothing to wrap is not repaired
 
@@ -3359,7 +3233,7 @@ In restore-missing mode the system SHALL keep every token the target placed, dro
 fewer times, drop a token the masked form never holds only when a letter or digit touches it (it is glued to a word,
 which stays), and put each missing token back at the position the placement rule gives.
 
-**Source**: FR-DOC-05, FR-QA-01 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`, `#fr-qa`), EC-INLINE-2 (`01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`), ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: a model that dropped one token of a pair loses nothing else, and a token glued to a word is noise that can go while the word stays.
+**Source**: FR-DOC-05, FR-QA-01, EC-INLINE-2, ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: a model that dropped one token of a pair loses nothing else, and a token glued to a word is noise that can go while the word stays.
 
 #### Scenario: An invented token glued to a word is dropped
 
@@ -3378,7 +3252,7 @@ The system SHALL put a missing token at the position of the target most like the
 same kind of boundary (a word's start, a word's end, after a closing quote) nearest the source position scaled to the
 target's length, and inside a word only where the source's token sat inside a word, at the same letter.
 
-**Source**: FR-DOC-05, FR-QA-01 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`, `#fr-qa`), EC-INLINE-2 (`01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`), ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: the two real paragraphs that reached an export broken — a drop cap and an italic phrase before a closing quote — each lost exactly one token; putting it back where the source had it is a deterministic step any person could take by hand.
+**Source**: FR-DOC-05, FR-QA-01, EC-INLINE-2, ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: the two real paragraphs that reached an export broken — a drop cap and an italic phrase before a closing quote — each lost exactly one token; putting it back where the source had it is a deterministic step any person could take by hand.
 
 #### Scenario: A drop cap's lost closing token goes back after the first letter
 
@@ -3397,7 +3271,7 @@ target's length, and inside a word only where the source's token sat inside a wo
 In re-place-all mode the system SHALL strip every token of the target and place all of them again, in the masked
 form's order, by the placement rule.
 
-**Source**: FR-DOC-05, FR-QA-01 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`, `#fr-qa`), EC-INLINE-2 (`01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`), ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: when a pair is swapped or tangled, starting the tokens over in the source's order is safer than patching.
+**Source**: FR-DOC-05, FR-QA-01, EC-INLINE-2, ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: when a pair is swapped or tangled, starting the tokens over in the source's order is safer than patching.
 
 #### Scenario: A swapped pair is placed again
 
@@ -3411,7 +3285,7 @@ IF a token the masked form never holds stands where a word would — between two
 punctuation — THEN neither repair mode SHALL drop it, and the repair SHALL answer `ErrorCode.validation`, so the
 reply goes to the model repair instead of losing the word the token replaced.
 
-**Source**: FR-DOC-05, FR-QA-01 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`, `#fr-qa`), EC-INLINE-2 (`01_Product/03_DOCUMENT_FORMATS.md#inline-masking-rules`), ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: a small model writes a token in place of a name (`і ⟦g1⟧ ніколи` for `and Vance never`), and dropping it silently deleted that name in the gemma4:e4b run on the earth-gravity fixture, so only a token glued to a word may go.
+**Source**: FR-DOC-05, FR-QA-01, EC-INLINE-2, ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: a small model writes a token in place of a name (`і ⟦g1⟧ ніколи` for `and Vance never`), and dropping it silently deleted that name in the gemma4:e4b run on the earth-gravity fixture, so only a token glued to a word may go.
 
 #### Scenario: An invented token standing for a word is not dropped
 
@@ -3423,7 +3297,7 @@ reply goes to the model repair instead of losing the word the token replaced.
 The placeholder gate itself SHALL stay a check that reports and never repairs; the repair is a separate operation the
 caller chooses to call.
 
-**Source**: FR-DOC-05, FR-QA-01 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`, `#fr-qa`), ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: the gate is the one check no confidence score can outvote, so it reports and never fixes; fixing is a separate step whose result must pass the gate again.
+**Source**: FR-DOC-05, FR-QA-01, ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: the gate is the one check no confidence score can outvote, so it reports and never fixes; fixing is a separate step whose result must pass the gate again.
 
 #### Scenario: The gate refuses and leaves the target as it was
 
@@ -3436,7 +3310,7 @@ The import screen SHALL, once a book is open, present the book's structure as a 
 navigation, each node carrying a count pill of the translatable segments that fall under it, and SHALL report the
 book's total segment count.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`. In plain words: this is where a person checks the application understood their book before spending hours on it — an EPUB that opened with three segments instead of five thousand is visible here in a second. Now that the book's own table of contents, section titles and headings are read, the screen can show chapters by name and nested the way the book nests them, instead of a flat list of file paths. The auxiliary text is left out of the tree because it is not part of the reading order; counting it would make the chapter numbers not add up to what a reader sees. The tree stays read-only because nothing downstream reads a translate-or-preserve choice.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: this is where a person checks the application understood their book before spending hours on it — an EPUB that opened with three segments instead of five thousand is visible here in a second. Now that the book's own table of contents, section titles and headings are read, the screen can show chapters by name and nested the way the book nests them, instead of a flat list of file paths. The auxiliary text is left out of the tree because it is not part of the reading order; counting it would make the chapter numbers not add up to what a reader sees. The tree stays read-only because nothing downstream reads a translate-or-preserve choice.
 
 #### Scenario: Chapters are listed by their navigation titles
 
@@ -3461,7 +3335,7 @@ book's total segment count.
 The structure tree SHALL show only the book's reading-order content: the auxiliary text (metadata, navigation labels,
 page titles, alternative text, frontmatter values) SHALL NOT appear as a node and SHALL NOT be counted in the total.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`. In plain words: the auxiliary text is left out of the tree because it is not part of the reading order; counting it would make the chapter numbers not add up to what a reader sees.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: the auxiliary text is left out of the tree because it is not part of the reading order; counting it would make the chapter numbers not add up to what a reader sees.
 
 #### Scenario: Auxiliary text is not a node
 
@@ -3473,7 +3347,7 @@ page titles, alternative text, frontmatter values) SHALL NOT appear as a node an
 
 A structure node that has no title SHALL be shown as `Untitled`.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`. In plain words: text before a book's first heading still has to be a node a person can see, so it gets a plain name instead of an empty one.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: text before a book's first heading still has to be a node a person can see, so it gets a plain name instead of an empty one.
 
 #### Scenario: A node without a title reads Untitled
 
@@ -3485,7 +3359,7 @@ A structure node that has no title SHALL be shown as `Untitled`.
 The structure tree SHALL be read-only: it SHALL NOT offer to include or exclude a unit, nor to change anything about
 the book. The import screen's own `Continue` is the only way on; the structure has no step of its own since 15i.U3.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`. In plain words: the tree stays read-only because nothing downstream reads a translate-or-preserve choice.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: the tree stays read-only because nothing downstream reads a translate-or-preserve choice.
 
 #### Scenario: Nothing in the tree can be changed
 
@@ -3497,7 +3371,7 @@ the book. The import screen's own `Continue` is the only way on; the structure h
 WHEN a book is opened, the system SHALL always produce its auxiliary text as segments of its auxiliary unit,
 whatever the Book Brief's "Also translate" switches say.
 
-**Source**: FR-DOC-11, FR-DOC-10 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), FR-DOC-EPUB-8 (`01_Product/03_DOCUMENT_FORMATS.md#epub`), FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), DD-47 as amended by this change to list descriptions under the metadata switch (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`, ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §8. In plain words: a translated book whose table of contents, page titles, shelf title, description and image descriptions are still in the source language reads as half-translated. These texts are always read into segments, and the brief's switches decide later whether the run translates them — so opening the same file always gives the same segments, whatever the brief says. A description is metadata and follows the metadata switch; a page title follows the navigation switch; the switches themselves belong to `translation-pipeline`. An NCX label that reads exactly like a navigation-document label is not a second segment: translating the same words twice wastes a model call and lets a reviewer's edit reach only one of them. A navigation document that is also in the spine is body text already, so its links are not read a second time. An FB2 author is read from the parts of a name only, because the other fields are identifiers and addresses; the source-book information and the file's history describe another book and another file, so neither is text to translate. Frontmatter keys are field names a program reads, so they are never text.
+**Source**: FR-DOC-11, FR-DOC-10, FR-DOC-EPUB-8, FR-DOC-MD-3, DD-47 as amended by this change to list descriptions under the metadata switch, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §8, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a translated book whose table of contents, page titles, shelf title, description and image descriptions are still in the source language reads as half-translated. These texts are always read into segments, and the brief's switches decide later whether the run translates them — so opening the same file always gives the same segments, whatever the brief says. A description is metadata and follows the metadata switch; a page title follows the navigation switch; the switches themselves belong to `translation-pipeline`. An NCX label that reads exactly like a navigation-document label is not a second segment: translating the same words twice wastes a model call and lets a reviewer's edit reach only one of them. A navigation document that is also in the spine is body text already, so its links are not read a second time. An FB2 author is read from the parts of a name only, because the other fields are identifiers and addresses; the source-book information and the file's history describe another book and another file, so neither is text to translate. Frontmatter keys are field names a program reads, so they are never text.
 
 #### Scenario: The switches do not change what is produced
 
@@ -3509,7 +3383,7 @@ whatever the Book Brief's "Also translate" switches say.
 From an EPUB the system SHALL produce auxiliary segments for the package's first `dc:title` (kind `METADATA_TITLE`),
 each `dc:creator` (`METADATA_AUTHOR`) and each `dc:description` (`METADATA_DESCRIPTION`).
 
-**Source**: FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-47 as amended by this change to list descriptions under the metadata switch (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`. In plain words: the shelf title, the author and the description are what a library shows; a description is metadata and follows the metadata switch.
+**Source**: FR-DOC-11, DD-47 as amended by this change to list descriptions under the metadata switch, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the shelf title, the author and the description are what a library shows; a description is metadata and follows the metadata switch.
 
 #### Scenario: EPUB metadata is collected
 
@@ -3523,7 +3397,7 @@ is not in the spine (`NAV_LABEL`), the text of each NCX `navLabel` whose source 
 navigation-label segment (`NAV_LABEL`), the `<head><title>` of each spine content document (`TITLE`), and the `alt`
 value of each image (`ALT`).
 
-**Source**: FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), FR-DOC-EPUB-8 (`01_Product/03_DOCUMENT_FORMATS.md#epub`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: a translated book whose table of contents, page titles and image descriptions are still in the source language reads as half-translated. An NCX label that reads exactly like a navigation-document label is not a second segment, and a navigation document that is also in the spine is body text already, so its links are not read a second time.
+**Source**: FR-DOC-11, FR-DOC-EPUB-8, DD-47, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a translated book whose table of contents, page titles and image descriptions are still in the source language reads as half-translated. An NCX label that reads exactly like a navigation-document label is not a second segment, and a navigation document that is also in the spine is body text already, so its links are not read a second time.
 
 #### Scenario: EPUB auxiliary text is collected
 
@@ -3551,7 +3425,7 @@ From an FB2 the system SHALL produce auxiliary segments for the title informatio
 each `author` (`METADATA_AUTHOR`), built from its `first-name`, `middle-name`, `last-name` and `nickname` only, one
 placeholder pair around each part, and each paragraph of its `annotation` (`METADATA_DESCRIPTION`).
 
-**Source**: FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`, DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`). In plain words: an FB2 author is read from the parts of a name only, because the other fields are identifiers and addresses.
+**Source**: FR-DOC-11, DD-47, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: an FB2 author is read from the parts of a name only, because the other fields are identifiers and addresses.
 
 #### Scenario: FB2 auxiliary text is collected
 
@@ -3572,7 +3446,7 @@ From a Markdown file the system SHALL produce auxiliary segments for each frontm
 (`FRONTMATTER_VALUE`), as *Segment only the text values of Markdown frontmatter, never its keys* defines it, and for the
 alternative text of each image (`ALT`); from a plain-text file it SHALL produce none.
 
-**Source**: FR-DOC-10, FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: a Markdown book's title lives in its frontmatter and its image descriptions in the text; a plain-text file has neither.
+**Source**: FR-DOC-10, FR-DOC-11, FR-DOC-MD-3, DD-47, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a Markdown book's title lives in its frontmatter and its image descriptions in the text; a plain-text file has neither.
 
 #### Scenario: Only a frontmatter text value is a segment
 
@@ -3597,7 +3471,7 @@ The system SHALL NOT produce a segment for a Markdown frontmatter key, for an FB
 `home-page`, or for anything inside the FB2 `src-title-info` or `history`, and SHALL produce no auxiliary segment for
 an empty value.
 
-**Source**: FR-DOC-11, FR-DOC-10 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`). In plain words: the source-book information and the file's history describe another book and another file, identifiers and addresses are not prose, and frontmatter keys are field names a program reads, so none of them is text to translate.
+**Source**: FR-DOC-11, FR-DOC-10, FR-DOC-MD-3, DD-47, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the source-book information and the file's history describe another book and another file, identifiers and addresses are not prose, and frontmatter keys are field names a program reads, so none of them is text to translate.
 
 #### Scenario: FB2 source-book information and history are not read
 
@@ -3617,7 +3491,7 @@ exact slot its segment was read from — the metadata element, the name parts of
 text, the NCX label, the page title, the image's `alt` value, the frontmatter value — and SHALL leave every auxiliary
 slot without target text as it was.
 
-**Source**: FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`, ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: producing the segments is half the job; the translated title must land in the title, and the translated image description must land on that image. An image inside a paragraph travels as a protected token with the paragraph, so the rule is stated for that case explicitly — otherwise restoring the paragraph could put the untranslated description back, or a paragraph still waiting for its translation could keep the old description. Two identical images in one paragraph cannot be told apart by their markup, so they are matched by order. An FB2 author is written back part by part, so the first name stays a first name and the author's id and address are untouched. A Markdown description sits between brackets, so a bracket or backslash in the translation is escaped to keep the image an image.
+**Source**: FR-DOC-11, DD-47, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: producing the segments is half the job; the translated title must land in the title, and the translated image description must land on that image. An image inside a paragraph travels as a protected token with the paragraph, so the rule is stated for that case explicitly — otherwise restoring the paragraph could put the untranslated description back, or a paragraph still waiting for its translation could keep the old description. Two identical images in one paragraph cannot be told apart by their markup, so they are matched by order. An FB2 author is written back part by part, so the first name stays a first name and the author's id and address are untouched. A Markdown description sits between brackets, so a bracket or backslash in the translation is escaped to keep the image an image.
 
 #### Scenario: A translated title lands in the metadata
 
@@ -3642,7 +3516,7 @@ translated alternative text whether or not the body segment was translated. WHER
 images with identical markup, the k-th such image in the written translation SHALL carry the k-th image's alternative
 text.
 
-**Source**: FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: an image inside a paragraph travels as a protected token with the paragraph, so restoring the paragraph could put the untranslated description back, or a paragraph still waiting for its translation could keep the old description; two identical images cannot be told apart by their markup, so they are matched by order.
+**Source**: FR-DOC-11, DD-47, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: an image inside a paragraph travels as a protected token with the paragraph, so restoring the paragraph could put the untranslated description back, or a paragraph still waiting for its translation could keep the old description; two identical images cannot be told apart by their markup, so they are matched by order.
 
 #### Scenario: An image inside a translated paragraph keeps its translated description
 
@@ -3669,7 +3543,7 @@ text.
 WHEN an FB2 author's segment is written, each name part SHALL receive the text its own placeholder pair encloses in
 the translation, and the author's other elements SHALL be written unchanged.
 
-**Source**: FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`. In plain words: an FB2 author is written back part by part, so the first name stays a first name and the author's id and address are untouched.
+**Source**: FR-DOC-11, DD-47, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: an FB2 author is written back part by part, so the first name stays a first name and the author's id and address are untouched.
 
 #### Scenario: An FB2 author's name parts are written in place
 
@@ -3683,7 +3557,7 @@ the translation, and the author's other elements SHALL be written unchanged.
 WHEN a Markdown image's alternative text is written, the system SHALL escape each `\`, `[` and `]` in it with a
 backslash.
 
-**Source**: FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: a Markdown description sits between brackets, so a bracket or backslash in the translation is escaped to keep the image an image.
+**Source**: FR-DOC-11, DD-47, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a Markdown description sits between brackets, so a bracket or backslash in the translation is escaped to keep the image an image.
 
 #### Scenario: A Markdown image description escapes its brackets
 
@@ -3697,7 +3571,7 @@ WHEN an image's alternative-text segment or a Markdown frontmatter-value segment
 its target as plain text — every placeholder substituted back, with no markup escaping, no Markdown escaping and no
 Markdown structure check — so that the writer encodes it exactly once for its slot.
 
-**Source**: FR-DOC-11, FR-DOC-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `02_Architecture/03_DOCUMENT_MODEL.md#unmask-and-validate`, `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`, DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), ADR-0031 (`docs/spec_baseline/adr/ADR-0031-masked-text-is-character-data.md`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: the restore step was built for paragraph content, which it escapes as markup or as Markdown. An image description and a frontmatter value are neither: escaping `&` as markup and then again when the writer puts it into the attribute printed `&amp;amp;` on the image, and escaping a frontmatter value as Markdown left backslashes a YAML reader keeps. So these two kinds come back as plain text and are encoded once, where they are written. A title, an author, a navigation label or a description is written as element text or markup, so it restores exactly as a paragraph does.
+**Source**: FR-DOC-11, FR-DOC-04, DD-47, ADR-0031 (`docs/architecture/decisions.md#adr-0031--masked-text-is-character-data`), ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the restore step was built for paragraph content, which it escapes as markup or as Markdown. An image description and a frontmatter value are neither: escaping `&` as markup and then again when the writer puts it into the attribute printed `&amp;amp;` on the image, and escaping a frontmatter value as Markdown left backslashes a YAML reader keeps. So these two kinds come back as plain text and are encoded once, where they are written. A title, an author, a navigation label or a description is written as element text or markup, so it restores exactly as a paragraph does.
 
 #### Scenario: An ampersand in a description inside a translated paragraph is escaped once
 
@@ -3729,7 +3603,7 @@ Markdown structure check — so that the writer encodes it exactly once for its 
 The system SHALL restore every auxiliary segment other than an image's alternative text and a frontmatter value as a
 body segment of its format is restored.
 
-**Source**: FR-DOC-11, FR-DOC-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `02_Architecture/03_DOCUMENT_MODEL.md#unmask-and-validate`, DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: a title, an author, a navigation label or a description is written as element text or markup, so it restores exactly as a paragraph does.
+**Source**: FR-DOC-11, FR-DOC-04, DD-47, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a title, an author, a navigation label or a description is written as element text or markup, so it restores exactly as a paragraph does.
 
 #### Scenario: A page title is restored as a body text is
 
@@ -3742,7 +3616,7 @@ WHERE an EPUB carries both a navigation document outside the spine and an NCX, a
 identical to the source text of a navigation-label segment SHALL NOT be a segment of its own, and SHALL be written with
 that navigation-label segment's target text.
 
-**Source**: FR-DOC-EPUB-8 (`01_Product/03_DOCUMENT_FORMATS.md#epub`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`. In plain words: many EPUB 3 books ship a legacy NCX next to the navigation document, and different reading systems show one or the other. If the same chapter name were translated two different ways, the table of contents would change depending on the device. Writing both from one segment makes them agree by construction, costs one model call instead of two, and carries a reviewer's edit to both places.
+**Source**: FR-DOC-EPUB-8, DD-47, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: many EPUB 3 books ship a legacy NCX next to the navigation document, and different reading systems show one or the other. If the same chapter name were translated two different ways, the table of contents would change depending on the device. Writing both from one segment makes them agree by construction, costs one model call instead of two, and carries a reviewer's edit to both places.
 
 #### Scenario: One label, one rendering
 
@@ -3751,7 +3625,7 @@ that navigation-label segment's target text.
 - **THEN** the navigation document's entry and the NCX's label for that chapter carry exactly the same target text
 - **AND** the book's auxiliary unit holds one navigation-label segment for `The Storm`, not two
 
-#### Scenario: A reviewer's edit reaches both labels
+#### Scenario: A person's edit reaches both labels
 
 - **WHEN** the navigation-label segment `The Storm` was translated `Буря`, the person saved the edit `Шторм`, and the
   book is exported
@@ -3763,7 +3637,7 @@ WHEN a book is written, the system SHALL change no attribute value except the al
 the language attributes the target-language requirement names; every other attribute — `title`, `href`, `src`, `id`,
 `class`, data attributes — SHALL be written exactly as it was read.
 
-**Source**: FR-DOC-02, FR-DOC-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: attribute values usually carry identifiers, links and file names, and changing one breaks a cross-reference or an image. The exception for alternative text is closed on purpose, so it cannot grow into "translate any attribute that looks like prose".
+**Source**: FR-DOC-02, FR-DOC-03, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/README.md#retired-specification-ids`. In plain words: attribute values usually carry identifiers, links and file names, and changing one breaks a cross-reference or an image. The exception for alternative text is closed on purpose, so it cannot grow into "translate any attribute that looks like prose".
 
 #### Scenario: A title attribute is never translated
 
@@ -3775,7 +3649,7 @@ the language attributes the target-language requirement names; every other attri
 WHERE a Markdown file opens with a `---`-delimited frontmatter block, the system SHALL produce an auxiliary segment for
 a value only when its key is neither `lang` nor `language`, and SHALL produce no segment for any key.
 
-**Source**: FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), EC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown-edge-cases`), FR-DOC-10 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), `02_Architecture/03_DOCUMENT_MODEL.md#metadata-unit`, the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12). In plain words: frontmatter keys are machine-readable field names and translating one breaks whatever reads the file. Values of other types — dates, flags, counts, addresses, lists — are data a site generator or a reader parses: translating `true` as `так` or rewriting a date as prose breaks the file just as surely. `lang` is the book's own language declaration, replaced by the target on export rather than translated. What is left is text a person may want translated, and the Book Brief's "Frontmatter values" switch, off by default, decides whether the run does. Only the start of the file can open a frontmatter block, because `---` elsewhere is an ordinary thematic break, and real documents use it that way.
+**Source**: FR-DOC-MD-3, EC-MD-3, FR-DOC-10, DD-47, the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: frontmatter keys are machine-readable field names and translating one breaks whatever reads the file. Values of other types — dates, flags, counts, addresses, lists — are data a site generator or a reader parses: translating `true` as `так` or rewriting a date as prose breaks the file just as surely. `lang` is the book's own language declaration, replaced by the target on export rather than translated. What is left is text a person may want translated, and the Book Brief's "Frontmatter values" switch, off by default, decides whether the run does. Only the start of the file can open a frontmatter block, because `---` elsewhere is an ordinary thematic break, and real documents use it that way.
 
 #### Scenario: Keys and the language declaration are never segments
 
@@ -3789,7 +3663,7 @@ The system SHALL produce an auxiliary segment for a frontmatter value only when 
 top-level `key: value` line — not on an indented line, not a list item, not a flow collection opening with `[` or `{`,
 not a block scalar opening with `|` or `>`, and not an anchor, alias or tag opening with `&`, `*` or `!`.
 
-**Source**: FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), EC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown-edge-cases`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12). In plain words: lists, collections and block scalars are structure a YAML reader parses, so only a plain one-line value is text.
+**Source**: FR-DOC-MD-3, EC-MD-3, DD-47, the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: lists, collections and block scalars are structure a YAML reader parses, so only a plain one-line value is text.
 
 #### Scenario: Structured values are never segments
 
@@ -3804,7 +3678,7 @@ another type: a null (`~`, `null` in any letter case, or nothing), a boolean (`t
 `off`, `y` or `n`, in any letter case), a number (hexadecimal, octal, `.inf` and `.nan` included), or an ISO date or
 date-time.
 
-**Source**: FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), EC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown-edge-cases`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12). In plain words: translating `true` as `так` or rewriting a date as prose breaks the file just as surely as translating a key.
+**Source**: FR-DOC-MD-3, EC-MD-3, DD-47, the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: translating `true` as `так` or rewriting a date as prose breaks the file just as surely as translating a key.
 
 #### Scenario: Values of another type are never segments
 
@@ -3817,7 +3691,7 @@ The system SHALL produce no auxiliary segment for a frontmatter value that is a 
 `www.…`, `mailto:…`, `name@host.domain`) or that holds no letter once its surrounding quotes, or, when it has none, a
 trailing `# comment`, are set aside.
 
-**Source**: FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), EC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown-edge-cases`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12). In plain words: an address is not prose and a value with no letter has nothing to translate; a trailing comment is not part of the value.
+**Source**: FR-DOC-MD-3, EC-MD-3, DD-47, the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: an address is not prose and a value with no letter has nothing to translate; a trailing comment is not part of the value.
 
 #### Scenario: An address is never a segment
 
@@ -3840,7 +3714,7 @@ The system SHALL carry the frontmatter block through byte-for-byte when no value
 `lang` value that *Declare no language metadata in formats that carry none* replaces. A `---` line that is not at the
 start of the file SHALL NOT be treated as frontmatter.
 
-**Source**: FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), EC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown-edge-cases`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12). In plain words: only the start of the file can open a frontmatter block, because `---` elsewhere is an ordinary thematic break, and real documents use it that way.
+**Source**: FR-DOC-MD-3, EC-MD-3, DD-47, the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: only the start of the file can open a frontmatter block, because `---` elsewhere is an ordinary thematic break, and real documents use it that way.
 
 #### Scenario: A frontmatter block survives byte-for-byte when untranslated
 
@@ -3861,7 +3735,7 @@ start of the file SHALL NOT be treated as frontmatter.
 WHEN a frontmatter value's translation is written, the system SHALL keep the value's original quotes, writing `"` as
 `\"` inside double quotes and `'` as `''` inside single quotes.
 
-**Source**: FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12). In plain words: the translation goes back into YAML, and YAML reads punctuation as structure. Unquoted, `Книга: Частина 1` is a nested mapping to a YAML reader and a book translated as `1984` becomes a number, so such a translation is quoted to stay the text it is. A value that was quoted keeps its quotes, with the quote character escaped the way that style of quote requires.
+**Source**: FR-DOC-MD-3, FR-DOC-11, DD-47, the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the translation goes back into YAML, and YAML reads punctuation as structure. Unquoted, `Книга: Частина 1` is a nested mapping to a YAML reader and a book translated as `1984` becomes a number, so such a translation is quoted to stay the text it is. A value that was quoted keeps its quotes, with the quote character escaped the way that style of quote requires.
 
 #### Scenario: Double quotes are kept and escaped
 
@@ -3879,7 +3753,7 @@ WHERE a frontmatter value had no quotes, the system SHALL wrap its translation i
 or ` #`, begins with one of `-`, `?`, `:`, `,`, `[`, `]`, `{`, `}`, `#`, `&`, `*`, `!`, `|`, `>`, `'`, `"`, `%`, `@` or
 a backtick, or would itself read as a null, a boolean, a number or a date.
 
-**Source**: FR-DOC-MD-3 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-47 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-47-metadata-nav-alt-translation`), the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12). In plain words: unquoted, `Книга: Частина 1` is a nested mapping to a YAML reader and a book translated as `1984` becomes a number, so such a translation is quoted to stay the text it is.
+**Source**: FR-DOC-MD-3, FR-DOC-11, DD-47, the owner's frontmatter decision recorded in `openspec/changes/archive/2026-10-19-complete-translation-workflow/design.md` (D12), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: unquoted, `Книга: Частина 1` is a nested mapping to a YAML reader and a book translated as `1984` becomes a number, so such a translation is quoted to stay the text it is.
 
 #### Scenario: A colon in the translation is quoted
 
@@ -3897,7 +3771,7 @@ The system's per-format golden round-trip tests SHALL show that a book whose aux
 metadata, navigation document, NCX, page titles, alternative text, frontmatter values — and reassembled with zero
 segment edits is still canonical-equal to its source, apart from the intentional target-language metadata.
 
-**Source**: FR-DOC-09 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-43 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`), `01_Product/03_DOCUMENT_FORMATS.md#round-trip-golden-requirement`, `02_Architecture/03_DOCUMENT_MODEL.md#golden-round-trip-test`, ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`). In plain words: reading more slots must not make writing less faithful. The same golden test that proved "we preserve the book" keeps proving it after the navigation document stops being copied byte for byte and starts being parsed and written. For Markdown the intentional language metadata is the frontmatter's `lang` value.
+**Source**: FR-DOC-09, DD-43, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: reading more slots must not make writing less faithful. The same golden test that proved "we preserve the book" keeps proving it after the navigation document stops being copied byte for byte and starts being parsed and written. For Markdown the intentional language metadata is the frontmatter's `lang` value.
 
 #### Scenario: An EPUB with nav, NCX and alt text still round-trips
 
@@ -3917,7 +3791,7 @@ segment edits is still canonical-equal to its source, apart from the intentional
 The system's per-format golden tests SHALL show that when only auxiliary segments receive target text, the written
 book differs from its source only in those slots' values and the intentional target-language metadata.
 
-**Source**: FR-DOC-09, FR-DOC-11 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), ADR-0041 (`docs/spec_baseline/adr/ADR-0041-translatable-attribute-values.md`), `02_Architecture/03_DOCUMENT_MODEL.md#golden-round-trip-test`. In plain words: the zero-edit test proves nothing is broken when nothing is written; this second golden proves that writing the new slots touches those slots and nothing next to them — no neighbouring attribute, no link, no element.
+**Source**: FR-DOC-09, FR-DOC-11, ADR-0041 (`docs/architecture/decisions.md#adr-0041--image-alt-text-is-translatable`), `docs/README.md#retired-specification-ids`. In plain words: the zero-edit test proves nothing is broken when nothing is written; this second golden proves that writing the new slots touches those slots and nothing next to them — no neighbouring attribute, no link, no element.
 
 #### Scenario: Only the edited slots differ
 
@@ -3932,7 +3806,7 @@ WHEN a file is inspected, the system SHALL answer with a verdict of **readable**
 **unsupported**, together with the format and its version where known (`EPUB 2.0`, `EPUB 3.0`, `FB2`, `Markdown`,
 `TXT`) and the language evidence the book's metadata gives.
 
-**Source**: FR-IMPORT-04, FR-IMPORT-05 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-DRM-1 (`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), `02_Architecture/09_ERROR_HANDLING.md#error-code`, ADR-0039 (`docs/spec_baseline/adr/ADR-0039-import-refusal-kind-is-data.md`). In plain words: the import screen has to tell "this book is protected" apart from "this is a PDF", and both used to arrive as the same validation error told apart only by message text. Inspection answers that question as data. The error vocabulary stays at its fixed set, and every caller that opens books — the command line first — sees exactly what it saw before. A zipped FB2 has no encryption manifest, so the zip's own encryption flag is the scheme it names.
+**Source**: FR-IMPORT-04, FR-IMPORT-05, EC-DRM-1, ADR-0039 (`docs/architecture/decisions.md#adr-0039--why-an-import-is-refused-is-data-not-an-error-code`), `docs/README.md#retired-specification-ids`. In plain words: the import screen has to tell "this book is protected" apart from "this is a PDF", and both used to arrive as the same validation error told apart only by message text. Inspection answers that question as data. The error vocabulary stays at its fixed set, and every caller that opens books — the command line first — sees exactly what it saw before. A zipped FB2 has no encryption manifest, so the zip's own encryption flag is the scheme it names.
 
 #### Scenario: A readable EPUB reports its version
 
@@ -3950,7 +3824,7 @@ A DRM-protected verdict SHALL name the encryption scheme where the book's encryp
 example `Adobe ADEPT`), or `ZIP encryption` for a zipped FB2 whose entry is encrypted; an unsupported verdict SHALL
 name the detected file type judged from the file's name and its leading bytes (`PDF`, `DOCX`, `MOBI`, or `Unknown`).
 
-**Source**: FR-IMPORT-04, FR-IMPORT-05 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-DRM-1 (`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), ADR-0039 (`docs/spec_baseline/adr/ADR-0039-import-refusal-kind-is-data.md`). In plain words: a zipped FB2 has no encryption manifest, so the zip's own encryption flag is the scheme it names; a refused file is named by what it is, not just refused.
+**Source**: FR-IMPORT-04, FR-IMPORT-05, EC-DRM-1, ADR-0039 (`docs/architecture/decisions.md#adr-0039--why-an-import-is-refused-is-data-not-an-error-code`), `docs/README.md#retired-specification-ids`. In plain words: a zipped FB2 has no encryption manifest, so the zip's own encryption flag is the scheme it names; a refused file is named by what it is, not just refused.
 
 #### Scenario: An Adobe-protected EPUB is named
 
@@ -3981,7 +3855,7 @@ name the detected file type judged from the file's name and its leading bytes (`
 A refusing verdict SHALL be a normal answer, not a failure. Inspecting SHALL NOT change what opening a book returns: a
 DRM-protected or unsupported file SHALL still fail to open with `ErrorCode.validation`.
 
-**Source**: FR-IMPORT-04, FR-IMPORT-05 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), `02_Architecture/09_ERROR_HANDLING.md#error-code`, ADR-0039 (`docs/spec_baseline/adr/ADR-0039-import-refusal-kind-is-data.md`). In plain words: the error vocabulary stays at its fixed set, and every caller that opens books — the command line first — sees exactly what it saw before.
+**Source**: FR-IMPORT-04, FR-IMPORT-05, ADR-0039 (`docs/architecture/decisions.md#adr-0039--why-an-import-is-refused-is-data-not-an-error-code`), `docs/README.md#retired-specification-ids`. In plain words: the error vocabulary stays at its fixed set, and every caller that opens books — the command line first — sees exactly what it saw before.
 
 #### Scenario: Inspecting is an answer and opening still fails
 
@@ -3993,10 +3867,10 @@ DRM-protected or unsupported file SHALL still fail to open with `ErrorCode.valid
 
 WHEN a book is inspected, the system SHALL report its language evidence: the declared language code as written; that
 code normalized, or none where it names no language the application can name; and, for an EPUB, the language declared
-by more than half of the content documents that declare one on their root element, or none where no language has such
-a majority.
+by more than half of all content documents (those declaring none count against it) on their root element, or none
+where no language has such a majority.
 
-**Source**: FR-IMPORT-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-LANG-1 (`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`). In plain words: this is everything the book says about its own language, weighed without guessing. The import screen turns "mismatch" and "unrecognized" into warnings and the Book Brief turns the evidence into a preselected source. Reading the text itself is deliberately out of scope: it would need a large detection library, and the person can correct the source on the brief.
+**Source**: FR-IMPORT-03, EC-LANG-1, ADR-0037 (`docs/architecture/decisions.md#adr-0037--source-language-from-metadata-only`), `docs/README.md#retired-specification-ids`. In plain words: this is everything the book says about its own language, weighed without guessing. The import screen turns "mismatch" and "unrecognized" into warnings and the Book Brief turns the evidence into a preselected source. Reading the text itself is deliberately out of scope: it would need a large detection library, and the person can correct the source on the brief.
 
 #### Scenario: An FB2 declaration has no content majority
 
@@ -4009,7 +3883,7 @@ The system SHALL give the language evidence the verdict **match** for a recogniz
 majority or a content majority equal to it, and the verdict **mismatch** for a recognized declaration and a content
 majority that differs from it.
 
-**Source**: FR-IMPORT-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-LANG-1 (`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`). In plain words: a match means the book says nothing against its own declaration; a mismatch means the chapters contradict the package.
+**Source**: FR-IMPORT-03, EC-LANG-1, ADR-0037 (`docs/architecture/decisions.md#adr-0037--source-language-from-metadata-only`), `docs/README.md#retired-specification-ids`. In plain words: a match means the book says nothing against its own declaration; a mismatch means the chapters contradict the package.
 
 #### Scenario: Chapters disagreeing with the package is a mismatch
 
@@ -4028,7 +3902,7 @@ The system SHALL give the language evidence the verdict **unrecognized** for a d
 application can name, such as `xx-yy`, whether or not the Book Brief lists the language it does name, and the verdict
 **absent** where there is no declaration.
 
-**Source**: FR-IMPORT-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-LANG-1 (`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`). In plain words: a code nobody can name and a book that says nothing are different cases, and the import screen treats them differently.
+**Source**: FR-IMPORT-03, EC-LANG-1, ADR-0037 (`docs/architecture/decisions.md#adr-0037--source-language-from-metadata-only`), `docs/README.md#retired-specification-ids`. In plain words: a code nobody can name and a book that says nothing are different cases, and the import screen treats them differently.
 
 #### Scenario: An unknown code is unrecognized
 
@@ -4044,7 +3918,7 @@ application can name, such as `xx-yy`, whether or not the Book Brief lists the l
 
 The system SHALL compare declarations after normalization, and SHALL NOT infer a language from the book's text.
 
-**Source**: FR-IMPORT-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-LANG-1 (`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`). In plain words: reading the text itself is deliberately out of scope because it would need a large detection library, and the person can correct the source on the brief.
+**Source**: FR-IMPORT-03, EC-LANG-1, ADR-0037 (`docs/architecture/decisions.md#adr-0037--source-language-from-metadata-only`), `docs/README.md#retired-specification-ids`. In plain words: reading the text itself is deliberately out of scope because it would need a large detection library, and the person can correct the source on the brief.
 
 #### Scenario: A regional spelling of the same language is a match
 
@@ -4063,7 +3937,7 @@ written, of the `xml:lang` or `lang` attribute of the nearest element that enclo
 the document's root element — the segment's own block included — or no language where none of those elements
 declares one.
 
-**Source**: FR-IMPORT-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-FOREIGN-1, EC-FOREIGN-2 (`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`); the quality-gates requirement "Skip the echo and script checks for a marked foreign passage kept by policy" (`openspec/changes/archive/2026-10-19-complete-translation-workflow/specs/quality-gates/spec.md`) is what reads it. In plain words: whether a passage is foreign depends on the language the run translates from, which the person settles on the Book Brief after opening the book — so parsing only records what the book says about each block, and the run makes the comparison. Comparing at parse time against the package's language marked every paragraph of a Ukrainian book whose template said English as foreign. The root element is left out because its declaration describes the whole document, not a passage in it; the import's language evidence already weighs it, and treating it as a passage marking would keep a whole chapter untranslated whenever it disagreed with the brief.
+**Source**: FR-IMPORT-03, EC-FOREIGN-1, EC-FOREIGN-2, ADR-0037 (`docs/architecture/decisions.md#adr-0037--source-language-from-metadata-only`); the quality-gates requirement "Skip the echo and script checks for a marked foreign passage kept by policy" (`openspec/changes/archive/2026-10-19-complete-translation-workflow/specs/quality-gates/spec.md`) is what reads it, `docs/README.md#retired-specification-ids`. In plain words: whether a passage is foreign depends on the language the run translates from, which the person settles on the Book Brief after opening the book — so parsing only records what the book says about each block, and the run makes the comparison. Comparing at parse time against the package's language marked every paragraph of a Ukrainian book whose template said English as foreign. The root element is left out because its declaration describes the whole document, not a passage in it; the import's language evidence already weighs it, and treating it as a passage marking would keep a whole chapter untranslated whenever it disagreed with the brief.
 
 #### Scenario: A block's own declaration is recorded
 
@@ -4091,7 +3965,7 @@ declares one.
 The system SHALL NOT, while parsing, compare a segment's declared language with any other language or mark a segment
 as foreign.
 
-**Source**: FR-IMPORT-03 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), EC-FOREIGN-1, EC-FOREIGN-2 (`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`). In plain words: whether a passage is foreign depends on the language the run translates from, which the person settles on the Book Brief after opening the book, so the run makes the comparison, not the parser.
+**Source**: FR-IMPORT-03, EC-FOREIGN-1, EC-FOREIGN-2, ADR-0037 (`docs/architecture/decisions.md#adr-0037--source-language-from-metadata-only`), `docs/README.md#retired-specification-ids`. In plain words: whether a passage is foreign depends on the language the run translates from, which the person settles on the Book Brief after opening the book, so the run makes the comparison, not the parser.
 
 #### Scenario: Parsing marks no segment as foreign
 
@@ -4104,7 +3978,7 @@ as foreign.
 WHEN an inline element of a segment is masked as a placeholder pair, the system SHALL record on that pair the value,
 as written, of that element's own `xml:lang` or `lang` attribute, or no language where the element carries neither.
 
-**Source**: FR-DOC-04 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), EC-FOREIGN-3 (`01_Product/03_DOCUMENT_FORMATS.md#drm-and-language-detection`), `02_Architecture/03_DOCUMENT_MODEL.md#inline-masking`, ADR-0037 (`docs/spec_baseline/adr/ADR-0037-language-evidence-from-metadata-only.md`), ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: under the Book Brief's Keep policy for foreign passages, a run keeps an inline passage the book itself marks as another language exactly as written, while the prose around it is translated; the policy and the protection belong to the pipeline. Recording each pair's own marking when the segment is masked is what lets the run find those passages from the book's metadata alone, without guessing from the text.
+**Source**: FR-DOC-04, EC-FOREIGN-3, ADR-0037 (`docs/architecture/decisions.md#adr-0037--source-language-from-metadata-only`), ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: under the Book Brief's Keep policy for foreign passages, a run keeps an inline passage the book itself marks as another language exactly as written, while the prose around it is translated; the policy and the protection belong to the pipeline. Recording each pair's own marking when the segment is masked is what lets the run find those passages from the book's metadata alone, without guessing from the text.
 
 #### Scenario: A marked inline passage records its language on its pair
 
@@ -4121,7 +3995,7 @@ as written, of that element's own `xml:lang` or `lang` attribute, or no language
 
 WHEN a book's profile is built, the system SHALL find its cover image by the first rule that applies for its format.
 
-**Source**: FR-IMPORT-07 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), `01_Product/03_DOCUMENT_FORMATS.md#epub`, `01_Product/03_DOCUMENT_FORMATS.md#fb2`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`. In plain words: the cover is how a person recognises a book at a glance, and books mark it in several historical ways: EPUB 3 has a proper property, EPUB 2 used a `meta` element that tools filled with an id or, wrongly but commonly, with a file path, and the oldest books only point at a cover page. A book whose cover marking is broken still opens — it just shows the placeholder.
+**Source**: FR-IMPORT-07, `docs/README.md#retired-specification-ids`. In plain words: the cover is how a person recognises a book at a glance, and books mark it in several historical ways: EPUB 3 has a proper property, EPUB 2 used a `meta` element that tools filled with an id or, wrongly but commonly, with a file path, and the oldest books only point at a cover page. A book whose cover marking is broken still opens — it just shows the placeholder.
 
 #### Scenario: An EPUB 3 cover property wins
 
@@ -4134,7 +4008,7 @@ For an EPUB the system SHALL take the manifest item whose properties include `co
 `<meta name="cover">`, whose value is read as a manifest id or, failing that, as a manifest href; else the first image
 in the document the guide references with `type="cover"`.
 
-**Source**: FR-IMPORT-07 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), `01_Product/03_DOCUMENT_FORMATS.md#epub`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`. In plain words: EPUB 3 has a proper property, EPUB 2 used a `meta` element that tools filled with an id or, wrongly but commonly, with a file path, and the oldest books only point at a cover page.
+**Source**: FR-IMPORT-07, `docs/README.md#retired-specification-ids`. In plain words: EPUB 3 has a proper property, EPUB 2 used a `meta` element that tools filled with an id or, wrongly but commonly, with a file path, and the oldest books only point at a cover page.
 
 #### Scenario: An EPUB 2 cover meta holding an id
 
@@ -4159,7 +4033,7 @@ in the document the guide references with `type="cover"`.
 For an FB2 the system SHALL take the binary the title information's `coverpage` image references; for Markdown and
 plain text it SHALL find no cover.
 
-**Source**: FR-IMPORT-07 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), `01_Product/03_DOCUMENT_FORMATS.md#fb2`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`. In plain words: an FB2 names its cover page image in the title information, while Markdown and plain text have nowhere to name one.
+**Source**: FR-IMPORT-07, `docs/README.md#retired-specification-ids`. In plain words: an FB2 names its cover page image in the title information, while Markdown and plain text have nowhere to name one.
 
 #### Scenario: An FB2 coverpage references its binary
 
@@ -4177,7 +4051,7 @@ plain text it SHALL find no cover.
 WHERE a cover rule names a resource that does not exist, the system SHALL try the next rule, and SHALL report no cover
 rather than a failure when none applies.
 
-**Source**: FR-IMPORT-07 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-import`), `01_Product/03_DOCUMENT_FORMATS.md#epub`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`. In plain words: a book whose cover marking is broken still opens — it just shows the placeholder.
+**Source**: FR-IMPORT-07, `docs/README.md#retired-specification-ids`. In plain words: a book whose cover marking is broken still opens — it just shows the placeholder.
 
 #### Scenario: A dangling cover reference yields no cover and no error
 
@@ -4191,7 +4065,7 @@ WHEN a book's profile is built, the system SHALL build its structure tree from t
 every body segment in exactly one node, and each node's count SHALL be the number of body segments that fall under it,
 its descendants included, so that the counts of the top-level nodes add up to the book's body segment count.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `01_Product/03_DOCUMENT_FORMATS.md#epub`, `01_Product/03_DOCUMENT_FORMATS.md#verse-tables-notes`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-structure`. In plain words: a person recognises their book by its chapter names, not by file paths, so the tree is titled with the names the book itself gives. Books often point several table-of-contents entries into one file, which is why each file is counted once — otherwise the chapter numbers would not add up to the book's total. Every segment has to land in some node for the same reason: text before the first Markdown heading, an FB2 epigraph before the first section and the FB2 notes each used to fall outside every node. A spine document the navigation leaves out is titled by its file name rather than a bare number, because the name is something a person can find in the book. The top-level nodes are what the import card counts as chapters (`book-import`).
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: a person recognises their book by its chapter names, not by file paths, so the tree is titled with the names the book itself gives. Books often point several table-of-contents entries into one file, which is why each file is counted once — otherwise the chapter numbers would not add up to the book's total. Every segment has to land in some node for the same reason: text before the first Markdown heading, an FB2 epigraph before the first section and the FB2 notes each used to fall outside every node. A spine document the navigation leaves out is titled by its file name rather than a bare number, because the name is something a person can find in the book. The top-level nodes are what the import card counts as chapters (`book-import`).
 
 #### Scenario: EPUB navigation titles the tree
 
@@ -4204,7 +4078,7 @@ its descendants included, so that the counts of the top-level nodes add up to th
 For an EPUB the system SHALL build the tree from the navigation document's table of contents, or the NCX where there
 is none, with each entry mapped onto the spine document its link points into and nested entries shown as child nodes.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `01_Product/03_DOCUMENT_FORMATS.md#epub`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-structure`. In plain words: the book's own table of contents names its chapters, so the tree is titled and nested the way the book nests them.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: the book's own table of contents names its chapters, so the tree is titled and nested the way the book nests them.
 
 #### Scenario: An NCX is used when there is no navigation document
 
@@ -4216,7 +4090,7 @@ is none, with each entry mapped onto the spine document its link points into and
 Each EPUB spine document SHALL be counted once, under the first entry that points into it, and a later entry pointing
 into an already counted document SHALL appear without a count of its own.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `01_Product/03_DOCUMENT_FORMATS.md#epub`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-structure`. In plain words: books often point several table-of-contents entries into one file, which is why each file is counted once — otherwise the chapter numbers would not add up to the book's total.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: books often point several table-of-contents entries into one file, which is why each file is counted once — otherwise the chapter numbers would not add up to the book's total.
 
 #### Scenario: Entries into one file are counted once
 
@@ -4229,7 +4103,7 @@ into an already counted document SHALL appear without a count of its own.
 An EPUB spine document no entry points into SHALL be a top-level node at its spine position, titled by the text of its
 first heading segment or, where it has none, by its file name.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `01_Product/03_DOCUMENT_FORMATS.md#epub`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-structure`. In plain words: a spine document the navigation leaves out is titled by its file name rather than a bare number, because the name is something a person can find in the book.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: a spine document the navigation leaves out is titled by its file name rather than a bare number, because the name is something a person can find in the book.
 
 #### Scenario: A unit without an entry takes its first heading
 
@@ -4247,7 +4121,7 @@ For an FB2 the system SHALL build the tree from the nested sections of each body
 the main body that lies outside every section SHALL be an untitled top-level node ahead of the sections; the notes
 body SHALL be a top-level node titled by its own `title` or, where it has none, by its `name` attribute.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `01_Product/03_DOCUMENT_FORMATS.md#verse-tables-notes`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-structure`. In plain words: an FB2 epigraph before the first section and the notes body each used to fall outside every node; every segment has to land in some node.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: an FB2 epigraph before the first section and the notes body each used to fall outside every node; every segment has to land in some node.
 
 #### Scenario: FB2 content outside sections and the notes body are counted
 
@@ -4263,7 +4137,7 @@ body SHALL be a top-level node titled by its own `title` or, where it has none, 
 For Markdown the system SHALL build the tree from the headings, nested by heading level, with text before the first
 heading as an untitled top-level node ahead of them; for plain text the tree SHALL be the single unit.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `01_Product/03_DOCUMENT_FORMATS.md#markdown`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-structure`. In plain words: text before the first Markdown heading used to fall outside every node; every segment has to land in some node.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: text before the first Markdown heading used to fall outside every node; every segment has to land in some node.
 
 #### Scenario: Markdown headings nest by level
 
@@ -4288,7 +4162,7 @@ WHEN a book's profile is built, the system SHALL compute the number of body segm
 segments' visible text (placeholders excluded), the number of images the book carries, the number of code blocks
 preserved untranslated, and the number of embedded fonts.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `01_Product/03_DOCUMENT_FORMATS.md#verse-tables-notes`, `01_Product/03_DOCUMENT_FORMATS.md#images-and-fonts`, `01_Product/03_DOCUMENT_FORMATS.md#code-and-technical-content`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-structure`. In plain words: these numbers let a person judge the job before starting it — how long the book is, what will be carried untouched (images, fonts, code), and which delicate structures (verse, footnotes, tables) the translation has to respect.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: these numbers let a person judge the job before starting it — how long the book is, what will be carried untouched (images, fonts, code), and which delicate structures (verse, footnotes, tables) the translation has to respect.
 
 #### Scenario: An EPUB's statistics are counted
 
@@ -4310,7 +4184,7 @@ preserved untranslated, and the number of embedded fonts.
 WHEN a book's profile is built, the system SHALL also compute the number of verse-line segments, the number of
 footnotes (FB2 notes sections, EPUB elements marked as footnotes or endnotes), and the number of tables.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `01_Product/03_DOCUMENT_FORMATS.md#verse-tables-notes`, `01_Product/08_UI_SCREENS_AND_STATES.md#screen-structure`. In plain words: verse, footnotes and tables are the delicate structures a translation has to respect, so a person sees how many there are before starting.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: verse, footnotes and tables are the delicate structures a translation has to respect, so a person sees how many there are before starting.
 
 #### Scenario: Verse lines and footnotes are counted
 
@@ -4327,7 +4201,7 @@ footnotes (FB2 notes sections, EPUB elements marked as footnotes or endnotes), a
 WHEN a book's profile is built, the system SHALL also report the kinds of inline formatting that were protected as
 placeholders (italics, bold, links, quotes, code, line breaks, other markup).
 
-**Source**: FR-DOC-01, FR-DOC-08 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `01_Product/08_UI_SCREENS_AND_STATES.md#screen-structure`. In plain words: a person sees which formatting the translation has to carry through untouched.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: a person sees which formatting the translation has to carry through untouched.
 
 #### Scenario: The formatting kinds are listed
 
@@ -4341,7 +4215,7 @@ with `~`), `Images (kept as-is)`, `Code blocks` with the note `preserved — nev
 `Verse / poetry` (reading `none` when zero), `Footnotes · tables`, and `Inline formatting` listing the protected
 kinds followed by `→ protected`.
 
-**Source**: FR-DOC-01, FR-DOC-08 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`. In plain words: the import screen is the last look before the long part begins, so it shows what will be translated and what will be carried through untouched, in the words the reference drawing uses.
+**Source**: FR-DOC-01, FR-DOC-08, `docs/README.md#retired-specification-ids`. In plain words: the import screen is the last look before the long part begins, so it shows what will be translated and what will be carried through untouched, in the words the reference drawing uses.
 
 #### Scenario: The card reads the book's statistics
 
@@ -4356,7 +4230,7 @@ source opened afresh and written with zero edits, then compared with the source 
 it ends, then either `Round-trip check passed — structure & text preserved` or
 `Round-trip check failed — structure not preserved` naming what differed, the two segment counts when they differ.
 
-**Source**: FR-DOC-02, FR-DOC-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`, `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`, DD-43 (`docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`). In plain words: the golden tests prove the writer on fixtures; this check proves it on the person's actual book, before hours of translation depend on it. It runs on a fresh copy so it cannot disturb the opened book, and in the background so the screen stays usable. The oversized warning explains in advance why some paragraphs will be handled in pieces. The checks inform rather than block, because a person may still want a partial result.
+**Source**: FR-DOC-02, FR-DOC-09, DD-43, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the golden tests prove the writer on fixtures; this check proves it on the person's actual book, before hours of translation depend on it. It runs on a fresh copy so it cannot disturb the opened book, and in the background so the screen stays usable. The oversized warning explains in advance why some paragraphs will be handled in pieces. The checks inform rather than block, because a person may still want a partial result.
 
 #### Scenario: A faithful book passes the round-trip check
 
@@ -4375,7 +4249,7 @@ The import screen SHALL show `All image / font / link IDs preserved` when every 
 source is present in the round-trip check's written copy, and otherwise SHALL show `IDs missing after the round trip:`
 followed by the missing identifiers.
 
-**Source**: FR-DOC-02, FR-DOC-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`, DD-43 (`docs/spec_baseline/specification/00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`). In plain words: a book whose image or link identifiers vanish in the written copy would break its cross-references, so the person is told which ones before translating.
+**Source**: FR-DOC-02, FR-DOC-09, DD-43, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: a book whose image or link identifiers vanish in the written copy would break its cross-references, so the person is told which ones before translating.
 
 #### Scenario: All identifiers are preserved
 
@@ -4394,7 +4268,7 @@ followed by the missing identifiers.
 WHERE any body segment is estimated at more tokens than the chunk budget of 1,200 tokens, the import screen SHALL show
 a warning naming how many segments exceed it and saying they will be split by sentence and re-joined.
 
-**Source**: FR-DOC-02, FR-DOC-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`, `docs/spec_baseline/specification/01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`. In plain words: the oversized warning explains in advance why some paragraphs will be handled in pieces.
+**Source**: FR-DOC-02, FR-DOC-09, `docs/README.md#retired-specification-ids`. In plain words: the oversized warning explains in advance why some paragraphs will be handled in pieces.
 
 #### Scenario: An oversized paragraph is warned about
 
@@ -4410,7 +4284,7 @@ a warning naming how many segments exceed it and saying they will be split by se
 
 Neither the round-trip and identifier checks nor the chunk-budget warning SHALL block the import screen's `Continue`.
 
-**Source**: FR-DOC-02, FR-DOC-09 (`docs/spec_baseline/specification/01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/spec_baseline/specification/01_Product/08_UI_SCREENS_AND_STATES.md#screen-import`. In plain words: the checks inform rather than block, because a person may still want a partial result, and they run in the background so the screen stays usable.
+**Source**: FR-DOC-02, FR-DOC-09, `docs/README.md#retired-specification-ids`. In plain words: the checks inform rather than block, because a person may still want a partial result, and they run in the background so the screen stays usable.
 
 #### Scenario: The check does not hold the screen
 
@@ -4428,7 +4302,7 @@ WHEN an EPUB is written, the system SHALL write its package document, its NCX an
 line-feed line ends only, SHALL write an XML declaration in each only when the source document had one, and SHALL keep
 the encoding that declaration named.
 
-**Source**: FR-DOC-02 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-43 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`), `02_Architecture/03_DOCUMENT_MODEL.md#xml-round-trip-config`, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §2. In plain words: the package document gained a declaration it never had and carriage returns it never had, and the golden comparison could not see it because it re-serialized both sides the same way. Nothing broke, but a file that changes where nothing was translated is exactly what "canonical-equal" is meant to rule out. The NCX and the navigation document are written back now that their labels are translated, so the same rule covers them.
+**Source**: FR-DOC-02, DD-43, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §2, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the package document gained a declaration it never had and carriage returns it never had, and the golden comparison could not see it because it re-serialized both sides the same way. Nothing broke, but a file that changes where nothing was translated is exactly what "canonical-equal" is meant to rule out. The NCX and the navigation document are written back now that their labels are translated, so the same rule covers them.
 
 #### Scenario: No declaration and no carriage return are added
 
@@ -4452,7 +4326,7 @@ the encoding that declaration named.
 WHEN an XHTML content document is written, the system SHALL write a line feed, carriage return or tab inside an
 attribute value as a character reference, so that the value read back equals the source's value.
 
-**Source**: FR-DOC-02 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), DD-43 (`00_Foundation/04_DESIGN_DECISIONS.md#dd-43-canonical-round-trip`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §3. In plain words: an XML reader turns a raw line feed in an attribute into a space, so writing `&#10;` as a raw line feed silently changes the value. One surveyed book loses the line break in a bookmark label this way; any `alt` or `title` holding one would too.
+**Source**: FR-DOC-02, DD-43, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §3, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: an XML reader turns a raw line feed in an attribute into a space, so writing `&#10;` as a raw line feed silently changes the value. One surveyed book loses the line break in a bookmark label this way; any `alt` or `title` holding one would too.
 
 #### Scenario: A line-feed reference survives
 
@@ -4467,7 +4341,7 @@ WHEN an XHTML document — a content document or the navigation document — tha
 DOCTYPE is written, the system SHALL write its prolog back verbatim ahead of the document, and SHALL NOT turn the
 declaration into a comment.
 
-**Source**: FR-DOC-02 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `01_Product/03_DOCUMENT_FORMATS.md#encoding-and-bom`, `02_Architecture/03_DOCUMENT_MODEL.md#xml-round-trip-config`, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §4. In plain words: the declaration was written out as `<!--?xml … ?-->`, a comment. For a UTF-8 chapter that is harmless; for a chapter in any other encoding the reader no longer learns the encoding and decodes it wrongly. The navigation document is written back now that its labels are translated, so its prolog is kept the same way.
+**Source**: FR-DOC-02, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §4, `docs/README.md#retired-specification-ids`. In plain words: the declaration was written out as `<!--?xml … ?-->`, a comment. For a UTF-8 chapter that is harmless; for a chapter in any other encoding the reader no longer learns the encoding and decodes it wrongly. The navigation document is written back now that its labels are translated, so its prolog is kept the same way.
 
 #### Scenario: The declaration stays a declaration
 
@@ -4490,7 +4364,7 @@ declaration into a comment.
 WHEN an FB2 book that began with a byte-order mark is written, the system SHALL begin the output with the same mark,
 and SHALL add none to a book that had none.
 
-**Source**: `01_Product/03_DOCUMENT_FORMATS.md#encoding-and-bom`, FR-DOC-02 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §5. In plain words: the encoding rules already say a byte-order mark is recorded and re-emitted exactly as found; plain text did that and FB2 dropped it. Some readers rely on the mark to choose the encoding.
+**Source**: FR-DOC-02, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §5, `docs/README.md#retired-specification-ids`. In plain words: the encoding rules already say a byte-order mark is recorded and re-emitted exactly as found; plain text did that and FB2 dropped it. Some readers rely on the mark to choose the encoding.
 
 #### Scenario: A mark is re-emitted
 
@@ -4508,7 +4382,7 @@ WHEN a Markdown block containing a bare web address in running text — one writ
 syntax, such as `https://example.com/path` or `www.example.com` — is segmented, the system SHALL mask that address as
 a single atomic placeholder, so that it is written back unchanged.
 
-**Source**: FR-DOC-MD-2 (`01_Product/03_DOCUMENT_FORMATS.md#markdown`), FR-DOC-04, FR-DOC-10 (`01_Product/01_FUNCTIONAL_REQUIREMENTS.md#fr-doc`), EC-MD-1 (`01_Product/03_DOCUMENT_FORMATS.md#markdown-edge-cases`), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §10. In plain words: a URL is an address, not prose, and a model asked to translate a sentence will happily "translate" or re-case the address in it — the pseudo model turned `https://example.com/path` into `HTTPS://EXAMPLE.COM/PATH`. Masking it hands the model a token it must keep.
+**Source**: FR-DOC-MD-2, FR-DOC-04, FR-DOC-10, EC-MD-1, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §10, `docs/README.md#retired-specification-ids`. In plain words: a URL is an address, not prose, and a model asked to translate a sentence will happily "translate" or re-case the address in it — the pseudo model turned `https://example.com/path` into `HTTPS://EXAMPLE.COM/PATH`. Masking it hands the model a token it must keep.
 
 #### Scenario: A bare URL is one token
 
@@ -4525,7 +4399,7 @@ a single atomic placeholder, so that it is written back unchanged.
 WHEN a segment's masked text is to be split, the system SHALL divide it at the sentence boundaries of the source
 language into pieces that, joined in order, reproduce the masked text exactly, whitespace included.
 
-**Source**: FR-ALGO-C2, FR-ALGO-C2b (`01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`), `01_Product/05_TRANSLATION_ALGORITHM.md#chunking`, `02_Architecture/05_PIPELINE_ENGINE.md#chunk-packing`, ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: a paragraph longer than the model's budget has to be translated in pieces, and the pieces must fit back together into exactly the original paragraph — any lost or doubled space would show in the book. Splitting by the source language's sentences keeps each piece meaningful. A piece must never hold half of a formatting pair, because each piece is checked on its own and half a pair can never pass the gate. Tokens next to a sentence end are the hard case: read as plain text, a token looks like the next sentence continuing, and the boundary disappears on both sides of it. So a sentence that ends inside emphasis ends after the closing token, and a sentence that starts with emphasis starts at the opening token. A paragraph that cannot be split safely is sent whole rather than cut badly; drafting the pieces and joining them is the pipeline's part (`translation-pipeline`).
+**Source**: FR-ALGO-C2, FR-ALGO-C2b, ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: a paragraph longer than the model's budget has to be translated in pieces, and the pieces must fit back together into exactly the original paragraph — any lost or doubled space would show in the book. Splitting by the source language's sentences keeps each piece meaningful. A piece must never hold half of a formatting pair, because each piece is checked on its own and half a pair can never pass the gate. Tokens next to a sentence end are the hard case: read as plain text, a token looks like the next sentence continuing, and the boundary disappears on both sides of it. So a sentence that ends inside emphasis ends after the closing token, and a sentence that starts with emphasis starts at the opening token. A paragraph that cannot be split safely is sent whole rather than cut badly; drafting the pieces and joining them is the pipeline's part (`translation-pipeline`).
 
 #### Scenario: Three sentences become three pieces
 
@@ -4544,7 +4418,7 @@ WHERE a sentence boundary lies next to placeholder tokens, the system SHALL plac
 token that directly follows the end of the sentence, together with the whitespace after those tokens, and before an
 opening token that begins the next sentence.
 
-**Source**: FR-ALGO-C2, FR-ALGO-C2b (`01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`), `01_Product/05_TRANSLATION_ALGORITHM.md#chunking`, ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: read as plain text, a token looks like the next sentence continuing, and the boundary disappears on both sides of it; so a sentence that ends inside emphasis ends after the closing token, and a sentence that starts with emphasis starts at the opening token.
+**Source**: FR-ALGO-C2, FR-ALGO-C2b, ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: read as plain text, a token looks like the next sentence continuing, and the boundary disappears on both sides of it; so a sentence that ends inside emphasis ends after the closing token, and a sentence that starts with emphasis starts at the opening token.
 
 #### Scenario: A sentence that starts with inline markup is split before its opening token
 
@@ -4562,7 +4436,7 @@ opening token that begins the next sentence.
 The system SHALL NOT use a sentence boundary that falls between a paired placeholder's opening and closing tokens; such
 a boundary SHALL be skipped so that the pair stays inside one piece.
 
-**Source**: FR-ALGO-C2, FR-ALGO-C2b (`01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`), `01_Product/05_TRANSLATION_ALGORITHM.md#chunking`, ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: a piece must never hold half of a formatting pair, because each piece is checked on its own and half a pair can never pass the gate.
+**Source**: FR-ALGO-C2, FR-ALGO-C2b, ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: a piece must never hold half of a formatting pair, because each piece is checked on its own and half a pair can never pass the gate.
 
 #### Scenario: A boundary inside a pair is skipped
 
@@ -4579,7 +4453,7 @@ a boundary SHALL be skipped so that the pair stays inside one piece.
 
 WHERE no usable sentence boundary exists, the system SHALL return the whole masked text as a single piece.
 
-**Source**: FR-ALGO-C2, FR-ALGO-C2b (`01_Product/05_TRANSLATION_ALGORITHM.md#token-budget`), `01_Product/05_TRANSLATION_ALGORITHM.md#chunking`, ADR-0040 (`docs/spec_baseline/adr/ADR-0040-placeholder-pairs-keep-their-order.md`). In plain words: a paragraph that cannot be split safely is sent whole rather than cut badly; drafting the pieces and joining them is the pipeline's part (`translation-pipeline`).
+**Source**: FR-ALGO-C2, FR-ALGO-C2b, ADR-0040 (`docs/architecture/decisions.md#adr-0040--paired-placeholders-keep-their-order`), `docs/README.md#retired-specification-ids`. In plain words: a paragraph that cannot be split safely is sent whole rather than cut badly; drafting the pieces and joining them is the pipeline's part (`translation-pipeline`).
 
 #### Scenario: Text without a sentence boundary stays whole
 
@@ -4593,7 +4467,7 @@ resolved when the document was opened, the system SHALL write the whole document
 byte-order mark exactly when the source began with one, and SHALL write every character, never a replacement
 character such as `?` in its place.
 
-**Source**: ADR-0029 (`docs/spec_baseline/adr/ADR-0029-transcode-to-utf8-on-unrepresentable-target-text.md`), FR-DOC-TXT-1, FR-DOC-TXT-3 (`01_Product/03_DOCUMENT_FORMATS.md#txt`), `01_Product/03_DOCUMENT_FORMATS.md#encoding-and-bom`, EC-FB2-1 (`01_Product/03_DOCUMENT_FORMATS.md#fb2-edge-cases`, the carve-out this extends), `01_Product/03_DOCUMENT_FORMATS.md#round-trip-golden-requirement`, `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §6. In plain words: a `windows-1251` or Western European text file has no room for a character outside its code page, and a Ukrainian translation of a `windows-1252` book has almost no character that fits. Refusing the export threw away a finished translation over a detail the person cannot change, and writing `?` destroyed it silently; switching the whole file to UTF-8 keeps every character, which is what FB2 has always done. A TXT or Markdown file cannot declare its new encoding, so the byte-order mark stays exactly as the source had it and the application's own re-open reads the file as UTF-8. EPUB never needs this, because its writer spells such a character as a numeric character reference, and FB2 keeps the switch it already has. A switched file cannot equal its source's bytes, so its golden compares text instead.
+**Source**: ADR-0029 (`docs/architecture/decisions.md#adr-0029--switch-to-utf-8-when-the-target-text-does-not-fit`), FR-DOC-TXT-1, FR-DOC-TXT-3, EC-FB2-1 (the carve-out this extends), `docs/next_features.md` (removed in 2026-11; open items are in `docs/known-limits.md`) §6, `docs/README.md#retired-specification-ids`. In plain words: a `windows-1251` or Western European text file has no room for a character outside its code page, and a Ukrainian translation of a `windows-1252` book has almost no character that fits. Refusing the export threw away a finished translation over a detail the person cannot change, and writing `?` destroyed it silently; switching the whole file to UTF-8 keeps every character, which is what FB2 has always done. A TXT or Markdown file cannot declare its new encoding, so the byte-order mark stays exactly as the source had it and the application's own re-open reads the file as UTF-8. EPUB never needs this, because its writer spells such a character as a numeric character reference, and FB2 keeps the switch it already has. A switched file cannot equal its source's bytes, so its golden compares text instead.
 
 #### Scenario: A character outside windows-1251 switches the whole file to UTF-8
 
@@ -4615,7 +4489,7 @@ character such as `?` in its place.
 WHERE every character of a TXT or Markdown output can be represented in the encoding resolved when the document was
 opened, the system SHALL write the document in that encoding.
 
-**Source**: ADR-0029 (`docs/spec_baseline/adr/ADR-0029-transcode-to-utf8-on-unrepresentable-target-text.md`), FR-DOC-TXT-1, FR-DOC-TXT-3 (`01_Product/03_DOCUMENT_FORMATS.md#txt`), `01_Product/03_DOCUMENT_FORMATS.md#encoding-and-bom`. In plain words: a file whose translation fits its code page stays in it, so nothing changes without a reason.
+**Source**: ADR-0029 (`docs/architecture/decisions.md#adr-0029--switch-to-utf-8-when-the-target-text-does-not-fit`), FR-DOC-TXT-1, FR-DOC-TXT-3, `docs/README.md#retired-specification-ids`. In plain words: a file whose translation fits its code page stays in it, so nothing changes without a reason.
 
 #### Scenario: A representable translation keeps the source encoding
 
@@ -4628,7 +4502,7 @@ opened, the system SHALL write the document in that encoding.
 
 The system SHALL NOT refuse a TXT or Markdown export because of its encoding.
 
-**Source**: ADR-0029 (`docs/spec_baseline/adr/ADR-0029-transcode-to-utf8-on-unrepresentable-target-text.md`), FR-DOC-TXT-1, FR-DOC-TXT-3 (`01_Product/03_DOCUMENT_FORMATS.md#txt`), `01_Product/03_DOCUMENT_FORMATS.md#encoding-and-bom`. In plain words: refusing the export threw away a finished translation over a detail the person cannot change.
+**Source**: ADR-0029 (`docs/architecture/decisions.md#adr-0029--switch-to-utf-8-when-the-target-text-does-not-fit`), FR-DOC-TXT-1, FR-DOC-TXT-3, `docs/README.md#retired-specification-ids`. In plain words: refusing the export threw away a finished translation over a detail the person cannot change.
 
 #### Scenario: A book whose code page holds no Cyrillic is written, not refused
 
@@ -4640,7 +4514,7 @@ The system SHALL NOT refuse a TXT or Markdown export because of its encoding.
 The per-format golden tests SHALL compare a fixture whose export switches to UTF-8 against its expected text re-parsed
 from the written file, rather than against the source's bytes; the zero-edit goldens SHALL stay as they are.
 
-**Source**: ADR-0029 (`docs/spec_baseline/adr/ADR-0029-transcode-to-utf8-on-unrepresentable-target-text.md`), `01_Product/03_DOCUMENT_FORMATS.md#round-trip-golden-requirement`. In plain words: a switched file cannot equal its source's bytes, so its golden compares text instead.
+**Source**: ADR-0029 (`docs/architecture/decisions.md#adr-0029--switch-to-utf-8-when-the-target-text-does-not-fit`), `docs/README.md#retired-specification-ids`. In plain words: a switched file cannot equal its source's bytes, so its golden compares text instead.
 
 #### Scenario: A switched fixture is compared by its text
 

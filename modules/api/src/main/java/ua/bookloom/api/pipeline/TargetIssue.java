@@ -21,9 +21,6 @@ public enum TargetIssue {
     /** A name's words, counted by their hyphenated parts, differ in number from the term's. */
     WORD_COUNT,
 
-    /** The other alternative of a convention the Book Brief stores (the hard g spelled {@code ґ} where it uses {@code г}). */
-    CONVENTION,
-
     /** Not one of the forms the accepted target's name table generates. */
     RESPELLING,
 
@@ -32,13 +29,4 @@ public enum TargetIssue {
 
     /** A review flag: the target counts another number of words than its term. */
     WORD_COUNT_DIFFERS;
-
-    /**
-     * Whether this issue is a review flag, computed when a row is shown and never stored, rather than a refusal.
-     *
-     * @return {@code true} for {@link #OBLIQUE_ENDING} and {@link #WORD_COUNT_DIFFERS}, {@code false} otherwise
-     */
-    public boolean isFlag() {
-        return this == OBLIQUE_ENDING || this == WORD_COUNT_DIFFERS;
-    }
 }

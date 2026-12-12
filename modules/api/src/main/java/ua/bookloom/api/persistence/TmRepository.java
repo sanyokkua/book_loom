@@ -18,6 +18,7 @@ public interface TmRepository {
      * @param entry the non-null entry to store
      * @return the stored entry
      */
+    // test seam: seeds entries for the contract tests of the read methods
     Result<TmEntry> put(TmEntry entry);
 
     /**

@@ -16,7 +16,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.pipeline.BriefChoices;
 import ua.bookloom.api.pipeline.LanguageSupport;
 import ua.bookloom.api.project.NamePolicy;
 
@@ -38,8 +37,6 @@ public final class LanguageRules implements LanguageSupport {
     private static final String STATUS = "status";
     private static final String TESTED = "tested";
     private static final String PITFALLS = "pitfalls";
-    private static final String EXAMPLE = "example";
-    private static final String BATCH_EXAMPLE = "batchExample";
     private static final String NAME_EXAMPLE = "nameExample";
     private static final int MAX_SOURCE_NOTES = 3;
     private static final List<String> GENERIC_REQUIRED = List.of(
@@ -47,7 +44,6 @@ public final class LanguageRules implements LanguageSupport {
             "quotes",
             "agreement",
             PITFALLS + ".1",
-            EXAMPLE + ".1",
             NAME_EXAMPLE,
             "names.policy.TRANSLATE",
             "names.policy.TRANSLITERATE",
@@ -96,12 +92,6 @@ public final class LanguageRules implements LanguageSupport {
         final boolean tested = file.exists() && TESTED.equals(file.get(STATUS));
         log.debug("Language {} tested={}", tag, tested);
         return tested;
-    }
-
-    /** Read from the target's own file whatever the eval's generic-only choice, because the screen offers them. */
-    @Override
-    public BriefChoices briefChoices(final String targetTag) {
-        return BriefKeys.read(languageFile(Objects.requireNonNull(targetTag, TARGET_TAG)));
     }
 
     /**
@@ -176,25 +166,9 @@ public final class LanguageRules implements LanguageSupport {
     }
 
     /**
-     * The few-shot examples for a language pair: the pair's, else the target's, else the generic ones.
-     *
-     * @param sourceTag the source language tag, or null when it is inferred from the text, which skips the pair
-     * @param targetTag the non-null target language tag
-     * @return the examples as the prompt shows them; never blank
+     * The suggestion call's example: the pair's, else the target's, else the generic one; a file's
+     * {@code nameExample.<POLICY>} before its {@code nameExample}.
      */
-    String examples(@Nullable final String sourceTag, final String targetTag) {
-        return pick(sourceTag, targetTag, EXAMPLE, file -> String.join("\n\n", file.indexed(EXAMPLE)));
-    }
-
-    /**
-     * The batch draft's examples, chosen like {@link #examples}: protocol-neutral lines {@code source ⇒ target}, one
-     * example per blank-line block, which {@link BatchExamples} renders for a protocol.
-     */
-    String batchExamples(@Nullable final String sourceTag, final String targetTag) {
-        return pick(sourceTag, targetTag, BATCH_EXAMPLE, file -> String.join("\n\n", file.indexed(BATCH_EXAMPLE)));
-    }
-
-    /** The suggestion call's example, chosen like {@link #examples}; a file's {@code nameExample.<POLICY>} first. */
     String nameExamples(@Nullable final String sourceTag, final String targetTag, final NamePolicy policy) {
         final String own = NAME_EXAMPLE + "." + policy.name();
         final Function<LanguageFile, String> read = file ->
@@ -280,6 +254,17 @@ public final class LanguageRules implements LanguageSupport {
     }
 
     /**
+     * The whole alphabet of a target language, from its {@code letters} key: a name's rendering is judged against it.
+     *
+     * @param targetTag the non-null target language tag
+     * @return the lower-case letters, upper case being derived; never null, empty when the language lists none
+     */
+    public String letters(final String targetTag) {
+        final String value = targetValue(Objects.requireNonNull(targetTag, TARGET_TAG), "letters");
+        return value == null ? "" : value.strip().toLowerCase(Locale.ROOT);
+    }
+
+    /**
      * Whether a target language declines proper names, from its {@code namesInflect} key (15i.N6).
      *
      * @param targetTag the non-null target language tag
@@ -301,7 +286,8 @@ public final class LanguageRules implements LanguageSupport {
 
     /**
      * The letter table of a target language, from its {@code translit} key, rows written {@code source>letters}
-     * ({@code sh>ш}): the letters a transliteration of a source word that opens so may open with.
+     * ({@code sh>ш}): the letters a transliteration of a source word that opens so may open with. Read only by the
+     * dictionary-form (case ending) check.
      *
      * @param targetTag the non-null target language tag
      * @return the table; never null, empty when the language lists none

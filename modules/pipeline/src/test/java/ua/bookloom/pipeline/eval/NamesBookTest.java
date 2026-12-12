@@ -22,7 +22,7 @@ import ua.bookloom.pipeline.glossary.PronounGender;
 
 /**
  * The committed names books (15i.E1), one failure shape each, held to what they promise with no model: they load with
- * a gold that names clusters, junk, real names and recurring terms; every gold term occurs in the text; and the shape
+ * a gold that names clusters, junk and real names; every gold term occurs in the text; and the shape
  * that makes a book hard is really in it (the pronoun tally the code reads, the strings the scan sees).
  */
 class NamesBookTest {
@@ -42,10 +42,7 @@ class NamesBookTest {
     }
 
     static Stream<Arguments> goldTerms() {
-        return books().flatMap(book -> Stream.of(
-                        book.gold().junk().stream(),
-                        book.gold().keep().stream(),
-                        book.gold().recurringTerms().stream().map(JudgementGold.Recurring::term))
+        return books().flatMap(book -> Stream.of(book.gold().junk().stream(), book.gold().keep().stream())
                 .flatMap(terms -> terms)
                 .map(term -> Arguments.of(book.id(), term, book)));
     }
@@ -113,14 +110,14 @@ class NamesBookTest {
 
     @ParameterizedTest(name = "{0}: {1}")
     @MethodSource("goldTerms")
-    void book_goldJunkKeepAndRecurringTerm_occursInTheText(final String id, final String term, final NamesBook book) {
+    void book_goldJunkAndKeep_occursInTheText(final String id, final String term, final NamesBook book) {
         assertThat(caseInsensitiveMentions(book, term)).as(id + " " + term).isPositive();
     }
 
     @Test
     void book_knownFailure_namesTheTaskThatFixesIt() {
         assertThat(NamesBook.all().stream().filter(NamesBook::knownFailure))
-                .allSatisfy(book -> assertThat(book.fixedBy()).matches("15i\\.[A-Z]\\d+"));
+                .allSatisfy(book -> assertThat(book.fixedBy()).matches("15i\\.[A-Z]\\d+|D\\d+"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -139,8 +136,7 @@ class NamesBookTest {
 
         assertThat(corin.femaleWords()).hasSize(5);
         assertThat(corin.maleWords()).hasSize(9);
-        assertThat(corin.dominant()).isEmpty();
-        assertThat(corin.isStrong()).isFalse();
+        assertThat(corin.strongGender()).isEmpty();
     }
 
     @Test
@@ -149,16 +145,19 @@ class NamesBookTest {
                 .isEqualTo("Corin carried the tray to the nurse. She thanked him and went on folding sheets.");
     }
 
-    // No book is red since 15i.N5 read the bartender's name in context: the she that is not his was fixed by N1, the
-    // brand written with an ampersand by N3 and a plain word's capital by N5.
+    // One book is red by design D6: the pronoun count no longer overrules a model that cites another woman's "she", so
+    // Corin keeps the model's female as an unverified suggestion, which is never enforced and the person may correct.
     @Test
-    void books_knownFailures_noneSinceTheNamesAreReadInContext() {
-        assertThat(NamesBook.all().stream().filter(NamesBook::knownFailure)).isEmpty();
+    void books_knownFailures_onlyTheMisattributedSheDesignD6Accepts() {
+        assertThat(NamesBook.all().stream().filter(NamesBook::knownFailure))
+                .extracting(NamesBook::id)
+                .containsExactly("misattributed-she");
     }
 
-    // IF either spelling alone were already a strong case, THEN the book would not show why the tallies must be pooled.
+    // The spellings' tallies pool to five "she", but pronouns decide no gender (design D6): no pronoun case is strong,
+    // alone or pooled.
     @Test
-    void shortAndFullWeak_pronounTallies_areThreeAndTwoSheAndNeitherIsStrongAlone() {
+    void shortAndFullWeak_pronounTallies_areThreeAndTwoSheAndNoPronounCaseIsStrong() {
         final List<String> paragraphs = NamesBook.byId("short-and-full-weak").paragraphs();
 
         final PronounGender.Evidence full = PronounGender.of("Zephra Quillon", paragraphs, SOURCE);
@@ -166,9 +165,10 @@ class NamesBookTest {
 
         assertThat(full.femaleWords()).hasSize(3);
         assertThat(shortName.femaleWords()).hasSize(2);
-        assertThat(full.isStrong()).isFalse();
-        assertThat(shortName.isStrong()).isFalse();
-        assertThat(full.and(shortName).isStrong()).isTrue();
+        assertThat(full.strongGender()).isEmpty();
+        assertThat(shortName.strongGender()).isEmpty();
+        assertThat(full.and(shortName).femaleWords()).hasSize(5);
+        assertThat(full.and(shortName).strongGender()).isEmpty();
     }
 
     @Test
@@ -183,13 +183,12 @@ class NamesBookTest {
     }
 
     @Test
-    void strayHe_perpetuasPronouns_areSevenSheAndOneHeAndDecideFemale() {
+    void strayHe_perpetuasPronouns_areSevenSheAndOneHe() {
         final PronounGender.Evidence perpetua =
                 PronounGender.of("Perpetua", NamesBook.byId("stray-he").paragraphs(), SOURCE);
 
         assertThat(perpetua.femaleWords()).hasSize(7);
         assertThat(perpetua.maleWords()).hasSize(1);
-        assertThat(perpetua.dominant()).contains(Gender.FEMALE);
     }
 
     @Test
@@ -218,7 +217,6 @@ class NamesBookTest {
         assertThat(book.paragraphs())
                 .filteredOn(text -> text.contains("Valtern") && text.contains("Her bankers"))
                 .hasSize(8);
-        assertThat(book.gold().recurringTerms()).containsExactly(new JudgementGold.Recurring("bankers", true));
     }
 
     @Test
@@ -228,7 +226,6 @@ class NamesBookTest {
         assertThat(mentions(book, "Mark")).isGreaterThanOrEqualTo(10);
         assertThat(String.join("\n", book.paragraphs()))
                 .contains("a mark on the wall", "the guild's mark", "\"Mark the spot,\"");
-        assertThat(book.gold().recurringTerms()).containsExactly(new JudgementGold.Recurring("mark", false));
     }
 
     @Test
@@ -267,14 +264,5 @@ class NamesBookTest {
 
         assertThat(mentions(book, "Mayday")).isEqualTo(5);
         assertThat(book.gold().junk()).containsExactly("Mayday");
-    }
-
-    // 15i.N7: the call is no name but a term the book uses in one sense, so the lexicon keeps it.
-    @Test
-    void mayday_book_goldKeepsTheCallAsARecurringTermWithARendering() {
-        final NamesBook book = NamesBook.byId("mayday");
-
-        assertThat(book.gold().recurringTerms()).containsExactly(new JudgementGold.Recurring("mayday", true));
-        assertThat(book.model().targets()).containsEntry("mayday", "мейдей");
     }
 }

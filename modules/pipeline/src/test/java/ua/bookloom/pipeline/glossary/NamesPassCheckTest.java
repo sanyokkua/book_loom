@@ -54,7 +54,7 @@ class NamesPassCheckTest extends NamesPassTestBase {
                         && change.label().equals(check))
                 .extracting(StepChanged::result)
                 .containsExactly(StepResult.NO_CALL);
-        assertThat(between("terms-translate", check)).noneMatch(ModelCallStarted.class::isInstance);
+        assertThat(between(NamesPassStage.NAMES_TRANSLATE.code(), check)).noneMatch(ModelCallStarted.class::isInstance);
         assertThat(between(check, NamesPassStage.WRITE.code())).noneMatch(ModelCallStarted.class::isInstance);
     }
 

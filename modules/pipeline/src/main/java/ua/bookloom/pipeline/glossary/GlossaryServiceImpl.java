@@ -26,7 +26,6 @@ import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.AcceptReport;
 import ua.bookloom.api.pipeline.EntryChanges;
 import ua.bookloom.api.pipeline.GlossaryImportReport;
@@ -35,11 +34,8 @@ import ua.bookloom.api.pipeline.GlossaryService;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.TargetIssue;
-import ua.bookloom.api.pipeline.UnknownGender;
 import ua.bookloom.api.project.BookBrief;
-import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.MeaningChoice;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.pipeline.SourceLanguage;
 import ua.bookloom.pipeline.index.BookIndex;
@@ -62,21 +58,11 @@ public final class GlossaryServiceImpl implements GlossaryService {
     private final ProjectRepository projects;
     private final OpenProjects openProjects;
     private final GlossaryModelScans modelScans;
-    private final SummaryRepository summaries;
 
     @Override
     public Result<List<GlossaryEntry>> entries(final String projectId) {
         Objects.requireNonNull(projectId, PROJECT_ID);
         return guarded("entries", projectId, () -> glossary.all(projectId));
-    }
-
-    @Override
-    public Result<List<UnknownGender>> unknownGenders(final String projectId, final int minMentions) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        return guarded(
-                "unknownGenders",
-                projectId,
-                () -> CharacterMentions.read(glossary, openProjects.index(projectId), projectId, minMentions));
     }
 
     @Override
@@ -128,27 +114,6 @@ public final class GlossaryServiceImpl implements GlossaryService {
             final BookBrief brief = briefOf(projectId);
             return ReviewFlags.of(glossary, projectId, brief, analysisOf(projectId, brief));
         });
-    }
-
-    @Override
-    public Result<List<GlossaryEntry>> meaningQuestions(final String projectId) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        return guarded("meaningQuestions", projectId, () -> MeaningQuestions.pending(glossary, projectId));
-    }
-
-    @Override
-    public Result<List<GlossaryEntry>> answerMeaning(final String projectId, final Map<String, MeaningChoice> answers) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        Objects.requireNonNull(answers, "answers");
-        return guarded("answerMeaning", projectId, () -> MeaningQuestions.answer(glossary, projectId, answers));
-    }
-
-    @Override
-    public Result<List<GlossaryEntry>> answerGenders(final String projectId, final Map<String, Gender> answers) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        Objects.requireNonNull(answers, "answers");
-        return guarded(
-                "answerGenders", projectId, () -> GenderAnswers.store(glossary, projectId, answers, this::updateEntry));
     }
 
     @Override
@@ -209,7 +174,12 @@ public final class GlossaryServiceImpl implements GlossaryService {
         final String language = languageOf(brief, document);
         final QualityDial dial = brief == null ? null : brief.dial();
         final Result<List<GlossaryEntry>> added = FrequencyScan.proposals(
-                        projectId, story.index(), story.ordinals(), language, glossary)
+                        projectId,
+                        story.index(),
+                        story.ordinals(),
+                        language,
+                        brief == null ? null : brief.targetLanguage(),
+                        glossary)
                 .map(proposals -> proposals.seededFor(story, language, dial))
                 .flatMap(this::addAll);
         log.info(
@@ -314,7 +284,7 @@ public final class GlossaryServiceImpl implements GlossaryService {
     private Result<GlossaryEntry> recordTermChange(final GlossaryEntry before, final GlossaryEntry after) {
         log.debug("Glossary update project={} entryId={} stored", after.projectId(), after.id());
         return TermChanges.recordWrite(
-                new TermChanges.Stores(deferrals, summaries, openProjects),
+                new TermChanges.Stores(deferrals, openProjects),
                 segments,
                 before,
                 after,
@@ -351,7 +321,6 @@ public final class GlossaryServiceImpl implements GlossaryService {
                 glossary,
                 segments,
                 deferrals,
-                summaries,
                 openProjects,
                 language,
                 TargetText.targetLanguageOf(projects, projectId));

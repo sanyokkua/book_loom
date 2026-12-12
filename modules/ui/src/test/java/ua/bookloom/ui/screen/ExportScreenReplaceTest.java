@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.testfx.util.WaitForAsyncUtils;
+import ua.bookloom.ui.state.ShortPath;
 
 /**
  * An export never replaces a file without asking: when the book file or a chosen side file exists, the person is asked
@@ -47,6 +48,10 @@ class ExportScreenReplaceTest extends ExportScreenTestBase {
         WaitForAsyncUtils.waitForFxEvents();
     }
 
+    private static String shown(final Path file) {
+        return ShortPath.of(file, Path.of(System.getProperty("user.home", ""))).displayText();
+    }
+
     private void awaitQuestion() throws TimeoutException {
         awaitFx(() -> optional("confirm-card") != null);
     }
@@ -59,7 +64,7 @@ class ExportScreenReplaceTest extends ExportScreenTestBase {
         pressExport();
         awaitQuestion();
 
-        assertThat(textOf("confirm-card")).contains(book.toString(), glossaryFile.toString());
+        assertThat(textOf("confirm-card")).contains(shown(book), shown(glossaryFile));
         assertThat(textOf("confirm-card")).contains("Replace 2 existing files?");
     }
 
@@ -100,8 +105,8 @@ class ExportScreenReplaceTest extends ExportScreenTestBase {
         pressExport();
         awaitQuestion();
 
-        assertThat(textOf("confirm-card")).contains(glossaryFile.toString());
-        assertThat(textOf("confirm-card")).doesNotContain(book.toString());
+        assertThat(textOf("confirm-card")).contains(shown(glossaryFile));
+        assertThat(textOf("confirm-card")).doesNotContain(shown(book));
     }
 
     // IF a free destination still asked, THEN every export would cost a needless question.

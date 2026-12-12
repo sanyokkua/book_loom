@@ -96,9 +96,6 @@ public enum CheckName {
     /** Text check, repair: one quoted speech that mixes ти-forms and capitalised Ви-forms for one listener. */
     ADDRESS_MIX(0.0, FindingKinds.LANGUAGE, "address-mix", CheckLevel.REPAIR),
 
-    /** Text check, note: a word the word validator doubts is a real word of the target language. */
-    UNKNOWN_WORD(0.0, FindingKinds.FLUENCY, "unknown-word", CheckLevel.NOTE),
-
     /** Text check, blocking: a word with a letter outside the target language's alphabet (ы ъ э ё in Ukrainian). */
     ALPHABET(0.0, FindingKinds.LANGUAGE, "alphabet", CheckLevel.BLOCK),
 

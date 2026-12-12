@@ -31,10 +31,16 @@ public final class ScriptedModelSettings implements ModelSettingsRepository {
     private volatile boolean failUpdates;
     private final AtomicInteger updateCalls = new AtomicInteger();
     private volatile Runnable duringFind = () -> {};
+    private final List<String> finds = new CopyOnWriteArrayList<>();
 
     /** Runs {@code action} at the start of every later {@code find}, the way another writer would in between. */
     public void duringFind(final Runnable action) {
         duringFind = action;
+    }
+
+    /** Every {@code provider/model} whose stored settings were looked up, oldest first. */
+    public List<String> finds() {
+        return List.copyOf(finds);
     }
 
     /** Every settings row that was saved, oldest first. */
@@ -116,6 +122,7 @@ public final class ScriptedModelSettings implements ModelSettingsRepository {
     @Override
     public Result<Optional<ModelSettings>> find(final String providerId, final String modelId) {
         watch();
+        finds.add(providerId + "/" + modelId);
         duringFind.run();
         return Result.ok(Optional.ofNullable(stored.get(providerId + "/" + modelId)));
     }

@@ -61,8 +61,7 @@
       }
     ],
     "junk": [],
-    "keep": [],
-    "recurringTerms": []
+    "keep": []
   },
   "model": {
     "verdicts": [
@@ -82,7 +81,8 @@
     "targets": {
       "Corin": "Корін",
       "Mara": "Мара"
-    },
-    "terms": {}
-  }
+    }
+  },
+  "knownFailure": true,
+  "fixedBy": "D6"
 }

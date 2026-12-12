@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.ProjectChange;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 
 /** The automatic project name and the clashes inside one book; pure, it reads no repository. */
@@ -58,7 +59,8 @@ final class ProjectNames {
                 typed ? NameOrigin.USER : NameOrigin.AUTO,
                 source.title(),
                 now,
-                now);
+                now,
+                PrepareState.none());
     }
 
     static Optional<Project> reusable(

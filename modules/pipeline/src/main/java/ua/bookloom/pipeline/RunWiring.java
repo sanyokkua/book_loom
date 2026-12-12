@@ -7,7 +7,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.project.BookBrief;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.context.BookRules;
 import ua.bookloom.pipeline.context.ContextBuilder;
 import ua.bookloom.pipeline.context.RunFrame;
@@ -25,7 +24,6 @@ import ua.bookloom.pipeline.run.RunStartLog;
 import ua.bookloom.pipeline.run.RunStores;
 import ua.bookloom.pipeline.run.RunWindow;
 import ua.bookloom.pipeline.run.StageRunner;
-import ua.bookloom.pipeline.run.SummariesSwitch;
 
 /** Wires one run's stages and chunk runner from the tools a job holds, so the job itself names none of the steps. */
 @Slf4j
@@ -37,7 +35,6 @@ final class RunWiring {
     private final ChunkRunnerFactory chunkRunners;
     private final PromptTemplates templates;
     private final ProofreadWiring proofreadWiring;
-    private final WordValidator words;
     private final Clock clock;
     private final int pacedBatchSize;
     private final String providerKind;
@@ -58,8 +55,7 @@ final class RunWiring {
         this.stores = Objects.requireNonNull(stores, "stores");
         this.chunkRunners = new ChunkRunnerFactory(tools, stores, checks);
         this.templates = tools.templates();
-        this.words = checks.words();
-        this.proofreadWiring = new ProofreadWiring(tools, this.stores, checks.proofread(), words);
+        this.proofreadWiring = new ProofreadWiring(tools, this.stores, checks.proofread());
         this.clock = pacing.clock();
         this.pacedBatchSize = pacing.batchSize();
         this.providerKind = logFacts.providerKind();
@@ -89,8 +85,7 @@ final class RunWiring {
                 brief,
                 prepared.styleSheet(),
                 run.document(),
-                run.index().majorityScript().orElse(null),
-                words);
+                run.index().majorityScript().orElse(null));
         final ModelCalls calls = RunModelCalls.of(model, live, clock, run.document(), runWindow, frame);
         final RunSettings settings = RunSettings.forRun(request, brief, frame, runWindow.current());
         RunStartLog.write(request, providerKind, settings.window(), brief.dial(), batchSize, prepared);
@@ -99,9 +94,7 @@ final class RunWiring {
                 runFrame,
                 model.profile(),
                 runWindow::current,
-                run.document().units(),
-                () -> stores.summaries().list(request.projectId()),
-                new SummariesSwitch(stores, request.projectId(), brief.summariesOn()));
+                run.document().units());
         proofreadWiring.forecast(run.document(), settings, sinks, model.profile());
         final ChunkRunner chunks = chunkRunners.create(run, settings, runWindow, sinks, calls, batchSize, planner);
         return proofreadWiring.stages(run.document(), settings, sinks, chunks, calls, planner);
@@ -111,7 +104,7 @@ final class RunWiring {
     private Result<RunFrame> frameOf(final RunStart.Started run, final BookBrief brief) {
         return new RunFrames(templates, new BookRules(templates.languageRules()))
                 .buildStored(
-                        new RunFrames.FrameStores(stores.glossary(), stores.lexicon(), stores.promptFrames()),
+                        new RunFrames.FrameStores(stores.glossary(), stores.promptFrames()),
                         request.projectId(),
                         brief,
                         run.document(),

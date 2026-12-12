@@ -181,14 +181,15 @@ public final class ReviewEditor {
     // No line is logged here: it runs on every keystroke.
     private void refresh() {
         dirty.set(!text.get().equals(baseline));
-        // A segment with no translation saved as its own source would read as reviewed by the person: never offered.
         changed.set(dirty.get() || fromRejected);
         marks.set(MarkStatus.of(source, text.get()));
         blank.set(text.get().isBlank());
+        // Typing a segment with no translation back to its source leaves nothing to save; a refused reply that kept
+        // the source (a reference list, a web address) is the person's to keep.
         savable.set(changed.get()
                 && !blank.get()
                 && marks.get().isComplete()
-                && !(noTarget && text.get().equals(source)));
+                && !(noTarget && !fromRejected && text.get().equals(source)));
         onChange.run();
     }
 }

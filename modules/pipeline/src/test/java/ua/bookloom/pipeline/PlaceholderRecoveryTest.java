@@ -78,7 +78,7 @@ class PlaceholderRecoveryTest {
     @Test
     void translate_dropCap_isShownAsAWholeWordAndPutBackOnTheFirstLetterWithNoFinding() {
         final Segment segment = epubSegment(DROP_CAP);
-        final ProtectedMask mask = ProtectedSpans.mask(segment, "en", ForeignPassagePolicy.KEEP, List.of());
+        final ProtectedMask mask = ProtectedSpans.mask(segment, "en", null, ForeignPassagePolicy.KEEP, List.of());
         final ScriptedChatModel model = TranslationJobTestSupport.replies("«Понад усе», — сказав його господар.");
 
         final DraftOutcome.Drafted drafted = drafted(segment, mask, model);
@@ -111,7 +111,7 @@ class PlaceholderRecoveryTest {
                 ProtectedSpans.gate(Map.of(segment.id(), mask), GateFunction.of(documents, BookFormat.EPUB));
         final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
                         gate, (kind, segmentId, request) -> model.chat(request), BookFormat.EPUB, "uk", "en")
-                .translate(segment, null, mask);
+                .translateSplit(segment, null, mask, DraftStepFixtures.NEVER_SPLITS, Integer.MAX_VALUE, false);
         return DraftStepFixtures.drafted(result);
     }
 

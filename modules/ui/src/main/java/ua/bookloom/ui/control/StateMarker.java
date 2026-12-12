@@ -6,7 +6,6 @@ import javafx.scene.layout.Region;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 import ua.bookloom.ui.i18n.MessageKey;
-import ua.bookloom.ui.i18n.Messages;
 
 /**
  * A state shown as an icon and a word on one of six colours, so a person learns the colours once and they mean the
@@ -67,19 +66,6 @@ public final class StateMarker extends Label {
         final FontIcon icon = new FontIcon(meaning.icon());
         icon.getStyleClass().add("state-icon");
         return icon;
-    }
-
-    /**
-     * Builds the marker with the meaning's own word.
-     *
-     * @param messages the catalogue of the display language
-     * @param meaning what the marker says
-     * @return a new marker
-     */
-    public static StateMarker of(final Messages messages, final Meaning meaning) {
-        Objects.requireNonNull(messages, "messages");
-        Objects.requireNonNull(meaning, "meaning");
-        return new StateMarker(messages.get(meaning.word()), meaning);
     }
 
     /**

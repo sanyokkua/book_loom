@@ -21,13 +21,17 @@ import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.pipeline.ImportedBook;
 import ua.bookloom.api.pipeline.QualityDial;
+import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.settings.AppSetting;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.ProjectServices;
 import ua.bookloom.pipeline.TestBooks;
 
-/** A new book starts at the quality the person chose in Settings › Automation (finalize 7.4). */
+/**
+ * A new book starts at the quality the person chose in Settings › Automation (finalize 7.4), or, with none chosen, is
+ * marked so that the run chooses it by the model's size.
+ */
 class ProjectServiceDefaultDialTest {
 
     @TempDir
@@ -48,17 +52,23 @@ class ProjectServiceDefaultDialTest {
         final SettingsRepository settings = injector.getInstance(SettingsRepository.class);
         settings.put(AppSetting.DEFAULT_DIAL, QualityDial.MAX);
 
-        assertThat(importWith(settings)).isEqualTo(QualityDial.MAX);
+        assertThat(importWith(settings))
+                .extracting(BookBrief::dial, BookBrief::dialByModel)
+                .containsExactly(QualityDial.MAX, false);
     }
 
     @Test
-    void importBook_nothingStored_balanced() {
-        assertThat(importWith(injector.getInstance(SettingsRepository.class))).isEqualTo(QualityDial.BALANCED);
+    void importBook_nothingStored_leftToTheModel() {
+        assertThat(importWith(injector.getInstance(SettingsRepository.class)))
+                .extracting(BookBrief::dial, BookBrief::dialByModel)
+                .containsExactly(QualityDial.BALANCED, true);
     }
 
     @Test
-    void importBook_settingsUnreadable_balanced() {
-        assertThat(importWith(new UnreadableSettings())).isEqualTo(QualityDial.BALANCED);
+    void importBook_settingsUnreadable_leftToTheModel() {
+        assertThat(importWith(new UnreadableSettings()))
+                .extracting(BookBrief::dial, BookBrief::dialByModel)
+                .containsExactly(QualityDial.BALANCED, true);
     }
 
     // Existing behaviour, pinned: an untargeted project is made again from the book, so it takes the new default.
@@ -87,12 +97,12 @@ class ProjectServiceDefaultDialTest {
                 settings);
     }
 
-    private QualityDial importWith(final SettingsRepository settings) {
+    private BookBrief importWith(final SettingsRepository settings) {
         final ProjectServiceImpl service = serviceOver(settings);
         final Path book = TestBooks.txt(tempDir.resolve("book.txt"), "It was a dark night.\n\nThe rain kept falling.");
         final ImportedBook imported =
                 Objects.requireNonNull(service.create(book).data());
-        return Objects.requireNonNull(imported.brief()).dial();
+        return Objects.requireNonNull(imported.brief());
     }
 
     /** A settings store whose every read fails. */

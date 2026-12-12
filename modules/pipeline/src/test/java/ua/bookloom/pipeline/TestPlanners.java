@@ -6,7 +6,6 @@ import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.llm.ModelWindow;
@@ -53,24 +52,13 @@ public final class TestPlanners {
             final ModelProfile profile) {
         final RunFrame frame = frame(templates, brief, document, profile);
         final int window = ModelWindow.of(profile.context(), null);
-        return new TranslatePlanner(
-                new ContextBuilder(templates),
-                frame,
-                profile,
-                () -> window,
-                document.units(),
-                () -> Result.ok(List.of()),
-                brief::summariesOn);
+        return new TranslatePlanner(new ContextBuilder(templates), frame, profile, () -> window, document.units());
     }
 
     /** A context with no neighbours, an empty map and no memory, for a batch built with nothing around its items. */
     public static TranslateContext empty(final TranslatePlanner planner) {
         return new TranslateContext(
-                Window.of(new Focus(List.of(), Map.of())),
-                BookMap.of(List.of(), List.of(), planner.frame().brief()),
-                List.of(),
-                Map.of(),
-                List.of());
+                Window.of(new Focus(List.of(), Map.of())), new BookMap(List.of()), List.of(), Map.of());
     }
 
     /** The run frame of a book, as a run builds it at Start with an empty map. */
@@ -87,7 +75,7 @@ public final class TestPlanners {
                                 BookIndex.of(document),
                                 ChapterBoundaries.of(
                                         document, IndexTestBooks.navigation(document), brief.sourceLanguage()),
-                                BookMap.of(List.of(), List.of(), brief),
+                                new BookMap(List.of()),
                                 profile)
                         .data(),
                 "run frame");

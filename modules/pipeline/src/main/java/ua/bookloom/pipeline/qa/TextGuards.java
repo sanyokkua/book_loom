@@ -78,16 +78,6 @@ public final class TextGuards {
         return before.isEmpty() ? 0 : (double) (before.size() - commonWords(before, after)) / before.size();
     }
 
-    /**
-     * How many words a text holds.
-     *
-     * @param text the non-null display text
-     * @return the number of words, letters joined by apostrophes and hyphens
-     */
-    public static int wordCount(final String text) {
-        return (int) WORD.matcher(text).results().count();
-    }
-
     private static List<String> runs(final String text) {
         return LATIN_RUN.matcher(text).results().map(MatchResult::group).toList();
     }

@@ -59,7 +59,7 @@ class OllamaLiveTest {
     }
 
     private static final String MODEL_ENV = "BOOKLOOM_LIVE_OLLAMA_MODEL";
-    private static final String DEFAULT_MODEL = "gemma4:e4b-mlx";
+    private static final String DEFAULT_MODEL = "gemma4:e4b-nvfp4";
     private static final String TOKEN_REPLY = "⟦g0⟧KEEP⟦g1⟧";
     private static final ResponseFormat JSON_FORMAT = new ResponseFormat("live_json", """
                     {

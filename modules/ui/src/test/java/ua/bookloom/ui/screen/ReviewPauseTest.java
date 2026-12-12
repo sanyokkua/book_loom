@@ -156,12 +156,12 @@ class ReviewPauseTest extends ReviewDeskTestBase {
         readyToStart();
         script(ReviewDeskFixtures.fourToReview(), List.of());
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
         publishFlagged(4);
         final boolean openedDuringTheRun = isShown(DESK);
 
-        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null);
+        mirror().publishOutcome(RunState.COMPLETED, completedReport(), null, () -> {});
 
         assertThat(openedDuringTheRun).isFalse();
         awaitFx(() -> isShown(DESK));

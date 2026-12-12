@@ -91,10 +91,8 @@ class LegacyMappingTest {
                 Origin.USER,
                 Gender.UNKNOWN,
                 Origin.BOOK,
-                false,
                 true,
                 "  ",
-                null,
                 null,
                 0);
 

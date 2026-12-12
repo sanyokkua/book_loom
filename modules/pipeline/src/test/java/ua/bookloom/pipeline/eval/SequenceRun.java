@@ -8,7 +8,6 @@ import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.ModelCallFinished;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.SegmentPath;
 
@@ -19,7 +18,6 @@ import ua.bookloom.api.project.SegmentPath;
  * @param elapsed the wall time of the run
  * @param calls every model call that finished
  * @param segments every segment in book order with its decision
- * @param lexicon the lexicon at the end of the run
  * @param fallbackReasons per {@code status/problems} the batch items that fell back to their own draft
  * @param editsRefused the reviewer edits the verifier refused
  * @param hardGateFailuresRound0 the segments whose first evaluation failed a hard gate (a placeholder or a blocking
@@ -27,49 +25,18 @@ import ua.bookloom.api.project.SegmentPath;
  * @param hardGateKinds the findings that sent those segments to their first repair round, counted per kind
  * @param proofreadTruncated proofread replies the provider cut off at the output cap
  * @param narrator the narrator mode the brief was written with
- * @param summaryGate what the chapter-summary gate kept and dropped
  */
 record SequenceRun(
         JobReport report,
         Duration elapsed,
         List<ModelCallFinished> calls,
         List<Decided> segments,
-        List<LexiconEntry> lexicon,
         Map<String, Integer> fallbackReasons,
         int editsRefused,
         int hardGateFailuresRound0,
         Map<String, Integer> hardGateKinds,
         int proofreadTruncated,
-        SequenceNarratorMode narrator,
-        SummaryGateTally summaryGate) {
-
-    /** A run whose log was not read for the chapter-summary gate. */
-    SequenceRun(
-            final JobReport report,
-            final Duration elapsed,
-            final List<ModelCallFinished> calls,
-            final List<Decided> segments,
-            final List<LexiconEntry> lexicon,
-            final Map<String, Integer> fallbackReasons,
-            final int editsRefused,
-            final int hardGateFailuresRound0,
-            final Map<String, Integer> hardGateKinds,
-            final int proofreadTruncated,
-            final SequenceNarratorMode narrator) {
-        this(
-                report,
-                elapsed,
-                calls,
-                segments,
-                lexicon,
-                fallbackReasons,
-                editsRefused,
-                hardGateFailuresRound0,
-                hardGateKinds,
-                proofreadTruncated,
-                narrator,
-                SummaryGateTally.NONE);
-    }
+        SequenceNarratorMode narrator) {
 
     /** Copies the lists. */
     SequenceRun {
@@ -77,11 +44,9 @@ record SequenceRun(
         Objects.requireNonNull(elapsed, "elapsed");
         calls = List.copyOf(calls);
         segments = List.copyOf(segments);
-        lexicon = List.copyOf(lexicon);
         fallbackReasons = Map.copyOf(fallbackReasons);
         hardGateKinds = Map.copyOf(hardGateKinds);
         Objects.requireNonNull(narrator, "narrator");
-        Objects.requireNonNull(summaryGate, "summaryGate");
     }
 
     /**

@@ -15,15 +15,8 @@ import ua.bookloom.pipeline.prompt.PromptHygiene;
  * @param map the book map as it stood when the draft was made
  * @param memory the translation memory's lines for the items; copied, blank, placeholder and repeated lines left out
  * @param masks the mask of each item by segment id; copied
- * @param summaries the earlier chapters' summaries read when the draft was made, oldest first, so its repair and
- *     re-ask carry the same; copied, empty for none
  */
-public record TranslateContext(
-        Window window,
-        BookMap map,
-        List<String> memory,
-        Map<String, ProtectedMask> masks,
-        List<EarlierSummary> summaries) {
+public record TranslateContext(Window window, BookMap map, List<String> memory, Map<String, ProtectedMask> masks) {
 
     /** Copies the parts. */
     public TranslateContext {
@@ -31,7 +24,6 @@ public record TranslateContext(
         Objects.requireNonNull(map, "map");
         memory = PromptHygiene.clean(Objects.requireNonNull(memory, "memory"));
         masks = Map.copyOf(Objects.requireNonNull(masks, "masks"));
-        summaries = List.copyOf(Objects.requireNonNull(summaries, "summaries"));
     }
 
     /**

@@ -84,19 +84,4 @@ class CallReadoutSitesTest {
                 .extracting(CallItem::id, CallItem::target)
                 .containsExactly(tuple("Ivar", "male, character"), tuple("Mira", null), tuple("Mira", null));
     }
-
-    @Test
-    void choose_termChoice_describesTheTermsThenSaysKeepOrDrop() {
-        final Recording calls = new Recording(
-                "{\"terms\":[{\"term\":\"pentacle\",\"keep\":true}," + "{\"term\":\"table\",\"keep\":false}]}");
-        final BookSlice book = GlossaryTestSegments.of(
-                List.of("The master drew the pentacle on the floor.", "She put the table by the door."));
-
-        new TermChoice(new PromptTemplates(), mapper).choose(List.of("pentacle", "table"), book, FRAME, calls);
-
-        assertThat(calls.asked).containsExactly(List.of("pentacle", "table"));
-        assertThat(calls.read)
-                .extracting(CallItem::id, CallItem::target)
-                .containsExactly(tuple("pentacle", "keep"), tuple("table", "drop"));
-    }
 }

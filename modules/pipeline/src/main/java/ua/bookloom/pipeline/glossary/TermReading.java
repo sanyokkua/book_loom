@@ -122,15 +122,13 @@ public final class TermReading {
      *
      * @param term the term as held
      * @param mentions how many times the story writes it, case-sensitive
-     * @param tally the pronouns the code read after the term (its cluster's pooled)
      * @param cluster the other spellings of the same person, empty when it stands alone
      */
-    public record Subject(String term, int mentions, PronounGender.Evidence tally, List<String> cluster) {
+    public record Subject(String term, int mentions, List<String> cluster) {
 
         /** Copies the cluster. */
         public Subject {
             Objects.requireNonNull(term, "term");
-            Objects.requireNonNull(tally, "tally");
             cluster = List.copyOf(cluster);
         }
     }
@@ -294,16 +292,13 @@ public final class TermReading {
         return request;
     }
 
-    // What the code knows, on the term's own line: the count, the tally when there is one, the other spellings.
+    // What the code knows, on the term's own line: the count and the other spellings. No pronoun tally: it reads a
+    // neighbour's pronoun as the name's (design D6).
     private static String termLine(final Subject subject) {
         final StringBuilder line = new StringBuilder(subject.term())
                 .append(" — ")
                 .append(subject.mentions())
                 .append(" mentions");
-        final String tally = subject.tally().compact();
-        if (!tally.isEmpty()) {
-            line.append(" — pronouns after it: ").append(tally);
-        }
         if (!subject.cluster().isEmpty()) {
             line.append(" — also written: ").append(String.join(", ", subject.cluster()));
         }

@@ -66,7 +66,7 @@ class TranslatingObservabilityScreenTest extends TranslatingScreenTestBase {
     private void runningOnTheShell() {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         publish(RunState.RUNNING);
     }
 
@@ -116,13 +116,12 @@ class TranslatingObservabilityScreenTest extends TranslatingScreenTestBase {
                 PauseReason.ON_ERROR,
                 AppError.of(ErrorCode.timeout, "Model server timed out", "The server did not answer."),
                 ProgressFixtures.progress(1, 2, 412, 0, 5),
-                "s-2",
-                2,
-                2));
+                "s-2"));
         awaitFx(() -> isShown(RETRY));
 
         assertThat(labelText("translating-banner-title")).isEqualTo("Paused. Ollama could not be reached.");
-        assertThat(labelText("translating-banner-text")).isEqualTo("Open Ollama, then press Resume.");
+        assertThat(labelText("translating-banner-text"))
+                .isEqualTo("Check that Ollama is running and this computer can reach it, then press Resume.");
         assertThat(shownActions()).containsExactly(RETRY, SKIP, SETTINGS);
         assertThat(button(RETRY).getText()).isEqualTo("Try again now");
 
@@ -198,7 +197,7 @@ class TranslatingObservabilityScreenTest extends TranslatingScreenTestBase {
     @Test
     void connectionChip_hovered_givesTheServerFiguresAndOpensTheSettings() {
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().live().publishConnection(new ConnectionStatus(Duration.ofSeconds(200), 2, 3, 31.0, 48.0));
         WaitForAsyncUtils.waitForFxEvents();
 

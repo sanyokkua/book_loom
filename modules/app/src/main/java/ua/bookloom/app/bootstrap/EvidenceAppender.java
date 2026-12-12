@@ -7,8 +7,6 @@ import ch.qos.logback.core.AppenderBase;
 import ch.qos.logback.core.encoder.LayoutWrappingEncoder;
 import ch.qos.logback.core.rolling.FixedWindowRollingPolicy;
 import ch.qos.logback.core.rolling.RollingFileAppender;
-import ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy;
-import ch.qos.logback.core.util.FileSize;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -75,13 +73,8 @@ final class EvidenceAppender extends AppenderBase<ILoggingEvent> {
         rolling.setMaxIndex(EVIDENCE_ARCHIVES);
         rolling.start();
 
-        final SizeBasedTriggeringPolicy<ILoggingEvent> trigger = new SizeBasedTriggeringPolicy<>();
-        trigger.setContext(context);
-        trigger.setMaxFileSize(FileSize.valueOf(EVIDENCE_MAX_FILE_SIZE));
-        trigger.start();
-
         file.setRollingPolicy(rolling);
-        file.setTriggeringPolicy(trigger);
+        file.setTriggeringPolicy(LoggingBootstrap.sizeTrigger(context, EVIDENCE_MAX_FILE_SIZE));
         file.start();
 
         final EvidenceAppender evidence = new EvidenceAppender(file);
@@ -116,6 +109,7 @@ final class EvidenceAppender extends AppenderBase<ILoggingEvent> {
     }
 
     /** The bytes of lines held back now; the budget keeps it at or under {@link #EVIDENCE_HELD_BYTES}. */
+    // test seam: shows the held-back bytes stay within the budget
     long heldBytes() {
         return heldBytes;
     }
@@ -125,6 +119,7 @@ final class EvidenceAppender extends AppenderBase<ILoggingEvent> {
     }
 
     /** The rolling file behind this appender, so a test can read its policy and force a rollover. */
+    // test seam: gives the rolling file so a test can force a rollover
     Appender<ILoggingEvent> file() {
         return file;
     }

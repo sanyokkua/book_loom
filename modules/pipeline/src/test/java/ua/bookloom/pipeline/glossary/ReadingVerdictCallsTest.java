@@ -186,16 +186,16 @@ class ReadingVerdictCallsTest {
 
     // --- no call ----------------------------------------------------------------------------------------------------
 
-    // The same majority against the code's she ×4 costs no call, and the tally stands, as a suggestion, since no vote
-    // agrees with it (15i.N gate).
+    // The same majority against the code's she ×4 costs no call, and the votes stand, as a suggestion: the tally is no
+    // evidence (design D6).
     @Test
-    void verdict_votesAgainstADominantTally_sendNoCallAndTheTallyStands() {
+    void verdict_votesAgainstADominantTally_sendNoCallAndTheVotesStandLikely() {
         final ScriptedChatModel model = new ScriptedChatModel();
 
         final Decision decision = decided(verdicts.verdict(tiebreakCase(untyped()), FRAME, calls(model)));
 
         assertThat(model.requests()).isEmpty();
-        assertThat(decision.gender()).isEqualTo(Gender.FEMALE);
+        assertThat(decision.gender()).isEqualTo(Gender.MALE);
         assertThat(decision.origin()).isEqualTo(Origin.LIKELY);
     }
 
@@ -215,15 +215,14 @@ class ReadingVerdictCallsTest {
 
         assertThat(model.requests()).isEmpty();
         assertThat(decision.gender()).isEqualTo(Gender.FEMALE);
-        assertThat(decision.origin()).isEqualTo(Origin.BOOK);
+        assertThat(decision.origin()).isEqualTo(Origin.LIKELY);
     }
 
-    // A tally that favours the other gender at under 80 % only keeps the votes from being verified (15i.N1); it is no
-    // tie worth a call.
+    // A tally that leans the other way is no tie worth a call.
     @Test
-    void verdict_votesAgainstAFavouredButNotDominantTally_sendNoCall() {
+    void verdict_votesAgainstALeaningTally_sendNoCall() {
         final ScriptedChatModel model = new ScriptedChatModel();
-        final Facts favoured = new Facts(
+        final Facts leaning = new Facts(
                 untyped(),
                 List.of(call(answers(times(3, he()), List.of(person())))),
                 List.of(),
@@ -232,7 +231,7 @@ class ReadingVerdictCallsTest {
                 QualityDial.BALANCED,
                 "en");
 
-        decided(verdicts.verdict(favoured, FRAME, calls(model)));
+        decided(verdicts.verdict(leaning, FRAME, calls(model)));
 
         assertThat(model.requests()).isEmpty();
     }

@@ -18,8 +18,6 @@ import ua.bookloom.ui.i18n.MessageKey;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ImportViews {
 
-    static final String WARNING_GLYPH = "⚠";
-
     /** One key and its wrapped value on a ruled row, whose whole node id is {@code id}. */
     static Node keyValue(final String id, final String label, final String value) {
         final Label key = new Label(label);

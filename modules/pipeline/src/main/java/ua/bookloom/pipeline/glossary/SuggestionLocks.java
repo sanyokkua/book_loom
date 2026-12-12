@@ -77,7 +77,7 @@ final class SuggestionLocks {
         };
     }
 
-    // A speaking name or a name holding a common word is translated in part, so no letter table or word count binds it.
+    // A speaking name or a name holding a common word is translated in part, so no word count binds it.
     static boolean isTranslatable(final GlossaryEntry entry, final TargetContext context) {
         final Reading reading = context.readings().get(entry.id());
         return (reading != null && reading.speaking()) || hasCommonWord(entry, context);
@@ -117,7 +117,7 @@ final class SuggestionLocks {
         return policy == NamePolicy.KEEP_ORIGINAL && isNameLike(entry, context);
     }
 
-    // A kept suggestion has passed the identity rule and, under Transliterate, the letter table. Accept all reads the
+    // A kept suggestion has passed the identity rule and the word rule. Accept all reads the
     // same facts, so a name gets the same state by every path.
     static LockRule.Basis basisOf(final GlossaryEntry entry, final NamePolicy policy, final TargetContext context) {
         final Reading reading = context.readings().get(entry.id());

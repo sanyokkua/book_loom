@@ -308,13 +308,8 @@ final class BriefSuggester {
         final Decided<Gender> gender = person.value() == NarratorPerson.THIRD
                 ? answered
                 : NarratorGenderOrder.of(book, answered, synthesis, synthesized.windows(), synthesized.genders());
-        final BriefSuggestion suggestion = suggestion(
-                BriefDecision.register(answers, synthesis),
-                person,
-                gender,
-                fields,
-                language,
-                StoryShapeDecision.of(synthesis, synthesized.windows()));
+        final BriefSuggestion suggestion =
+                suggestion(BriefDecision.register(answers, synthesis), person, gender, fields, language);
         return aligned(book, suggestion, answers.size());
     }
 
@@ -323,8 +318,7 @@ final class BriefSuggester {
             final Decided<NarratorPerson> person,
             final Decided<Gender> gender,
             final Map<BriefField, Text> synthesized,
-            final @Nullable String language,
-            final StoryShapeDecision.Shape shape) {
+            final @Nullable String language) {
         final Map<BriefField, FieldEvidence> evidence = new EnumMap<>(BriefField.class);
         synthesized.forEach((field, decided) -> evidence.put(field, decided.evidence()));
         evidence.put(BriefField.REGISTER, register.evidence());
@@ -332,10 +326,6 @@ final class BriefSuggester {
         // A gender belongs to a first-person narrator; a third-person book has no narrator character to give one.
         if (person.value() != NarratorPerson.THIRD) {
             evidence.put(BriefField.NARRATOR_GENDER, gender.evidence());
-        }
-        final FieldEvidence shapeEvidence = shape.evidence();
-        if (shapeEvidence != null) {
-            evidence.put(BriefField.STORY_SHAPE, shapeEvidence);
         }
         return new BriefSuggestion(
                 valueOf(synthesized, BriefField.GENRE),
@@ -345,9 +335,7 @@ final class BriefSuggester {
                 person.value(),
                 gender.value(),
                 evidence,
-                language,
-                shape.value(),
-                shape.quotes());
+                language);
     }
 
     private static @Nullable String valueOf(final Map<BriefField, Text> synthesized, final BriefField field) {

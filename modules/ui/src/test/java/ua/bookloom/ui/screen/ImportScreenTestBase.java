@@ -16,6 +16,7 @@ import javafx.scene.control.Labeled;
 import javafx.scene.control.TitledPane;
 import javafx.scene.text.Text;
 import org.jspecify.annotations.Nullable;
+import org.kordamp.ikonli.javafx.FontIcon;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.ui.RecordingErrorPresenter;
 import ua.bookloom.ui.ScriptedProjectService;
@@ -24,7 +25,6 @@ import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.ViewNames;
 import ua.bookloom.ui.control.TwoColumns;
-import ua.bookloom.ui.dialog.RecordingOpenAnotherBookPrompt;
 import ua.bookloom.ui.state.BookBriefViewModel;
 import ua.bookloom.ui.state.ImportState;
 import ua.bookloom.ui.state.ImportViewModel;
@@ -41,14 +41,12 @@ abstract class ImportScreenTestBase extends ShellTestBase {
     static final List<String> CARD_ROWS = List.of("file", "format", "titleAuthor", "declaredLang", "chapters", "drm");
 
     final ScriptedProjectService projects = new ScriptedProjectService();
-    final RecordingOpenAnotherBookPrompt prompt = new RecordingOpenAnotherBookPrompt();
     final RecordingErrorPresenter errors = new RecordingErrorPresenter();
 
     @Override
     protected Injector createInjector(final Locale locale) {
         return UiTestInjector.builder(locale)
                 .projects(projects)
-                .prompt(prompt)
                 .errorPresenter(errors)
                 .build();
     }
@@ -114,7 +112,8 @@ abstract class ImportScreenTestBase extends ShellTestBase {
             }
             return;
         }
-        if (node instanceof Text text) {
+        // An icon is a glyph of the icon font, not words the person reads.
+        if (node instanceof Text text && !(node instanceof FontIcon)) {
             texts.add(text.getText());
         }
         if (node instanceof Parent parent) {

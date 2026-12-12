@@ -15,7 +15,6 @@ import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.ChunkPosition;
 import ua.bookloom.api.pipeline.StepKind;
-import ua.bookloom.pipeline.DisplayText;
 import ua.bookloom.pipeline.chunk.BatchSizeController;
 import ua.bookloom.pipeline.chunk.BatchSizeController.Failure;
 import ua.bookloom.pipeline.context.ContextBuilder;
@@ -104,24 +103,6 @@ public final class BatchDrafter {
     }
 
     /**
-     * Sends one batch and reads its reply.
-     *
-     * @param context the non-null window, map and memory shown with the items
-     * @param items the non-null items, at least one, numbered {@code 1…n}
-     * @param segmentIds the non-null segments the items stand for, in the items' order, which the call announces
-     * @return the reply read per id (not readable when nothing usable came), or the error the call answered
-     */
-    public Result<BatchReply> draft(
-            final TranslateContext context, final List<BatchItem> items, final List<String> segmentIds) {
-        return draft(
-                context,
-                items,
-                segmentIds,
-                items.stream().map(item -> DisplayText.of(item.masked())).toList(),
-                null);
-    }
-
-    /**
      * The plan of a batch of these items, as {@link #draft} sends it.
      *
      * @param context the non-null window, map and memory shown with the items
@@ -135,14 +116,14 @@ public final class BatchDrafter {
     }
 
     /**
-     * Sends one batch made in a known chunk and reads its reply, as {@link #draft(TranslateContext, List, List)} does.
+     * Sends one batch made in a known chunk and reads its reply.
      *
      * @param context the non-null window, map and memory shown with the items
      * @param items the non-null items, at least one, numbered {@code 1…n}
      * @param segmentIds the non-null segments the items stand for, in the items' order
      * @param sources the non-null source of each segment as a person reads it, in the items' order
      * @param position the chunk the batch is made in, which the shown call names, or null when it is not known
-     * @return as {@link #draft(TranslateContext, List, List)}
+     * @return the reply read per id (not readable when nothing usable came), or the error the call answered
      */
     public Result<BatchReply> draft(
             final TranslateContext context,
@@ -180,7 +161,7 @@ public final class BatchDrafter {
      * @param segmentIds the non-null segments the items stand for, in the items' order
      * @param sources the non-null source of each segment as a person reads it, in the items' order
      * @param position the chunk the batch is made in, or null when it is not known
-     * @return as {@link #draft(TranslateContext, List, List)}
+     * @return the reply read per id (not readable when nothing usable came), or the error the call answered
      */
     public Result<BatchReply> draft(
             final PromptPlan plan,
@@ -268,18 +249,6 @@ public final class BatchDrafter {
                         .isPresent())
                 .boxed()
                 .toList();
-    }
-
-    /**
-     * The request one planned batch sends, before the run's seam sizes it to the window: the same one {@link #draft}
-     * sends, so a caller that only needs the request (a prompt eval) builds exactly the run's.
-     *
-     * @param plan the non-null plan of the batch
-     * @param items the non-null items, at least one
-     * @return the request, asking for the batch schema, with the reply capped by the plan and the items' size
-     */
-    public ChatRequest request(final PromptPlan plan, final List<BatchItem> items) {
-        return prompts.requestFor(plan, items, false);
     }
 
     /**

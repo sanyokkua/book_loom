@@ -37,7 +37,7 @@ The eval code is test code in `modules/pipeline/src/test/java/ua/bookloom/pipeli
 | `scripts/probe.sh --case <id>` | the fastest loop: one case, one direct call through the production builders; prints the messages by section, request parameters, raw reply, parsed verdict and usage. `--dry` and `--provider pseudo` make no model call |
 | `scripts/eval-matrix.sh` | runs `:pipeline:promptEval` per model and suite, one model resident and one Gradle run at a time, and prints a comparison table. `--quick` runs fast subsets; `--suite` selects a suite |
 | `scripts/eval-models.txt` | the one list of models the matrix runs, `<provider>:<model> [context-length] [label]`; the first line (the e4b target) is the default |
-| `scripts/eval-score.py` | compares stored runs: `list`, `diff`, `diff --paired` (sign test), `blind` (blind pair sheets), `calibrate` (judge against human labels), `baseline` (freeze a run as a committed baseline), `selftest` |
+| `scripts/eval-score.py` | compares stored runs: `list`, `diff`, `diff --paired` (sign test), `blind` (blind pair sheets; `--complete` for a whole sample), `panel` (score read sheets), `calibrate` (judge against human labels), `baseline` (freeze a run as a committed baseline), `selftest` |
 
 The suites most used for the pipeline are:
 
@@ -45,12 +45,13 @@ The suites most used for the pipeline are:
   and soft graders;
 - `sequence` — a generated synthetic book of about 320 paragraphs through the real job; measures term consistency,
   name variants, narrator-gender slips, flags, calls and seconds per segment;
-- `book` — one whole book file through the job (`--book-file`, `--out-dir`), for the owner's local books only.
+- `book` — one whole book file through the job (`--book-file`, `--out-dir`), for the owner's local books only;
+- `panel` — the fixed real-book blind panel, two arms read blind by two model families ([panel.md](panel.md)).
 
 Other suites (`realrun`, `batch`, `prescan`, `terms`, `setup`, `retry`, `replay`, `recall`, `stability`, `gold`,
-`names`, `coref`, `article`) are listed in the header of `scripts/eval-matrix.sh` and described in
+`names`, `coref`, `article`, `cal`, `bare-names`, `proofread-judge`, `panel`) are listed in the header of `scripts/eval-matrix.sh` and described in
 [eval-suites.md](eval-suites.md). The recommended loop is probe, then `--quick`, then `--suite mini`, then one full run
-per suite on e4b, and the larger model once at the end of a change ([eval-suites.md](eval-suites.md#fast-loop)).
+per suite on e4b, and the larger model once at the end of a change ([eval-suites.md](eval-suites.md#the-fast-loop)).
 Script usage in general: [../project/scripts.md](../project/scripts.md).
 
 ## Baseline and statistics
@@ -107,11 +108,14 @@ dataset, with owner data, or without `baselineOf`.
 | File | What it holds |
 |---|---|
 | [eval-suites.md](eval-suites.md) | how each suite is run and read: procedures, environment variables, the fast loop |
+| [panel.md](panel.md) | the fixed real-book blind panel: data, the reader's rubric, the reading procedure, what is counted and the commands |
+| [corpus-verification.md](corpus-verification.md) | the round-trip sweep over the owner's private book collection: probes, findings, fixes and how to rerun it (no book is named) |
 | [results-quality-rounds.md](results-quality-rounds.md) | quality rounds 15d–15f before the redesign: where the time went, before/after tables, time to first token |
 | [results-prompt-rounds.md](results-prompt-rounds.md) | prompt rounds 15h–15j: baselines, brief prediction, translation rounds, experiments not adopted |
 | [results-redesign-arms.md](results-redesign-arms.md) | the redesign's measured arms (paired experiments that gated each design choice) and the `79ffede6` baselines |
 | [results-redesign-status.md](results-redesign-status.md) | redesign group status: final audit, language data, live checks per engine |
 | [results-redesign-closing-run.md](results-redesign-closing-run.md) | the closing run against `79ffede6`: fixed pass rules, results, verdicts and the owner-accepted known limits |
+| [results-finish-release.md](results-finish-release.md) | `finish-app-for-release`: the baseline (book runs per call kind and the panel, with its validity gate) and every later measurement against it |
 
 ## See also
 

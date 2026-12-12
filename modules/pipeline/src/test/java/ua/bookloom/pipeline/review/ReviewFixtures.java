@@ -18,12 +18,10 @@ import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.ReviewMode;
@@ -38,8 +36,6 @@ import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.ProjectServices;
 import ua.bookloom.pipeline.TestBooks;
-import ua.bookloom.pipeline.audit.AuditRecorder;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.heal.QualityLoop;
 import ua.bookloom.pipeline.project.OpenProjects;
 import ua.bookloom.pipeline.project.ProjectServiceImpl;
@@ -81,14 +77,12 @@ public final class ReviewFixtures {
             RunRepository runs,
             GlossaryRepository glossary,
             SentenceSplitter splitter,
-            LexiconRepository lexicon,
-            SummaryRepository summaries,
             PromptFrameRepository frames,
             CheckpointPort checkpoint) {
 
         /** Queries over the same stores whose opened books are forgotten. */
         ReviewQueries queriesWithoutOpenBook() {
-            return new ReviewQueries(new OpenProjects(), projects, segments, deferrals, frames, glossary, lexicon);
+            return new ReviewQueries(new OpenProjects(), projects, segments, deferrals, frames, glossary);
         }
 
         /** The retry over the same stores, deciding with {@code mode}'s threshold. */
@@ -104,10 +98,8 @@ public final class ReviewFixtures {
                     projects,
                     segments,
                     glossary,
-                    lexicon,
                     frames,
                     runs,
-                    summaries,
                     new PromptTemplates(),
                     new ObjectMapper(),
                     Guice.createInjector().getInstance(QualityLoop.class),
@@ -116,15 +108,9 @@ public final class ReviewFixtures {
                     java.time.Clock.systemUTC());
         }
 
-        /** The audit over the same stores, with no word validator. */
-        AuditRecorder audits(final SegmentRepository store) {
-            return new AuditRecorder(projects, store, glossary, openProjects, WordValidator.none());
-        }
-
         /** The port over the real parts and the same stores. */
         public ReviewDeskImpl reviewDesk(final ReviewMode mode) {
-            return new ReviewDeskImpl(
-                    actions, queries, retryDraft(mode), projects, segments, audits(segments), openProjects);
+            return new ReviewDeskImpl(actions, queries, retryDraft(mode), projects, segments, openProjects);
         }
     }
 
@@ -306,12 +292,11 @@ public final class ReviewFixtures {
         final DeferralRepository deferrals = injector.getInstance(DeferralRepository.class);
         final PromptFrameRepository frames = injector.getInstance(PromptFrameRepository.class);
         final GlossaryRepository glossary = injector.getInstance(GlossaryRepository.class);
-        final LexiconRepository lexicon = injector.getInstance(LexiconRepository.class);
         final String id = imported(service(injector, documents, projects, segments, openProjects), book, brief);
         return new Desk(
                 id,
                 new SegmentActions(documents, openProjects, segments, deferrals),
-                new ReviewQueries(openProjects, projects, segments, deferrals, frames, glossary, lexicon),
+                new ReviewQueries(openProjects, projects, segments, deferrals, frames, glossary),
                 segments,
                 deferrals,
                 projects,
@@ -320,8 +305,6 @@ public final class ReviewFixtures {
                 injector.getInstance(RunRepository.class),
                 glossary,
                 injector.getInstance(SentenceSplitter.class),
-                lexicon,
-                injector.getInstance(SummaryRepository.class),
                 frames,
                 injector.getInstance(CheckpointPort.class));
     }

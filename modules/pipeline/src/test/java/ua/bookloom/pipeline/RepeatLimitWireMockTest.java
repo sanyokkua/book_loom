@@ -16,7 +16,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -26,7 +25,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import ua.bookloom.api.ErrorCode;
-import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobReport;
@@ -67,6 +65,7 @@ class RepeatLimitWireMockTest {
         }
     }
 
+    // The flagged segment's last draft loops twice as well, so the run makes nine requests.
     @ParameterizedTest
     @EnumSource(ProviderKind.class)
     void run_twoLoops_flagsTheSegmentWithTheWordsAndDoesNotPause(final ProviderKind kind) {
@@ -79,15 +78,16 @@ class RepeatLimitWireMockTest {
                 aResponse().withStatus(500).withBody(REPEAT_LIMIT),
                 provider.target("Абзац номер 3.", Duration.ZERO),
                 provider.target("Абзац номер 4.", Duration.ZERO),
-                provider.target("Абзац номер 5.", Duration.ZERO)));
+                provider.target("Абзац номер 5.", Duration.ZERO),
+                aResponse().withStatus(500).withBody(REPEAT_LIMIT),
+                aResponse().withStatus(500).withBody(REPEAT_LIMIT)));
         final TestProject project = project(TestBooks.markdown(tempDir.resolve("Book.md"), BOOK), brief("en", "uk"));
         final TranslationJobImpl translation = job(project, provider.model(REQUEST_TIMEOUT, ignored -> {}));
         final LinkedBlockingQueue<Paused> pauses = new LinkedBlockingQueue<>();
         translation.subscribe(event -> capturePaused(pauses, event));
         translation.pauseAt(Set.of(PausePoint.ON_ERROR));
 
-        final Future<Result<JobReport>> run = executor().submit(translation::run);
-        final JobReport report = report(await(run));
+        final JobReport report = report(await(executor().submit(translation::run)));
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.md:2", ErrorCode.upstream));
@@ -96,7 +96,7 @@ class RepeatLimitWireMockTest {
                 .extracting(QaFinding::note)
                 .containsExactly("The model kept repeating itself here.");
         assertThat(pauses).isEmpty();
-        assertThat(provider.chatRequests()).isEqualTo(7);
+        assertThat(provider.chatRequests()).isEqualTo(9);
         final List<String> bodies = provider.chatBodies();
         assertThat(seedOf(bodies.get(3))).isPresent().isNotEqualTo(seedOf(bodies.get(2)));
     }

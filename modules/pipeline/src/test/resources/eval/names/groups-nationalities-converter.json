@@ -62,12 +62,6 @@
     ],
     "keep": [
       "Velar"
-    ],
-    "recurringTerms": [
-      {
-        "term": "guild",
-        "keep": true
-      }
     ]
   },
   "model": {
@@ -75,8 +69,7 @@
     "targets": {
       "Tamsin": "Тамсін",
       "Velar": "Велар"
-    },
-    "terms": {}
+    }
   },
   "knownFailure": false,
   "fixedBy": null

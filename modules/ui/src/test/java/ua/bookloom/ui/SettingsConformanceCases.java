@@ -19,14 +19,14 @@ import ua.bookloom.ui.ConformanceCases.Screen;
 final class SettingsConformanceCases {
 
     static final List<Screen> SCREENS = List.of(
-            // A healthy provider is told apart by the success tint, not by words alone.
+            // An untested provider's card is neutral: the success tint waits for a passed test (S-10).
             new Screen(
                     "SETTINGS_SUMMARY",
                     ViewNames.SETTINGS,
                     Overlay.NONE,
                     List.of(
-                            new Part("#settings-summary", Kind.BACKGROUND, "ok-bg", "#e7efe8", "#2b3a33"),
-                            new Part("#settings-summary", Kind.BORDER, "ok-bd", "#bcd4c1", "#3f5a49"),
+                            new Part("#settings-summary", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
+                            new Part("#settings-summary", Kind.BORDER, "divider", "#eae4d8", "#3c4a51"),
                             // Where the text goes is a quiet line under the card, never a warning or a question.
                             new Part("#settings-privacy-line", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"))),
             // Typing marks the footer in the warning text role, on the form card's surface.
@@ -55,7 +55,10 @@ final class SettingsConformanceCases {
                             new Part("#settings-connection", Kind.BORDER, "border", "#ddd5c8", "#48585f"),
                             new Part("#settings-form-address", Kind.BORDER, "input-border", "#988462", "#7d949e"),
                             // The engine found at the address is a quiet line under it, not a status badge.
-                            new Part("#settings-engine-line", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"))),
+                            new Part("#settings-engine-line", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"),
+                            // The model facts under the picker are quiet lines too, the program's findings included.
+                            new Part("#models-found", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"),
+                            new Part("#models-identity-line", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"))),
             new Screen(
                     "SETTINGS_DELETE_DIALOG",
                     ViewNames.SETTINGS,
@@ -91,7 +94,7 @@ final class SettingsConformanceCases {
                     Preparation.PROVIDER_CONNECTION_FAILED,
                     Overlay.NONE,
                     List.of(new Part("#check-result-CONNECTION", Kind.BACKGROUND, "err-bg", "#f7e4df", "#3b2b28"))),
-            // The Models card is a surface, the program's findings sit in the information tint.
+            // The Models card is a surface; its title, the current model, is in the strong text role.
             new Screen(
                     "SETTINGS_MODELS",
                     ViewNames.SETTINGS,
@@ -100,9 +103,7 @@ final class SettingsConformanceCases {
                     List.of(
                             new Part("#models-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
                             new Part("#models-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"),
-                            new Part("#models-found", Kind.BACKGROUND, "info-bg", "#e5edf0", "#293940"),
-                            new Part("#models-identity-line", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"),
-                            new Part("#models-model", Kind.BORDER, "input-border", "#988462", "#7d949e"))),
+                            new Part("#models-title", Kind.TEXT, "text-strong", "#22303a", "#f4f7f8"))),
             new Screen(
                     "SETTINGS_MODELS_DIRTY",
                     ViewNames.SETTINGS,

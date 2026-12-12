@@ -4,7 +4,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.CallKind;
 
@@ -113,16 +112,6 @@ public record ModelSettings(
     }
 
     /**
-     * Reads one call kind's measured speed.
-     *
-     * @param kind the call kind; non-null
-     * @return the speed if it was measured, or empty if not
-     */
-    public Optional<MeasuredSpeed> speedOf(final CallKind kind) {
-        return Optional.ofNullable(secondsPerCall.get(Objects.requireNonNull(kind, "kind")));
-    }
-
-    /**
      * Replaces what the person edits and keeps everything else.
      *
      * @param choice how the temperature is sent; non-null
@@ -174,17 +163,6 @@ public record ModelSettings(
                 verdicts,
                 thinkingOverride,
                 samplingOverride);
-    }
-
-    /**
-     * Forgets one refusal.
-     *
-     * @param name the refused setting's name; non-null
-     * @return a copy without it, or an equal record when it was not listed
-     */
-    public ModelSettings withoutRefusal(final String name) {
-        Objects.requireNonNull(name, "name");
-        return withRefused(refused.stream().filter(r -> !r.name().equals(name)).toList());
     }
 
     /**

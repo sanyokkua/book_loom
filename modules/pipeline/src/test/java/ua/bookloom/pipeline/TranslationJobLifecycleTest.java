@@ -55,7 +55,6 @@ class TranslationJobLifecycleTest {
                         JobReport::error)
                 .containsExactly(JobState.COMPLETED, BookFormat.MARKDOWN, 3, 3, 0, null);
         assertThat(report(result).flaggedSegments()).isEmpty();
-        assertThat(translation.state()).isEqualTo(JobState.COMPLETED);
         assertThat(tempDir.resolve("Book.uk.md")).doesNotExist();
     }
 
@@ -63,8 +62,12 @@ class TranslationJobLifecycleTest {
     @Test
     void run_acceptedAndFlaggedMarkdown_storesEachDecisionInItsRecord() {
         final Path source = markdown("He opened the *old* door.\n\nKeep *this* paragraph.");
-        final ScriptedChatModel model =
-                replies("Він відчинив ⟦g0⟧старі⟦g1⟧ двері.").answer(TranslationJobTestSupport.cutOffReply());
+        final ScriptedChatModel model = replies("Він відчинив ⟦g0⟧старі⟦g1⟧ двері.")
+                .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(TranslationJobTestSupport.cutOffReply())
+                // the last draft of the flagged paragraph is cut off the same way
+                .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(TranslationJobTestSupport.cutOffReply());
         final TestProject project = project(source, brief("en", "uk"));
 
         final JobReport completed = report(job(project, model).run());
@@ -97,7 +100,6 @@ class TranslationJobLifecycleTest {
         assertThat(result.error()).extracting(AppError::code).isEqualTo(ErrorCode.validation);
         assertThat(model.requests()).isEmpty();
         assertThat(events).isEmpty();
-        assertThat(translation.state()).isEqualTo(JobState.FAILED);
     }
 
     // Dropping the claimed flag would run a completed job a second time and repeat its model call.
@@ -115,7 +117,6 @@ class TranslationJobLifecycleTest {
         final Result<JobReport> second = translation.run();
 
         assertThat(report(first).end()).isEqualTo(JobState.COMPLETED);
-        assertThat(translation.state()).isEqualTo(JobState.COMPLETED);
         assertThat(second.error()).extracting(AppError::code).isEqualTo(ErrorCode.validation);
         assertThat(model.requests()).hasSize(1);
         assertThat(events).hasSize(eventCount);
@@ -150,11 +151,8 @@ class TranslationJobLifecycleTest {
         translation.subscribe(events::add);
         translation.cancel();
 
-        assertThat(translation.state()).isEqualTo(JobState.CANCELLED);
-
         final Result<JobReport> result = translation.run();
 
-        assertThat(translation.state()).isEqualTo(JobState.CANCELLED);
         assertThat(report(result))
                 .extracting(
                         JobReport::end, JobReport::segments, JobReport::accepted, JobReport::flagged, JobReport::error)
@@ -177,7 +175,6 @@ class TranslationJobLifecycleTest {
         translation.cancel();
         translation.pauseAt(java.util.Set.of());
 
-        assertThat(translation.state()).isEqualTo(JobState.COMPLETED);
         assertThat(lateEvents).isEmpty();
     }
 

@@ -40,7 +40,32 @@ public final class QualityLoop {
         Objects.requireNonNull(calls, "calls");
         log.debug("Starting quality loop chunkSize={}", outcomes.size());
         final EvaluatedDrafts drafts = evaluateDrafts(outcomes, settings, gate);
-        return new ChunkDecider(drafts.outcomes(), drafts.qa(), new SegmentHealer(settings, gate, calls));
+        return new ChunkDecider(drafts.outcomes(), drafts.qa(), new SegmentHealer(settings, gate, calls, false));
+    }
+
+    /**
+     * Starts the loop of last drafts: each draft is decided by the checks and the acceptance rule with no repair, and
+     * one that is refused keeps its text as the machine target when it is a translation ({@link MachineTarget}).
+     *
+     * @param outcomes the last drafts, in document order
+     * @param settings the chunk's settings; the repair is switched off here
+     * @param gate the placeholder-gate function every candidate goes through
+     * @param calls the seam every model call of this loop is sent through
+     * @return a decider that yields one {@link SegmentOutcome} per {@code nextDecision()} call
+     */
+    public ChunkDecider startLastDraft(
+            final List<DraftOutcome> outcomes,
+            final LoopSettings settings,
+            final GateFunction gate,
+            final ModelCalls calls) {
+        Objects.requireNonNull(outcomes, "outcomes");
+        Objects.requireNonNull(settings, "settings");
+        Objects.requireNonNull(gate, "gate");
+        Objects.requireNonNull(calls, "calls");
+        log.debug("Starting last-draft loop chunkSize={}", outcomes.size());
+        final LoopSettings plain = settings.withoutRepair();
+        final EvaluatedDrafts drafts = evaluateDrafts(outcomes, plain, gate);
+        return new ChunkDecider(drafts.outcomes(), drafts.qa(), new SegmentHealer(plain, gate, calls, true));
     }
 
     /** The chunk's outcomes, each draft whose quote marks were repaired replaced by the repaired one, with their QA. */

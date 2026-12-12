@@ -34,7 +34,7 @@ class RunStatusBarTest extends TranslatingScreenTestBase {
     // Wide enough for every part: a window below the wide class hides the mode, the time and the speed.
     private void runAt78(final RunState state) {
         resizeScene(1440, 700);
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().publishProgress(ProgressFixtures.progress(7, 11, 78, 0, 22));
         mirror().live().publishThroughput(new Throughput(null, false, Duration.ofMinutes(80), Duration.ofMinutes(62)));
         mirror().publishRunState(state);
@@ -107,7 +107,7 @@ class RunStatusBarTest extends TranslatingScreenTestBase {
     @Test
     void bar_andTheStrip_atOneShare_showTheSamePercent() {
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().publishProgress(ProgressFixtures.progress(8, 12, 81, 0, 82));
         mirror().publishRunState(RunState.RUNNING);
         WaitForAsyncUtils.waitForFxEvents();
@@ -120,7 +120,7 @@ class RunStatusBarTest extends TranslatingScreenTestBase {
     // IF the time left were shown when the run reports none, THEN the bar would claim an estimate it does not have.
     @Test
     void bar_noTimeLeft_showsTheShareAlone() {
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().publishRunState(RunState.RUNNING);
         WaitForAsyncUtils.waitForFxEvents();
 
@@ -131,7 +131,8 @@ class RunStatusBarTest extends TranslatingScreenTestBase {
     // hard the run works or when it will stop to ask for them.
     @Test
     void bar_runStartedWithADialAndAMode_showsBalancedUnattendedNextToTheState() {
-        mirror().publishRunStarted("Frankenstein.epub", new RunMode(QualityDial.BALANCED, ReviewMode.UNATTENDED));
+        mirror().publishRunStarted(
+                        "project-1", "Frankenstein.epub", new RunMode(QualityDial.BALANCED, ReviewMode.UNATTENDED));
         mirror().publishRunState(RunState.RUNNING);
         WaitForAsyncUtils.waitForFxEvents();
 
@@ -142,7 +143,7 @@ class RunStatusBarTest extends TranslatingScreenTestBase {
     // IF a start that names no mode left the label showing, THEN the bar would show a mode no run has.
     @Test
     void bar_runStartedWithoutAMode_hidesTheModeLabel() {
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(required("shell-run-mode").isManaged()).isFalse();

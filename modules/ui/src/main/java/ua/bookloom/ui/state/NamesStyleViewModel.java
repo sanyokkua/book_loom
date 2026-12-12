@@ -6,21 +6,21 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Supplier;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.GlossaryService;
-import ua.bookloom.api.pipeline.LexiconService;
 import ua.bookloom.api.pipeline.NamesEstimate;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.ui.BackgroundExecutor;
 import ua.bookloom.ui.i18n.Messages;
 
@@ -42,8 +42,9 @@ public final class NamesStyleViewModel {
     private final GlossaryModelRuns modelRuns;
     private final GlossaryFiles files;
     private final ObservableList<GlossaryEntry> rows = FXCollections.observableArrayList();
-    private final ObservableList<LexiconEntry> lexiconRows = FXCollections.observableArrayList();
-    private final RecurringTerms recurring;
+    // One view for the model's life: a view forwards changes through a weak listener, so a listener added to a view
+    // nobody keeps goes deaf at the next garbage collection.
+    private final ObservableList<GlossaryEntry> readOnlyRows = FXCollections.unmodifiableObservableList(rows);
     private final GlossaryRowEdits edits;
     private final RowChanges rowChanges;
     private final ReadOnlyObjectWrapper<@Nullable GlossaryNotice> notice = new ReadOnlyObjectWrapper<>();
@@ -52,6 +53,7 @@ public final class NamesStyleViewModel {
     private final ChangeMarks marks = new ChangeMarks();
     private final ChangeLog changeLog;
     private final ResultsReview review = new ResultsReview();
+    private final ObjectProperty<@Nullable String> requestedRow = new SimpleObjectProperty<>();
     private final AutoEstimate autoEstimate;
     private String projectId = "";
     private final InFlight loads = new InFlight();
@@ -93,22 +95,14 @@ public final class NamesStyleViewModel {
             final Supplier<String> ids,
             final MeasuredCalls measured) {
         this.glossary = Objects.requireNonNull(services, "services").glossary();
-        final LexiconService lexicon = services.lexicon();
         this.calls = new GlossaryCalls(executor);
         this.changeLog = new ChangeLog(
-                new ChangeReverts(
-                        glossary, lexicon, calls, rows, lexiconRows, marks, notice, () -> projectId, messages),
+                new ChangeReverts(glossary, calls, rows, marks, notice, () -> projectId, messages),
                 marks,
                 messages,
                 Objects.requireNonNull(activities, "activities"));
         this.autoEstimate = new AutoEstimate(services.namesPass(), calls, access.settings(), measured);
         this.modelRuns = newModelRuns(services, access, messages, activities, measured);
-        this.recurring = new RecurringTerms(
-                new LexiconActions(lexicon, calls, lexiconRows, rows, messages, notice, new ImportSummary(messages)),
-                () -> projectId,
-                openings::whileCurrent,
-                new RecurringTerms.ModelActions(
-                        modelRuns::scanTerms, modelRuns::reviewTerms, modelRuns::translateTerms));
         this.edits = new GlossaryRowEdits(glossary, calls, rows, messages, notice, restorations);
         this.files = new GlossaryFiles(glossary, calls, rows, notice, new ImportSummary(messages), messages);
         this.rowChanges = new RowChanges(
@@ -128,14 +122,12 @@ public final class NamesStyleViewModel {
         return new GlossaryModelRuns(
                 new GlossaryModelRuns.Screen(
                         glossary,
-                        services.lexicon(),
                         services.namesPass(),
                         access.detection(),
                         access.models(),
                         access.settings(),
                         messages,
                         rows,
-                        lexiconRows,
                         notice,
                         () -> projectId,
                         activities,
@@ -146,7 +138,7 @@ public final class NamesStyleViewModel {
 
     /** {@return a read-only list of the glossary rows, in the order the service listed them, proposals after them} */
     public ObservableList<GlossaryEntry> rows() {
-        return FXCollections.unmodifiableObservableList(rows);
+        return readOnlyRows;
     }
 
     /** {@return a read-only property of the line reported in place, {@code null} when there is nothing to report} */
@@ -174,14 +166,19 @@ public final class NamesStyleViewModel {
         return review;
     }
 
+    /**
+     * The term another screen asked this one to select, held until the screen's table selects it, because the
+     * screen is built and its rows loaded after the request.
+     *
+     * @return a property holding the glossary term, or {@code null} when none is asked for
+     */
+    public ObjectProperty<@Nullable String> requestedRow() {
+        return requestedRow;
+    }
+
     /** {@return the marks of the rows the last operation added or changed, which the next operation clears} */
     public ChangeMarks marks() {
         return marks;
-    }
-
-    /** {@return the Recurring terms card's state, which lives as long as this view model} */
-    public RecurringTerms recurring() {
-        return recurring;
     }
 
     /** {@return a read-only count of the refused edits that have been undone, which only ever grows} */
@@ -205,7 +202,6 @@ public final class NamesStyleViewModel {
             changeLog.begin();
             autoEstimate.clear();
         }
-        recurring.show(project);
         calls.run("load", () -> GlossaryLoad.loadOrScan(glossary, project), answer -> {
             loads.end(project);
             openings.ifCurrent(ticket, () -> edits.loaded(answer));
@@ -245,7 +241,7 @@ public final class NamesStyleViewModel {
         modelRuns.translate();
     }
 
-    /** Prepares both tables with the chosen model in one pass; Stop ends it and changes nothing. */
+    /** Prepares the names with the chosen model in one pass; Stop ends it and changes nothing. */
     public void autoPrepare() {
         modelRuns.autoNames();
     }

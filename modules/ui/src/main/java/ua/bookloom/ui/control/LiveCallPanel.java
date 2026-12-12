@@ -16,6 +16,7 @@ import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleButton;
@@ -24,6 +25,7 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import org.controlsfx.control.SegmentedButton;
@@ -35,13 +37,16 @@ import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.LiveCalls;
 import ua.bookloom.ui.state.LiveRow;
 import ua.bookloom.ui.state.LogEntry;
+import ua.bookloom.ui.state.PrepareSteps;
 import ua.bookloom.ui.state.RunStateView;
 import ua.bookloom.ui.state.SectionMemory;
+import ua.bookloom.ui.state.StepEntry;
 import ua.bookloom.ui.state.WaitingCall;
 
 /**
  * The live card of the Translating screen, as tall as the window leaves it: a Live tab with the chunk's rows beside
- * the selected row's detail, and an Activity log tab.
+ * the selected row's detail, and an Activity log tab. Before the first paragraph is sent, the rows' place lists the
+ * Prepare stage's steps (the brief, the names pass and its stages) with their requests.
  *
  * <p>The Live tab chooses Simple or Detailed (Detailed at first when technical details are on), follows each newly
  * translated segment unless the person picks one, and lists every kept call on "All calls…". Its call line reads as the
@@ -72,18 +77,21 @@ public final class LiveCallPanel extends VBox {
      * @param waiting the call that waits, or {@code null}
      * @param log the mirror's activity log
      * @param technical whether technical details are on
+     * @param prepare the steps of the run's Prepare stage, listed until the first paragraph is sent
      */
     public record Sources(
             ReadOnlyObjectProperty<LiveCalls> calls,
             ReadOnlyObjectProperty<RunStateView> runs,
             ReadOnlyObjectProperty<@Nullable WaitingCall> waiting,
             ObservableList<LogEntry> log,
-            ObservableBooleanValue technical) {}
+            ObservableBooleanValue technical,
+            ReadOnlyObjectProperty<PrepareSteps> prepare) {}
 
     private final Sources sources;
     private final Messages messages;
     private final SectionMemory memory;
     private final LiveRowList list;
+    private final ListView<StepEntry> prepareList = new ListView<>();
     private final LiveRowDetail detail;
     private final Label line = new Label();
     private final Label clock = new FigureLabel();
@@ -157,7 +165,8 @@ public final class LiveCallPanel extends VBox {
     }
 
     private void listen() {
-        for (final Observable source : List.of(sources.calls(), sources.runs(), sources.waiting(), detailed)) {
+        for (final Observable source :
+                List.of(sources.calls(), sources.runs(), sources.waiting(), sources.prepare(), detailed)) {
             source.addListener(new WeakInvalidationListener(onChange));
         }
         list.getSelectionModel().selectedItemProperty().addListener(onChange);
@@ -172,19 +181,51 @@ public final class LiveCallPanel extends VBox {
         clock.getStyleClass().add("muted");
         final HBox callLine = new HBox(SPACING, line, clock);
         callLine.setAlignment(Pos.CENTER_LEFT);
-        list.setMinWidth(LIST_MIN);
-        list.prefWidthProperty().bind(widthProperty().multiply(LIST_SHARE));
-        list.maxWidthProperty().bind(widthProperty().multiply(LIST_SHARE));
-        final VBox side = new VBox(SPACING, detail);
-        side.setMinWidth(0);
-        HBox.setHgrow(side, Priority.ALWAYS);
+        final ScrollHost side = detailScroll();
+        final StackPane left = new StackPane(list, prepareList());
         // The list and the detail stay side by side at every width the window allows; the list keeps its 240 pixels.
-        final HBox split = new HBox(SPACING * 2, list, side);
+        // The list's width is set from the split's own width as the split lays out: a width bound to the card changed
+        // while the card was laid out, JavaFX dropped that request, and the list stayed narrow until a later pass.
+        final HBox split = new HBox(SPACING * 2, left, side) {
+            @Override
+            protected void layoutChildren() {
+                final double width = Math.max(LIST_MIN, getWidth() * LIST_SHARE);
+                left.setPrefWidth(width);
+                left.setMaxWidth(width);
+                super.layoutChildren();
+            }
+        };
+        left.setMinWidth(LIST_MIN);
         split.setId("translating-live-split");
         VBox.setVgrow(split, Priority.ALWAYS);
         final VBox tab = new VBox(SPACING, toolbar(allCalls), callLine, split);
         tab.getStyleClass().add("live-tab");
         return tab;
+    }
+
+    // Before the first paragraph the run asks the model for the brief and the names; this list says so, step by step,
+    // in the place the paragraphs take once they are sent.
+    private ListView<StepEntry> prepareList() {
+        prepareList.setId("translating-live-prepare");
+        prepareList.getStyleClass().addAll("live-rows", "live-prepare");
+        prepareList.setFixedCellSize(ProgressStepList.ROW_HEIGHT);
+        prepareList.setAccessibleText(messages.get(MessageKey.RUN_LIVE_PREPARING));
+        prepareList.setCellFactory(view -> StepCell.narrow(messages, step -> !PrepareSteps.isStep(step)));
+        Visibility.show(prepareList, false);
+        return prepareList;
+    }
+
+    // The detail scrolls inside the card: a long paragraph grown into the card would grow the whole page with every
+    // segment a run translates, and what the person was reading would jump.
+    private ScrollHost detailScroll() {
+        final ScrollHost side = new ScrollHost(detail);
+        side.setId("translating-live-detail-scroll");
+        side.getStyleClass().add("live-detail-scroll");
+        side.setMinWidth(0);
+        side.setMinHeight(0);
+        side.setPrefHeight(0);
+        HBox.setHgrow(side, Priority.ALWAYS);
+        return side;
     }
 
     private FlowPane toolbar(final Consumer<List<CallSnapshot>> allCalls) {
@@ -280,6 +321,7 @@ public final class LiveCallPanel extends VBox {
         final RunStateView view = sources.runs().get();
         final WaitingCall waiting = sources.waiting().get();
         list.show(calls.rows(), view.row());
+        showPrepare(calls);
         line.setText(CallLine.of(view, waiting, calls.current(), calls.asOf(), detailed.get(), messages));
         final String stuck = CallLine.stuckClock(view, waiting, messages);
         clock.setText(stuck);
@@ -287,5 +329,15 @@ public final class LiveCallPanel extends VBox {
         clock.setManaged(!stuck.isEmpty());
         final LiveRow row = list.getSelectionModel().getSelectedItem();
         detail.show(row, row == null ? null : list.markerOf(row), calls, detailed.get());
+    }
+
+    private void showPrepare(final LiveCalls calls) {
+        final List<StepEntry> steps = sources.prepare().get().rows();
+        final boolean preparing = calls.rows().isEmpty() && !steps.isEmpty();
+        Visibility.show(list, !preparing);
+        Visibility.show(prepareList, preparing);
+        if (!prepareList.getItems().equals(steps)) {
+            prepareList.getItems().setAll(steps);
+        }
     }
 }

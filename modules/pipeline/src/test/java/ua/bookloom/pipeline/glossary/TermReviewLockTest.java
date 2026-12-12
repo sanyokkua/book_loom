@@ -49,6 +49,8 @@ class TermReviewLockTest {
     private static final BookBrief BRIEF = BookBrief.defaults("en");
     private static final CallFrame EN_UK = new CallFrame("en", "uk", StyleSheet.from(BRIEF), ForeignPassagePolicy.KEEP);
     private static final CallFrame EN_DE = new CallFrame("en", "de", StyleSheet.from(BRIEF), ForeignPassagePolicy.KEEP);
+    private static final CallFrame RU_DE =
+            new CallFrame("ru", "de", StyleSheet.from(BookBrief.defaults("ru")), ForeignPassagePolicy.KEEP);
     private static final Pattern LISTED_TERM = Pattern.compile("^- (.+?) — ", Pattern.MULTILINE);
     private static final String READING = "term-reading";
     private static final String REVIEW = "review-terms";
@@ -235,31 +237,31 @@ class TermReviewLockTest {
                 .containsExactly(tuple("Venn", false));
     }
 
-    // A person the pronouns decided with no call is as verified as one the readings decided, in a review and in the
+    // A person the verbs decided with no call is as verified as one the readings decided, in a review and in the
     // names pass alike, so where names are not declined the rendering is locked.
     @Test
-    void review_personDecidedByPronounsWhereNamesDoNotInflect_isLocked() {
-        glossary.add(entry("Wren", TermType.CHARACTER));
+    void review_personDecidedByVerbsWhereNamesDoNotInflect_isLocked() {
+        glossary.add(entry("Рен", TermType.CHARACTER));
 
         review.review(
                 PROJECT,
                 GlossaryTestSegments.of(List.of(
-                        "Wren sat. She ate.",
-                        "Wren ran. She fell.",
-                        "Wren woke. She yawned.",
-                        "Wren hid. She waited.",
-                        "Wren sang. She smiled.")),
-                EN_DE,
+                        "Рен села у окна.",
+                        "Рен упала в траву.",
+                        "Рен проснулась рано.",
+                        "Рен спряталась за дверью.",
+                        "Рен улыбнулась брату.")),
+                RU_DE,
                 NamePolicy.TRANSLITERATE,
                 QualityDial.FAST,
                 model(
                         readingReply("person", false, false),
-                        "{\"suggestions\":[{\"term\":\"Wren\",\"target\":\"Wren\"}]}"));
+                        "{\"suggestions\":[{\"term\":\"Рен\",\"target\":\"Ren\"}]}"));
 
         assertThat(formats).doesNotContain(READING, REVIEW);
         assertThat(glossary.all(PROJECT).data())
                 .extracting(GlossaryEntry::target, GlossaryEntry::locked)
-                .containsExactly(tuple("Wren", true));
+                .containsExactly(tuple("Ren", true));
     }
 
     // A name only the batch judged (written once, never read in context) is not verified, so it is not locked.

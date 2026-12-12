@@ -44,7 +44,7 @@ import ua.bookloom.ui.state.StyleSuggestionOutcome;
 /**
  * The Tone &amp; style card: a genre box that suggests the forty predefined genres and also takes free text, the
  * register, the free-text narrative voice and audience, who narrates (the person and, for a first-person narrator, the
- * gender), and the story shape with the Chapter summaries switch it suggests ({@link BriefStoryShapeField}). Under each field the model suggested, its evidence: the book's words it quoted and how many passages agree,
+ * gender). Under each field the model suggested, its evidence: the book's words it quoted and how many passages agree,
  * or an "uncertain" chip.
  *
  * <p>The person sees a predefined genre in the interface language while the brief holds its English name, because the
@@ -78,10 +78,7 @@ final class BriefToneCard {
     private boolean applying;
 
     BriefToneCard(
-            final BookBriefViewModel viewModel,
-            final Messages messages,
-            final ObservableValue<RunStateView> runRow,
-            final Node storyShape) {
+            final BookBriefViewModel viewModel, final Messages messages, final ObservableValue<RunStateView> runRow) {
         this.messages = Objects.requireNonNull(messages, "messages");
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
         this.evidence = evidenceRows(messages);
@@ -103,8 +100,7 @@ final class BriefToneCard {
                 field(MessageKey.BRIEF_TONE_AUDIENCE, audience, BriefField.AUDIENCE),
                 field(MessageKey.BRIEF_TONE_NARRATOR, narrator.withHelp(), BriefField.NARRATOR),
                 genderField(),
-                notice,
-                Objects.requireNonNull(storyShape, "storyShape"));
+                notice);
         viewModel
                 .styleSuggestion()
                 .evidence()
@@ -151,7 +147,6 @@ final class BriefToneCard {
             case AUDIENCE -> ua.bookloom.api.project.BriefField.AUDIENCE;
             case NARRATOR -> ua.bookloom.api.project.BriefField.NARRATOR;
             case NARRATOR_GENDER -> null;
-            case STORY_SHAPE -> ua.bookloom.api.project.BriefField.STORY_SHAPE;
         };
     }
 

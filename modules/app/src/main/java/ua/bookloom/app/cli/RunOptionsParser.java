@@ -34,7 +34,7 @@ final class RunOptionsParser {
     private final Set<String> seen = new HashSet<>();
     private @Nullable QualityDial quality;
     private @Nullable NamePolicy names;
-    private boolean reviewNames;
+    private boolean codePrepare;
     private Duration maxOutage = RunOptions.DEFAULTS.maxOutage();
     private boolean partialExport = true;
     private @Nullable Path report;
@@ -52,7 +52,7 @@ final class RunOptionsParser {
         final String option = args.get(index);
         final Optional<Result<Integer>> consumed =
                 switch (option) {
-                    case "--review-names" -> Optional.of(flag(option, index, () -> reviewNames = true));
+                    case "--code-prepare" -> Optional.of(flag(option, index, () -> codePrepare = true));
                     case "--no-partial" -> Optional.of(flag(option, index, () -> partialExport = false));
                     case "--quality", "--names", "--max-outage", "--report", "--stop-after" ->
                         Optional.of(valued(args, index, option));
@@ -65,7 +65,7 @@ final class RunOptionsParser {
 
     /** The options consumed so far. */
     RunOptions options() {
-        return new RunOptions(quality, names, reviewNames, maxOutage, partialExport, report, stopAfter);
+        return new RunOptions(quality, names, codePrepare, maxOutage, partialExport, report, stopAfter);
     }
 
     private Result<Integer> flag(String option, int index, Runnable set) {

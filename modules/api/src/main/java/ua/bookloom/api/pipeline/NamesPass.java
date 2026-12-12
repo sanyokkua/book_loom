@@ -9,8 +9,8 @@ import ua.bookloom.api.llm.MeasuredSpeed;
 
 /**
  * The one autonomous names pass (15i.N8): the steps the Names &amp; style buttons run, in order, over a staged copy of
- * both tables — scan when the glossary is empty, read and decide the names, scan and read the recurring terms,
- * translate both, lock by rule — and then one write to the repositories. A stopped or failed pass writes nothing.
+ * the glossary — scan when the glossary is empty, read and decide the names, translate them, lock by rule — and then
+ * one write to the repository. A stopped or failed pass writes nothing.
  */
 public interface NamesPass {
 
@@ -26,7 +26,7 @@ public interface NamesPass {
     Result<NamesEstimate> estimate(String projectId, Map<CallKind, MeasuredSpeed> stored);
 
     /**
-     * Prepares the glossary and the recurring terms of a project with the model.
+     * Prepares the glossary of a project with the model.
      *
      * @param projectId the non-null project whose book is open
      * @param model the non-null model to call

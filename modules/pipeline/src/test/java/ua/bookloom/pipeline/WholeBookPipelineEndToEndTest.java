@@ -31,7 +31,6 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.llm.ProviderKind;
-import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobProgress;
 import ua.bookloom.api.pipeline.JobReport;
@@ -76,8 +75,9 @@ class WholeBookPipelineEndToEndTest {
     // Measured: about 6,000 events at DEBUG or higher (15i: the book index, the open-book and Auto-language lines;
     // redesign 6.9: the model's window and sampling lines; redesign 11.5: each call's plan, window and map lines) in
     // each dialect once every attempt and context was announced, 14 of them at INFO or higher (the seven batch drafts
-    // each log one INFO line); the bound is the next multiple of 500 above the first count.
-    private static final int DEBUG_OR_HIGHER_BOUND = 6_500;
+    // each log one INFO line); task 12.3's added-label rule, one line per checked text, took it to 6,530; the bound is
+    // the next multiple of 500 above the latest count.
+    private static final int DEBUG_OR_HIGHER_BOUND = 7_000;
     private static final int INFO_OR_HIGHER_BOUND = 30;
 
     @TempDir
@@ -166,10 +166,10 @@ class WholeBookPipelineEndToEndTest {
         assertThat(run.segment("Book.md:8").status()).isEqualTo(SegmentStatus.ACCEPTED);
     }
 
-    // Preparation proposes the thrice-named Hale once; the unit's end holds it and summarises without a model call.
+    // Preparation proposes the thrice-named Hale once.
     @ParameterizedTest
     @EnumSource(ProviderKind.class)
-    void run_nameInThreeMidSentences_isProposedOnceAndTheUnitEndSummarisesWithoutACall(final ProviderKind kind) {
+    void run_nameInThreeMidSentences_isProposedOnce(final ProviderKind kind) {
         final BookRun run = WholeBookRun.run(kind, tempDir);
 
         assertThat(run.glossary())
@@ -177,7 +177,6 @@ class WholeBookPipelineEndToEndTest {
                 .extracting(GlossaryEntry::term, GlossaryEntry::target, GlossaryEntry::locked)
                 .containsExactly("Hale", null, false);
         assertThat(memoryUpdates(run.events(), MemoryKind.GLOSSARY)).containsExactly("+1");
-        assertThat(run.calls()).noneMatch(call -> call.startsWith(CallKind.CHAPTER_SUMMARY.name()));
     }
 
     // The batch draft's reply carries the dialect's own usage fields, which reach its finished-call event as reported;

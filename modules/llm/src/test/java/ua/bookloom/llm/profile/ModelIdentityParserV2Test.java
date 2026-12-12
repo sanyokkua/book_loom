@@ -32,8 +32,7 @@ class ModelIdentityParserV2Test {
             final String mustBeAbsent,
             final String resolvedBy,
             final String note) {
-        NameCaseAssertions.assertMatches(
-                id, NameCaseAssertions.parse(parser, inputKind, input), expectedJson, mustBeAbsent);
+        NameCaseAssertions.assertMatches(id, parser.parse(input), expectedJson, mustBeAbsent);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -55,6 +54,5 @@ class ModelIdentityParserV2Test {
     @Test
     void parse_typedIdWithSpaces_isNotRewrittenToHyphens() {
         assertThat(parser.parse("Qwen2.5 1.5B").identity().sizeB()).isNull();
-        assertThat(parser.parseBaseModelName("Qwen2.5 1.5B").identity().sizeB()).isEqualTo(1.5);
     }
 }

@@ -203,7 +203,7 @@ final class ErrorDialog {
                                 messages.get(MessageKey.COMMON_CLOSE),
                                 ButtonBar.ButtonData.CANCEL_CLOSE,
                                 DISMISS_ID,
-                                retryAction != null ? BTN_SECONDARY : BTN_PRIMARY),
+                                BTN_SECONDARY),
                         MessageKey.COMMON_CLOSE_TIP)
                 .setOnAction(event -> onDismiss.run());
     }

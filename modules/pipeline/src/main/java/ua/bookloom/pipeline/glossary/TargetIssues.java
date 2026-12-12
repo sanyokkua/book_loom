@@ -40,7 +40,6 @@ final class TargetIssues {
             case STRESS_MARK -> TargetIssue.STRESS_MARK;
             case CAPITALISATION -> TargetIssue.CAPITALISATION;
             case WORD_COUNT -> TargetIssue.WORD_COUNT;
-            case CONVENTION -> TargetIssue.CONVENTION;
             case RESPELLING -> TargetIssue.RESPELLING;
         };
     }

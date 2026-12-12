@@ -1,9 +1,12 @@
 package ua.bookloom.pipeline.glossary;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,17 +29,21 @@ class NamesPlanTest {
 
     private static final String PROJECT = "p1";
 
+    private static int noPronouns(final GlossaryEntry entry) {
+        return 0;
+    }
+
     private static GlossaryEntry entry(final String term, final TermType type) {
         return GlossaryEntry.of("p1:" + term, PROJECT, term, null, type, Gender.UNKNOWN, false);
     }
 
     private static Candidate candidate(final GlossaryEntry entry, final int mentions) {
-        return new Candidate(entry, mentions);
+        return new Candidate(entry, mentions, 0);
     }
 
     /**
-     * A glossary of every shape the dials tell apart: a character with five mentions, an untyped name a first-name
-     * list already took for a man, a place, an untyped word, a character with four mentions and one with two.
+     * A glossary of every shape the dials tell apart: a character with five mentions, an untyped name with a likely
+     * gender, a place, an untyped word, a character with four mentions and one with two.
      */
     private static List<Candidate> mixedGlossary() {
         return List.of(
@@ -79,10 +86,60 @@ class NamesPlanTest {
     }
 
     // IF Fast read every capitalised word, THEN it would not fit five to ten minutes: it reads only the likely
-    // characters (a character, or an untyped name a seed already took for a person) with five or more mentions.
+    // characters (a character, an entry with a gender, or a name pronouns follow) with five or more mentions.
     @Test
     void of_fast_readsOnlyLikelyCharactersWithFiveOrMoreMentionsMostFirst() {
         assertThat(readTerms(NamesPlan.of(QualityDial.FAST, mixedGlossary()))).containsExactly("Venn", "Arlo");
+    }
+
+    // Owner decision of task 3.3: two or more pronouns after an untyped name pick it for Fast's reading; one does not.
+    @ParameterizedTest(name = "{0} pronouns -> read {1}")
+    @CsvSource({"2,true", "1,false"})
+    void of_fastAndUntypedNameFollowedByPronouns_readsItFromTwo(final int pronouns, final boolean read) {
+        final Candidate lantern = new Candidate(entry("Lantern", TermType.OTHER), 6, pronouns);
+
+        assertThat(readTerms(NamesPlan.of(QualityDial.FAST, List.of(lantern))).contains("Lantern"))
+                .isEqualTo(read);
+    }
+
+    // The pronouns are counted only at Fast, the one dial that reads by them, and only for an untyped name, never for
+    // a character, which Fast reads anyway.
+    @ParameterizedTest(name = "{0} -> Quill {1}")
+    @CsvSource({"FAST,5", "BALANCED,0", "MAX,0"})
+    void candidates_untypedNameAndCharacterFollowedByPronouns_countOnlyTheUntypedOnesAtFast(
+            final QualityDial dial, final int quill) {
+        final BookSlice book =
+                GlossaryTestSegments.of(Collections.nCopies(5, "Then Mark and Quill sat. He was tired."));
+        final List<GlossaryEntry> entries = List.of(entry("Quill", TermType.OTHER), entry("Mark", TermType.CHARACTER));
+
+        final List<Candidate> found =
+                NamesPlan.candidates(dial, entries, book, NamesPlan.pooledPronouns(dial, entries, book, "en"));
+
+        assertThat(found)
+                .extracting(candidate -> candidate.entry().term(), Candidate::mentions, Candidate::pronouns)
+                .containsExactly(tuple("Quill", 5, quill), tuple("Mark", 5, 0));
+    }
+
+    // The short spelling has no pronoun of its own; the full name's "she" count for it, as the review pools one
+    // person's spellings (15i.N2), so Fast reads it.
+    @Test
+    void of_fastAndShortSpellingWhoseFullNameHasThePronouns_readsTheShortSpelling() {
+        final BookSlice book = GlossaryTestSegments.of(Stream.concat(
+                        Collections.nCopies(5, "Then Dax waved.").stream(),
+                        Collections.nCopies(5, "Then Dax Orlo smiled. She left.").stream())
+                .toList());
+        final List<GlossaryEntry> entries =
+                List.of(entry("Dax", TermType.OTHER), entry("Dax Orlo", TermType.CHARACTER));
+
+        final NamesPlan plan = NamesPlan.of(
+                QualityDial.FAST,
+                NamesPlan.candidates(
+                        QualityDial.FAST,
+                        entries,
+                        book,
+                        NamesPlan.pooledPronouns(QualityDial.FAST, entries, book, "en")));
+
+        assertThat(readTerms(plan)).contains("Dax");
     }
 
     @Test
@@ -192,7 +249,8 @@ class NamesPlanTest {
                 "The mark faded by morning.",
                 "Nobody saw Mark leave."));
 
-        final List<Candidate> found = NamesPlan.candidates(List.of(entry("Mark", TermType.OTHER)), book);
+        final List<Candidate> found = NamesPlan.candidates(
+                QualityDial.BALANCED, List.of(entry("Mark", TermType.OTHER)), book, NamesPlanTest::noPronouns);
 
         assertThat(found).extracting(Candidate::mentions).containsExactly(3);
     }
@@ -201,7 +259,11 @@ class NamesPlanTest {
     void candidates_termTheStoryNeverWrites_hasNoMentions() {
         final BookSlice book = GlossaryTestSegments.of(List.of("Mark poured the beer."));
 
-        assertThat(NamesPlan.candidates(List.of(entry("Quill", TermType.CHARACTER)), book))
+        assertThat(NamesPlan.candidates(
+                        QualityDial.BALANCED,
+                        List.of(entry("Quill", TermType.CHARACTER)),
+                        book,
+                        NamesPlanTest::noPronouns))
                 .extracting(Candidate::mentions)
                 .containsExactly(0);
     }
@@ -212,7 +274,11 @@ class NamesPlanTest {
         final BookSlice book = GlossaryTestSegments.of(List.of(
                 "Arlo Venn sat down.", "It was Arlo’s Venn that won.", "Arlo, Venn and Pell left.", "Arlo Venn rose."));
 
-        assertThat(NamesPlan.candidates(List.of(entry("Arlo Venn", TermType.CHARACTER)), book))
+        assertThat(NamesPlan.candidates(
+                        QualityDial.BALANCED,
+                        List.of(entry("Arlo Venn", TermType.CHARACTER)),
+                        book,
+                        NamesPlanTest::noPronouns))
                 .extracting(Candidate::mentions)
                 .containsExactly(2);
     }

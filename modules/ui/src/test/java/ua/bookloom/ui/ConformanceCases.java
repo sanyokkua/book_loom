@@ -38,7 +38,6 @@ final class ConformanceCases {
         NONE,
         ABOUT,
         ERROR_DIALOG,
-        REPLACE_RUN,
         EXPORT_COMPLETE,
         ADD_TERM,
         RESULTS,
@@ -71,7 +70,7 @@ final class ConformanceCases {
         GLOSSARY_WHILE_HIDDEN,
         BOOK_WITHOUT_LANGUAGE,
         BRIEF_SUGGESTED,
-        BRIEF_UKRAINIAN_TARGET,
+        BRIEF_TOLD_AS_I,
         PROJECTS_LISTED,
         PROJECTS_EMPTY,
         READY_QUANT_CHIP,
@@ -140,13 +139,6 @@ final class ConformanceCases {
                     List.of(
                             new Part("#error-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
                             new Part("#error-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"))),
-            new Screen(
-                    "REPLACE_RUN_DIALOG",
-                    null,
-                    Overlay.REPLACE_RUN,
-                    List.of(
-                            new Part("#open-another-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
-                            new Part("#open-another-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"))),
             new Screen(
                     "EXPORT_COMPLETE_DIALOG",
                     null,
@@ -218,17 +210,13 @@ final class ConformanceCases {
                             // The predicted Tone & style is the right column's one card, drawn like the decisions.
                             new Part("#brief-tone-card", Kind.BACKGROUND, "surface", "#ffffff", "#33424a"),
                             new Part("#brief-tone-card", Kind.BORDER, "border", "#ddd5c8", "#48585f"))),
-            // A Ukrainian target adds the rows its language file sets — apostrophe, quotation marks, address and the
-            // hard-g convention — each labelled like every other brief field.
+            // A book told as "I" with no narrator gender stated: the tone card's notice, in muted text.
             new Screen(
-                    "BOOK_BRIEF_POLICY_KEYS",
+                    "BOOK_BRIEF_NARRATOR_NOTICE",
                     ViewNames.BOOK_BRIEF,
-                    Preparation.BRIEF_UKRAINIAN_TARGET,
+                    Preparation.BRIEF_TOLD_AS_I,
                     Overlay.NONE,
-                    List.of(
-                            new Part("#brief-policy-apostrophe-label", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"),
-                            new Part(
-                                    "#brief-policy-convention-hardG-label", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"))),
+                    List.of(new Part("#brief-tone-narrator-notice", Kind.TEXT, "muted", "#5d686d", "#bdc9cd"))),
             new Screen(
                     "BOOK_BRIEF_AUTO_SOURCE",
                     ViewNames.BOOK_BRIEF,

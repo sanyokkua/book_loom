@@ -67,7 +67,7 @@ class LayoutFitTest extends ShellTestBase {
         useLocale(Locale.forLanguageTag(language));
         final StateMirror mirror = injector.getInstance(StateMirror.class);
         onFx(() -> {
-            mirror.publishRunStarted(bookName, new RunMode(QualityDial.BALANCED, ReviewMode.ASSISTED));
+            mirror.publishRunStarted("project-1", bookName, new RunMode(QualityDial.BALANCED, ReviewMode.ASSISTED));
             mirror.publishProgress(ProgressFixtures.progress(7, 11, 78, 0, 22));
             mirror.live()
                     .publishThroughput(

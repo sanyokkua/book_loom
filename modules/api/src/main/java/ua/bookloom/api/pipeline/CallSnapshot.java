@@ -128,6 +128,35 @@ public record CallSnapshot(
     }
 
     /**
+     * The same call under another number, for a run that numbers the calls of all its steps in one sequence.
+     *
+     * @param id the call's number within its run, from one
+     * @return the call under that number
+     */
+    public CallSnapshot withCallId(final long id) {
+        return new CallSnapshot(
+                id,
+                kind,
+                label,
+                position,
+                segments,
+                sections,
+                sent,
+                reply,
+                state,
+                startedAt,
+                elapsed,
+                attempt,
+                maxAttempts,
+                timeout,
+                usage,
+                outcomes,
+                items,
+                requestBody,
+                rawReply);
+    }
+
+    /**
      * The same call with the messages the request carried.
      *
      * @param messages the non-null rendered messages in wire order
@@ -186,19 +215,6 @@ public record CallSnapshot(
     }
 
     /**
-     * The same call waiting again on a later attempt that carries no wire body.
-     *
-     * @param at the non-null moment the attempt went out
-     * @param number the attempt, counted from one
-     * @param max the most attempts the call may make, at least {@code number}
-     * @param bound the attempt's bound, or null when it has none
-     * @return the call waiting, with no reply and no elapsed time
-     */
-    public CallSnapshot retrying(final Instant at, final int number, final int max, @Nullable final Duration bound) {
-        return retrying(at, number, max, bound, null);
-    }
-
-    /**
      * The same call waiting again on a later attempt, after the one before it failed.
      *
      * @param at the non-null moment the attempt went out
@@ -234,18 +250,6 @@ public record CallSnapshot(
                 items,
                 body,
                 null);
-    }
-
-    /**
-     * The same call answered, with no raw body kept.
-     *
-     * @param text the non-null reply as received
-     * @param tokens the reply's usage, or null when none is known
-     * @param took the non-null time the answered attempt took
-     * @return the call answered
-     */
-    public CallSnapshot answered(final String text, @Nullable final TokenUsage tokens, final Duration took) {
-        return answered(text, tokens, took, null);
     }
 
     /**

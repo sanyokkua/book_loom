@@ -16,7 +16,8 @@ OUTPUT_DIR="${REPO_ROOT}/build/package"
 APP_NAME="BookLoom"
 TIMEOUT_SECONDS="${SMOKE_TIMEOUT_SECONDS:-90}"
 
-SMOKE_DATA_DIR="$(mktemp -d "${TMPDIR:-/tmp}/bookloom-smoke-ro.XXXXXX")"
+mkdir -p "${REPO_ROOT}/build/tmp"
+SMOKE_DATA_DIR="$(mktemp -d "${REPO_ROOT}/build/tmp/bookloom-smoke-ro.XXXXXX")"
 APP_PID=""
 cleanup() {
     [ -n "${APP_PID}" ] && kill "${APP_PID}" 2>/dev/null || true

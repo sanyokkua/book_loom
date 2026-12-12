@@ -17,7 +17,6 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -49,14 +48,12 @@ class TranslationJobPauseBoundariesTest {
         final ScriptedChatModel model = replies("ONE.", "TWO.", "THREE.");
         final TranslationJobImpl translation = markdownJob(model, "One.\n\nTwo.\n\nThree.");
         final LinkedBlockingQueue<Paused> pauses = new LinkedBlockingQueue<>();
-        final AtomicReference<JobState> pausedState = new AtomicReference<>();
-        translation.subscribe(event -> requestAfterFirst(translation, pauses, pausedState, event));
+        translation.subscribe(event -> requestAfterFirst(translation, pauses, event));
         final ExecutorService workers = executor();
 
         final Future<Result<JobReport>> run = workers.submit(translation::run);
         final Paused pause = awaitPaused(pauses);
 
-        assertThat(pausedState.get()).isEqualTo(JobState.PAUSED);
         assertThat(pause.reason()).isEqualTo(PauseReason.REQUESTED);
         assertThat(pause.progress())
                 .extracting(p -> p.accepted(), p -> p.flagged(), p -> p.pending())
@@ -80,8 +77,6 @@ class TranslationJobPauseBoundariesTest {
         translation.pause();
         final ExecutorService workers = executor();
 
-        assertThat(translation.state()).isEqualTo(JobState.NEW);
-
         final Future<Result<JobReport>> run = workers.submit(translation::run);
         final Paused pause = awaitPaused(pauses);
 
@@ -92,7 +87,7 @@ class TranslationJobPauseBoundariesTest {
         assertThat(events)
                 .extracting(event -> event.getClass().getSimpleName())
                 .containsExactly(
-                        "StageStarted StageStarted StepsPlanned StepsPlanned SegmentStarted StepChanged ContextAssembled Paused"
+                        "StageStarted StageStarted StepsPlanned SegmentStarted StepChanged ContextAssembled Paused"
                                 .split(" "));
         assertThat(model.requests()).isEmpty();
         translation.resume();
@@ -244,7 +239,6 @@ class TranslationJobPauseBoundariesTest {
         assertThat(pause.progress())
                 .extracting(p -> p.stage(), p -> p.accepted(), p -> p.flagged(), p -> p.pending())
                 .containsExactly(ua.bookloom.api.pipeline.JobStage.TRANSLATE, 1, 0, 0);
-        assertThat(translation.state()).isEqualTo(JobState.PAUSED);
         translation.resume();
         assertThat(report(await(run)).end()).isEqualTo(JobState.COMPLETED);
         shutdown(workers);
@@ -300,13 +294,7 @@ class TranslationJobPauseBoundariesTest {
     }
 
     private static void requestAfterFirst(
-            final TranslationJobImpl translation,
-            final LinkedBlockingQueue<Paused> pauses,
-            final AtomicReference<JobState> pausedState,
-            final JobEvent event) {
-        if (event instanceof Paused) {
-            pausedState.set(translation.state());
-        }
+            final TranslationJobImpl translation, final LinkedBlockingQueue<Paused> pauses, final JobEvent event) {
         capturePaused(pauses, event);
         if (event instanceof SegmentDecided decided && decided.progress().accepted() == 1) {
             translation.pause();

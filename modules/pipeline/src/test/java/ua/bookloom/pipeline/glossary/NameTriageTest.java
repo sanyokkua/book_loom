@@ -318,7 +318,7 @@ class NameTriageTest {
                 .getInstance(GlossaryRepository.class);
         final BookIndex index = BookIndex.of(IndexTestBooks.oneUnit(lines.toArray(String[]::new)));
 
-        final List<GlossaryEntry> entries = FrequencyScan.newTerms("p1", index, index.story(), "en", glossary)
+        final List<GlossaryEntry> entries = FrequencyScan.newTerms("p1", index, index.story(), "en", null, glossary)
                 .data();
 
         assertThat(entries)

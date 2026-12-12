@@ -22,8 +22,6 @@
     "firstSentence" : "Zephra Quillon opened the net loft before the tide turned.",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ ],
-  "frequentWords" : [ ],
   "windows" : {
     "Halvard" : {
       "count" : 11,
@@ -106,16 +104,6 @@
       "examples" : [ "Zephra Quillon opened the net loft before the tide turned.", "Zephra counted the baskets twice." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Halvard",
-    "mentions" : 11
-  }, {
-    "term" : "Zephra",
-    "mentions" : 11
-  }, {
-    "term" : "Zephra Quillon",
-    "mentions" : 6
-  } ],
   "pronouns" : {
     "Halvard" : {
       "female" : [ ],

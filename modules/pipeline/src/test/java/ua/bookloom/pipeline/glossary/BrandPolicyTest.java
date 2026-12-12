@@ -86,16 +86,6 @@ class BrandPolicyTest {
     }
 
     @Test
-    void suggestOnto_brandUnderTransliterateWhoseRenderingOpensWithTheWrongLetter_isRefused() {
-        final ScriptedChatModel model =
-                new ScriptedChatModel().answer(says("Velmora", "Белмора")).answer(says("Velmora", "Вельмора"));
-
-        final Result<List<GlossaryEntry>> result = written(VELMORA, true, EN_UK, NamePolicy.TRANSLITERATE, model);
-
-        assertThat(result.data()).extracting(GlossaryEntry::target).containsExactly("Вельмора");
-    }
-
-    @Test
     void suggestOnto_brandUnderTranslate_takesTheModelsRenderingUnlocked() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(says("Velmora", "Вельмора"));
 

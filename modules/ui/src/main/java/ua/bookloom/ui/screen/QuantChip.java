@@ -25,13 +25,6 @@ final class QuantChip {
 
     private static final String BASE = "chip";
 
-    /** A chip showing {@code model}. */
-    static Label of(final QuantChipModel model, final Messages messages) {
-        final Label chip = blank(messages);
-        show(chip, model, messages);
-        return chip;
-    }
-
     /** A chip with nothing to say yet, for a cell to fill with {@link #show}. */
     static Label blank(final Messages messages) {
         Objects.requireNonNull(messages, "messages");

@@ -50,15 +50,19 @@ final class RunEnding {
      *
      * @param mirror where the report or, before it, the running counts are read
      * @param toasts where the announcement goes
+     * @param untranslated the segments export would write in the source language for want of a translation, 0 when
+     *     it could not be read
      */
-    static void announce(final StateMirror mirror, final Toasts toasts) {
+    static void announce(final StateMirror mirror, final Toasts toasts, final int untranslated) {
         final JobReport report = mirror.report().get();
         final int accepted =
                 report != null ? report.accepted() : mirror.figures().get().accepted();
         final int flagged =
                 report != null ? report.flagged() : mirror.figures().get().flagged();
-        log.debug("run completed: {} accepted, {} flagged", accepted, flagged);
-        if (flagged > 0) {
+        log.debug("run completed: {} accepted, {} flagged, {} untranslated", accepted, flagged, untranslated);
+        if (untranslated > 0) {
+            toasts.raise(ToastOccasion.RUN_FINISHED_UNTRANSLATED, untranslated);
+        } else if (flagged > 0) {
             toasts.raise(ToastOccasion.RUN_FINISHED_FLAGGED, accepted, flagged);
         } else {
             toasts.raise(ToastOccasion.RUN_FINISHED, accepted);

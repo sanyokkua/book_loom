@@ -20,6 +20,7 @@ import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.RunRecord;
+import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.TmEntry;
 
@@ -29,7 +30,9 @@ import ua.bookloom.api.project.TmEntry;
  *
  * <p>The checkpoint replaces whole records, so sending a stored id again would put the machine's record over an
  * edit the person saved while the run was paused. A record whose id was already committed is therefore never
- * committed a second time.
+ * committed a second time — except a last draft, which replaces the flagged record this run stored. A last draft is
+ * built on the record read from the store right before it is held, and every pause flushes before it waits, so no
+ * edit the person saves can fall between that read and its commit.
  *
  * <p>Used from the job thread only, which is why the state is plain collections.
  */
@@ -137,7 +140,7 @@ public final class PendingCommit {
         deferrals.clear();
         glossaryAdditions.clear();
         final List<SegmentRecord> due = taken.stream()
-                .filter(record -> !committed.contains(record.segmentId()))
+                .filter(record -> record.path() == SegmentPath.LAST_DRAFT || !committed.contains(record.segmentId()))
                 .toList();
         final List<TmEntry> dueEntries = entriesOf(due, entries);
         logFlush(taken, due, dueEntries, dueDeferrals, additions);

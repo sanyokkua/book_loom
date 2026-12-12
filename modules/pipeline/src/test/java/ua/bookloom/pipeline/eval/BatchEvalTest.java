@@ -28,7 +28,7 @@ class BatchEvalTest {
 
     @Test
     void batchEval_realModel_reportsEverySize() throws IOException {
-        final String model = System.getenv().getOrDefault("BOOKLOOM_EVAL_MODEL", "gemma4:e4b-mlx");
+        final String model = System.getenv().getOrDefault("BOOKLOOM_EVAL_MODEL", "gemma4:e4b-nvfp4");
         final String override = System.getenv("BOOKLOOM_EVAL_BATCH_SIZES");
         final BatchEvalRunner runner = new BatchEvalRunner(PromptEvalTest.calls(model));
 

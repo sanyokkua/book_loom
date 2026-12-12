@@ -1,0 +1,162 @@
+# The five packaging legs, written once. `verify.yml` calls this with a launch smoke on the four POSIX legs;
+# `release.yml` calls it without one. jpackage cannot cross-compile, so one leg per target is the minimum matrix.
+
+name: Package
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: dev
+      retention-days:
+        type: number
+        default: 14
+      smoke:
+        description: Start the packaged image on the four POSIX legs.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    # A ceiling, not a target: each leg compiles cold and starts the image twice; the slow Intel macOS runner needs room.
+    timeout-minutes: 45
+
+    strategy:
+      # Which platforms fail is the diagnosis; one red leg must not cancel the others.
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-aarch64
+            runner: macos-15
+            distribution: temurin
+            java-package: jdk
+            script: ./scripts/package-macos.sh
+          - target: macos-x86_64
+            runner: macos-15-intel
+            distribution: temurin
+            java-package: jdk
+            script: ./scripts/package-macos.sh
+          - target: linux-x86_64
+            runner: ubuntu-24.04
+            distribution: temurin
+            java-package: jdk
+            script: ./scripts/package-linux.sh
+          # Plain Temurin: the image takes JavaFX from the Maven jars in app/mods, and a JDK that bundles JavaFX
+          # records its own javafx.* hashes, so the image refuses the Maven javafx.base at boot.
+          - target: linux-aarch64
+            runner: ubuntu-24.04-arm
+            distribution: temurin
+            java-package: jdk
+            script: ./scripts/package-linux.sh
+          # Liberica "Full" (jdk+fx) on Windows only: its image runs on the classpath with the JDK's own JavaFX
+          # jmods (EC-REL-4).
+          - target: windows-x86_64
+            runner: windows-2025
+            distribution: liberica
+            java-package: jdk+fx
+            script: scripts\package-windows.bat
+
+    env:
+      APP_VERSION: ${{ inputs.version }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: ${{ matrix.distribution }}
+          java-version: 25
+          java-package: ${{ matrix.java-package }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          # Off the default branch the action only reads by default; nothing here runs on master often, so every job would
+          # download the whole graph from Maven Central on each run (seen as 429 Too Many Requests in task 10.9).
+          cache-read-only: false
+
+      # Gradle stages the app jar and this platform's runtime classpath; `appVersion` becomes the version of the
+      # build (root build.gradle.kts) and so of the image's version file.
+      - name: Stage the packaging input
+        shell: bash
+        run: ./gradlew :app:collectDist -PappVersion="$APP_VERSION"
+
+      - name: Build the archive
+        run: ${{ matrix.script }}
+
+      # The packaged launcher starts the real GTK toolkit; without a display the image dies with "Unable to open
+      # DISPLAY". Poll for the socket instead of sleeping a guessed time.
+      - name: Start Xvfb
+        if: inputs.smoke && runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          command -v Xvfb >/dev/null 2>&1 || {
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends xvfb
+          }
+          Xvfb :99 -screen 0 1920x1080x24 &
+          for _ in $(seq 1 50); do
+            [ -e /tmp/.X11-unix/X99 ] && break
+            sleep 0.2
+          done
+          test -e /tmp/.X11-unix/X99 || { echo "::error::Xvfb failed to start on :99"; exit 1; }
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
+      # "Did not launch" is a hard failure, never a skip. Only the module-path image can show the JPMS graph resolves.
+      - name: Launch smoke
+        if: inputs.smoke && runner.os != 'Windows'
+        run: ./scripts/launch-smoke.sh
+
+      - name: Launch smoke, unwritable database
+        if: inputs.smoke && runner.os != 'Windows'
+        run: ./scripts/launch-smoke-readonly-db.sh
+
+      # The checks below look inside the archive and start nothing, so they run for a release too.
+      - name: Check the Windows archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = "build/package/BookLoom-$env:APP_VERSION-windows-x86_64.zip"
+          # Listing with the tar.exe that wrote it is fast; Expand-Archive is slow on a 150 MB image.
+          $listing = & "$env:SystemRoot\System32\tar.exe" -tf $zip
+          if ($LASTEXITCODE -ne 0 -or -not ($listing -contains 'BookLoom/BookLoom.exe')) {
+            Write-Error "BookLoom\BookLoom.exe is missing from $zip"
+            exit 1
+          }
+
+      - name: Check the Linux archive
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          listing="$(tar -tzf build/package/BookLoom-"$APP_VERSION"-linux-*.tar.gz)"
+          grep -qx 'BookLoom/lib/BookLoom.png' <<<"$listing" || { echo "::error::BookLoom/lib/BookLoom.png is missing"; exit 1; }
+
+      # The workflow holds no icon path: the script prints its own.
+      - name: Check the macOS icon and signature
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          packaged=build/package/BookLoom.app/Contents/Resources/BookLoom.icns
+          test -f "$packaged" || { echo "::error::$packaged is missing"; exit 1; }
+          cmp "$packaged" "$(./scripts/package-macos.sh --print-icon)"
+          # Printed only, so the README can state the signature as observed; an unsigned bundle must not fail the leg.
+          codesign -dv build/package/BookLoom.app 2>&1 || true
+
+      - name: Upload the archive
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: bookloom-${{ matrix.target }}
+          path: |
+            build/package/*.tar.gz
+            build/package/*.zip
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: error

@@ -14,7 +14,6 @@ import ua.bookloom.api.pipeline.EntryChanges;
 import ua.bookloom.api.pipeline.GlossaryReviewReport;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.ViewNames;
@@ -166,22 +165,5 @@ class NamesStyleResultsScreenTest extends TranslatingScreenTestBase {
         assertThat(ThemeTestSupport.onFx(
                         () -> required("names-style-changed-filter").isVisible()))
                 .isFalse();
-    }
-
-    // The same card opens for the recurring terms, with its own marker and filter.
-    @Test
-    void termScan_modelAddsATerm_opensTheCardAndMarksTheTermRow() throws Exception {
-        showScreen();
-        lexicon.modelWillFind(LexiconEntry.of("p1", "pentacle"));
-
-        onFx(() -> button("recurring-scan").fire());
-        awaitFx(this::isCardShown);
-
-        assertThat(textsUnder(required("results-card"))).contains("Term scan — results", "Added (1)", "pentacle");
-        onFx(() -> button("results-done").fire());
-        assertThat(visibleMarkers("recurring-table")).isEqualTo(1);
-        assertThat(ThemeTestSupport.onFx(
-                        () -> required("recurring-changed-filter").isVisible()))
-                .isTrue();
     }
 }

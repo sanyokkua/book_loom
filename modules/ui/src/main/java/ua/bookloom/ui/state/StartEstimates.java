@@ -17,9 +17,9 @@ import ua.bookloom.api.pipeline.QualityDial;
  * The one rule of the time estimate before Start (design D3 "Estimates"): the planned calls of each kind times the
  * seconds a run measured for each on this model when it measured every kind the plan makes; else a range from this
  * model's seconds per drafted segment, scaled by the dial; else nothing. {@code DRAFT} is seconds per drafted segment,
- * every other kind seconds per call; the chapter summaries the run writes count as calls of their own kind, and a kind
- * never measured sends the estimate to the range. At Balanced and Max the Proofread stage's windows are planned calls
- * of their own kind, so a model whose proofread calls were never timed gets the range.
+ * every other kind seconds per call, and a kind never measured sends the estimate to the range. At Balanced and Max the
+ * Proofread stage's windows are planned calls of their own kind, so a model whose proofread calls were never timed gets
+ * the range.
  */
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs, so it
 // cannot see the private constructor @NoArgsConstructor generates (ADR-0024).
@@ -55,16 +55,11 @@ public final class StartEstimates {
      * @param segments the segments the book will translate
      * @param chunks the chunks those segments are packed into
      * @param dial the quality chosen; never null
-     * @param summaries how many chapter-summary calls the run will make; zero when the switch is off or none is due
      * @return measured when a run measured every planned kind, a range from the draft speed when there is one, else
      *     {@link StartEstimate.None}
      */
     public static StartEstimate of(
-            final Map<CallKind, MeasuredSpeed> stored,
-            final int segments,
-            final int chunks,
-            final QualityDial dial,
-            final int summaries) {
+            final Map<CallKind, MeasuredSpeed> stored, final int segments, final int chunks, final QualityDial dial) {
         Objects.requireNonNull(stored, "stored");
         Objects.requireNonNull(dial, "dial");
         final MeasuredSpeed draft = stored.get(CallKind.DRAFT);
@@ -72,7 +67,7 @@ public final class StartEstimates {
             log.debug("start estimate: no draft speed stored or no segments, no time shown");
             return new StartEstimate.None();
         }
-        final Map<CallKind, Integer> planned = planned(segments, chunks, summaries, dial);
+        final Map<CallKind, Integer> planned = planned(segments, chunks, dial);
         if (planned.keySet().stream().allMatch(kind -> isRunMeasured(stored.get(kind)))) {
             final double seconds = planned.entrySet().stream()
                     .mapToDouble(entry -> entry.getValue()
@@ -105,14 +100,10 @@ public final class StartEstimates {
         return Duration.ofMinutes(Math.round(time.toSeconds() / (double) SECONDS_PER_MINUTE));
     }
 
-    private static Map<CallKind, Integer> planned(
-            final int segments, final int chunks, final int summaries, final QualityDial dial) {
+    private static Map<CallKind, Integer> planned(final int segments, final int chunks, final QualityDial dial) {
         final Map<CallKind, Integer> planned = new EnumMap<>(CallKind.class);
         planned.putAll(proofreadCalls(dial, chunks));
         planned.put(CallKind.DRAFT, segments);
-        if (summaries > 0) {
-            planned.put(CallKind.CHAPTER_SUMMARY, summaries);
-        }
         return planned;
     }
 

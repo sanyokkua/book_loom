@@ -1,0 +1,250 @@
+# Verify: everything a pull request to master must pass, in parallel jobs.
+#
+# The rule (design D31): the pull-request jobs together run exactly the tasks of the gate command
+# `./gradlew clean build check spotlessCheck` in `.lefthook/pre-push/quality-gate.sh`. `static` is the gate minus two
+# named tasks (`test`, `jacocoTestCoverageVerification`); `test-core` and `test-ui` are those two tasks. Adding an
+# `-x` to a line below breaks the rule: the removed task would run nowhere.
+#
+# Only `verified` is the required check; it names every job so a job added later cannot be forgotten silently.
+
+name: Verify
+
+on:
+  pull_request:
+    branches: [master]
+
+# A newer push makes the older run's verdict irrelevant.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 25 (Temurin)
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          # Off the default branch the action only reads by default; nothing here runs on master often, so every job would
+          # download the whole graph from Maven Central on each run (seen as 429 Too Many Requests in task 10.9).
+          cache-read-only: false
+
+      # `basic` writes its entry once per build-file state, so compile outputs live in their own entry per commit.
+      - name: Restore the build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .gradle/build-cache
+          key: build-cache-${{ github.job }}-${{ github.sha }}
+          # Its own job's newest entry first (static: the analysis outputs), else any job's.
+          restore-keys: |
+            build-cache-${{ github.job }}-
+            build-cache-
+
+      # Strict mode also fails a configuration with no lock state at all; `build-logic` has its own lockfiles.
+      - name: Verify dependency lock state (strict)
+        run: |
+          ./gradlew -PstrictLocks verifyLocks
+          ./gradlew -p modules/build-logic -PstrictLocks verifyLocks
+
+      - name: Static analysis
+        run: ./gradlew build check spotlessCheck -x test -x jacocoTestCoverageVerification --build-cache
+
+      - name: Agent config sync check
+        run: python3 scripts/sync-agent-files.py --check
+
+      - name: Script tests
+        run: python3 -m unittest discover -s scripts/tests
+
+      - name: Document check
+        run: python3 scripts/check-docs.py
+
+      # CI-only: it resolves the dependency graph against remote POM metadata.
+      - name: License gate
+        run: ./gradlew checkLicense
+
+      - name: Upload analysis reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: static-reports-${{ github.run_id }}
+          path: |
+            **/build/reports/checkstyle/**
+            **/build/reports/spotbugs/**
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload license gate reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dependency-reports-${{ github.run_id }}
+          path: build/reports/dependency-license/**
+          retention-days: 14
+          if-no-files-found: ignore
+
+  test-core:
+    name: Core tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 25 (Temurin)
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          # Off the default branch the action only reads by default; nothing here runs on master often, so every job would
+          # download the whole graph from Maven Central on each run (seen as 429 Too Many Requests in task 10.9).
+          cache-read-only: false
+
+      - name: Restore the build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .gradle/build-cache
+          key: build-cache-${{ github.job }}-${{ github.sha }}
+          # Its own job's newest entry first (static: the analysis outputs), else any job's.
+          restore-keys: |
+            build-cache-${{ github.job }}-
+            build-cache-
+
+      # JavaFX 26 tests run on its built-in headless platform (ADR-0019); the display only absorbs incidental AWT or
+      # native-dialog use that reproduces on no developer machine.
+      - name: Start Xvfb
+        run: |
+          set -euo pipefail
+          command -v Xvfb >/dev/null 2>&1 || {
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends xvfb
+          }
+          Xvfb :99 -screen 0 1920x1080x24 &
+          for _ in $(seq 1 50); do
+            [ -e /tmp/.X11-unix/X99 ] && break
+            sleep 0.2
+          done
+          test -e /tmp/.X11-unix/X99 || { echo "::error::Xvfb failed to start on :99"; exit 1; }
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
+      - name: Core tests
+        run: ./gradlew test jacocoTestCoverageVerification -x :ui:test --build-cache
+
+      # Failure only: on a green run these are megabytes of "everything passed".
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-core-reports-${{ github.run_id }}
+          path: |
+            **/build/reports/tests/**
+            **/build/test-results/**
+          retention-days: 14
+          if-no-files-found: ignore
+
+  test-ui:
+    name: Window tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 25 (Temurin)
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          # Off the default branch the action only reads by default; nothing here runs on master often, so every job would
+          # download the whole graph from Maven Central on each run (seen as 429 Too Many Requests in task 10.9).
+          cache-read-only: false
+
+      - name: Restore the build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .gradle/build-cache
+          key: build-cache-${{ github.job }}-${{ github.sha }}
+          # Its own job's newest entry first (static: the analysis outputs), else any job's.
+          restore-keys: |
+            build-cache-${{ github.job }}-
+            build-cache-
+
+      - name: Start Xvfb
+        run: |
+          set -euo pipefail
+          command -v Xvfb >/dev/null 2>&1 || {
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends xvfb
+          }
+          Xvfb :99 -screen 0 1920x1080x24 &
+          for _ in $(seq 1 50); do
+            [ -e /tmp/.X11-unix/X99 ] && break
+            sleep 0.2
+          done
+          test -e /tmp/.X11-unix/X99 || { echo "::error::Xvfb failed to start on :99"; exit 1; }
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
+      # Three forks on the 4-CPU runner (the default is half the cores): 14-17 min against 25 min, measured in task 10.9.
+      - name: Window tests
+        run: ./gradlew :ui:test --build-cache -Pbookloom.forks=3
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-ui-reports-${{ github.run_id }}
+          path: |
+            **/build/reports/tests/**
+            **/build/test-results/**
+          retention-days: 14
+          if-no-files-found: ignore
+
+  package:
+    name: Package
+    uses: ./.github/workflows/package.yml
+    with:
+      version: dev
+      smoke: true
+      retention-days: 14
+
+  verified:
+    name: Verified
+    needs: [static, test-core, test-ui, package]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # A skipped or cancelled job is not a pass, so each result is compared by name.
+      - name: Require every job to be green
+        env:
+          STATIC: ${{ needs.static.result }}
+          TEST_CORE: ${{ needs.test-core.result }}
+          TEST_UI: ${{ needs.test-ui.result }}
+          PACKAGE: ${{ needs.package.result }}
+        run: |
+          echo "static=$STATIC test-core=$TEST_CORE test-ui=$TEST_UI package=$PACKAGE"
+          [ "$STATIC" = success ] && [ "$TEST_CORE" = success ] && [ "$TEST_UI" = success ] && [ "$PACKAGE" = success ]

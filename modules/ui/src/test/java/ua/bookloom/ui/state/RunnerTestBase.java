@@ -120,15 +120,15 @@ abstract class RunnerTestBase extends FxTestBase {
     }
 
     static JobReport completedReport(final int segments) {
-        return new JobReport(BookFormat.TXT, JobState.COMPLETED, segments, segments, 0, List.of(), null);
+        return new JobReport(BookFormat.TXT, JobState.COMPLETED, segments, segments, 0, List.of(), null, null);
     }
 
     static JobReport cancelledReport() {
-        return new JobReport(BookFormat.TXT, JobState.CANCELLED, 10, 3, 0, List.of(), null);
+        return new JobReport(BookFormat.TXT, JobState.CANCELLED, 10, 3, 0, List.of(), null, null);
     }
 
     static JobReport failedReport(final AppError error) {
-        return new JobReport(BookFormat.TXT, JobState.FAILED, 10, 3, 0, List.of(), error);
+        return new JobReport(BookFormat.TXT, JobState.FAILED, 10, 3, 0, List.of(), error, null);
     }
 
     static LogEntry log(final LogKind kind, final String... args) {
@@ -159,7 +159,9 @@ abstract class RunnerTestBase extends FxTestBase {
 
     /** The log's lines by their wording only: no time and no repeat count. */
     protected List<LogEntry> logEntries() {
-        return onFx(() -> mirror.activityLog().stream().map(LogEntry::wording).toList());
+        return onFx(() -> mirror.activityLog().stream()
+                .map(entry -> new LogEntry(entry.kind(), entry.messageKey(), entry.args(), null, 1, entry.technical()))
+                .toList());
     }
 
     /** The log's lines as shown: with their times and repeat counts. */

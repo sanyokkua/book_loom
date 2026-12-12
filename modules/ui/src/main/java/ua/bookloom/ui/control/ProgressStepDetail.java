@@ -15,7 +15,6 @@ import org.controlsfx.control.SegmentedButton;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.llm.TokenUsage;
 import ua.bookloom.api.pipeline.CallItem;
-import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.pipeline.CallSegment;
 import ua.bookloom.api.pipeline.CallSnapshot;
 import ua.bookloom.api.pipeline.CallState;
@@ -56,6 +55,7 @@ final class ProgressStepDetail extends VBox {
     private final ReplyView reply;
     private final WireView wire;
     private final ProgressRequestList requests;
+    private final SegmentedButton mode;
     private @Nullable Instant lastTick;
 
     ProgressStepDetail(final ProgressDialogModel model, final Messages messages) {
@@ -69,7 +69,7 @@ final class ProgressStepDetail extends VBox {
         simple = toggle("progress-mode-simple", MessageKey.PROGRESS_VIEW_SIMPLE, MessageKey.PROGRESS_VIEW_SIMPLE_TIP);
         detailed = toggle(
                 "progress-mode-detailed", MessageKey.PROGRESS_VIEW_DETAILED, MessageKey.PROGRESS_VIEW_DETAILED_TIP);
-        final SegmentedButton mode = modes();
+        mode = modes();
         prompt = new PromptView("progress-prompt", messages);
         reply = new ReplyView("progress-reply", messages);
         wire = new WireView("progress-wire", messages);
@@ -79,6 +79,8 @@ final class ProgressStepDetail extends VBox {
         wireMode(mode);
         model.selected().addListener((observed, was, now) -> refresh());
         model.activity().addListener((observed, was, now) -> refresh());
+        // A request chosen after its stage went quiet brings no activity update, so the choice alone redraws.
+        model.focusedRequest().addListener((observed, was, now) -> refresh());
         refresh();
     }
 
@@ -171,7 +173,10 @@ final class ProgressStepDetail extends VBox {
         final CallHeadings headings = CallHeadings.of(made == null ? null : made.kind());
         inputHeading.setText(messages.get(headings.input()));
         outputHeading.setText(messages.get(headings.output()));
-        showInput(step, made, headings);
+        // Work that asks no model (Export) has nothing to read or say: its boxes would read "Nothing yet." throughout.
+        final boolean calling = model.activity().get().kind().isCallingModel();
+        showInput(step, made, headings, calling);
+        List.of(mode, outputHeading, output).forEach(node -> Visibility.show(node, calling));
         final boolean technical = model.mode().get() == ProgressDialogModel.Mode.DETAILED;
         output.setText(said(step == null ? null : outputOf(step, made, technical), made));
         showCall(technical, made);
@@ -190,9 +195,12 @@ final class ProgressStepDetail extends VBox {
     }
 
     private void showInput(
-            final @Nullable StepEntry step, final @Nullable CallSnapshot made, final CallHeadings headings) {
+            final @Nullable StepEntry step,
+            final @Nullable CallSnapshot made,
+            final CallHeadings headings,
+            final boolean calling) {
         final @Nullable String read = step == null ? null : inputOf(step, made);
-        final boolean readsSomething = read != null || made == null || !headings.isBrief();
+        final boolean readsSomething = calling && (read != null || made == null || !headings.isBrief());
         Visibility.show(inputHeading, readsSomething);
         Visibility.show(input, readsSomething);
         input.setText(orNothing(read));
@@ -362,25 +370,7 @@ final class ProgressStepDetail extends VBox {
         }
         return made == null
                 ? messages.get(MessageKey.PROGRESS_NOTHING)
-                : messages.get(nothingSaid(made.state(), made.kind(), made.reply()));
-    }
-
-    /**
-     * What "What it says" reads when a call gave nothing to show: a call still waiting has said nothing yet; an ended
-     * call either brought no reply, or one with no translated text, which only the Detailed view shows raw — a proofread
-     * with no text changed no paragraph (its rewrites are the call's items).
-     */
-    static MessageKey nothingSaid(final CallState state, final CallKind kind, final @Nullable String reply) {
-        if (state == CallState.WAITING) {
-            return MessageKey.PROGRESS_NOTHING;
-        }
-        if (reply == null || reply.isBlank()) {
-            return MessageKey.LIVE_CALL_REPLY_NONE;
-        }
-        return switch (kind) {
-            case PROOFREAD -> MessageKey.PROGRESS_PROOFREAD_UNCHANGED;
-            default -> MessageKey.PROGRESS_REPLY_IN_DETAILED;
-        };
+                : messages.get(CallHeadings.nothingSaid(made.state(), made.kind(), made.reply()));
     }
 
     private String orNothing(final @Nullable String text) {

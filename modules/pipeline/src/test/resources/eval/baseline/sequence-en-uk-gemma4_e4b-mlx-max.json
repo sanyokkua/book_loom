@@ -402,8 +402,6 @@
   },
   "leakedProtocol": 0,
   "reviewerTruncated": 0,
-  "termClaimedWrong": 0,
-  "claimedRenderings": [],
   "dominantShareMean": 0.8832525985945958,
   "ltcr1": 0.9456366237482118,
   "renderingsPerTerm": 1.8,
@@ -454,9 +452,6 @@
     "seconds": 312.531
    }
   },
-  "learned": 3,
-  "learnedCoverage": 0.9897435897435898,
-  "lexiconDistinct": 1.0,
   "calls": 601,
   "callsPerSegment": 1.8323170731707317,
   "secondsPerSegment": 6.577289634146342,
@@ -664,11 +659,6 @@
     },
     "variants": 1
    }
-  ],
-  "learnedRenderings": [
-   "master -> господар (57/58)",
-   "mr -> містер (71/71)",
-   "ms -> міс (65/66)"
   ]
  }
 }

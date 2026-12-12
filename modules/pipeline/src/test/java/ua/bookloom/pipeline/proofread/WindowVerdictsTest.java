@@ -3,6 +3,7 @@ package ua.bookloom.pipeline.proofread;
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.pipeline.proofread.ProofreadFixtures.PROJECT;
 import static ua.bookloom.pipeline.proofread.ProofreadFixtures.decided;
+import static ua.bookloom.pipeline.proofread.ProofreadFixtures.whole;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -34,7 +35,6 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.TestBooks;
 import ua.bookloom.pipeline.TestDocuments;
 import ua.bookloom.pipeline.audit.FinalAudit;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.heal.GateFunction;
 import ua.bookloom.pipeline.typography.TypographyGate;
 
@@ -159,11 +159,11 @@ class WindowVerdictsTest {
                 .getFirst();
         final WindowVerdicts verdicts = verdicts(List.of(), List.of());
         final WindowVerdicts.Decided first = verdicts.decide(
-                List.of(read(segment, edited)), Map.of(ID, "Він рвучко відчинив двері, а потім ще раз."), "r1:a");
+                List.of(read(segment, edited)), whole(ID, edit, "Він рвучко відчинив двері, а потім ще раз."), "r1:a");
         verdicts.committed(first);
 
         final WindowVerdicts.Decided second = verdicts.decide(
-                List.of(read(segment, edited)), Map.of(ID, "Він різко відчинив двері, а потім ще раз."), "r2:b");
+                List.of(read(segment, edited)), whole(ID, edit, "Він різко відчинив двері, а потім ще раз."), "r2:b");
 
         assertThat(second.resolved())
                 .containsExactly(first.proposals().getFirst().id());
@@ -214,7 +214,7 @@ class WindowVerdictsTest {
                 List.of(
                         read(first, decided("ch02.md:0", SegmentStatus.FLAGGED, "Він купив кобылу.")),
                         read(second, decided("ch02.md:1", SegmentStatus.ACCEPTED, "Він пішов."))),
-                Map.of("ch02.md:0", "Він купив кобилу."),
+                whole("ch02.md:0", "Він купив кобылу.", "Він купив кобилу."),
                 PRINT);
 
         assertThat(decided.records())
@@ -235,7 +235,7 @@ class WindowVerdictsTest {
                         List.of(read(
                                 document.units().getFirst().segments().getFirst(),
                                 decided(ID, SegmentStatus.ACCEPTED, "Івар сказав, що повернеться."))),
-                        Map.of(ID, "Івар сказала, що повернеться."),
+                        whole(ID, "Івар сказав, що повернеться.", "Івар сказала, що повернеться."),
                         PRINT);
 
         assertThat(decided.records().getFirst().machineTarget()).isEqualTo("Івар сказала, що повернеться.");
@@ -309,7 +309,7 @@ class WindowVerdictsTest {
                 .decide(
                         List.of(new WindowVerdicts.Read(
                                 segment, record, current, List.of("gender now known: Ньютон — female"))),
-                        Map.of(segment.id(), rewrite),
+                        whole(segment.id(), current, rewrite),
                         PRINT);
 
         assertThat(decided.records().getFirst().maskedMachineTarget()).isEqualTo(rewrite);
@@ -328,7 +328,7 @@ class WindowVerdictsTest {
                                 record,
                                 Objects.requireNonNull(MarkList.maskedTarget(record)),
                                 List.of("gender now known: Ньютон — female"))),
-                        Map.of(ID, rewrite),
+                        whole(ID, GRAVITY_CURRENT, rewrite),
                         PRINT);
     }
 
@@ -366,7 +366,7 @@ class WindowVerdictsTest {
         return verdicts(glossary, List.of())
                 .decide(
                         List.of(read(document.units().getFirst().segments().getFirst(), record)),
-                        Map.of(ID, rewrite),
+                        whole(ID, Objects.requireNonNull(MarkList.maskedTarget(record)), rewrite),
                         PRINT);
     }
 
@@ -383,7 +383,7 @@ class WindowVerdictsTest {
                 ProofreadFixtures.frame(BRIEF),
                 NamePolicy.TRANSLITERATE,
                 glossary,
-                new FinalAudit.Book(BRIEF, document, glossary, WordValidator.none()),
+                new FinalAudit.Book(BRIEF, document, glossary),
                 gate));
         return new WindowVerdicts(
                 judge, new WindowVerdicts.Facts(PROJECT, "uk", MarkList.byTerm(glossary), BRIEF.narrator(), open));

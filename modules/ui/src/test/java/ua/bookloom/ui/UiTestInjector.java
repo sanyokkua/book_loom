@@ -31,7 +31,6 @@ import ua.bookloom.api.persistence.StorageInfo;
 import ua.bookloom.api.pipeline.ExportService;
 import ua.bookloom.api.pipeline.GlossaryService;
 import ua.bookloom.api.pipeline.LanguageSupport;
-import ua.bookloom.api.pipeline.LexiconService;
 import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.pipeline.ProjectService;
 import ua.bookloom.api.pipeline.ReviewDesk;
@@ -41,10 +40,10 @@ import ua.bookloom.api.settings.ReviewModeChoice;
 import ua.bookloom.ui.dialog.ContinuePrompt;
 import ua.bookloom.ui.dialog.FindBookPrompt;
 import ua.bookloom.ui.dialog.ModelPickPrompt;
-import ua.bookloom.ui.dialog.OpenAnotherBookPrompt;
 import ua.bookloom.ui.dialog.RenamePrompt;
 import ua.bookloom.ui.dialog.SamePairPrompt;
 import ua.bookloom.ui.dialog.SwitchProviderPrompt;
+import ua.bookloom.ui.dialog.TargetLanguagePrompt;
 import ua.bookloom.ui.dialog.TextClipboard;
 import ua.bookloom.ui.dialog.TranslateIntoPrompt;
 import ua.bookloom.ui.notify.ErrorPresenter;
@@ -99,7 +98,6 @@ public final class UiTestInjector {
         private ChatModelFactory models = ScriptedChatModelFactory.ok();
         private TranslationEngine engine = ScriptedTranslationEngine.idle();
         private ScriptedGlossaryService glossary = new ScriptedGlossaryService();
-        private ScriptedLexiconService lexicon = new ScriptedLexiconService();
         private ScriptedNamesPass namesPass = new ScriptedNamesPass();
         private ScriptedReviewDesk desk = new ScriptedReviewDesk();
         private Supplier<ReviewMode> reviewMode = () -> ReviewMode.UNATTENDED;
@@ -184,12 +182,6 @@ public final class UiTestInjector {
             return this;
         }
 
-        /** What the graph's {@link LexiconService} is, so the test can fill and read the recurring terms. */
-        public Builder lexicon(final ScriptedLexiconService value) {
-            lexicon = Objects.requireNonNull(value, "lexicon");
-            return this;
-        }
-
         /** What the graph's {@link NamesPass} is, so the test can script the estimate and the pass it is answered. */
         public Builder namesPass(final ScriptedNamesPass value) {
             namesPass = Objects.requireNonNull(value, "namesPass");
@@ -261,12 +253,6 @@ public final class UiTestInjector {
             return this;
         }
 
-        /** Replaces the real "Open another book?" card with this question, so the test can read what was asked. */
-        public Builder prompt(final OpenAnotherBookPrompt value) {
-            replacements.prompt = Objects.requireNonNull(value, "prompt");
-            return this;
-        }
-
         /** Replaces the real continue questions with this fake, so the test can read what was asked and answer it. */
         public Builder continuePrompt(final ContinuePrompt value) {
             replacements.continuePrompt = Objects.requireNonNull(value, "continuePrompt");
@@ -304,6 +290,12 @@ public final class UiTestInjector {
         /** Replaces the real Translate into another language card with this fake. */
         public Builder translateIntoPrompt(final TranslateIntoPrompt value) {
             replacements.translateIntoPrompt = Objects.requireNonNull(value, "translateIntoPrompt");
+            return this;
+        }
+
+        /** Replaces the real Translate into which language? card with this fake. */
+        public Builder targetLanguagePrompt(final TargetLanguagePrompt value) {
+            replacements.targetLanguagePrompt = Objects.requireNonNull(value, "targetLanguagePrompt");
             return this;
         }
 
@@ -366,7 +358,7 @@ public final class UiTestInjector {
             final Module open = gated ? Modules.EMPTY_MODULE : new OpenStepsModule();
             return Guice.createInjector(Modules.override(new UiModule())
                     .with(
-                            new ReviewPortsModule(proofread, glossary, lexicon, namesPass, desk, reviewMode),
+                            new ReviewPortsModule(proofread, glossary, namesPass, desk, reviewMode),
                             new ScriptedPorts(),
                             replacements.module(),
                             open));

@@ -1,7 +1,5 @@
 package ua.bookloom.pipeline.glossary;
 
-import static ua.bookloom.pipeline.glossary.LexiconReplies.termOf;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +28,7 @@ final class NamesPassModel implements ChatModel {
     private static final Pattern REVIEW_LINE = Pattern.compile("(?m)^- (.+?) — \\d+×");
     private static final Pattern SUGGEST_LINE = Pattern.compile("(?m)^- (.+?) — ");
     private static final Pattern READING_WINDOW = Pattern.compile("(?m)^\\[(\\d{1,6})] ");
+    private static final Pattern MARKED = Pattern.compile("\\[\\[(.+?)]]");
     private static final Pattern BARE_NAME = Pattern.compile("(?m)^- (.+)$");
 
     /** What the model says of a term read in context. */
@@ -38,7 +37,6 @@ final class NamesPassModel implements ChatModel {
     private final List<String> formats = new CopyOnWriteArrayList<>();
     private final List<CallKind> kinds = new CopyOnWriteArrayList<>();
     private final Map<String, Reading> readings = new LinkedHashMap<>();
-    private final Map<String, String> lexiconUsage = new LinkedHashMap<>();
     private final Map<String, String> targets = new LinkedHashMap<>();
     private final List<String> notNames = new ArrayList<>();
     private final Map<String, String> knowledge = new LinkedHashMap<>();
@@ -49,12 +47,6 @@ final class NamesPassModel implements ChatModel {
 
     NamesPassModel reads(final String term, final String kind, final boolean speaking, final boolean brand) {
         readings.put(term, new Reading(kind, speaking, brand));
-        return this;
-    }
-
-    /** How the recurring-term reading answers for a word: {@code term}, {@code word} or {@code name}; others are words. */
-    NamesPassModel usesWord(final String word, final String usage) {
-        lexiconUsage.put(word, usage);
         return this;
     }
 
@@ -130,10 +122,8 @@ final class NamesPassModel implements ChatModel {
         return switch (format) {
             case "review-terms" -> reviewReply(user);
             case "term-reading" -> readingReply(user);
-            case "lexicon-reading" -> lexiconReply(user);
             case "suggest-targets" -> suggestReply(user);
             case "prescan" -> "{\"terms\":[]}";
-            case "term-choice" -> "{\"terms\":[]}";
             case "name-knowledge" -> knowledgeReply(user);
             default -> "{}";
         };
@@ -166,7 +156,12 @@ final class NamesPassModel implements ChatModel {
         return "{\"verdicts\":[" + String.join(",", verdicts) + "]}";
     }
 
-    // Every window is a use of the name the model knows, with no pronoun quoted: the code's own tally decides gender.
+    private static String termOf(final String user) {
+        final Matcher marked = MARKED.matcher(user);
+        return marked.find() ? marked.group(1) : "";
+    }
+
+    // Every window is a use of the name the model knows, with no pronoun quoted: it votes no gender.
     private String readingReply(final String user) {
         final Reading reading = readings.getOrDefault(termOf(user), new Reading("other", false, false));
         final Matcher matcher = READING_WINDOW.matcher(user);
@@ -177,12 +172,6 @@ final class NamesPassModel implements ChatModel {
         }
         return "{\"windows\":[%s],\"speaking\":%s,\"brand\":%s}"
                 .formatted(String.join(",", windows), reading.speaking(), reading.brand());
-    }
-
-    private String lexiconReply(final String user) {
-        final String term = termOf(user);
-        final String usage = lexiconUsage.getOrDefault(term, "word");
-        return LexiconReplies.reading(term, usage, 1, "");
     }
 
     private String suggestReply(final String user) {

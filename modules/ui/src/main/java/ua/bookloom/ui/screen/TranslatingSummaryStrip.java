@@ -187,12 +187,10 @@ final class TranslatingSummaryStrip {
             final ProgressBar bar, final StateMirror mirror, final Inputs inputs, final Messages messages) {
         final ReadOnlyObjectProperty<ProgressFigures.Figures> steps =
                 mirror.live().progress();
-        // Before a run there are no steps: the bar shows how much of the stored project is decided.
+        // Before a run there are no steps: the bar shows how much of the stored project is decided. A finished run is
+        // full even when steps planned as an estimate (the names pass) were never made.
         final DoubleBinding fraction = Bindings.createDoubleBinding(
-                () -> mirror.runState().get() == RunState.IDLE
-                                && mirror.figures().get().total() == 0
-                        ? storedFraction(inputs)
-                        : steps.get().fraction(),
+                () -> barFraction(mirror, inputs, steps.get()),
                 steps,
                 mirror.runState(),
                 mirror.figures(),
@@ -210,6 +208,17 @@ final class TranslatingSummaryStrip {
                                 steps.get().done(),
                                 steps.get().total()),
                         steps));
+    }
+
+    private static double barFraction(
+            final StateMirror mirror, final Inputs inputs, final ProgressFigures.Figures steps) {
+        final RunState state = mirror.runState().get();
+        if (state == RunState.COMPLETED) {
+            return 1.0;
+        }
+        return state == RunState.IDLE && mirror.figures().get().total() == 0
+                ? storedFraction(inputs)
+                : steps.fraction();
     }
 
     private static double storedFraction(final Inputs inputs) {

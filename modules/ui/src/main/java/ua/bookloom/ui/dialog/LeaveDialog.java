@@ -1,5 +1,7 @@
 package ua.bookloom.ui.dialog;
 
+import static ua.bookloom.ui.theme.StyleClasses.BTN_DANGER_OUTLINE;
+import static ua.bookloom.ui.theme.StyleClasses.BTN_PRIMARY;
 import static ua.bookloom.ui.theme.StyleClasses.BTN_SECONDARY;
 
 import com.google.inject.Inject;
@@ -89,7 +91,7 @@ public final class LeaveDialog {
                 messages.get(MessageKey.DIALOG_LEAVE_STOP),
                 MessageKey.DIALOG_LEAVE_STOP_TIP,
                 ButtonBar.ButtonData.OK_DONE,
-                "btn-danger-outline",
+                BTN_DANGER_OUTLINE,
                 () -> {
                     log.debug("stopping the work and leaving");
                     stopAndLeave.run();
@@ -120,6 +122,7 @@ public final class LeaveDialog {
                 MessageKey.DIALOG_TEST_CLOSE_KEEP,
                 MessageKey.DIALOG_TEST_CLOSE_KEEP_TIP,
                 ButtonBar.ButtonData.OTHER,
+                BTN_SECONDARY,
                 keepRunning);
         answer(
                 card,
@@ -127,6 +130,7 @@ public final class LeaveDialog {
                 MessageKey.DIALOG_TEST_CLOSE_STOP,
                 MessageKey.DIALOG_TEST_CLOSE_STOP_TIP,
                 ButtonBar.ButtonData.OK_DONE,
+                BTN_DANGER_OUTLINE,
                 stop);
         card.show();
     }
@@ -210,6 +214,7 @@ public final class LeaveDialog {
                 MessageKey.DIALOG_UNSAVED_KEEP,
                 MessageKey.DIALOG_UNSAVED_KEEP_TIP,
                 ButtonBar.ButtonData.CANCEL_CLOSE,
+                BTN_SECONDARY,
                 () -> {});
         answer(
                 card,
@@ -217,6 +222,7 @@ public final class LeaveDialog {
                 MessageKey.DIALOG_UNSAVED_DISCARD,
                 MessageKey.DIALOG_UNSAVED_DISCARD_TIP,
                 ButtonBar.ButtonData.OTHER,
+                BTN_DANGER_OUTLINE,
                 discardAndLeave);
         answer(
                         card,
@@ -224,6 +230,7 @@ public final class LeaveDialog {
                         MessageKey.DIALOG_UNSAVED_SAVE,
                         MessageKey.DIALOG_UNSAVED_SAVE_TIP,
                         ButtonBar.ButtonData.OK_DONE,
+                        BTN_PRIMARY,
                         saveAndLeave)
                 .setDefaultButton(false);
         // Set once every button is in: each new one resets the default.
@@ -237,8 +244,9 @@ public final class LeaveDialog {
             final MessageKey caption,
             final MessageKey tip,
             final ButtonBar.ButtonData data,
+            final String look,
             final Runnable then) {
-        return card.button(id, messages.get(caption), tip, data, BTN_SECONDARY, () -> {
+        return card.button(id, messages.get(caption), tip, data, look, () -> {
             log.debug("leave question answered with {}", id);
             then.run();
         });

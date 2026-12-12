@@ -5,15 +5,14 @@ import java.util.Objects;
 import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import ua.bookloom.api.project.AppliedEdit;
 import ua.bookloom.api.project.QaFinding;
 
 /**
  * Finds the words of the target a finding is about, so the review panel can mark them where they stand.
  *
- * <p>Two shapes carry a quote: an applied edit, whose replacement is what stands in the target now, and a note that
- * opens with the quoted words in double quotes followed by a dash or {@code could read} — the shape the checks write. A quote cut to its first 80 characters ends in an ellipsis, which is dropped, so the rest still
- * matches.
+ * <p>A note carries a quote when it opens with the quoted words in double quotes followed by a dash or
+ * {@code could read} — the shape the checks write. A quote cut to its first 80 characters ends in an ellipsis, which is
+ * dropped, so the rest still matches.
  */
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs, so it
 // cannot see the private constructor @NoArgsConstructor generates (ADR-0024).
@@ -33,10 +32,6 @@ public final class EvidenceQuote {
      */
     public static Optional<String> of(final QaFinding finding) {
         Objects.requireNonNull(finding, "finding");
-        final Optional<AppliedEdit> edit = AppliedEdit.from(finding);
-        if (edit.isPresent()) {
-            return Optional.of(edit.get().replacement()).filter(words -> !words.isEmpty());
-        }
         return quotedPrefix(finding.note());
     }
 

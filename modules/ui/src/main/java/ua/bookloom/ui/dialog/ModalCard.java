@@ -167,15 +167,6 @@ public class ModalCard extends DialogPane implements FooterFeedback {
     }
 
     /**
-     * The card's width class.
-     *
-     * @return the size given at construction
-     */
-    public Size size() {
-        return size;
-    }
-
-    /**
      * Sets what Escape does on this card, for a card whose Escape is not a plain close (a progress dialog hides its
      * work).
      *
@@ -275,7 +266,7 @@ public class ModalCard extends DialogPane implements FooterFeedback {
         }
         wrapping = true;
         try {
-            setContent(new Body(now));
+            setContent(new Body(now, size == Size.XL));
         } finally {
             wrapping = false;
         }
@@ -334,8 +325,9 @@ public class ModalCard extends DialogPane implements FooterFeedback {
     }
 
     private static final class Body extends ScrollHost {
-        Body(final Node content) {
+        Body(final Node content, final boolean fillHeight) {
             super(content);
+            setFitToHeight(fillHeight);
             getStyleClass().add("dialog-body");
         }
 

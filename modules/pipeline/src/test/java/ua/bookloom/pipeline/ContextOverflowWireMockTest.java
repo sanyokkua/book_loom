@@ -75,7 +75,9 @@ class ContextOverflowWireMockTest {
                 aResponse().withStatus(400).withBody(OVERFLOW_BODY),
                 provider.target("Абзац номер 3.", Duration.ZERO),
                 provider.target("Абзац номер 4.", Duration.ZERO),
-                provider.target("Абзац номер 5.", Duration.ZERO)));
+                provider.target("Абзац номер 5.", Duration.ZERO),
+                // the last draft of the flagged segment overflows the window again
+                aResponse().withStatus(400).withBody(OVERFLOW_BODY)));
         final TestProject project = project(TestBooks.markdown(tempDir.resolve("Book.md"), BOOK), brief("en", "uk"));
         final TranslationJobImpl translation = job(project, provider.model(REQUEST_TIMEOUT, ignored -> {}));
         final LinkedBlockingQueue<Paused> pauses = new LinkedBlockingQueue<>();
@@ -89,7 +91,7 @@ class ContextOverflowWireMockTest {
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.md:2", ErrorCode.contextWindow));
         assertThat(counts(project)).isEqualTo(new SegmentCounts(0, 5, 0, 1, 0));
         assertThat(pauses).isEmpty();
-        assertThat(provider.chatRequests()).isEqualTo(6);
+        assertThat(provider.chatRequests()).isEqualTo(7);
     }
 
     // A flag that names both counts tells the person how far over the window the passage went.
@@ -104,7 +106,8 @@ class ContextOverflowWireMockTest {
                 aResponse().withStatus(400).withBody(OVERFLOW_BODY),
                 provider.target("Абзац номер 3.", Duration.ZERO),
                 provider.target("Абзац номер 4.", Duration.ZERO),
-                provider.target("Абзац номер 5.", Duration.ZERO)));
+                provider.target("Абзац номер 5.", Duration.ZERO),
+                aResponse().withStatus(400).withBody(OVERFLOW_BODY)));
         final TestProject project = project(TestBooks.markdown(tempDir.resolve("Book.md"), BOOK), brief("en", "uk"));
         final TranslationJobImpl translation = job(project, provider.model(REQUEST_TIMEOUT, ignored -> {}));
 

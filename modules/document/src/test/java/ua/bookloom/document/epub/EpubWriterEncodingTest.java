@@ -57,7 +57,7 @@ class EpubWriterEncodingTest {
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = TargetedDocuments.withTarget(new EpubReader(registry).read(epub), 0, "車");
 
-        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), "zh");
+        final Path output = new EpubWriter(registry).write(document, tempDir.resolve("out.epub"), null, "zh");
 
         final String written = new String(entryContent(output, "OEBPS/c01.xhtml"), StandardCharsets.ISO_8859_1);
         assertThat(written).contains("&#").doesNotContain("<p>?</p>");

@@ -45,8 +45,9 @@ class GlossaryModelReviewAutoSourceTest {
 
     private static final String INFER = "the language of this segment (infer it from its text)";
     private static final String NO_SUGGESTIONS = "{\"suggestions\":[]}";
-    private static final String ASH_VERDICT =
-            "{\"verdicts\":[{\"term\":\"Ash\",\"verdict\":\"name\",\"type\":\"term\",\"gender\":\"unknown\"}]}";
+    private static final String VERDICTS = "{\"verdicts\":["
+            + "{\"term\":\"Wren\",\"verdict\":\"name\",\"type\":\"person\",\"gender\":\"female\",\"windows\":[1,2]},"
+            + "{\"term\":\"Ash\",\"verdict\":\"name\",\"type\":\"term\",\"gender\":\"unknown\"}]}";
 
     private final List<ChatRequest> requests = new CopyOnWriteArrayList<>();
     private Injector injector;
@@ -64,7 +65,7 @@ class GlossaryModelReviewAutoSourceTest {
     private ChatModel recording() {
         return request -> {
             requests.add(request);
-            final String content = request.callKind() == CallKind.REVIEW_TERMS ? ASH_VERDICT : NO_SUGGESTIONS;
+            final String content = request.callKind() == CallKind.REVIEW_TERMS ? VERDICTS : NO_SUGGESTIONS;
             return Result.ok(new ChatResponse(content, FinishReason.STOP));
         };
     }
@@ -73,15 +74,16 @@ class GlossaryModelReviewAutoSourceTest {
         return request.messages().stream().map(ChatMessage::content).collect(Collectors.joining("\n"));
     }
 
-    // IF the scans' frame carried only the prompt's source, THEN Auto would drop the declared English and the five
-    // "she"s after Wren would give the code no evidence; IF it carried the declared tag into a prompt, THEN the model
-    // would be told a language nobody chose.
+    // IF the scans' frame carried only the prompt's source, THEN Auto would drop the declared English, the "she" in
+    // each window the model cites for Wren would not be read and its claim would stay unverified; IF it carried the
+    // declared tag into a prompt, THEN the model would be told a language nobody chose. Wren is written twice, so the
+    // project's dial sends it to the batch, whose cited windows the code verifies.
     @Test
     void review_autoSourceOnABookDeclaringEnglish_readsEnglishPronounsAndPromptsInferTheLanguage() {
         final BookBrief auto = BookBrief.defaults("en").withLanguages(null, "uk");
         injector.getInstance(ProjectRepository.class).save(project(auto));
         final List<String> body = Stream.concat(
-                        IntStream.range(0, 5).mapToObj(day -> "Day " + day + ". Wren smiled. She left."),
+                        IntStream.range(0, 2).mapToObj(day -> "Day " + day + ". Wren smiled. She left."),
                         Stream.of("Ash lay in the road."))
                 .toList();
         injector.getInstance(OpenProjects.class).put(PROJECT, book(body, "Title"));

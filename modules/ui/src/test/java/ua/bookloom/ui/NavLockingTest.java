@@ -3,18 +3,27 @@ package ua.bookloom.ui;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Injector;
+import java.nio.file.Path;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.testfx.util.WaitForAsyncUtils;
+import ua.bookloom.api.Result;
+import ua.bookloom.ui.state.BookBriefViewModel;
 import ua.bookloom.ui.state.CurrentProject;
+import ua.bookloom.ui.state.ImportViewModel;
 import ua.bookloom.ui.state.OpenedBookFixture;
 import ua.bookloom.ui.state.RunState;
+import ua.bookloom.ui.state.SettingsViewModel;
 import ua.bookloom.ui.state.StateMirror;
 
 /** The navigation column shows a locked step as locked, says why on hover and still answers a click. */
@@ -22,9 +31,13 @@ class NavLockingTest extends ShellTestBase {
 
     private static final String LOCKED = "nav-item-locked";
 
+    private static final Path BOOK = Path.of("Frankenstein.epub");
+
+    private final ScriptedProjectService projects = new ScriptedProjectService();
+
     @Override
     protected Injector createInjector(final Locale locale) {
-        return UiTestInjector.builder(locale).gated().build();
+        return UiTestInjector.builder(locale).projects(projects).gated().build();
     }
 
     private void openBook(final String source, final @Nullable String target) {
@@ -137,11 +150,78 @@ class NavLockingTest extends ShellTestBase {
         final StateMirror mirror = injector.getInstance(StateMirror.class);
 
         onFx(() -> {
-            mirror.publishRunStarted("Frankenstein.epub", null);
+            mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
             mirror.publishRunState(state);
         });
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(scene.getRoot().lookupAll("." + LOCKED)).isEmpty();
+    }
+
+    // Imports the fixture through the real path, so Import shows its footer with Translate automatically.
+    private void importBook() throws TimeoutException {
+        projects.on(BOOK, Result.ok(BookFixtures.frankensteinImport()));
+        show(ViewNames.IMPORT);
+        final ImportViewModel imports = injector.getInstance(ImportViewModel.class);
+        onFx(() -> imports.open(BOOK));
+        WaitForAsyncUtils.waitFor(
+                10,
+                TimeUnit.SECONDS,
+                () -> ThemeTestSupport.onFx(() -> !imports.opening().get()));
+        WaitForAsyncUtils.waitForFxEvents();
+        show(ViewNames.IMPORT);
+    }
+
+    private void chooseModel() {
+        onFx(() -> injector.getInstance(SettingsViewModel.class).model().set("gemma3:12b"));
+    }
+
+    // IF a step that needs the target language opened without it, THEN its Start would have nothing to translate into
+    // (owner decision of 2026-11-15); both stay locked and name the brief.
+    @Test
+    void bookWithoutTarget_locksNamesAndStyleAndTranslating() throws TimeoutException {
+        importBook();
+        chooseModel();
+
+        assertThat(required("nav-names-style").getStyleClass()).contains(LOCKED);
+        assertThat(required("nav-translating").getStyleClass()).contains(LOCKED);
+        assertThat(TooltipProbe.tipText(required("nav-names-style"))).isEqualTo("Choose the languages in Book Brief");
+        assertThat(isVisibleInScene("translating-banner")).isFalse();
+    }
+
+    // IF the language chosen in Import's question did not reach the brief, THEN the two steps would stay locked after
+    // the person answered it.
+    @Test
+    void targetChosenInTheDialog_unlocksBoth() throws TimeoutException {
+        importBook();
+        chooseModel();
+
+        press("import-auto");
+        WaitForAsyncUtils.waitFor(
+                10, TimeUnit.SECONDS, () -> ThemeTestSupport.onFx(() -> isVisibleInScene("targetlanguage-card")));
+        @SuppressWarnings("unchecked")
+        final ComboBox<String> into = (ComboBox<String>) required("targetlanguage-into");
+        onFx(() -> into.getSelectionModel().select("uk"));
+        press("targetlanguage-start");
+
+        assertThat(required("nav-names-style").getStyleClass()).doesNotContain(LOCKED);
+        assertThat(required("nav-translating").getStyleClass()).doesNotContain(LOCKED);
+    }
+
+    // IF a start action could be pressed with no model, THEN it would start nothing; each is off and names the model.
+    @ParameterizedTest
+    @CsvSource({"IMPORT, import-auto", "NAMES_STYLE, names-style-start", "TRANSLATING, translating-start"})
+    void noModelChosen_everyStartActionIsDisabledWithTheModelTooltip(final ViewNames view, final String id)
+            throws TimeoutException {
+        importBook();
+        onFx(() -> injector.getInstance(BookBriefViewModel.class).setTargetLanguage("uk"));
+
+        show(view);
+
+        assertThat(required(id).isDisabled()).isTrue();
+        assertThat(TooltipProbe.tipText(required(id)))
+                .isEqualTo("Choose an AI model in Settings › Providers, then start the translation.");
+        press(id);
+        assertThat(navigator.currentView().get()).isEqualTo(view);
     }
 }

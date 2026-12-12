@@ -27,7 +27,8 @@ class NamesPlanMinutesTest {
                 .mapToObj(index -> new Candidate(
                         GlossaryEntry.of(
                                 "p1:c" + index, "p1", "Name" + index, null, TermType.CHARACTER, Gender.MALE, false),
-                        mentions))
+                        mentions,
+                        0))
                 .toList();
     }
 
@@ -45,13 +46,13 @@ class NamesPlanMinutesTest {
     })
     void minutesFor_callBudgetOfTheDial_fitsTheDialsMinutes(
             final QualityDial dial, final int calls, final int low, final int high) {
-        assertThat(NamesPlan.minutesFor(dial, calls)).isEqualTo(new Minutes(low, high));
+        assertThat(NamesPlan.minutesFor(dial, calls, 1.0)).isEqualTo(new Minutes(low, high));
     }
 
     @ParameterizedTest
     @CsvSource({"FAST,5,10", "BALANCED,15,25", "MAX,30,60"})
     void passCallBudget_perDial_staysInsideTheDialsMinutes(final QualityDial dial, final int low, final int high) {
-        final Minutes minutes = NamesPlan.minutesFor(dial, NamesPlan.passCallBudget(dial));
+        final Minutes minutes = NamesPlan.minutesFor(dial, NamesPlan.passCallBudget(dial), 1.0);
 
         assertThat(minutes.low()).isBetween(low, high);
         assertThat(minutes.high()).isBetween(low, high);
@@ -74,7 +75,8 @@ class NamesPlanMinutesTest {
         final NamesPlan plan = NamesPlan.of(dial, characters(terms, mentions));
 
         assertThat(plan.estimatedCalls()).isEqualTo(calls);
-        assertThat(plan.estimatedMinutes()).isEqualTo(new Minutes(low, high));
+        assertThat(NamesPlan.minutesFor(plan.dial(), plan.estimatedCalls(), 1.0))
+                .isEqualTo(new Minutes(low, high));
     }
 
     // IF a term read below the dial's mention floor counted, THEN the estimate would promise calls never made.
@@ -82,6 +84,7 @@ class NamesPlanMinutesTest {
     void estimatedMinutes_termsBelowTheFloor_countNoCalls() {
         final NamesPlan plan = NamesPlan.of(QualityDial.BALANCED, characters(10, 2));
 
-        assertThat(plan.estimatedMinutes()).isEqualTo(new Minutes(0, 0));
+        assertThat(NamesPlan.minutesFor(plan.dial(), plan.estimatedCalls(), 1.0))
+                .isEqualTo(new Minutes(0, 0));
     }
 }

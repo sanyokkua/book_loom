@@ -17,7 +17,7 @@ class ModelIdentityParserTest {
         assertThat(parsed.identity().family()).isEqualTo("mymodel");
         assertThat(parsed.identity().sizeB()).isEqualTo(7.0);
         assertThat(parsed.identity().baseFamily()).isNull();
-        assertThat(parsed.facts().quant()).isEqualTo("q4_k_m");
+        assertThat(parsed.identity().quantLabel()).isEqualTo("q4_K_M");
     }
 
     @Test

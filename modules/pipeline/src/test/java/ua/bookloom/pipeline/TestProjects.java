@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 
 /** Builds stored projects for tests that do not care about their name or timestamps. */
@@ -18,6 +19,16 @@ public final class TestProjects {
     public static Project of(
             final String id, final Path source, final BookFormat format, final String hash, final BookBrief brief) {
         return new Project(
-                id, source, format, hash, brief, "Book", NameOrigin.AUTO, "Book", Instant.EPOCH, Instant.EPOCH);
+                id,
+                source,
+                format,
+                hash,
+                brief,
+                "Book",
+                NameOrigin.AUTO,
+                "Book",
+                Instant.EPOCH,
+                Instant.EPOCH,
+                PrepareState.none());
     }
 }

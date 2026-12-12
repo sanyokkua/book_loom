@@ -4,7 +4,7 @@
  * FR-THEME-5 fixes both the location and the count: theme CSS lives in the `:ui` module resources as ONE stylesheet
  * declaring the role set once, with the value blocks applied on `.root`. Never add a second one beside it.
  *
- * The full published token catalogue (01_Product/09_THEMING.md#token-catalog and #status-colours) is carried here:
+ * The full token catalogue (`.claude/rules/theming-tokens.md`) is carried here:
  * 49 looked-up colour roles as `-color-<role>` (and three switch roles), plus the three elevation roles. The light values sit on `.root`;
  * `.root.theme-dark` overrides the same names, so switching theme is one style-class toggle on the Scene root
  * (`Theme.DARK_STYLE_CLASS`) and never a second stylesheet. Colours may hold `rgba(...)`, but a box-shadow is not a
@@ -14,10 +14,13 @@
  *
  * Every colour literal lives in a selector beginning `.root`; component rules below reference roles only, and no
  * Java code calls `setStyle`.
+ *
+ * A section title such as "(ui-mockup.html: .seg)" names the part of the old mockup the rules were first drawn from.
+ * The mockup now lives in modules/ui/src/test/mockup/ for one test and no longer describes the window.
  */
 
 .root {
-    /* --- Brand palette anchors (theme-independent, 01_Product/09_THEMING.md#palette) --------------------- */
+    /* --- Brand palette anchors (theme-independent) --------------------- */
     -color-brand-charcoal: #3a4a52;
     -color-brand-slate: #b2babd;
     -color-brand-sand: #e7d6c0;
@@ -184,7 +187,7 @@
     -color-err-bg: #3b2b28;
     -color-err-bd: #5e3f39;
     -color-info: #7a9dab;
-    -color-info-bg: #293940;
+    -color-info-bg: #18272e;
     -color-info-bd: #3d525b;
     -color-ok-fg: #b0d0b7;
     -color-warn-fg: #e6c086;
@@ -608,13 +611,19 @@
 }
 
 /* The pinned banner slot: no padding while empty, so it takes no height; the banners never scroll with the page. */
+/* Filled, its bottom padding is the card gap, and the content (marked banner-above) gives that gap back from its */
+/* top padding, so the first card is as far under the banner (22) as under the toolbar at rest. */
 .shell-banners {
     -fx-background-color: -color-bg;
 }
 
 .shell-banners.filled {
     -fx-spacing: 8px;
-    -fx-padding: 14px 26px 0 26px;
+    -fx-padding: 14px 26px 14px 26px;
+}
+
+.content-scroll.banner-above .shell-content {
+    -fx-padding: 8px 26px 40px 26px;
 }
 
 /* Form and list screens stop at 1320 px and are centred by the shell; prose and hints stop at 680 px. */
@@ -644,6 +653,17 @@
 .shell-scrim {
     -fx-background-color: -color-title-bg;
     -fx-opacity: 0.45;
+}
+
+/* A locked language box states a fact, so it stays at full strength in the muted text role (4.5:1 needs it) and is
+   told apart by its words and the arrow; the shared dimming above would stack on the editor and make it ~0.2. */
+.combo-box.searchable-combo:disabled,
+.combo-box.searchable-combo:disabled > .text-field {
+    -fx-opacity: 1;
+}
+
+.combo-box.searchable-combo:disabled > .text-field {
+    -fx-text-fill: -color-muted;
 }
 
 /* Bottom right of the content area, 360px wide, the newest toast lowest; the shell supplies the 16px inset. */
@@ -757,12 +777,10 @@
 .dialog-card > .header-panel {
     -fx-background-color: transparent;
     -fx-padding: 0;
-    -fx-border-color: -color-divider;
-    -fx-border-width: 0 0 1 0;
 }
 
 .dialog-card > .content {
-    -fx-padding: 18px;
+    -fx-padding: 14px 18px 18px 18px;
 }
 
 .dialog-card > .button-bar > .container {
@@ -809,7 +827,7 @@
 }
 
 .dialog-h {
-    -fx-padding: 15px 18px 15px 18px;
+    -fx-padding: 15px 18px 4px 18px;
     -fx-spacing: 2px;
 }
 
@@ -844,13 +862,42 @@
     -fx-spacing: 10px;
 }
 
+/* Each pane of the split keeps its rows 10px from its border and from the divider: the padding sits on the scroll
+   host (or on the calls list, which has none), so a pane holding several step lists insets them once. */
+.progress-detail-scroll,
+.progress-pane {
+    -fx-padding: 10px;
+}
+
 .progress-steps-pane {
     -fx-spacing: 8px;
-    -fx-padding: 0 8px 0 0;
+}
+
+/* The divider is one 1px line in the divider role; Modena's two layered fills drew it double. */
+.progress-split {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.progress-split > .split-pane-divider {
+    -fx-background-color: transparent, -color-divider;
+    -fx-background-insets: 0, 0 4px 0 4px;
+    -fx-padding: 0 4px 0 4px;
+}
+
+.progress-split > .split-pane-divider > .horizontal-grabber {
+    -fx-background-color: transparent;
+    -fx-padding: 0 0.5px 0 0.5px;
 }
 
 .progress-step {
     -fx-spacing: 8px;
+}
+
+/* A row listed under another step (a stage of the names pass under "Prepare the names") is set in by one marker. */
+.progress-step-sub {
+    -fx-padding: 0 0 0 24px;
 }
 
 .progress-step-name {
@@ -885,10 +932,6 @@
 
 .progress-marker-stopped {
     -fx-text-fill: -color-muted;
-}
-
-.progress-detail {
-    -fx-padding: 0 0 0 12px;
 }
 
 .progress-heading {
@@ -936,6 +979,14 @@
 
 .hyperlink:visited {
     -fx-text-fill: -color-info-fg;
+}
+
+/* The base rule above clears Modena's dashed focus border, so a link reached by Tab gets the focus ring buttons have. */
+.hyperlink:focus-visible {
+    -fx-border-color: -color-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: -3px;
+    -fx-border-radius: 4px;
 }
 
 /* The chip's "open" link on hidden work: title-bar words, underlined as a link. */
@@ -1310,14 +1361,31 @@
     -fx-padding: 6px 8px 6px 8px;
 }
 
+/* A cell of the quality table: a line under it, so a three-line answer stays with its own row. */
+.quality-cell {
+    -fx-padding: 6px 8px 6px 0;
+    -fx-border-color: transparent transparent -color-divider transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+/* The key look without its 170 px floor: a floor over a 2 / 11 column would make the whole grid 935 px wide. */
+.quality-cell.kv-key {
+    -fx-min-width: 0;
+}
+
+.quality-cell-last {
+    -fx-border-color: transparent;
+}
+
 /* Export: a value shown, never edited (the original title and author). */
 .input-readonly {
     -fx-background-color: -color-surface-2;
     -fx-border-color: -color-border;
     -fx-border-width: 1px;
-    -fx-border-radius: 6px;
-    -fx-background-radius: 6px;
-    -fx-padding: 5px 8px 5px 8px;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+    -fx-font-size: 13px;
+    -fx-padding: 7px 10px 7px 10px;
     -fx-text-fill: -color-text;
 }
 
@@ -1353,7 +1421,7 @@
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-background-radius: 7px;
-    -fx-border-color: -color-err-bd;
+    -fx-border-color: -color-err;
     -fx-border-width: 1px;
     -fx-border-radius: 7px;
     -fx-text-fill: -color-err-fg;
@@ -1370,7 +1438,7 @@
 }
 
 .btn-danger-outline:focus-visible {
-    -fx-border-color: -color-focus, -color-err-bd;
+    -fx-border-color: -color-focus, -color-err;
     -fx-border-width: 2px, 1px;
     -fx-border-insets: -3px, 0;
     -fx-border-radius: 10px, 7px;
@@ -1399,6 +1467,22 @@
     -fx-border-width: 2px, 1px;
     -fx-border-insets: -3px, 0;
     -fx-border-radius: 8px, 5px;
+}
+
+/* A link-looking action on the always-dark title bar: the bar's own text colour, underlined. The information text
+   role is 1.9:1 on the light title bar. */
+.shell-title-bar .btn-link {
+    -fx-text-fill: -color-title-fg;
+    -fx-font-size: 12px;
+}
+
+.shell-title-bar .btn-link:hover {
+    -fx-text-fill: -color-title-fg;
+    -fx-background-color: -color-nav-bg;
+}
+
+.shell-title-bar .btn-link:focus-visible {
+    -fx-border-color: -color-nav-focus, transparent;
 }
 
 /* An unavailable button is dimmed, not recoloured, so its role stays readable and no colour is invented. */
@@ -1518,6 +1602,14 @@
     -fx-text-fill: -color-text-strong;
 }
 
+/* The row the arrow keys reached (the list's focus, which a screen reader announces): a bar of the focus role on its
+   left edge, held to 3:1 against the surface, so it stays told apart from the committed row's selected tint. */
+.combo-box-popup .list-cell:focused {
+    -fx-background-color: -color-focus, -color-surface-2;
+    -fx-background-insets: 0, 0 0 0 3px;
+    -fx-text-fill: -color-text-strong;
+}
+
 /* --- Segmented selector (ui-mockup.html: .seg): ControlsFX's pills, recoloured to roles ------------------ */
 .segmented-button .toggle-button,
 .segmented-button .toggle-button.left-pill,
@@ -1590,6 +1682,12 @@
 .segmented-button .toggle-button:selected:hover,
 .segmented-button .toggle-button.center-pill:selected:hover {
     -fx-background-radius: 0, 0;
+}
+
+/* The review choice has the longest words of any segmented control and its chosen pill is bold, which is wider: at the */
+/* smallest window in Ukrainian the three pills need 24 px more than the card has, so their side room is 5 px. */
+#automation-review .toggle-button {
+    -fx-padding: 7px 5px 7px 5px;
 }
 
 /* A pill's ring is drawn above its neighbours (view order), which would otherwise paint over its outer edge. */
@@ -1681,6 +1779,12 @@
 .toggle-switch .label {
     -fx-text-fill: -color-text;
     -fx-font-size: 13px;
+}
+
+/* shortcut: ControlsFX's ToggleSwitchSkin puts a fixed 20px before the track even when the switch has no words, so the
+   hint under the text-less front-matter switch starts 20px in to stand under the track; revisit if the skin changes. */
+#brief-aux-frontmatter-hint {
+    -fx-padding: 0 0 0 20px;
 }
 
 .toggle-switch .thumb-area {
@@ -1804,6 +1908,41 @@
     -fx-border-color: -color-focus, -color-primary;
 }
 
+/* A radio's ring is the input-border role like a box's; the dot is painted only when chosen (see .check-box .mark). */
+.radio-button > .radio {
+    -fx-background-color: -color-surface;
+    -fx-background-insets: 0;
+    -fx-background-radius: 1em;
+    -fx-border-color: -color-input-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 1em;
+}
+
+.radio-button:selected > .radio {
+    -fx-border-color: -color-primary;
+}
+
+.radio-button > .radio > .dot {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 1em;
+}
+
+.radio-button:selected > .radio > .dot {
+    -fx-background-color: -color-primary;
+}
+
+.radio-button:focus-visible > .radio {
+    -fx-border-color: -color-focus, -color-input-border;
+    -fx-border-width: 2px, 1px;
+    -fx-border-insets: -3px, 0;
+    -fx-border-radius: 1em, 1em;
+}
+
+.radio-button:selected:focus-visible > .radio {
+    -fx-border-color: -color-focus, -color-primary;
+}
+
 /* Every unavailable input is dimmed alike, as an unavailable button is (Modena's own 0.4 is replaced). */
 .check-box:disabled,
 .text-field:disabled,
@@ -1859,9 +1998,15 @@
     -fx-font-size: 16px;
 }
 
-/* The details card shares a row with the facts, so its keys give up part of their width to the values. */
-.import-details .kv-key {
+/* The details card shares a row with the facts, so the keys of both give up part of their width to the values. */
+.import-details .kv-key,
+#import-facts-card .kv-key {
     -fx-min-width: 112px;
+}
+
+/* The facts' keys take the widest key's width (StructureStatsRows), so the gap keeps the longest clear of its value. */
+#import-facts-card .kv {
+    -fx-spacing: 12px;
 }
 
 .cover-placeholder {
@@ -1896,12 +2041,18 @@
 }
 
 /* A results row put back as it was: its words muted, so the rows still in force stand out (ResultRows). */
+/* A results row fills its cell: its own columns carry the left and right room (ResultColumns). */
+.results-list .list-cell {
+    -fx-padding: 0;
+}
+
 .results-row-reverted .glossary-term,
 .results-row-reverted .kv-value {
     -fx-text-fill: -color-muted;
 }
 
-/* A banner is told by its glyph and its words as well as by these roles, never by colour alone. */
+/* A banner is told by its icon and its words as well as by these roles, never by colour alone. The icon (Feather, */
+/* as in the navigation) stands centred on the first line (BannerMark); title, text and action are 4px apart (Banner). */
 .banner {
     -fx-background-insets: 0;
     -fx-background-radius: 8px;
@@ -1922,19 +2073,26 @@
 }
 
 .banner-err .banner-icon {
-    -fx-text-fill: -color-err-fg;
-    -fx-font-size: 15px;
+    -fx-icon-color: -color-err-fg;
 }
 
 .banner-warn .banner-icon {
-    -fx-text-fill: -color-warn-fg;
-    -fx-font-size: 15px;
+    -fx-icon-color: -color-warn-fg;
 }
 
 .banner-title {
     -fx-text-fill: -color-text-strong;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
+}
+
+/* A title with no text under it is a whole sentence: set in the regular weight, bold only over its text. */
+.banner-title:alone {
+    -fx-font-weight: normal;
+}
+
+.banner-icon {
+    -fx-icon-size: 16;
 }
 
 .banner-text {
@@ -1971,13 +2129,11 @@
 }
 
 .banner-info .banner-icon {
-    -fx-text-fill: -color-info-fg;
-    -fx-font-size: 15px;
+    -fx-icon-color: -color-info-fg;
 }
 
 .banner-ok .banner-icon {
-    -fx-text-fill: -color-ok-fg;
-    -fx-font-size: 15px;
+    -fx-icon-color: -color-ok-fg;
 }
 
 /* --- Translating: the progress bar, the count tiles (ui-mockup.html: .bar, .stat) and the activity log ------- */
@@ -2211,10 +2367,19 @@
 
 .live-rows .list-cell {
     -fx-background-color: transparent;
-    -fx-border-color: transparent transparent -color-divider transparent;
-    -fx-border-width: 0 0 1px 0;
     -fx-padding: 4px 8px 4px 8px;
     -fx-pref-width: 0;
+}
+
+/* The empty list's words keep the rows' own side room, so they do not touch the frame. */
+.live-rows-empty {
+    -fx-padding: 0 8px 0 8px;
+}
+
+/* Only a row that holds a segment carries a divider, so the empty cells below a short list stay blank. */
+.live-rows .list-cell:filled {
+    -fx-border-color: transparent transparent -color-divider transparent;
+    -fx-border-width: 0 0 1px 0;
 }
 
 .live-rows .list-cell:filled:selected,
@@ -2411,6 +2576,12 @@
     -fx-padding: 6px 10px 6px 10px;
 }
 
+/* TreeCellSkin keeps 18px for the disclosure arrow in every row, even a leaf's, and nothing can shrink it; while no
+   row has children the padding gives that room back so the title starts at the row's own 10px. */
+.structure-tree-flat .tree-cell {
+    -fx-padding: 6px 10px 6px -8px;
+}
+
 .structure-tree .tree-cell:filled:hover {
     -fx-background-color: -color-surface-alt;
 }
@@ -2528,13 +2699,13 @@
     -fx-border-width: 0 0 1px 0;
 }
 
-/* The header's words start 3px further in, over the rows' left edge. */
+/* The header's words start where the cells' text starts (row edge 3px + cell padding 8px), so the label adds none. */
 .glossary-table .column-header .label {
     -fx-text-fill: -color-muted;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-alignment: CENTER_LEFT;
-    -fx-padding: 0 0 0 9px;
+    -fx-padding: 0 0 0 5px;
 }
 
 /* A row's separator is its own bottom border, so the cells carry no borders and an empty row draws none. Every row */
@@ -2719,14 +2890,16 @@
 }
 
 .review-detail-scroll,
-.review-tab-scroll {
+.review-tab-scroll,
+.live-detail-scroll {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-padding: 0;
 }
 
 .review-detail-scroll > .viewport,
-.review-tab-scroll > .viewport {
+.review-tab-scroll > .viewport,
+.live-detail-scroll > .viewport {
     -fx-background-color: transparent;
 }
 
@@ -2779,12 +2952,10 @@
     -fx-fill: -color-text;
 }
 
+/* No border on a chip or a mark: the readable view's height counts text lines, so nothing inline may stand taller. */
 .placeholder-chip {
     -fx-background-color: -color-surface-2;
-    -fx-border-color: -color-border;
-    -fx-border-width: 1px;
     -fx-background-radius: 8px;
-    -fx-border-radius: 8px;
     -fx-padding: 0px 6px 0px 6px;
     -fx-font-size: 11px;
     -fx-text-fill: -color-text;
@@ -2792,12 +2963,12 @@
 
 .evidence-mark {
     -fx-background-color: -color-warn-bg;
-    -fx-border-color: -color-warn-bd;
-    -fx-border-width: 1px;
     -fx-background-radius: 4px;
-    -fx-border-radius: 4px;
     -fx-padding: 0px 3px 0px 3px;
-    -fx-text-fill: -color-warn-fg;
+}
+
+.evidence-mark > .flow-text {
+    -fx-fill: -color-warn-fg;
 }
 
 .diff-removed {
@@ -2889,6 +3060,17 @@
     -fx-graphic-text-gap: 8px;
 }
 
+/* Export's renderings fold carries its title and summary as one header: the title reads as the fold's own title, and
+   the summary under it as a plain muted line, not in the title's bold. */
+.renderings-fold-title {
+    -fx-text-fill: -color-text-strong;
+    -fx-font-weight: bold;
+}
+
+.renderings-fold > .title .muted {
+    -fx-font-weight: normal;
+}
+
 .import-fold > .title > .arrow-button > .arrow,
 .settings-fold > .title > .arrow-button > .arrow {
     -fx-background-color: -color-muted;
@@ -2903,12 +3085,28 @@
     -fx-padding: 10px 14px 12px 14px;
 }
 
-.import-fold:focus-visible,
-.settings-fold:focus-visible {
-    -fx-border-color: -color-focus, -color-border;
-    -fx-border-width: 2px, 1px;
-    -fx-border-insets: -3px, 0;
-    -fx-border-radius: 12px, 9px;
+/* A focused fold rings its title, not the whole card. The ring straddles the card's own border (insets -1px, so it is
+   not clipped and the title keeps its size: padding is one pixel less on each side); Modena's focused-arrow glow and
+   mark fill are reset to the unfocused arrow. */
+.import-fold:focus-visible > .title,
+.settings-fold:focus-visible > .title,
+.context-section:focus-visible > .title {
+    -fx-border-color: -color-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: -1px;
+    -fx-border-radius: 9px;
+    -fx-padding: 7px 11px 7px 11px;
+}
+
+.context-section:focus-visible > .title {
+    -fx-padding: 3px 1px 3px 1px;
+}
+
+.import-fold:focused > .title > .arrow-button > .arrow,
+.settings-fold:focused > .title > .arrow-button > .arrow,
+.context-section:focused > .title > .arrow-button > .arrow {
+    -fx-background-color: -color-muted;
+    -fx-effect: none;
 }
 
 .import-split {
@@ -2962,14 +3160,20 @@
     -fx-font-size: 12.5px;
 }
 
+/* Neutral until a test passed: green means "works" on every chip and banner (S-10). */
 .summary-card {
-    -fx-background-color: -color-ok-bg;
+    -fx-background-color: -color-surface;
     -fx-background-insets: 0;
     -fx-background-radius: 9px;
-    -fx-border-color: -color-ok-bd;
+    -fx-border-color: -color-divider;
     -fx-border-width: 1px;
     -fx-border-radius: 9px;
     -fx-padding: 12px 14px 12px 14px;
+}
+
+.summary-card-ok {
+    -fx-background-color: -color-ok-bg;
+    -fx-border-color: -color-ok-bd;
 }
 
 .summary-card-bad {
@@ -3020,6 +3224,18 @@
 
 .test-pane-head {
     -fx-alignment: center-left;
+}
+
+/* Time limits: one key width, so the four values start at one x whatever the key's words (a key may wrap). */
+#generation-limits .kv-key {
+    -fx-min-width: 200px;
+    -fx-pref-width: 200px;
+    -fx-max-width: 200px;
+}
+
+/* The figures pane is narrow: the key gives way so a value keeps its unit on its line. */
+#test-metrics .kv-key {
+    -fx-min-width: 110px;
 }
 
 .test-raw,
@@ -3075,8 +3291,13 @@
     -fx-font-size: 12px;
 }
 
+/* The edge is the error role, not its pale border role: that one is 1.1:1 to 1.8:1 on a card, below the 3:1 an edge needs. */
 .text-field.field-invalid {
-    -fx-border-color: -color-err-bd;
+    -fx-border-color: -color-err;
+}
+
+.text-field.field-invalid:focused {
+    -fx-border-color: -color-focus, -color-err;
 }
 
 .key-status-set {

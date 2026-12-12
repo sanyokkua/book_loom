@@ -36,29 +36,6 @@ public final class TestDetails {
     private static final String EARLIER = "earlier";
 
     /**
-     * The dialog's content for one test.
-     *
-     * @param messages the catalogue the words come from
-     * @param stage the test shown
-     * @param chips the findings of the last run, empty before any
-     * @param running whether a test is under way
-     * @param providerName the name the provider is shown by
-     * @param localProgram whether the provider is Ollama or LM Studio on this computer ({@link TestSubject#isLocalProgram})
-     * @param modelChosen whether the test was asked about a chosen model
-     * @return the verdict, the request, the figures and the reply
-     */
-    public static TestDetail of(
-            final Messages messages,
-            final VerificationStage stage,
-            final List<StageChip> chips,
-            final boolean running,
-            final String providerName,
-            final boolean localProgram,
-            final boolean modelChosen) {
-        return of(messages, stage, chips, running, new Subject(providerName, localProgram, modelChosen), TestLive.NONE);
-    }
-
-    /**
      * The dialog's content for one test, with what the running test has said so far: a stage that has ended shows
      * its result, a stage whose request is out shows the request and waits for the reply.
      *

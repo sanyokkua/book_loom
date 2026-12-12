@@ -18,12 +18,11 @@ import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.llm.CallLedger;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
+import ua.bookloom.api.persistence.SettingsRepository;
 import ua.bookloom.api.persistence.TmRepository;
 import ua.bookloom.api.pipeline.ExportReport;
 import ua.bookloom.api.pipeline.ExportRequest;
@@ -41,7 +40,6 @@ import ua.bookloom.document.DocumentModule;
 import ua.bookloom.llm.LlmModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.batch.BatchDrafter;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.heal.QualityLoop;
 import ua.bookloom.pipeline.project.OpenProjects;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
@@ -171,8 +169,7 @@ final class SoakRun {
                 new RunChecks(
                         injector.getInstance(QualityLoop.class),
                         injector.getInstance(SentenceSplitter.class),
-                        injector.getInstance(ProofreadTools.class),
-                        WordValidator.none()),
+                        injector.getInstance(ProofreadTools.class)),
                 new RunPacing(
                         clock,
                         new UuidIdSource(),
@@ -206,9 +203,8 @@ final class SoakRun {
                 injector.getInstance(RunRepository.class),
                 injector.getInstance(GlossaryRepository.class),
                 injector.getInstance(TmRepository.class),
-                injector.getInstance(SummaryRepository.class),
-                injector.getInstance(LexiconRepository.class),
-                injector.getInstance(PromptFrameRepository.class));
+                injector.getInstance(PromptFrameRepository.class),
+                injector.getInstance(SettingsRepository.class));
     }
 
     private ExportReport export(final String projectId, final Path destination) {

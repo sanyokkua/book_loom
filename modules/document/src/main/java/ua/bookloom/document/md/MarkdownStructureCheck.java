@@ -9,6 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.Emphasis;
 import org.commonmark.node.Link;
 import org.commonmark.node.Node;
@@ -60,6 +61,7 @@ import ua.bookloom.api.document.SegmentKind;
 // Checkstyle's HideUtilityClassConstructor parses source text before Lombok's annotation processor runs,
 // so it cannot see the private constructor @NoArgsConstructor generates below; suppressed per the escape
 // hatch checkstyle.xml documents for exactly this case (java-coding-style.md, ADR-0024).
+@Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class MarkdownStructureCheck {
@@ -126,19 +128,30 @@ public final class MarkdownStructureCheck {
         Objects.requireNonNull(sourceText, "sourceText");
         Objects.requireNonNull(restoredText, "restoredText");
         Objects.requireNonNull(kind, "kind");
+        log.debug(
+                "Checking the Markdown structure kind={} sourceChars={} restoredChars={}",
+                kind,
+                sourceText.length(),
+                restoredText.length());
         if (escapesItsBlock(sourceText, restoredText, kind)) {
-            return false;
+            return mismatch("the text escapes its block");
         }
         if (!pairedConstructsRemainMeaningful(sourceText, restoredText)) {
-            return false;
+            return mismatch("a paired construct lost its content");
         }
         if (!soleLinkRetainsItsWholeLabel(sourceText, restoredText)) {
-            return false;
+            return mismatch("the sole link lost its label");
         }
         if (!taskListMarkerRemainsAtStart(sourceText, restoredText, kind)) {
-            return false;
+            return mismatch("the task-list marker moved");
         }
-        return multisetFor(sourceText, kind).equals(multisetFor(restoredText, kind));
+        final boolean equal = multisetFor(sourceText, kind).equals(multisetFor(restoredText, kind));
+        return equal || mismatch("the construct multisets differ");
+    }
+
+    private static boolean mismatch(String reason) {
+        log.debug("Markdown structure mismatch: {}", reason);
+        return false;
     }
 
     /**

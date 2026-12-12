@@ -28,7 +28,8 @@ class LiveCardWindowRowTest extends LiveCardTestBase {
             "Ліна сказала, що прийде.",
             ProofreadOutcome.KEPT,
             "",
-            List.of("gender ending against: Ліна — female"));
+            List.of("gender ending against: Ліна — female"),
+            false);
     private static final ProofreadItem REJECTED = new ProofreadItem(
             "ch7.xhtml:42",
             "ch7 · p42",
@@ -36,7 +37,8 @@ class LiveCardWindowRowTest extends LiveCardTestBase {
             "Він знав, что вона прийде.",
             ProofreadOutcome.REJECTED,
             "function-word-residue: что",
-            List.of());
+            List.of(),
+            false);
 
     private static LiveRow window(final ProofreadItem... items) {
         return LiveRow.proofreadWindow(new ProofreadWindowRead(1, List.of(items)));
@@ -56,7 +58,14 @@ class LiveCardWindowRowTest extends LiveCardTestBase {
         final String longText =
                 "Редакційна команда · Опубліковано 2026-10-28 · Час читання: близько 12 хвилин. ".repeat(4);
         showRows(List.of(window(new ProofreadItem(
-                "ch1.md:3", "ch1 · p03", "Редакторська команда", longText, ProofreadOutcome.KEPT, "", List.of()))));
+                "ch1.md:3",
+                "ch1 · p03",
+                "Редакторська команда",
+                longText,
+                ProofreadOutcome.KEPT,
+                "",
+                List.of(),
+                false))));
         onFx(() -> {});
 
         assertThat(locators()).containsExactly("window ch1 · p03");

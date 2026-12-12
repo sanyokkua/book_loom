@@ -54,6 +54,7 @@ import ua.bookloom.api.pipeline.SegmentView;
 import ua.bookloom.api.pipeline.SideFile;
 import ua.bookloom.api.pipeline.TranslationEngine;
 import ua.bookloom.api.pipeline.TranslationJob;
+import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.llm.LlmModule;
@@ -154,6 +155,12 @@ final class WholeBookRun {
             return dataOf(injector.getInstance(TranslationEngine.class).newJob(new RunRequest(id, mode), model));
         }
 
+        /** An unattended job whose Prepare stage asks the model, as the window and the command line start one. */
+        TranslationJob preparingJob(final ChatModel model) {
+            return dataOf(injector.getInstance(TranslationEngine.class)
+                    .newJob(new RunRequest(id, ReviewMode.UNATTENDED, null, null, null, true), model));
+        }
+
         ReviewDesk desk() {
             return injector.getInstance(ReviewDesk.class);
         }
@@ -165,6 +172,15 @@ final class WholeBookRun {
 
     static Project project(
             final Path book, final QualityDial dial, final String sourceLanguage, final String targetLanguage) {
+        return imported(book, TranslationJobTestSupport.brief(sourceLanguage, targetLanguage, dial));
+    }
+
+    /** A new project as the window makes one: the default brief with only its two languages chosen. */
+    static Project autonomousProject(final Path book, final String sourceLanguage, final String targetLanguage) {
+        return imported(book, BookBrief.defaults(sourceLanguage).withLanguages(sourceLanguage, targetLanguage));
+    }
+
+    private static Project imported(final Path book, final BookBrief brief) {
         final Injector injector = Guice.createInjector(
                 new DocumentModule(),
                 new LlmModule(),
@@ -174,7 +190,7 @@ final class WholeBookRun {
         final ProjectService projects = injector.getInstance(ProjectService.class);
         final ImportedBook imported = dataOf(projects.create(book));
         final String id = Objects.requireNonNull(imported.projectId(), "project id");
-        dataOf(projects.updateBrief(id, TranslationJobTestSupport.brief(sourceLanguage, targetLanguage, dial)));
+        dataOf(projects.updateBrief(id, brief));
         return new Project(injector, id);
     }
 

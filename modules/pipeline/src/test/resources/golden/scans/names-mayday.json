@@ -17,13 +17,6 @@
     "firstSentence" : "It asked Haldane to repeat the Mayday.",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ ],
-  "frequentWords" : [ {
-    "term" : "mayday",
-    "count" : 7,
-    "firstSentence" : "Mayday, mayday, mayday,",
-    "aliases" : [ ]
-  } ],
   "windows" : {
     "Haldane" : {
       "count" : 11,
@@ -80,13 +73,6 @@
       "examples" : [ "Sorrel came up from the engine room with oil on her hands.", "Sorrel watched the sea climb the rail and fall back." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Haldane",
-    "mentions" : 11
-  }, {
-    "term" : "Sorrel",
-    "mentions" : 10
-  } ],
   "pronouns" : {
     "Haldane" : {
       "female" : [ ],

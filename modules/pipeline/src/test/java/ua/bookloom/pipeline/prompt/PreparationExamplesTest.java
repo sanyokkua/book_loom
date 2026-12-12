@@ -34,7 +34,7 @@ class PreparationExamplesTest {
     @ParameterizedTest
     @EnumSource(
             value = PromptName.class,
-            names = {"TERM_READING", "LEXICON_READING", "PRESCAN", "REVIEW_TERMS"})
+            names = {"TERM_READING", "PRESCAN", "REVIEW_TERMS"})
     void prompt_sourceLanguageWithOwnExamples_usesThem(final PromptName name) {
         final String task = task(name, "ru", "uk");
 
@@ -48,7 +48,7 @@ class PreparationExamplesTest {
     @ParameterizedTest
     @EnumSource(
             value = PromptName.class,
-            names = {"TERM_READING", "LEXICON_READING", "PRESCAN", "REVIEW_TERMS"})
+            names = {"TERM_READING", "PRESCAN", "REVIEW_TERMS"})
     void prompt_sourceLanguageWithoutOwnExamples_usesTheGenericOnes(final PromptName name) {
         final String task = task(name, "en", "uk");
 
@@ -61,7 +61,7 @@ class PreparationExamplesTest {
     @ParameterizedTest
     @EnumSource(
             value = PromptName.class,
-            names = {"TERM_READING", "LEXICON_READING", "PRESCAN", "REVIEW_TERMS"})
+            names = {"TERM_READING", "PRESCAN", "REVIEW_TERMS"})
     void prompt_auto_usesTheGenericOnes(final PromptName name) {
         final String task = task(name, null, "uk");
 

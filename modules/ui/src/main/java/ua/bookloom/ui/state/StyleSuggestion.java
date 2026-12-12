@@ -17,12 +17,11 @@ import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.BriefField;
+import ua.bookloom.api.pipeline.BriefMerge;
 import ua.bookloom.api.pipeline.BriefSampleRead;
 import ua.bookloom.api.pipeline.BriefSuggestion;
 import ua.bookloom.api.pipeline.FieldEvidence;
 import ua.bookloom.api.project.BookBrief;
-import ua.bookloom.api.project.Gender;
-import ua.bookloom.api.project.Narrator;
 import ua.bookloom.ui.i18n.MessageKey;
 
 /**
@@ -75,15 +74,6 @@ public final class StyleSuggestion {
         return outcome.getReadOnlyProperty();
     }
 
-    /**
-     * The answer held for the person, which writes nothing until {@link #apply()}.
-     *
-     * @return a read-only property holding {@code null} while there is none
-     */
-    public ReadOnlyObjectProperty<@Nullable PendingSuggestion> pending() {
-        return pending.getReadOnlyProperty();
-    }
-
     /** The evidence of the last suggestion's fields; empty before any and after the book changed. */
     public ReadOnlyObjectProperty<Map<BriefField, FieldEvidence>> evidence() {
         return evidence.getReadOnlyProperty();
@@ -116,22 +106,6 @@ public final class StyleSuggestion {
         return Optional.ofNullable(evidence.get().get(field));
     }
 
-    /**
-     * Whether the narrator's gender shown is the model's suggestion, not the person's choice, so the screen can mark it.
-     *
-     * @param current the brief as it is now
-     * @return {@code true} if the last suggestion wrote a male or female narrator gender, backed by evidence, and the
-     *     brief still holds it; {@code false} otherwise
-     */
-    public boolean isNarratorGenderSuggested(final BookBrief current) {
-        final Gender gender =
-                Objects.requireNonNull(current, "current").narrator().gender();
-        return (gender == Gender.MALE || gender == Gender.FEMALE)
-                && evidenceFor(BriefField.NARRATOR_GENDER, current)
-                        .filter(FieldEvidence::isKept)
-                        .isPresent();
-    }
-
     private static @Nullable Object valueOf(final BriefField field, final BookBrief brief) {
         return switch (field) {
             case GENRE -> brief.genre();
@@ -140,7 +114,6 @@ public final class StyleSuggestion {
             case AUDIENCE -> brief.audience();
             case NARRATOR -> brief.narrator().person();
             case NARRATOR_GENDER -> brief.narrator().gender();
-            case STORY_SHAPE -> brief.storyShape();
         };
     }
 
@@ -218,18 +191,8 @@ public final class StyleSuggestion {
         return Optional.of(new ResultOffer(MessageKey.BRIEF_APPLY, true, this::applyHeld, this::discardHeld));
     }
 
-    /**
-     * Writes the held answer into the brief as it is now, as the dialog's Apply does; ignored when none is held.
-     */
-    public void apply() {
-        if (pending.get() == null) {
-            return;
-        }
-        heldOffer().map(ResultOffer::apply).ifPresentOrElse(Runnable::run, this::applyHeld);
-    }
-
     /** Drops the held answer and writes nothing, as Cancel and Esc do; ignored when none is held. */
-    public void discard() {
+    private void discard() {
         if (pending.get() == null) {
             return;
         }
@@ -256,7 +219,7 @@ public final class StyleSuggestion {
         final BriefSuggestion suggestion = held.suggestion();
         final BookBrief before = project.brief().get();
         final BriefSuggestion aligned = before == null ? suggestion : suggestion.alignedTo(before.narrator());
-        change.accept("style suggestion", brief -> SuggestionMerge.withSuggestion(brief, suggestion));
+        change.accept("style suggestion", brief -> BriefMerge.apply(brief, suggestion));
         applied = project.brief().get();
         log.info(
                 "the style suggestion was applied; evidence for {}",
@@ -272,20 +235,6 @@ public final class StyleSuggestion {
             log.info("the style suggestion was discarded; the brief is unchanged");
             outcome.set(StyleSuggestionOutcome.NONE);
         }
-    }
-
-    /**
-     * Stores a narrator the code settled, such as the one the Start re-check verified (15i.T5), with its origin and
-     * quotes; the person's own choices go through the brief's narrator setters.
-     *
-     * @param narrator the narrator to hold
-     */
-    public void adoptNarrator(final Narrator narrator) {
-        Objects.requireNonNull(narrator, "narrator");
-        change.accept(
-                "narrator re-check",
-                brief -> BriefRebuild.confirmed(
-                        brief.withNarrator(narrator), ua.bookloom.api.project.BriefField.NARRATOR));
     }
 
     // A source the person or the file named is never second-guessed: the proposal is held for an Auto source only.

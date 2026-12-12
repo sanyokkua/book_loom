@@ -23,7 +23,7 @@ class ModelRefusedSectionTest extends SettingsModelsScreenTestBase {
         modelSettings.put(refusals());
 
         openModels();
-        chooseModel(GPT_OSS);
+        chooseModel("ollama", GPT_OSS);
 
         assertThat(shown("models-refused-scope-temperature")).isEqualTo("Whole model");
         assertThat(shown("models-refused-scope-response_format-term-reading")).isEqualTo("Only: Name reading");
@@ -37,7 +37,7 @@ class ModelRefusedSectionTest extends SettingsModelsScreenTestBase {
     void sendAgain_scopedRow_forgetsThatScopeOnly() throws TimeoutException {
         modelSettings.put(refusals());
         openModels();
-        chooseModel(GPT_OSS);
+        chooseModel("ollama", GPT_OSS);
 
         press("models-refused-send-response_format-term-reading");
         awaitFx(() -> !modelForm().sendingAgain().get());
@@ -56,7 +56,7 @@ class ModelRefusedSectionTest extends SettingsModelsScreenTestBase {
                 .withRefused(List.of(new RefusedSetting("system_role", DAY, "folded"))));
 
         openModels();
-        chooseModel(GPT_OSS);
+        chooseModel("ollama", GPT_OSS);
 
         assertThat(shown("models-refused-why-system_role")).contains("system text at the start of the first message");
     }

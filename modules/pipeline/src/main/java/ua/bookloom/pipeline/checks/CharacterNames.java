@@ -38,30 +38,6 @@ public final class CharacterNames {
         return named(sheet, pairs, false);
     }
 
-    /**
-     * The characters whose gender the sheet only calls {@value #LIKELY}, which no repair may enforce.
-     *
-     * @param sheet the non-null {@code name — likely gender} lines
-     * @param pairs the non-null {@code term → target} lines of the chunk's unlocked glossary renderings
-     * @return one entry per sheet line whose gender is called likely male or likely female and whose name has a
-     *     rendering; never null
-     */
-    public static List<CharacterName> likelyOf(final List<String> sheet, final List<String> pairs) {
-        return named(sheet, pairs, true);
-    }
-
-    /**
-     * Whether a sheet line states its gender as a guess.
-     *
-     * @param line one sheet line; never null
-     * @return {@code true} when the gender is called likely, {@code false} otherwise
-     */
-    public static boolean isLikely(final String line) {
-        Objects.requireNonNull(line, "line");
-        final int at = line.indexOf(SHEET_SEPARATOR);
-        return at > 0 && wordOf(line.substring(at + SHEET_SEPARATOR.length())).equals(LIKELY);
-    }
-
     private static List<CharacterName> named(final List<String> sheet, final List<String> pairs, final boolean likely) {
         Objects.requireNonNull(sheet, "sheet");
         Objects.requireNonNull(pairs, "pairs");

@@ -1,0 +1,11 @@
+{
+ "id": "panel-en-uk",
+ "version": 1,
+ "pair": "en-uk",
+ "ownerData": true,
+ "files": [
+  {"path": "panel-en-uk/book.epub", "sha256": "a5bfabac95efbec98c4209d6a11a2b9d79cedd7a4cd094850f0303a1c065542d"},
+  {"path": "panel-en-uk/sample.json", "sha256": "c8ec495a19d9deec542c6e5ae719400a11c0a6a1eee8fe31a126a9d0282ab738"}
+ ],
+ "rootHash": "c18279ce158c10e7ca32f5c0b03109b7535779917501b2d3ee4f7baa600677a2"
+}

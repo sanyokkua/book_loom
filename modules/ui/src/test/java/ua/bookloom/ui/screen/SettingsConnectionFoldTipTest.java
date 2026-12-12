@@ -40,7 +40,8 @@ class SettingsConnectionFoldTipTest extends SettingsScreenTestBase {
         openSettings();
         openFold();
 
-        moveTo(inFold("#settings-checks-hint"));
+        // The model filter is where the fold opens; the checks lower down can lie below the visible part of the form.
+        moveTo(inFold("#settings-model-filter"));
         WaitForAsyncUtils.sleep(PAST_THE_DELAY_MS, TimeUnit.MILLISECONDS);
 
         assertThat(isFoldTipShowing()).isFalse();

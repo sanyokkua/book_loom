@@ -48,8 +48,8 @@ public record AppSetting<T>(
     /** The default review mode of a new run. */
     public static final AppSetting<ReviewMode> REVIEW_MODE = ofEnum("run.reviewMode", ReviewMode.UNATTENDED);
 
-    /** The default quality of a new project. */
-    public static final AppSetting<QualityDial> DEFAULT_DIAL = ofEnum("run.defaultDial", QualityDial.BALANCED);
+    /** The quality a new project starts at; absent means the AI model's size chooses it when the run starts. */
+    public static final AppSetting<QualityDial> DEFAULT_DIAL = ofEnum("run.defaultDial", QualityDial.class, null);
 
     /** Whether the review desk opens when a translation ends with segments to review. */
     public static final AppSetting<Boolean> OPEN_REVIEW_DESK = ofBoolean("automation.openReviewDesk", true);
@@ -67,6 +67,10 @@ public record AppSetting<T>(
     /** The id of the project that was open last; absent until one is opened. */
     public static final AppSetting<String> LAST_PROJECT = new AppSetting<>(
             "app.lastProject", null, raw -> Optional.of(raw.strip()).filter(s -> !s.isEmpty()), Function.identity());
+
+    /** The target language of the last run, a normalised tag; absent until a run has started. */
+    public static final AppSetting<String> LAST_TARGET_LANGUAGE = new AppSetting<>(
+            "brief.lastTarget", null, raw -> Optional.of(raw.strip()).filter(s -> !s.isEmpty()), Function.identity());
 
     /** Whether the first-launch look at local servers has run; absent until it has. */
     public static final AppSetting<Boolean> FIRST_LAUNCH_PROBED =
@@ -139,7 +143,11 @@ public record AppSetting<T>(
     }
 
     private static <E extends Enum<E>> AppSetting<E> ofEnum(final String key, final E defaultValue) {
-        final Class<E> type = defaultValue.getDeclaringClass();
+        return ofEnum(key, defaultValue.getDeclaringClass(), defaultValue);
+    }
+
+    private static <E extends Enum<E>> AppSetting<E> ofEnum(
+            final String key, final Class<E> type, @Nullable final E defaultValue) {
         return new AppSetting<>(
                 key,
                 defaultValue,

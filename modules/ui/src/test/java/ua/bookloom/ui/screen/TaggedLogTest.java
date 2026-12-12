@@ -42,7 +42,6 @@ class TaggedLogTest extends TranslatingScreenTestBase {
                 Arguments.of(
                         new LogEntry(LogKind.MEMORY, List.of("reuse", LOCATOR)),
                         "mem   ≡ Segment ch7 · p42 was reused from the translation memory."),
-                Arguments.of(new LogEntry(LogKind.SUMMARY, List.of("3")), "sum   Σ Chapter 3 was summarised."),
                 Arguments.of(
                         LogEntry.of(
                                 LogKind.RETRIED,
@@ -54,7 +53,7 @@ class TaggedLogTest extends TranslatingScreenTestBase {
                         "retry ↻ The run resumed after a provider error."),
                 Arguments.of(
                         new LogEntry(LogKind.SEGMENT_ERROR, List.of(LOCATOR)),
-                        "err   ✕ Segment ch7 · p42 failed with a recoverable error."),
+                        "err   ✕ Segment ch7 · p42 needs your review."),
                 Arguments.of(new LogEntry(LogKind.MILESTONE, List.of("paused")), "info  ◆ The run was paused."));
     }
 

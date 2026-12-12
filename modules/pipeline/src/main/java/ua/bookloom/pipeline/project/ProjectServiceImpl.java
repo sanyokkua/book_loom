@@ -24,10 +24,8 @@ import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.persistence.SettingsRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.BookPlan;
 import ua.bookloom.api.pipeline.BookRelocation;
-import ua.bookloom.api.pipeline.ChapterTally;
 import ua.bookloom.api.pipeline.ImportedBook;
 import ua.bookloom.api.pipeline.ProjectChange;
 import ua.bookloom.api.pipeline.ProjectOpening;
@@ -43,7 +41,6 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.pipeline.SourceLanguage;
 import ua.bookloom.pipeline.index.BookIndex;
 import ua.bookloom.pipeline.narrator.NarratorDetector;
-import ua.bookloom.pipeline.run.BriefKeyRecheck;
 
 /**
  * Imports a book once, keeps it open in {@link OpenProjects} and answers every later question from the stored
@@ -63,8 +60,6 @@ public final class ProjectServiceImpl implements ProjectService {
     private final RunRepository runs;
     private final ProjectCopies copies;
     private final SettingsRepository settings;
-    private final BriefKeyRecheck rechecks;
-    private final SummaryRepository summaries;
 
     @Override
     public Result<ImportedBook> create(final Path source) {
@@ -135,10 +130,7 @@ public final class ProjectServiceImpl implements ProjectService {
                     brief.dial(),
                     brief.sourceLanguage(),
                     brief.targetLanguage());
-            return findProject(projectId)
-                    .flatMap(project -> new ProjectRenames(projects)
-                            .updateBrief(project, brief)
-                            .map(change -> rechecks.after(project.brief(), change)));
+            return findProject(projectId).flatMap(project -> new ProjectRenames(projects).updateBrief(project, brief));
         } catch (Exception cause) {
             return Result.err(ProjectErrors.internalError("update the brief", cause));
         }
@@ -228,17 +220,6 @@ public final class ProjectServiceImpl implements ProjectService {
                     .map(project -> UnitChunks.plan(projectId, document, project.brief(), chaptersOf(project)));
         } catch (Exception cause) {
             return Result.err(ProjectErrors.internalError("plan the book", cause));
-        }
-    }
-
-    @Override
-    public Result<ChapterTally> chapterTally(final String projectId) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        try {
-            log.debug("chapterTally project={}", projectId);
-            return findProject(projectId).flatMap(new ChapterTallies(segments, summaries, openProjects)::tally);
-        } catch (Exception cause) {
-            return Result.err(ProjectErrors.internalError("count the finished chapters", cause));
         }
     }
 

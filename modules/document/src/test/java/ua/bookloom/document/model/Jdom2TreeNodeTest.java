@@ -112,7 +112,9 @@ class Jdom2TreeNodeTest {
                 .findFirst()
                 .orElseThrow();
 
-        SkeletonAnchors.writeBack(Jdom2TreeNode.of(body), last.anchor(), "Пере<emphasis>клад</emphasis>.");
+        SkeletonAnchors.writeBackAll(
+                Jdom2TreeNode.of(body),
+                List.of(new SkeletonAnchors.PendingWrite(last.anchor(), "Пере<emphasis>клад</emphasis>.")));
 
         final String xml = new XMLOutputter(Format.getRawFormat()).outputString(body);
         assertThat(xml).contains("<emphasis>клад</emphasis>");
@@ -129,7 +131,9 @@ class Jdom2TreeNodeTest {
                 .findFirst()
                 .orElseThrow();
 
-        SkeletonAnchors.writeBack(Jdom2TreeNode.of(body), prose.anchor(), "Проза перекладена.");
+        SkeletonAnchors.writeBackAll(
+                Jdom2TreeNode.of(body),
+                List.of(new SkeletonAnchors.PendingWrite(prose.anchor(), "Проза перекладена.")));
 
         final String xml = new XMLOutputter(Format.getRawFormat()).outputString(body);
         assertThat(xml).contains("<!-- scene break -->");
@@ -146,7 +150,8 @@ class Jdom2TreeNodeTest {
 
         final var arg1 = Jdom2TreeNode.of(body);
         final var arg2 = prose.anchor();
-        assertThatThrownBy(() -> SkeletonAnchors.writeBack(arg1, arg2, "unclosed <emphasis>"))
+        assertThatThrownBy(() -> SkeletonAnchors.writeBackAll(
+                        arg1, List.of(new SkeletonAnchors.PendingWrite(arg2, "unclosed <emphasis>"))))
                 .isInstanceOf(MalformedFragmentException.class);
     }
 

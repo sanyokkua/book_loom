@@ -45,16 +45,6 @@ final class RequestAnnouncer {
         this.pretty = Objects.requireNonNull(pretty, "pretty");
     }
 
-    /**
-     * The same listener for another client, as the Advanced stage sends through a client of its own.
-     *
-     * @param other the client the next requests go through
-     * @return an announcer over {@code other}
-     */
-    RequestAnnouncer on(final ProviderClient other) {
-        return new RequestAnnouncer(listener, config, other, modelId, pretty);
-    }
-
     /** Announces the inference stage's probe. */
     void inference(final ChatRequest request) {
         if (!VerificationListener.NONE.equals(listener)) {

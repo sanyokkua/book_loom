@@ -65,6 +65,7 @@ final class OsKeepAwake implements KeepAwake {
     }
 
     /** Runs {@code then} after every start and stop asked so far, on the same thread, for a test to wait on. */
+    // test seam: lets a test wait for queued start and stop work on the worker thread
     void afterPending(final Runnable then) {
         worker.execute(then);
     }

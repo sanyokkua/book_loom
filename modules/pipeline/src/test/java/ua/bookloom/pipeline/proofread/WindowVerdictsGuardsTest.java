@@ -3,6 +3,7 @@ package ua.bookloom.pipeline.proofread;
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.pipeline.proofread.ProofreadFixtures.PROJECT;
 import static ua.bookloom.pipeline.proofread.ProofreadFixtures.decided;
+import static ua.bookloom.pipeline.proofread.ProofreadFixtures.whole;
 import static ua.bookloom.pipeline.proofread.WindowVerdictsTest.ID;
 import static ua.bookloom.pipeline.proofread.WindowVerdictsTest.PRINT;
 import static ua.bookloom.pipeline.proofread.WindowVerdictsTest.decide;
@@ -51,7 +52,7 @@ class WindowVerdictsGuardsTest {
                         List.of(read(
                                 document.units().getFirst().segments().getFirst(),
                                 decided(ID, SegmentStatus.ACCEPTED, IVAR_CURRENT))),
-                        Map.of(ID, IVAR_REWRITTEN),
+                        whole(ID, IVAR_CURRENT, IVAR_REWRITTEN),
                         PRINT);
     }
 
@@ -172,6 +173,6 @@ class WindowVerdictsGuardsTest {
                 .orElseThrow();
         final SegmentRecord record = decided(segment.id(), SegmentStatus.FLAGGED, DOOR_CURRENT);
         return verdicts(List.of(), List.of())
-                .decide(List.of(read(segment, record)), Map.of(segment.id(), rewrite), PRINT);
+                .decide(List.of(read(segment, record)), whole(segment.id(), DOOR_CURRENT, rewrite), PRINT);
     }
 }

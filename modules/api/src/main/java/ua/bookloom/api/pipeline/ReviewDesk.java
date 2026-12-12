@@ -62,25 +62,6 @@ public interface ReviewDesk {
             Consumer<JobEvent> progress);
 
     /**
-     * Retries a segment's translation with nobody following its model calls.
-     *
-     * @param projectId the non-null project id
-     * @param segmentId the non-null segment id
-     * @param note an optional instruction added to the retry, or null for none
-     * @param lowerTemperature whether the retry should use a lower sampling temperature
-     * @param model the non-null model to call
-     * @return the segment's stored record after the action
-     */
-    default Result<SegmentRecord> retry(
-            final String projectId,
-            final String segmentId,
-            @Nullable final String note,
-            final boolean lowerTemperature,
-            final ChatModel model) {
-        return retry(projectId, segmentId, note, lowerTemperature, model, event -> {});
-    }
-
-    /**
      * Applies a pending backward-revision proposal as the person's own edit.
      *
      * @param projectId the non-null project id
@@ -125,15 +106,6 @@ public interface ReviewDesk {
      * @return the computed counts
      */
     Result<ReviewCounts> counts(String projectId);
-
-    /**
-     * Runs the final audit again over every accepted segment no person has reviewed and stores what it finds, so the
-     * Suspicious list and count follow the target as it is now; the audit already ran once when the run completed.
-     *
-     * @param projectId the non-null project id
-     * @return the suspicious segments in document order, empty when every check is quiet
-     */
-    Result<List<SuspiciousSegment>> audit(String projectId);
 
     /**
      * Reads the book's original title: the details' title, else for Markdown the front-matter title, else for

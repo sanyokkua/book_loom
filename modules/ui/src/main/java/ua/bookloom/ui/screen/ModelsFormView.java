@@ -8,36 +8,28 @@ import javafx.collections.WeakListChangeListener;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.llm.RefusedSetting;
-import ua.bookloom.ui.control.Banner;
-import ua.bookloom.ui.control.Visibility;
-import ua.bookloom.ui.control.Wrapped;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
-import ua.bookloom.ui.state.ModelEntry;
-import ua.bookloom.ui.state.ModelFacts;
 import ua.bookloom.ui.state.ModelForm;
-import ua.bookloom.ui.state.ModelReportRows;
 import ua.bookloom.ui.state.TechnicalDetails;
-import ua.bookloom.ui.state.Tone;
 
 /**
- * The body of the Models tab: what the program says about the chosen model, then its temperature, its thinking, its
- * sampling, the settings it refused, its two optional numbers and the fold of advanced options. It only draws what {@link ModelForm} holds and
- * turns edits back into draft changes. The form outlives it, so it listens through weak listeners held by the fields
- * below, which live exactly as long as the nodes that use them.
+ * The body of the Models tab: the chosen model's temperature, its thinking, its sampling, the settings it refused, its
+ * two optional numbers and the fold of advanced options; what the program says about a model stands under the provider
+ * form's picker. It only draws what {@link ModelForm} holds and turns edits back into draft changes. The form
+ * outlives it, so it listens through weak listeners held by the fields below, which live exactly as long as the nodes
+ * that use them.
  */
 @Slf4j
 final class ModelsFormView {
 
+    // One gap between the sections of the list; the lines inside a section keep their own, tighter gaps.
+    private static final double SECTION_SPACING = 14;
+
     private final ModelForm form;
     private final Messages messages;
-    private final VBox root = new VBox(14);
-    private final ModelReportRows rows;
-    private final Label verdict = Wrapped.label("", "hint");
-    private final Banner found = new Banner("models-found", Tone.INFO, "i", "", "");
-    private final Label structured = Wrapped.label("", "hint");
+    private final VBox root = new VBox(SECTION_SPACING);
     private final ModelTemperatureSection temperature;
     private final ModelThinkingSection thinking;
     private final ModelSamplingSection sampling;
@@ -52,9 +44,6 @@ final class ModelsFormView {
     ModelsFormView(final ModelForm form, final Messages messages, final TechnicalDetails technical) {
         this.form = Objects.requireNonNull(form, "form");
         this.messages = Objects.requireNonNull(messages, "messages");
-        rows = new ModelReportRows(messages);
-        verdict.setId("models-verdict");
-        structured.setId("models-found-structured");
         temperature = new ModelTemperatureSection(form, messages);
         thinking = new ModelThinkingSection(form, messages);
         sampling = new ModelSamplingSection(form, messages);
@@ -74,15 +63,7 @@ final class ModelsFormView {
         errors.getStyleClass().add("form-errors");
         errorsText.setId("models-errors-text");
         errorsText.setWrapText(true);
-        root.getChildren()
-                .addAll(
-                        verdict,
-                        found,
-                        structured,
-                        temperature.node(),
-                        thinking.node(),
-                        sampling.node(),
-                        refused.node());
+        root.getChildren().addAll(temperature.node(), thinking.node(), sampling.node(), refused.node());
         root.getChildren().addAll(limits.node(), advanced.node(), errors);
     }
 
@@ -103,7 +84,6 @@ final class ModelsFormView {
 
     private void showRefused() {
         refused.show();
-        showFound(form.facts().get());
     }
 
     private void showAll() {
@@ -113,23 +93,7 @@ final class ModelsFormView {
         limits.show();
         advanced.show();
         refused.show();
-        showFound(form.facts().get());
         showErrors();
-    }
-
-    private void showFound(final ModelFacts facts) {
-        final String verdictText = rows.verdict(facts);
-        verdict.setText(verdictText);
-        Visibility.show(verdict, !verdictText.isEmpty());
-        if (facts.loading()) {
-            found.setText(messages.get(MessageKey.SETTINGS_MODELS_FOUND_LOADING));
-            structured.setText("");
-            return;
-        }
-        final @Nullable ModelEntry entry = form.selected().get();
-        final String window = entry == null ? "" : rows.context(entry, facts);
-        found.setText(messages.get(MessageKey.SETTINGS_MODELS_FOUND, window));
-        structured.setText(String.join("\n", rows.structured(facts, form.refused())));
     }
 
     private void showErrors() {

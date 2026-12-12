@@ -43,7 +43,7 @@ class CallSnapshotTest {
     void answered_waitingCall_keepsItsIdAndSectionsAndHoldsTheReply() {
         final TokenUsage usage = new TokenUsage(100, 20, Duration.ofSeconds(2));
 
-        final CallSnapshot answered = waiting().answered("{\"items\":[]}", usage, Duration.ofSeconds(3));
+        final CallSnapshot answered = waiting().answered("{\"items\":[]}", usage, Duration.ofSeconds(3), null);
 
         assertThat(answered.callId()).isEqualTo(7);
         assertThat(answered.state()).isEqualTo(CallState.ANSWERED);
@@ -57,7 +57,7 @@ class CallSnapshotTest {
     void withSent_messages_survivesEveryLaterStateOfTheCall() {
         final List<ChatMessage> sent = List.of(new ChatMessage(ChatRole.SYSTEM, "Rules"));
 
-        final CallSnapshot answered = waiting().withSent(sent).answered("ok", null, Duration.ofSeconds(1));
+        final CallSnapshot answered = waiting().withSent(sent).answered("ok", null, Duration.ofSeconds(1), null);
 
         assertThat(answered.sent()).isEqualTo(sent);
         assertThat(answered.withOutcome(new SegmentOutcomeNote("a", SegmentOutcomeNote.Kind.ACCEPTED, ""))
@@ -69,7 +69,7 @@ class CallSnapshotTest {
     void retrying_failedFirstAttempt_waitsAgainWithTheNextAttempt() {
         final CallSnapshot failed = waiting().ended(CallState.FAILED, Duration.ofSeconds(90));
 
-        final CallSnapshot again = failed.retrying(AT.plusSeconds(91), 2, 2, Duration.ofSeconds(90));
+        final CallSnapshot again = failed.retrying(AT.plusSeconds(91), 2, 2, Duration.ofSeconds(90), null);
 
         assertThat(again.state()).isEqualTo(CallState.WAITING);
         assertThat(again.attempt()).isEqualTo(2);
@@ -91,7 +91,7 @@ class CallSnapshotTest {
         final SegmentOutcomeNote accepted = new SegmentOutcomeNote("Book.md:0", SegmentOutcomeNote.Kind.ACCEPTED, "");
 
         final CallSnapshot noted = waiting()
-                .answered("x", null, Duration.ZERO)
+                .answered("x", null, Duration.ZERO, null)
                 .withOutcome(adopted)
                 .withOutcome(accepted);
 
@@ -181,7 +181,8 @@ class CallSnapshotTest {
         assertThat(parsed.items()).containsExactly(ok);
         assertThat(parsed.callId()).isEqualTo(7);
         assertThat(parsed.outcomes()).hasSize(1);
-        assertThat(parsed.answered("r", null, Duration.ofSeconds(1)).items()).containsExactly(ok);
+        assertThat(parsed.answered("r", null, Duration.ofSeconds(1), null).items())
+                .containsExactly(ok);
     }
 
     @Test

@@ -4,10 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import ua.bookloom.api.project.Gender;
-import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.Origin;
-import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.glossary.PronounGender.Evidence;
 
 /**
@@ -107,17 +103,6 @@ class PronounGenderTitlesTest {
         assertThat(PronounGender.of("Whitmore", texts, null).female()).isEqualTo(2);
         assertThat(PronounGender.of("Ashdown", texts, null).male()).isEqualTo(1);
         assertThat(PronounGender.of("Whitmore", texts, null).male()).isZero();
-    }
-
-    @Test
-    void seeded_languageNotKnown_suggestsTheGenderOfTheFormOfAddressAsLikely() {
-        final GlossaryEntry entry =
-                GlossaryEntry.of("e1", "p1", "Whitmore", null, TermType.CHARACTER, Gender.UNKNOWN, false);
-        final GlossaryEntry seeded = PronounGender.seeded(
-                entry, List.of("Mrs. Whitmore handed him a loaf.", "Good evening, Mrs. Whitmore."), null);
-
-        assertThat(seeded.gender()).isEqualTo(Gender.FEMALE);
-        assertThat(seeded.genderOrigin()).isEqualTo(Origin.LIKELY);
     }
 
     @Test

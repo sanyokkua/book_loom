@@ -36,25 +36,24 @@ import ua.bookloom.pipeline.glossary.TermReading.Usage;
 
 /**
  * The code decides a term from its readings with no call (15i.N5): kind and type by the majority of the window votes
- * (a name needs two {@code name} uses, one of one at Fast); votes only break ties (15i.N4): two or more verified votes making 75 %
- * (three at 80 % under Auto) or two one-sided pieces of evidence suggest a gender with no clear tally, pooled over the
- * cluster, and a clear tally decides, verified only where the votes agree; places, organisations, things and titles
- * carry no gender; not a name
+ * (a name needs two {@code name} uses, one of one at Fast); the verified votes alone decide a gender, as a suggestion
+ * (design D6): two or more making 75 % (three at 80 % under Auto), or two all one way, pooled over the cluster; the
+ * pronoun tally takes no part; places, organisations, things and titles carry no gender; not a name
  * only on two quoted ordinary-word uses, no name use, a lower-case share of 0.2 or more and an entry never typed or
  * gendered. The windows and readings are invented and built by hand, as {@link TermReadingReplies} would leave them.
  */
 class ReadingVerdictTest {
 
     private static Decision decide(final List<Answer> answers) {
-        return ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, QualityDial.BALANCED, "en"));
+        return ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, QualityDial.BALANCED, "en"), null);
     }
 
     private static Decision decide(final List<Answer> answers, final PronounGender.Evidence tally) {
-        return ReadingVerdict.decide(facts(untyped(), answers, tally, 0.0, QualityDial.BALANCED, "en"));
+        return ReadingVerdict.decide(facts(untyped(), answers, tally, 0.0, QualityDial.BALANCED, "en"), null);
     }
 
     private static Decision decideWord(final GlossaryEntry entry, final List<Answer> answers, final double share) {
-        return ReadingVerdict.decide(facts(entry, answers, NO_TALLY, share, QualityDial.BALANCED, "en"));
+        return ReadingVerdict.decide(facts(entry, answers, NO_TALLY, share, QualityDial.BALANCED, "en"), null);
     }
 
     // --- kind and type -----------------------------------------------------------------------------------------------
@@ -108,7 +107,7 @@ class ReadingVerdictTest {
             final TermType type) {
         final List<Answer> answers = answers(times(names, name(TermReading.Kind.PERSON)), times(unsure, unsure()));
 
-        final Decision decision = ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, dial, "en"));
+        final Decision decision = ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, dial, "en"), null);
 
         assertThat(decision.kind()).isEqualTo(kind);
         assertThat(decision.type()).isEqualTo(type);
@@ -146,7 +145,7 @@ class ReadingVerdictTest {
                 times(2, name(TermReading.Kind.PERSON)));
 
         final Decision decision =
-                ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, QualityDial.BALANCED, language));
+                ReadingVerdict.decide(facts(untyped(), answers, NO_TALLY, 0.0, QualityDial.BALANCED, language), null);
 
         assertThat(decision.gender()).isEqualTo(gender);
         assertThat(decision.origin()).isEqualTo(origin);
@@ -167,30 +166,20 @@ class ReadingVerdictTest {
                 QualityDial.BALANCED,
                 "en");
 
-        final Decision decision = ReadingVerdict.decide(facts);
+        final Decision decision = ReadingVerdict.decide(facts, null);
 
         assertThat(decision.gender()).isEqualTo(Gender.MALE);
         assertThat(decision.origin()).isEqualTo(Origin.LIKELY);
     }
 
-    // IF the windows outvoted a book whose pronouns favour the other gender (three or more at 60 % or more, 15i.N1),
-    // THEN a misread "he" would be enforced; the tally's gender stays, as a suggestion, and no call is spent.
+    // IF a tally that agrees promoted the votes, THEN a neighbour's pronouns would make a model's guess enforced.
     @Test
-    void decide_votesAgainstAFavouredButNotDominantTally_keepTheTallysGenderSuggested() {
-        final Decision decision =
-                decide(answers(times(3, voting(Gender.MALE)), List.of(name(TermReading.Kind.PERSON))), tally(3, 2));
-
-        assertThat(decision.gender()).isEqualTo(Gender.FEMALE);
-        assertThat(decision.origin()).isEqualTo(Origin.LIKELY);
-    }
-
-    @Test
-    void decide_votesAgreeWithADominantTally_areVerified() {
+    void decide_votesAgreeWithADominantTally_stayLikely() {
         final Decision decision =
                 decide(answers(times(2, voting(Gender.FEMALE)), List.of(name(TermReading.Kind.PERSON))), tally(4, 0));
 
         assertThat(decision.gender()).isEqualTo(Gender.FEMALE);
-        assertThat(decision.origin()).isEqualTo(Origin.BOOK);
+        assertThat(decision.origin()).isEqualTo(Origin.LIKELY);
     }
 
     // IF a place's or a ship's "he" gave it a gender, THEN a city would be agreed with as a man; places,
@@ -211,7 +200,7 @@ class ReadingVerdictTest {
         final List<Answer> answers = answers(times(3, voting(Gender.MALE)), List.of(name(TermReading.Kind.PERSON)));
 
         final Decision decision =
-                ReadingVerdict.decide(facts(person, answers, tally(4, 0), 0.0, QualityDial.BALANCED, "en"));
+                ReadingVerdict.decide(facts(person, answers, tally(4, 0), 0.0, QualityDial.BALANCED, "en"), null);
 
         assertThat(decision.gender()).isEqualTo(Gender.UNKNOWN);
     }
@@ -228,11 +217,23 @@ class ReadingVerdictTest {
         assertThat(decision.noEvidence()).isTrue();
     }
 
-    // IF one pronoun of the tally or one vote counted as no evidence, THEN a person with a lone, too weak hint would be
+    // Pronouns after a name are no evidence of its gender (design D6): they are often a neighbour's.
+    @Test
+    void decide_personWithPronounsOnly_hasNoEvidence() {
+        final Decision decision = decide(times(3, name(TermReading.Kind.PERSON)), tally(1, 0));
+
+        assertThat(decision.gender()).isEqualTo(Gender.UNKNOWN);
+        assertThat(decision.noEvidence()).isTrue();
+    }
+
+    // IF one gendered verb or one vote counted as no evidence, THEN a person with a lone, too weak hint would be
     // reported as "no evidence found" although the book gave one.
     @Test
-    void decide_personWithOneTallyPronoun_hasEvidence() {
-        final Decision decision = decide(times(3, name(TermReading.Kind.PERSON)), tally(1, 0));
+    void decide_personWithOneVerb_hasEvidence() {
+        final PronounGender.Evidence verb =
+                new PronounGender.Evidence(List.of(), List.of(), List.of(), List.of(), List.of("пішла"), List.of());
+
+        final Decision decision = decide(times(3, name(TermReading.Kind.PERSON)), verb);
 
         assertThat(decision.gender()).isEqualTo(Gender.UNKNOWN);
         assertThat(decision.noEvidence()).isFalse();
@@ -249,7 +250,8 @@ class ReadingVerdictTest {
 
     @Test
     void decide_personWithAGenderDecided_hasEvidence() {
-        final Decision decision = decide(times(3, name(TermReading.Kind.PERSON)), tally(4, 0));
+        final Decision decision =
+                decide(answers(times(2, voting(Gender.FEMALE)), List.of(name(TermReading.Kind.PERSON))), NO_TALLY);
 
         assertThat(decision.gender()).isEqualTo(Gender.FEMALE);
         assertThat(decision.noEvidence()).isFalse();
@@ -268,8 +270,15 @@ class ReadingVerdictTest {
     void decide_personSetGender_isNotMarked() {
         final GlossaryEntry person = entry("Brann", TermType.CHARACTER).withGender(Gender.FEMALE);
 
-        final Decision decision = ReadingVerdict.decide(facts(
-                person, answers(times(3, name(TermReading.Kind.PERSON))), NO_TALLY, 0.0, QualityDial.BALANCED, "en"));
+        final Decision decision = ReadingVerdict.decide(
+                facts(
+                        person,
+                        answers(times(3, name(TermReading.Kind.PERSON))),
+                        NO_TALLY,
+                        0.0,
+                        QualityDial.BALANCED,
+                        "en"),
+                null);
 
         assertThat(decision.noEvidence()).isFalse();
     }

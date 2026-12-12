@@ -7,7 +7,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
-import javafx.application.Platform;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
@@ -18,7 +17,6 @@ import ua.bookloom.api.pipeline.FileNameSuggestion;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.SetupAssistant;
 import ua.bookloom.api.project.Narrator;
-import ua.bookloom.api.project.NarratorHint;
 
 /** A setup assistant whose answers a test sets, and which records the projects it was asked about. */
 public final class ScriptedSetupAssistant implements SetupAssistant {
@@ -28,11 +26,6 @@ public final class ScriptedSetupAssistant implements SetupAssistant {
 
     private Result<FileNameSuggestion> fileName = cast();
     private Result<BriefSuggestion> brief = cast();
-    private Result<Narrator> recheck = cast();
-    private Result<NarratorHint> detection = Result.ok(new NarratorHint(NarratorHint.Person.THIRD, 0, List.of(), 0));
-    private final List<String> detected = new ArrayList<>();
-    private final List<String> rechecked = new ArrayList<>();
-    private final List<Boolean> recheckedOnFxThread = new ArrayList<>();
     private final List<String> asked = new ArrayList<>();
     private final List<@Nullable Integer> detectedContexts = new ArrayList<>();
     private final List<JobEvent> announced = new CopyOnWriteArrayList<>();
@@ -61,22 +54,6 @@ public final class ScriptedSetupAssistant implements SetupAssistant {
         return this;
     }
 
-    /** Sets what the narrator re-check answers; unscripted, it fails, which the window must survive. */
-    public ScriptedSetupAssistant answersDetection(final Result<NarratorHint> answer) {
-        this.detection = answer;
-        return this;
-    }
-
-    /** {@return the projects whose narrator was detected again, in order} */
-    public List<String> detected() {
-        return List.copyOf(detected);
-    }
-
-    public ScriptedSetupAssistant answersRecheck(final Result<Narrator> answer) {
-        this.recheck = answer;
-        return this;
-    }
-
     /** From now on announces these events to the progress receiver of each brief suggestion, before it answers. */
     public ScriptedSetupAssistant announces(final List<? extends JobEvent> events) {
         announced.clear();
@@ -95,16 +72,6 @@ public final class ScriptedSetupAssistant implements SetupAssistant {
         if (held != null) {
             held.countDown();
         }
-    }
-
-    /** The project ids whose narrator was re-checked, in order. */
-    public List<String> rechecked() {
-        return List.copyOf(rechecked);
-    }
-
-    /** For each re-check, in order, whether it ran on the FX thread, which a whole-book scan must not. */
-    public List<Boolean> recheckedOnFxThread() {
-        return List.copyOf(recheckedOnFxThread);
     }
 
     /** The project ids a suggestion was asked for, in order. */
@@ -129,17 +96,10 @@ public final class ScriptedSetupAssistant implements SetupAssistant {
         return suggestBrief(projectId, model);
     }
 
-    @Override
-    public Result<NarratorHint> detectNarrator(final String projectId) {
-        detected.add(projectId);
-        return detection;
-    }
-
+    // Only the run's Prepare stage re-checks the narrator; the window never asks, so an unscripted error is enough.
     @Override
     public Result<Narrator> recheckNarrator(final String projectId) {
-        recheckedOnFxThread.add(Platform.isFxApplicationThread());
-        rechecked.add(projectId);
-        return recheck;
+        return cast();
     }
 
     @Override

@@ -72,7 +72,7 @@ class EpubWriterAuxiliaryTest {
                 .writeTo(epub);
         final OpenEpubRegistry registry = new OpenEpubRegistry();
         final Document document = new EpubReader(registry).read(epub);
-        return new EpubWriter(registry).write(edit.apply(document), tempDir.resolve("out.epub"), "uk");
+        return new EpubWriter(registry).write(edit.apply(document), tempDir.resolve("out.epub"), null, "uk");
     }
 
     private static Document withAuxiliaryTarget(Document document, String segmentId, String target) {

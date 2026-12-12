@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
  * A stage suite's measurement of one model: the share of cases that ended as stated and the wasted work (failed and
  * repeated calls, refused answers) beside it, in the same {@code build/reports/promptEval} files the other suites write.
  *
- * @param suite the suite name, {@code prescan}, {@code terms}, {@code setup}, {@code consistency} or {@code retry}
+ * @param suite the suite name, {@code prescan}, {@code terms}, {@code setup} or {@code retry}
  * @param model the model measured
  * @param rows one row per case and stage
  * @param setupScore the setup suite's per-field score, or null for every other suite

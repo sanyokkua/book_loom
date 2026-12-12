@@ -66,13 +66,13 @@ class ProgressStepDetailTest {
     @CsvSource({
         "WAITING, DRAFT, , PROGRESS_NOTHING",
         "ANSWERED, DRAFT, '{\"1\":\"\"}', PROGRESS_REPLY_IN_DETAILED",
-        "ANSWERED, PROOFREAD, '{\"unchanged\":true}', PROGRESS_PROOFREAD_UNCHANGED",
+        "ANSWERED, PROOFREAD, '{\"edits\":[]}', PROGRESS_PROOFREAD_UNCHANGED",
         "ANSWERED, DRAFT, '', LIVE_CALL_REPLY_NONE",
         "FAILED, PROOFREAD, , LIVE_CALL_REPLY_NONE",
         "CANCELLED, DRAFT, , LIVE_CALL_REPLY_NONE",
     })
     void nothingSaid_callStateKindAndReply_namesWhatTheEmptyAnswerMeans(
             final CallState state, final CallKind kind, final String reply, final MessageKey expected) {
-        assertThat(ProgressStepDetail.nothingSaid(state, kind, reply)).isEqualTo(expected);
+        assertThat(CallHeadings.nothingSaid(state, kind, reply)).isEqualTo(expected);
     }
 }

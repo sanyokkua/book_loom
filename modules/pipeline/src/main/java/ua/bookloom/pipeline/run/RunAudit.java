@@ -8,7 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.SuspiciousSegment;
 import ua.bookloom.pipeline.audit.AuditRecorder;
-import ua.bookloom.pipeline.checks.WordValidator;
 
 /**
  * Runs the final audit once, as a run's Translate stage ends and before the Proofread stage builds its mark list, which
@@ -23,16 +22,14 @@ public final class RunAudit {
      * Audits the project's accepted segments and stores what the audit finds.
      *
      * @param stores the non-null stores the run decided into
-     * @param words the non-null word validator the run used
      * @param projectId the non-null project id
      */
-    public static void run(final RunStores stores, final WordValidator words, final String projectId) {
+    public static void run(final RunStores stores, final String projectId) {
         Objects.requireNonNull(stores, "stores");
-        Objects.requireNonNull(words, "words");
         Objects.requireNonNull(projectId, "projectId");
         log.debug("Final audit as the Translate stage ends project={}", projectId);
         try {
-            audit(stores, words, projectId);
+            audit(stores, projectId);
         } catch (VirtualMachineError fatal) {
             throw fatal;
         } catch (Exception thrown) {
@@ -44,9 +41,9 @@ public final class RunAudit {
         }
     }
 
-    private static void audit(final RunStores stores, final WordValidator words, final String projectId) {
+    private static void audit(final RunStores stores, final String projectId) {
         final Result<List<SuspiciousSegment>> audited = new AuditRecorder(
-                        stores.projects(), stores.segments(), stores.glossary(), stores.openProjects(), words)
+                        stores.projects(), stores.segments(), stores.glossary(), stores.openProjects())
                 .run(projectId);
         if (audited.isErr()) {
             log.warn(

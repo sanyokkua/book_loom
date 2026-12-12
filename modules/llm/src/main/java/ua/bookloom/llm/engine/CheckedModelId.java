@@ -34,8 +34,6 @@ public record CheckedModelId(
         NOT_CHECKED,
         /** The server's list holds the id. */
         LISTED,
-        /** The server's list does not hold the id; no chat request may be sent. */
-        NOT_LISTED,
         /** The list could not be read, so the id could not be checked; the call goes on and the server decides. */
         UNREADABLE
     }

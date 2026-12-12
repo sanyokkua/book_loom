@@ -25,7 +25,8 @@ class ProjectTest {
                 NameOrigin.USER,
                 "Book",
                 CREATED,
-                OPENED);
+                OPENED,
+                PrepareState.none());
     }
 
     @Test

@@ -19,6 +19,7 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.llm.ChatModel;
+import ua.bookloom.api.llm.ModelWindow;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.pipeline.CallItem;
 import ua.bookloom.api.pipeline.CallKind;
@@ -29,14 +30,17 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.TermType;
+import ua.bookloom.pipeline.TestReplies;
 import ua.bookloom.pipeline.WireMockProvider;
+import ua.bookloom.pipeline.context.CallInputs;
 import ua.bookloom.pipeline.context.ContextBuilder;
 import ua.bookloom.pipeline.context.TranslatePlanner;
+import ua.bookloom.pipeline.context.Window;
 
 /**
  * The proofread call at the HTTP seam, both dialects (design D15 "Call", "Reply"): one window per call with its
- * read-only neighbours, the drafts' system part, the target's instruction, and a reply read as unchanged or as the
- * changed focus items only. Invented ru→uk and en→ja lines.
+ * read-only neighbours, the drafts' system part, the target's instruction, and a reply read as a list of edits, a
+ * focus item's edits alone kept (design D11). Invented ru→uk and en→ja lines.
  */
 class ProofreadCallWireMockTest {
 
@@ -48,13 +52,13 @@ class ProofreadCallWireMockTest {
     private static final String BEFORE_TARGET = "Тарн мовчав біля дверей.";
     private static final String FOCUS_TARGET = "Мирена кивнула й промовила, що ключ має Тарн.";
     private static final String AFTER_TARGET = "Івар сказав, що повернеться.";
-    private static final String UNCHANGED = "{\"unchanged\":true}";
+    private static final String NO_EDITS = "{\"edits\":[]}";
 
     @ParameterizedTest
     @EnumSource(ProviderKind.class)
     void proofread_oneMark_oneCallWithNeighbours(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> UNCHANGED);
+            provider.stubResponder(body -> NO_EDITS);
 
             read(provider, ProofreadFixtures.brief("ru", "uk"));
 
@@ -73,12 +77,12 @@ class ProofreadCallWireMockTest {
     @EnumSource(ProviderKind.class)
     void proofread_request_lowTemperatureProofreadSchemaNoThinking(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> UNCHANGED);
+            provider.stubResponder(body -> NO_EDITS);
 
             read(provider, ProofreadFixtures.brief("ru", "uk"));
 
             final String body = provider.chatBodies().getFirst();
-            assertThat(body).contains("\"title\":\"proofread\"", "\"temperature\":0.1");
+            assertThat(body).contains("\"title\":\"proofread\"", "\"temperature\":0.1", "\"required\":[\"edits\"]");
             assertThat(json(body).path("think").asBoolean(false)).isFalse();
         }
     }
@@ -87,19 +91,23 @@ class ProofreadCallWireMockTest {
     @EnumSource(ProviderKind.class)
     void proofread_ruUk_systemEqualsDraftAndUkInstruction(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> UNCHANGED);
+            provider.stubResponder(body -> NO_EDITS);
             final BookBrief brief = ProofreadFixtures.brief("ru", "uk");
 
             final TranslatePlanner planner = read(provider, brief).planner();
 
             final String draftSystem = Objects.requireNonNull(new ContextBuilder(ProofreadFixtures.TEMPLATES)
-                            .plan(
+                            .planFitted(
                                     CallKind.DRAFT,
-                                    TranslatePlanner.focusOf(FOCUS, "Мирена кивнула."),
-                                    ProofreadFixtures.map(List.of(), brief),
+                                    Window.of(TranslatePlanner.focusOf(FOCUS, "Мирена кивнула.")),
+                                    ProofreadFixtures.map(List.of()),
                                     planner.frame(),
-                                    planner.profile())
+                                    planner.profile(),
+                                    CallInputs.of(
+                                            List.of(),
+                                            ModelWindow.of(planner.profile().context(), null)))
                             .data())
+                    .plan()
                     .systemText();
             final JsonNode messages = json(provider.chatBodies().getFirst()).path("messages");
             assertThat(messages.path(0).path("content").asText()).isEqualTo(draftSystem);
@@ -112,7 +120,7 @@ class ProofreadCallWireMockTest {
     @EnumSource(ProviderKind.class)
     void proofread_enJa_englishDefault(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> UNCHANGED);
+            provider.stubResponder(body -> NO_EDITS);
 
             read(provider, ProofreadFixtures.brief("en", "ja"));
 
@@ -123,41 +131,70 @@ class ProofreadCallWireMockTest {
 
     @ParameterizedTest
     @EnumSource(ProviderKind.class)
-    void reply_unchanged_noChange(final ProviderKind kind) {
+    void read_emptyEdits_changesNothing(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> UNCHANGED);
+            provider.stubResponder(body -> NO_EDITS);
 
             final ProofreadCall.Answer answer = answer(provider);
 
             assertThat(answer.readable()).isTrue();
             assertThat(answer.readIds()).containsExactly(FOCUS);
-            assertThat(answer.changes()).isEmpty();
-        }
-    }
-
-    // A neighbour's item is dropped, and so is an item that only repeats the current text.
-    @ParameterizedTest
-    @EnumSource(ProviderKind.class)
-    void reply_neighbourItemAndEcho_dropped(final ProviderKind kind) {
-        try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> "{\"items\":[{\"id\":\"" + BEFORE + "\",\"target\":\"Інше.\"},"
-                    + "{\"id\":\"" + FOCUS + "\",\"target\":\"" + FOCUS_TARGET + "\"}]}");
-
-            final ProofreadCall.Answer answer = answer(provider);
-
-            assertThat(answer.changes()).isEmpty();
+            assertThat(answer.edits()).isEmpty();
         }
     }
 
     @ParameterizedTest
     @EnumSource(ProviderKind.class)
-    void reply_changedFocusItem_readAsTheChange(final ProviderKind kind) {
+    void read_editForNeighbour_isDropped(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> "{\"items\":[{\"id\":\"" + FOCUS + "\",\"target\":\"Мирена кивнула.\"}]}");
+            provider.stubResponder(body -> TestReplies.proofreadEdits(BEFORE, "мовчав", "стояв"));
 
             final ProofreadCall.Answer answer = answer(provider);
 
-            assertThat(answer.changes()).containsExactly(Map.entry(FOCUS, "Мирена кивнула."));
+            assertThat(answer.readable()).isTrue();
+            assertThat(answer.edits()).isEmpty();
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(ProviderKind.class)
+    void read_replyIsProse_isUnreadable(final ProviderKind kind) {
+        try (WireMockProvider provider = new WireMockProvider(kind)) {
+            provider.stubResponder(body -> "Усе гаразд, змін не треба.");
+
+            final ProofreadCall.Answer answer = answer(provider);
+
+            assertThat(answer.readable()).isFalse();
+            assertThat(answer.edits()).isEmpty();
+        }
+    }
+
+    // The old whole-window answer is no edit list: the window changes nothing.
+    @ParameterizedTest
+    @EnumSource(ProviderKind.class)
+    void read_noEditList_isUnreadable(final ProviderKind kind) {
+        try (WireMockProvider provider = new WireMockProvider(kind)) {
+            provider.stubResponder(body -> "{\"unchanged\":true}");
+
+            final ProofreadCall.Answer answer = answer(provider);
+
+            assertThat(answer.readable()).isFalse();
+            assertThat(answer.edits()).isEmpty();
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(ProviderKind.class)
+    void read_twoFocusEdits_keptInReplyOrder(final ProviderKind kind) {
+        try (WireMockProvider provider = new WireMockProvider(kind)) {
+            provider.stubResponder(
+                    body -> TestReplies.proofreadEdits(FOCUS, "промовила", "сказала", "має Тарн", "у Тарна"));
+
+            final ProofreadCall.Answer answer = answer(provider);
+
+            assertThat(answer.edits())
+                    .containsExactly(Map.entry(
+                            FOCUS, List.of(Map.entry("промовила", "сказала"), Map.entry("має Тарн", "у Тарна"))));
         }
     }
 
@@ -166,7 +203,7 @@ class ProofreadCallWireMockTest {
     @EnumSource(ProviderKind.class)
     void proofread_call_announcedAsShownCall(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> UNCHANGED);
+            provider.stubResponder(body -> NO_EDITS);
             final List<JobEvent> events = new ArrayList<>();
 
             read(provider, ProofreadFixtures.brief("ru", "uk"), events::add);
@@ -192,7 +229,7 @@ class ProofreadCallWireMockTest {
     @EnumSource(ProviderKind.class)
     void proofread_changedReply_itemsShownOnTheCall(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> "{\"items\":[{\"id\":\"" + FOCUS + "\",\"target\":\"Мирена кивнула.\"}]}");
+            provider.stubResponder(body -> TestReplies.proofreadEdits(FOCUS, "промовила", "сказала"));
             final List<JobEvent> events = new ArrayList<>();
 
             read(provider, ProofreadFixtures.brief("ru", "uk"), events::add);
@@ -203,7 +240,7 @@ class ProofreadCallWireMockTest {
                     .last()
                     .satisfies(snapshot -> assertThat(snapshot.items())
                             .extracting(CallItem::segmentId, CallItem::target)
-                            .containsExactly(tuple(FOCUS, "Мирена кивнула.")));
+                            .containsExactly(tuple(FOCUS, "промовила → сказала")));
         }
     }
 
@@ -216,7 +253,7 @@ class ProofreadCallWireMockTest {
     @EnumSource(ProviderKind.class)
     void proofread_genderOnlySuggested_promptCarriesNoGenderForTheCharacter(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> UNCHANGED);
+            provider.stubResponder(body -> NO_EDITS);
 
             read(provider, ProofreadFixtures.brief("ru", "uk"), List.of(ivar().withSuggestedGender(Gender.FEMALE)));
 
@@ -231,7 +268,7 @@ class ProofreadCallWireMockTest {
     @EnumSource(ProviderKind.class)
     void proofread_genderVerified_promptCarriesTheFact(final ProviderKind kind) {
         try (WireMockProvider provider = new WireMockProvider(kind)) {
-            provider.stubResponder(body -> UNCHANGED);
+            provider.stubResponder(body -> NO_EDITS);
 
             read(provider, ProofreadFixtures.brief("ru", "uk"), List.of(ivar().withInferredGender(Gender.FEMALE)));
 
@@ -288,7 +325,7 @@ class ProofreadCallWireMockTest {
                 .getFirst();
         final Result<ProofreadCall.Answer> answer = new ProofreadCall(
                         planner, ProofreadFixtures.calls(model, events), MAPPER)
-                .read(window, texts(document), ProofreadFixtures.map(entries, brief));
+                .read(window, texts(document), ProofreadFixtures.map(entries));
         assertThat(answer.isOk()).as("proofread call: %s", answer.error()).isTrue();
         return new Called(planner, Objects.requireNonNull(answer.data()));
     }

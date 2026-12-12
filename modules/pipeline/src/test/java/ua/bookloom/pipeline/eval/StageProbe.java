@@ -1,6 +1,7 @@
 package ua.bookloom.pipeline.eval;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -14,6 +15,7 @@ import ua.bookloom.api.llm.CallAttemptListener;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
+import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.llm.TokenUsage;
 import ua.bookloom.api.pipeline.CallKind;
@@ -38,17 +40,23 @@ final class StageProbe implements ChatModel {
      * @param failed whether the call ended in an error
      * @param reply the reply's text; empty when the call failed
      * @param usage the figures the provider reported, or null when it reported none
+     * @param elapsed the wall-clock time the call took
+     * @param finish why the model stopped; {@link FinishReason#OTHER} when the call failed
      */
     record Call(
             ChatRequest request,
             boolean failed,
             String reply,
-            @Nullable TokenUsage usage) {
+            @Nullable TokenUsage usage,
+            Duration elapsed,
+            FinishReason finish) {
 
         /** Rejects a missing part. */
         Call {
             Objects.requireNonNull(request, "request");
             Objects.requireNonNull(reply, "reply");
+            Objects.requireNonNull(elapsed, "elapsed");
+            Objects.requireNonNull(finish, "finish");
         }
     }
 
@@ -125,18 +133,30 @@ final class StageProbe implements ChatModel {
 
     @Override
     public Result<ChatResponse> chat(final ChatRequest request) {
-        return seen(request, model.chat(request));
+        final long start = System.nanoTime();
+        final Result<ChatResponse> result = model.chat(request);
+        return seen(request, result, start);
     }
 
     @Override
     public Result<ChatResponse> chat(final ChatRequest request, final CallAttemptListener attempts) {
-        return seen(request, model.chat(request, attempts));
+        final long start = System.nanoTime();
+        final Result<ChatResponse> result = model.chat(request, attempts);
+        return seen(request, result, start);
     }
 
-    private Result<ChatResponse> seen(final ChatRequest request, final Result<ChatResponse> result) {
+    private Result<ChatResponse> seen(
+            final ChatRequest request, final Result<ChatResponse> result, final long startNanos) {
+        final Duration elapsed = Duration.ofNanos(System.nanoTime() - startNanos);
         final ChatResponse response = result.data();
         final String reply = response == null ? "" : response.content();
-        calls.add(new Call(request, result.isErr(), reply, response == null ? null : response.usage()));
+        calls.add(new Call(
+                request,
+                result.isErr(),
+                reply,
+                response == null ? null : response.usage(),
+                elapsed,
+                response == null ? FinishReason.OTHER : response.finishReason()));
         return result;
     }
 }

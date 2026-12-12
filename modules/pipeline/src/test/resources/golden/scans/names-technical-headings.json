@@ -7,8 +7,6 @@
     "aliases" : [ ]
   } ],
   "nameScanFirstHalf" : [ ],
-  "keyTerms" : [ ],
-  "frequentWords" : [ ],
   "windows" : {
     "Iolanthe" : {
       "count" : 12,
@@ -39,10 +37,6 @@
       "examples" : [ "Iolanthe unpacked the amplifier on the workbench.", "Iolanthe checked the fuse and the mains lead before she touched anything else." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Iolanthe",
-    "mentions" : 12
-  } ],
   "pronouns" : {
     "Iolanthe" : {
       "female" : [ "she", "she", "she" ],

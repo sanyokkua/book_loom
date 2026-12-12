@@ -93,7 +93,7 @@ public final class CallHistory {
                 false,
                 MessageKey.ACTIVITY_TRANSLATION,
                 now,
-                new Activity.Progress(null, null, List.of(), null, calls, steps),
+                new Activity.Progress(null, List.of(), calls, steps),
                 false,
                 false);
     }

@@ -7,12 +7,11 @@ import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.EntryChanges;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.ui.i18n.GlossaryLabels;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 
-/** Words a change of a glossary entry or a recurring term the way the results dialog lists it, numbering the rows from zero. */
+/** Words a change of a glossary entry the way the results dialog lists it, numbering the rows from zero. */
 final class ChangeRows {
 
     /** What stands for "no row" on the side of an added or removed row. */
@@ -99,35 +98,6 @@ final class ChangeRows {
                 GlossaryLabels.state(messages, entry.targetState()));
     }
 
-    ChangeRow addedTerm(final LexiconEntry entry, final ChangeOrigin origin) {
-        return row(ChangeSection.TERMS, ChangeKind.ADDED, entry.term(), DASH, describe(entry), null, origin)
-                .withEditable(editable(entry));
-    }
-
-    ChangeRow removedTerm(final EntryChanges.Removal<LexiconEntry> removal) {
-        final LexiconEntry entry = removal.entry();
-        return row(
-                ChangeSection.TERMS,
-                ChangeKind.REMOVED,
-                entry.term(),
-                describe(entry),
-                DASH,
-                removal.reason(),
-                ChangeOrigin.MODEL);
-    }
-
-    ChangeRow changedTerm(final EntryChanges.Change<LexiconEntry> change) {
-        return row(
-                        ChangeSection.TERMS,
-                        ChangeKind.CHANGED,
-                        change.after().term(),
-                        describe(change.before()),
-                        describe(change.after()),
-                        change.reason(),
-                        ChangeOrigin.MODEL)
-                .withEditable(editable(change.after()));
-    }
-
     private ChangeRow row(
             final ChangeSection section,
             final ChangeKind kind,
@@ -141,10 +111,6 @@ final class ChangeRows {
 
     private EditableTarget editable(final GlossaryEntry entry) {
         return new EditableTarget(entry.id(), Objects.requireNonNullElse(entry.target(), ""), details(entry));
-    }
-
-    private static EditableTarget editable(final LexiconEntry entry) {
-        return new EditableTarget(entry.term(), entry.established().orElse(""), "");
     }
 
     private String describe(final GlossaryEntry entry) {
@@ -164,9 +130,5 @@ final class ChangeRows {
                     entry.isGenderSuggested() ? messages.get(MessageKey.NAMES_STYLE_GENDER_SUGGESTED, gender) : gender);
         }
         return String.join(SEPARATOR, parts);
-    }
-
-    private static String describe(final LexiconEntry entry) {
-        return entry.established().orElse(DASH);
     }
 }

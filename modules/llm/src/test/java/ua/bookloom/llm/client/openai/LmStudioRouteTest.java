@@ -224,6 +224,19 @@ class LmStudioRouteTest {
                         + " Check the model id.");
     }
 
+    // A gateway that routes a request across regions names the model with its route in front ("global.", "us."):
+    // the same model, so the reply is kept rather than refused or warned about on every call.
+    @Test
+    void chat_replyNamesTheModelWithARoutePrefix_keepsTheReply() {
+        stubList(MODEL_ID);
+        server.stubFor(post(urlEqualTo(NATIVE_CHAT)).willReturn(okJson(reply("global." + MODEL_ID, ""))));
+
+        final Result<ChatResponse> result =
+                client(ServerEngine.LM_STUDIO).chat(MODEL_ID, request()).result();
+
+        assertThat(result.isOk()).isTrue();
+    }
+
     @Test
     void chat_genericReplyNamesAnotherModel_keepsTheReply() {
         server.stubFor(post(urlEqualTo(OPENAI_CHAT)).willReturn(okJson(reply("other/model", ""))));

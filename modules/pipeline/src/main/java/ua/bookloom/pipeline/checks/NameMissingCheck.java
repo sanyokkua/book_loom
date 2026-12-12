@@ -20,7 +20,7 @@ import ua.bookloom.pipeline.prompt.LanguageRules;
  * cannot see for an unlocked name, since only a locked one travels as a token. {@link NameLossCheck} turns it into a
  * soft finding the one repair mends. Conservative on purpose: only a person
  * or place entry with a non-empty target counts, the source form must stand as a whole word, and the target is held to
- * the same stem match the lexicon uses for an inflected rendering, so a declined name is not a loss.
+ * the stem match of {@link TermMatch} for an inflected rendering, so a declined name is not a loss.
  */
 @Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")

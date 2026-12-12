@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.inject.Guice;
+import com.google.inject.Injector;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -18,18 +19,18 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.document.Segment;
+import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.document.UnitRole;
 import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.api.project.Severity;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.document.DocumentModule;
-import ua.bookloom.pipeline.DraftRequests;
+import ua.bookloom.pipeline.ScriptedCalls;
 import ua.bookloom.pipeline.SegmentTranslator;
 import ua.bookloom.pipeline.TestPlanners;
 import ua.bookloom.pipeline.batch.BatchItem;
@@ -52,8 +53,11 @@ import ua.bookloom.pipeline.memory.ProtectedMask;
  */
 class TranslatePromptGoldenTest {
 
-    private static final DocumentPort DOCUMENTS =
-            Guice.createInjector(new DocumentModule()).getInstance(DocumentPort.class);
+    private static final Injector DOCUMENT_MODULE = Guice.createInjector(new DocumentModule());
+    private static final DocumentPort DOCUMENTS = DOCUMENT_MODULE.getInstance(DocumentPort.class);
+    private static final SentenceSplitter SPLITTER = DOCUMENT_MODULE.getInstance(SentenceSplitter.class);
+    // A budget no segment reaches, so each draft is sent whole.
+    private static final int WHOLE = Integer.MAX_VALUE;
     private static final AcceptedTargets NONE = segmentId -> Result.ok(Optional.empty());
     private static final String MASKED = "He opened the ⟦g0⟧old⟦g1⟧ door.";
     private static final String RESIDUE_DRAFT = "Унизу сказали, что ключ залишить ⟦g0⟧Івар⟦g1⟧, коли повернеться.";
@@ -92,35 +96,44 @@ class TranslatePromptGoldenTest {
                     Map.of());
             final Window window =
                     Objects.requireNonNull(planner.window(focus, accepted).data(), "window");
-            return new TranslateContext(window, map, List.of(), Map.of(), List.of());
+            return new TranslateContext(window, map, List.of(), Map.of());
         }
 
-        DraftRequests requests() {
+        // The run's own draft step, its calls answered by the scripted seam.
+        SegmentTranslator translator(final ScriptedCalls seam) {
             return new SegmentTranslator(
-                            GateFunction.of(DOCUMENTS, BookFormat.EPUB),
-                            (kind, segmentId, request) -> {
-                                throw new AssertionError("the golden test sends no call");
-                            },
-                            BookFormat.EPUB,
-                            planner,
-                            new ObjectMapper())
-                    .requests();
+                    GateFunction.of(DOCUMENTS, BookFormat.EPUB), seam, BookFormat.EPUB, planner, new ObjectMapper());
+        }
+
+        /** The requests the run's draft of the segment sends, its first calls answered with {@code replies}. */
+        List<ChatRequest> drafted(
+                final Segment segment,
+                final TranslateContext context,
+                final ProtectedMask mask,
+                final String... replies) {
+            final ScriptedCalls seam = ScriptedCalls.answering(replies);
+            translator(seam).translateSplit(segment, context, mask, SPLITTER, WHOLE, false);
+            return seam.requests();
+        }
+
+        ChatRequest repaired(
+                final Segment segment,
+                final TranslateContext context,
+                final ProtectedMask mask,
+                final String previous,
+                final List<QaFinding> defects) {
+            final ScriptedCalls seam = ScriptedCalls.answering();
+            translator(seam).repairCall(segment, context, mask).send(previous, defects, seam);
+            return seam.requests().getFirst();
         }
     }
 
-    private static Book book(
-            final BookBrief brief,
-            final Document document,
-            final List<GlossaryEntry> entries,
-            final List<LexiconEntry> terms) {
-        return new Book(
-                TestPlanners.planner(brief, document, ModelProfile.defaults()),
-                document,
-                BookMap.of(entries, terms, brief, document.units()));
+    private static Book book(final BookBrief brief, final Document document, final List<GlossaryEntry> entries) {
+        return new Book(TestPlanners.planner(brief, document, ModelProfile.defaults()), document, new BookMap(entries));
     }
 
     private static Book single() {
-        return book(brief("en", "uk"), IndexTestBooks.oneUnit(MASKED), List.of(), List.of());
+        return book(brief("en", "uk"), IndexTestBooks.oneUnit(MASKED), List.of());
     }
 
     @Test
@@ -135,8 +148,7 @@ class TranslatePromptGoldenTest {
                         "She smiled at him.",
                         "The master nodded.",
                         "Night fell."),
-                List.of(character("Hale", "Гейл", Gender.MALE)),
-                List.of(new LexiconEntry("p1", "master", List.of(), "господар", null, null)));
+                List.of(character("Hale", "Гейл", Gender.MALE)));
         final Map<String, String> kept = Map.of("body:0", "Гейл жив біля моря.", "body:1", "Щоранку він лагодив сіті.");
         final List<String> ids = List.of("body:2", "body:3", "body:4", "body:5");
         final TranslateContext context = book.context(ids, id -> Result.ok(Optional.ofNullable(kept.get(id))));
@@ -158,8 +170,9 @@ class TranslatePromptGoldenTest {
         final Book book = single();
         final Segment segment = book.segment("body:0");
 
-        final ChatRequest request = book.requests()
-                .draft(segment, book.context(List.of("body:0"), NONE), ProtectedMask.none(segment.masked()));
+        final ChatRequest request = book.drafted(
+                        segment, book.context(List.of("body:0"), NONE), ProtectedMask.none(segment.masked()))
+                .getFirst();
 
         assertGolden(request, "translate-single");
     }
@@ -171,17 +184,17 @@ class TranslatePromptGoldenTest {
         final TranslateContext context = book.context(List.of("body:0"), NONE);
         final ProtectedMask mask = ProtectedMask.none(segment.masked());
 
-        final ChatRequest reask =
-                book.requests().formatReask(segment, context, mask, "Here is the translation: Привіт");
+        // The first draft's reply is prose, so the run's next call is its format re-ask.
+        final List<ChatRequest> sent = book.drafted(segment, context, mask, "Here is the translation: Привіт");
+        final ChatRequest reask = sent.get(1);
 
         assertThat(reask.messages().getFirst())
-                .isEqualTo(
-                        book.requests().draft(segment, context, mask).messages().getFirst());
+                .isEqualTo(sent.getFirst().messages().getFirst());
         assertThat(golden("format-reask.user.txt"))
                 .isEqualTo(reask.messages().getLast().content());
     }
 
-    // Both units are short, so they make one chapter and the card names the two paragraphs before the window.
+    // Both units are short, so they make one chapter and the request holds no recently-present card.
     private static Book ivarBook() {
         return book(
                 brief("ru", "uk"),
@@ -193,8 +206,7 @@ class TranslatePromptGoldenTest {
                                 FILLER,
                                 "Ивар ушёл рано.",
                                 "Внизу сказали, что ключ оставит ⟦g0⟧Ивар⟦g1⟧, когда вернётся.")),
-                List.of(character("Ивар", "Івар", Gender.MALE)),
-                List.of());
+                List.of(character("Ивар", "Івар", Gender.MALE)));
     }
 
     @Test
@@ -206,7 +218,7 @@ class TranslatePromptGoldenTest {
         final QaFinding residue = new QaFinding(
                 "function-word-residue", Severity.MEDIUM, "the Russian word «что» is left in the target", "checks");
 
-        final ChatRequest repair = book.requests().repair(segment, context, mask, RESIDUE_DRAFT, List.of(residue));
+        final ChatRequest repair = book.repaired(segment, context, mask, RESIDUE_DRAFT, List.of(residue));
 
         final String user = repair.messages().getLast().content();
         assertThat(user)
@@ -216,13 +228,15 @@ class TranslatePromptGoldenTest {
                         "Translate the item again and fix every defect listed; keep what the previous attempt got right")
                 .contains("Ивар → Івар (character, male)");
         assertThat(repair.messages().getFirst())
-                .isEqualTo(
-                        book.requests().draft(segment, context, mask).messages().getFirst());
+                .isEqualTo(book.drafted(segment, context, mask)
+                        .getFirst()
+                        .messages()
+                        .getFirst());
         assertThat(golden("repair.user.txt")).isEqualTo(user);
     }
 
     @Test
-    void render_midChapterDraft_block8HoldsTheCard() {
+    void render_midChapterDraft_holdsNoCard() {
         final String[] chapterTwo = IntStream.range(0, 20)
                 .mapToObj(index -> switch (index) {
                     case 6 -> "Глафира вошла в комнату.";
@@ -236,17 +250,15 @@ class TranslatePromptGoldenTest {
                 IndexTestBooks.document(
                         IndexTestBooks.unit("ch1", UnitRole.BODY, chapterOfFillers()),
                         IndexTestBooks.unit("ch2", UnitRole.BODY, chapterTwo)),
-                List.of(character("Глафира", "Глафіра", Gender.FEMALE)),
-                List.of());
+                List.of(character("Глафира", "Глафіра", Gender.FEMALE)));
         final Segment segment = book.segment("ch2:14");
 
-        final ChatRequest request = book.requests()
-                .draft(segment, book.context(List.of("ch2:14"), NONE), ProtectedMask.none(segment.masked()));
+        final ChatRequest request = book.drafted(
+                        segment, book.context(List.of("ch2:14"), NONE), ProtectedMask.none(segment.masked()))
+                .getFirst();
 
         final String user = request.messages().getLast().content();
-        assertThat(user)
-                .contains("Scene so far: Chapter 2, after paragraph 12. Recently present, not in this passage:"
-                        + " Глафира → Глафіра (female).");
+        assertThat(user).doesNotContain("Recently present", "Scene so far");
         assertThat(golden("translate-midchapter.user.txt")).isEqualTo(user);
     }
 

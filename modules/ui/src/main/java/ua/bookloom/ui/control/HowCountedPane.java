@@ -36,6 +36,7 @@ public final class HowCountedPane extends TitledPane {
         kindLines.setId(Objects.requireNonNull(id, "id") + "-kinds");
         setContent(new VBox(how, kindLines));
         setId(id);
+        getStyleClass().add("import-fold");
         setExpanded(false);
     }
 
@@ -80,7 +81,6 @@ public final class HowCountedPane extends TitledPane {
             case REPAIR -> MessageKey.PROGRESS_KIND_REPAIR;
             case RE_ASK -> MessageKey.PROGRESS_KIND_RE_ASK;
             case RESEND -> MessageKey.PROGRESS_KIND_RESEND;
-            case SUMMARY -> MessageKey.PROGRESS_KIND_SUMMARY;
             case PROOFREAD -> MessageKey.PROGRESS_KIND_PROOFREAD;
             case STAGE -> MessageKey.PROGRESS_KIND_STAGE;
             case REQUEST -> MessageKey.PROGRESS_KIND_REQUEST;

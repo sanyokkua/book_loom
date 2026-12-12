@@ -24,12 +24,10 @@ import ua.bookloom.api.document.SentenceSplitter;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.ReviewMode;
@@ -41,7 +39,6 @@ import ua.bookloom.pipeline.SegmentTranslator;
 import ua.bookloom.pipeline.batch.BatchDrafter;
 import ua.bookloom.pipeline.batch.BatchPromptBuilder;
 import ua.bookloom.pipeline.batch.BatchReplyParser;
-import ua.bookloom.pipeline.checks.WordValidator;
 import ua.bookloom.pipeline.chunk.Chunk;
 import ua.bookloom.pipeline.context.BookRules;
 import ua.bookloom.pipeline.context.ContextBuilder;
@@ -66,8 +63,8 @@ import ua.bookloom.pipeline.run.RunSettings;
 
 /**
  * Retry and Retry with note: one fair second attempt at a FLAGGED or ACCEPTED segment (design D8). It builds the draft's
- * context the moment it is asked, the way a run builds one: the run frame over the current glossary, recurring terms
- * and brief, stored once per project; the window of the stored targets the person and the run kept before the segment
+ * context the moment it is asked, the way a run builds one: the run frame over the current glossary and brief,
+ * stored once per project; the window of the stored targets the person and the run kept before the segment
  * and the next source; and the map as it stands — never replaying the first draft's snapshot. The draft is a batch of
  * one through the run's own prompts, in the same pieces when the segment is alone above the budget, each carrying the
  * note, and it is decided by the run's draft step, deterministic checks and acceptance rule — the quality loop with
@@ -84,38 +81,14 @@ public final class RetryDraft {
     private final ProjectRepository projects;
     private final SegmentRepository segments;
     private final GlossaryRepository glossary;
-    private final LexiconRepository lexicon;
     private final PromptFrameRepository frames;
     private final RunRepository runs;
-    private final SummaryRepository summaries;
     private final PromptTemplates templates;
     private final ObjectMapper mapper;
     private final QualityLoop qualityLoop;
     private final SentenceSplitter splitter;
     private final Provider<ReviewMode> mode;
     private final Clock clock;
-
-    /**
-     * Drafts one segment again.
-     *
-     * @param projectId the non-null project id
-     * @param segmentId the non-null segment id
-     * @param note the person's instruction shown under {@code [Extra instruction]}, or null for none
-     * @param lowerTemperature whether the draft call asks for the draft's lower temperature
-     * @param model the non-null bound model, called directly since no run is using it
-     * @return the stored record after the retry — ACCEPTED on a pass, FLAGGED with the new findings on a
-     *     failing FLAGGED segment — or, for a failing ACCEPTED segment, its unchanged stored record carrying the new
-     *     findings; {@code busy} while a run of the project is RUNNING; {@code validation} for an unknown id, another
-     *     status, or a project with no open book; or the error a store or a model call answered
-     */
-    public Result<SegmentRecord> retry(
-            final String projectId,
-            final String segmentId,
-            @Nullable final String note,
-            final boolean lowerTemperature,
-            final ChatModel model) {
-        return retry(projectId, segmentId, note, lowerTemperature, model, event -> {});
-    }
 
     /**
      * Drafts one segment again, announcing each model call to {@code progress} as a run does.
@@ -216,13 +189,13 @@ public final class RetryDraft {
             return refuse(ErrorCode.validation, record.segmentId(), "The brief names no language to translate into.");
         }
         final BookIndex index = Objects.requireNonNull(openProjects.index(record.projectId()), "index of an open book");
-        final CallFrame callFrame = CallFrame.forRun(
-                brief, StyleSheet.from(brief), document, CallFrame.scriptOf(index), WordValidator.none());
+        final CallFrame callFrame =
+                CallFrame.forRun(brief, StyleSheet.from(brief), document, CallFrame.scriptOf(index));
         return runFrameOf(record.projectId(), brief, document, index, target.profile())
                 .map(runFrame -> new RetryPlan(record, brief, document, segment.get(), callFrame, runFrame, target));
     }
 
-    // The frame a run would start with now, over today's glossary, recurring terms and brief, stored like a run's; the
+    // The frame a run would start with now, over today's glossary and brief, stored like a run's; the
     // chapters are found by the run's own rule, so the retry's card reads the same chapter as the run's did.
     private Result<RunFrame> runFrameOf(
             final String projectId,
@@ -234,7 +207,7 @@ public final class RetryDraft {
                 Objects.requireNonNull(openProjects.chapters(projectId, brief), "chapters of an open book");
         return new RunFrames(templates, new BookRules(templates.languageRules()))
                 .buildStored(
-                        new RunFrames.FrameStores(glossary, lexicon, frames),
+                        new RunFrames.FrameStores(glossary, frames),
                         projectId,
                         brief,
                         document,
@@ -260,7 +233,6 @@ public final class RetryDraft {
                 plan.runFrame().frameHash());
         return PromptRequests.read(
                         glossary,
-                        lexicon,
                         settings,
                         new Chunk(plan.record().unitId(), List.of(plan.segment()), false),
                         documentGate,
@@ -279,9 +251,7 @@ public final class RetryDraft {
                 plan.runFrame(),
                 plan.target().profile(),
                 () -> window,
-                plan.document().units(),
-                () -> summaries.list(plan.record().projectId()),
-                () -> plan.brief().summariesOn());
+                plan.document().units());
     }
 
     private RunSettings settingsOf(final RetryPlan plan) {

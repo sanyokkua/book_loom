@@ -12,23 +12,27 @@ import ua.bookloom.api.pipeline.SegmentView;
 import ua.bookloom.ui.i18n.MessageKey;
 
 /**
- * Which review actions are offered: a segment is selected, no run is translating and no retry is in flight. Kept apart from {@link ReviewViewModel} so that class stays a readable
- * size. FX thread only.
+ * Which review actions are offered: a segment is selected, no run is translating, no retry is in flight and no other
+ * desk action waits for the desk's answer. Kept apart from {@link ReviewViewModel} so that class stays a readable size.
+ * FX thread only.
  */
 @Slf4j
 final class ReviewAvailability {
 
     private final StateMirror mirror;
+    private final Runnable refresh;
     private final ReadOnlyBooleanWrapper actions = new ReadOnlyBooleanWrapper();
     private final ReadOnlyBooleanWrapper accept = new ReadOnlyBooleanWrapper();
     private final ReadOnlyBooleanWrapper translating = new ReadOnlyBooleanWrapper();
     private final ReadOnlyObjectWrapper<@Nullable MessageKey> lockReason = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyObjectWrapper<@Nullable MessageKey> acceptNote = new ReadOnlyObjectWrapper<>();
+    // An action's answer takes seconds on a real book; a second press meanwhile would act on a segment already decided.
+    private boolean acting;
 
     /** Watches the run's mode and the retry flag, calling {@code refresh} when either changes. */
     ReviewAvailability(final StateMirror mirror, final Runnable refresh) {
         this.mirror = Objects.requireNonNull(mirror, "mirror");
-        Objects.requireNonNull(refresh, "refresh");
+        this.refresh = Objects.requireNonNull(refresh, "refresh");
         mirror.runMode().addListener((observed, was, now) -> refresh.run());
         mirror.review().retryInFlight().addListener((observed, was, now) -> refresh.run());
     }
@@ -62,12 +66,20 @@ final class ReviewAvailability {
         return state == RunState.RUNNING || state == RunState.PAUSING || state == RunState.STOPPING;
     }
 
+    /** Holds the actions while a desk action waits for its answer, and offers them again once it came. */
+    void acting(final boolean waiting) {
+        log.debug("review availability: a desk action waits for its answer {}", waiting);
+        acting = waiting;
+        refresh.run();
+    }
+
     void refresh(final @Nullable SegmentView segment, final boolean dirty) {
-        final boolean offered = segment != null
-                && !isTranslating()
-                && !mirror.review().retryInFlight().get();
+        final boolean locked =
+                isTranslating() || mirror.review().retryInFlight().get();
+        final boolean offered = segment != null && !locked && !acting;
         actions.set(offered);
-        lockReason.set(segment == null || offered ? null : reasonLocked());
+        // A wait for the desk's answer is too short to explain: only a lock is named.
+        lockReason.set(segment != null && locked ? reasonLocked() : null);
         // A segment that kept no translation has nothing to accept: accepting it would count the source as reviewed.
         final boolean decidable = segment != null && isDecidable(segment.status());
         final boolean hasTarget = segment != null && hasTarget(segment);
@@ -75,10 +87,11 @@ final class ReviewAvailability {
         acceptNote.set(offered && decidable && !hasTarget ? noTargetNote(segment) : null);
         translating.set(isTranslating());
         log.debug(
-                "review availability: actions {}, accept {}, translating {}, locked by {}",
+                "review availability: actions {}, accept {}, translating {}, acting {}, locked by {}",
                 offered,
                 accept.get(),
                 translating.get(),
+                acting,
                 lockReason.get());
     }
 

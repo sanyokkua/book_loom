@@ -29,9 +29,9 @@ public final class RequestTimeouts {
      *
      * @param config the provider config a chat call is about to be sent with
      * @param request the call; its kind and expected output choose the timeout
-     * @return a copy whose timeout is {@link CallLimits#HELPER_TIMEOUT} for a prescan, glossary review, summary or other helper call
-     *     (for a call with room reserved for reasoning, the longer of that and 60 ms per expected token), and otherwise
-     *     {@code max(config.requestTimeout(), min(600s, expectedOutputTokens * 500ms))}; {@code config} unchanged when
+     * @return a copy whose timeout is {@link CallLimits#HELPER_TIMEOUT} for a prescan, glossary review or other helper
+     *     call (for a call with room reserved for reasoning, the longer of that and 60 ms per expected token), and
+     *     otherwise {@code max(config.requestTimeout(), min(600s, expectedOutputTokens * 500ms))}; {@code config} unchanged when
      *     the call has neither one of those kinds nor an expected output
      */
     public static ProviderConfig forChat(ProviderConfig config, ChatRequest request) {
@@ -71,13 +71,11 @@ public final class RequestTimeouts {
             case PRESCAN,
                     REVIEW_TERMS,
                     SUGGEST_TARGETS,
-                    CHAPTER_SUMMARY,
                     FILE_NAME,
                     BRIEF_SUGGESTION,
                     BOOK_KNOWLEDGE,
                     BRIEF_SYNTHESIS,
                     TERM_READING,
-                    TERM_CHOICE,
                     NAME_KNOWLEDGE -> CallLimits.HELPER_TIMEOUT;
             case DRAFT, STRUCTURAL_REPAIR, REPAIR, PROOFREAD -> null;
         };

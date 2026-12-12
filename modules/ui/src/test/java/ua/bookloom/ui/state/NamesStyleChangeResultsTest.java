@@ -17,12 +17,10 @@ import ua.bookloom.api.pipeline.EntryChanges;
 import ua.bookloom.api.pipeline.GlossaryReviewReport;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.FxTestBase;
 import ua.bookloom.ui.ScriptedChatModelFactory;
 import ua.bookloom.ui.ScriptedGlossaryService;
-import ua.bookloom.ui.ScriptedLexiconService;
 import ua.bookloom.ui.ScriptedNamesPass;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.i18n.Messages;
@@ -39,7 +37,6 @@ class NamesStyleChangeResultsTest extends FxTestBase {
     private static final GlossaryEntry MID = entry("e3", "Mid", TermType.CHARACTER, Gender.MALE);
 
     private ScriptedGlossaryService glossary;
-    private ScriptedLexiconService lexicon;
     private SettingsViewModel settings;
     private NamesStyleViewModel vm;
     private ActivityTracker tracker;
@@ -53,7 +50,6 @@ class NamesStyleChangeResultsTest extends FxTestBase {
     @BeforeEach
     void setUp() {
         glossary = new ScriptedGlossaryService();
-        lexicon = new ScriptedLexiconService();
         final Injector injector = UiTestInjector.create(Locale.ENGLISH);
         settings = injector.getInstance(SettingsViewModel.class);
         tracker = injector.getInstance(ActivityTracker.class);
@@ -164,7 +160,7 @@ class NamesStyleChangeResultsTest extends FxTestBase {
 
     private NamesStyleViewModel newViewModel(final ExecutorService executor) {
         return onFx(() -> new NamesStyleViewModel(
-                new NamesServices(glossary, lexicon, new ScriptedNamesPass()),
+                new NamesServices(glossary, new ScriptedNamesPass()),
                 new ModelAccess(ScriptedChatModelFactory.ok(), settings),
                 executor,
                 messages,
@@ -277,59 +273,5 @@ class NamesStyleChangeResultsTest extends FxTestBase {
         assertThat(onFx(() -> List.copyOf(results().reverted()))).isEmpty();
         assertThat(onFx(() -> vm.rows())).extracting(GlossaryEntry::id).contains("e3");
         assertThat(onFx(() -> vm.notice().get().text())).isEqualTo("The glossary could not be reached.");
-    }
-
-    // The recurring terms: a model scan adds rows, a review drops them, a suggestion sets a rendering.
-    @Test
-    void scanTerms_modelFinds_listsAddedTermsAndRevertRemovesThem() {
-        lexicon.modelWillFind(LexiconEntry.of(PROJECT, "pentacle"));
-
-        run(() -> vm.recurring().scan());
-
-        assertThat(results().operation()).isEqualTo(ChangeOperation.TERM_SCAN);
-        assertThat(results().rows())
-                .extracting(ChangeRow::kind, ChangeRow::term)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(ChangeKind.ADDED, "pentacle"));
-        assertThat(onFx(() -> vm.marks().terms().isMarked("pentacle"))).isTrue();
-
-        run(() -> results().revert(0));
-
-        assertThat(lexicon.calls()).contains("remove(pentacle)");
-        assertThat(onFx(() -> vm.recurring().rows())).isEmpty();
-    }
-
-    @Test
-    void reviewTerms_modelDrops_listsRemovedTermAndRevertRestoresIt() {
-        lexicon.holds(LexiconEntry.of(PROJECT, "pentacle"), LexiconEntry.of(PROJECT, "table"));
-        run(() -> vm.show(PROJECT));
-        lexicon.reviewWillDrop("table");
-
-        run(() -> vm.recurring().review());
-
-        assertThat(results().operation()).isEqualTo(ChangeOperation.TERM_REVIEW);
-        assertThat(results().rows())
-                .extracting(ChangeRow::kind, ChangeRow::term)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(ChangeKind.REMOVED, "table"));
-
-        run(() -> results().revert(0));
-
-        assertThat(lexicon.calls()).contains("restore(table)");
-        assertThat(onFx(() -> vm.recurring().rows()))
-                .extracting(LexiconEntry::term)
-                .containsExactlyInAnyOrder("pentacle", "table");
-    }
-
-    @Test
-    void suggestRenderings_modelSuggests_listsTheChangeFromNothingToTheRendering() {
-        lexicon.holds(LexiconEntry.of(PROJECT, "master"));
-        run(() -> vm.show(PROJECT));
-        lexicon.willSuggest(LexiconEntry.of(PROJECT, "master").withSuggested("господар"));
-
-        run(() -> vm.recurring().translate());
-
-        assertThat(results().rows())
-                .extracting(ChangeRow::kind, ChangeRow::before, ChangeRow::after)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(ChangeKind.CHANGED, "—", "господар"));
-        assertThat(results().operation()).isEqualTo(ChangeOperation.TERM_TRANSLATE);
     }
 }

@@ -77,18 +77,32 @@ final class RunChips {
         return waiting == null ? RunStateView.clock(Duration.ZERO) : RunStateView.clock(waiting.attemptWaited());
     }
 
-    // A project whose segments are all decided continues with its Proofread stage, at the window it names; a finished
-    // one may have Proofread windows a later fact left.
+    // A project whose segments are all decided continues with its Proofread stage; the line says how many windows were
+    // read, as the Export banner does, not "at window N", which people read as the place the run gave up at.
     private static Text continuing(final RunStateInputs in, final Text otherwise) {
         final ProofreadTally proofread = in.proofread();
         return proofread == null
                 ? otherwise
-                : Text.of(MessageKey.RUN_LIVE_CONTINUES_PROOFREAD, proofread.next(), proofread.windows());
+                : Text.of(
+                        MessageKey.RUN_LIVE_CONTINUES_PROOFREAD,
+                        proofread.read(),
+                        proofread.windows(),
+                        proofread.windows() - proofread.read());
     }
 
-    private static boolean isProofreading(final RunStateInputs in) {
+    private static boolean isIn(final RunStateInputs in, final JobStage wanted) {
         final RunStage stage = in.stage();
-        return stage != null && stage.stage() == JobStage.PROOFREAD;
+        return stage != null && stage.stage() == wanted;
+    }
+
+    // Before the first paragraph the run asks the model for the brief and the names, so "Now translating" would
+    // mislead.
+    private static Text running(final RunStateInputs in, final Object span) {
+        if (isIn(in, JobStage.PREP)) {
+            return Text.of(MessageKey.RUN_LIVE_PREPARING);
+        }
+        return Text.of(
+                isIn(in, JobStage.PROOFREAD) ? MessageKey.RUN_LIVE_PROOFREADING : MessageKey.RUN_LIVE_RUNNING, span);
     }
 
     static Text liveLine(final RunRow row, final RunStateInputs in) {
@@ -98,8 +112,7 @@ final class RunChips {
             case READY -> Text.of(MessageKey.RUN_LIVE_READY);
             case READY_TO_CONTINUE -> continuing(in, Text.of(MessageKey.RUN_LIVE_CONTINUES, continuesAt));
             case CANNOT_START -> Text.of(MessageKey.RUN_LIVE_CANNOT_START);
-            case TRANSLATING ->
-                Text.of(isProofreading(in) ? MessageKey.RUN_LIVE_PROOFREADING : MessageKey.RUN_LIVE_RUNNING, span);
+            case TRANSLATING -> running(in, span);
             case PAUSING -> Text.of(MessageKey.RUN_LIVE_PAUSING, span);
             case PAUSED, PAUSED_AFTER_ERROR, STOPPED_TRYING, MODEL_MISSING -> Text.of(MessageKey.RUN_LIVE_PAUSED, span);
             case WAITING -> Text.of(MessageKey.RUN_LIVE_WAITING, in.model().provider(), span);

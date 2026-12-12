@@ -20,7 +20,6 @@ import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
 import ua.bookloom.api.pipeline.ModelCallFinished;
 import ua.bookloom.api.pipeline.QualityDial;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.SegmentPath;
 import ua.bookloom.pipeline.eval.SequenceMetrics.NameStat;
@@ -133,7 +132,6 @@ class SequenceEvalOfflineTest {
         assertThat(scripted.hardGateKinds()).isEmpty();
         assertThat(scripted.leakedProtocol()).isZero();
         assertThat(scripted.proofreadTruncated()).isZero();
-        assertThat(scripted.termClaimedWrong()).isZero();
     }
 
     @Test
@@ -171,16 +169,11 @@ class SequenceEvalOfflineTest {
     }
 
     private static SequenceMetrics measureHandWrittenRun() {
-        final LexiconEntry master = LexiconEntry.of("p", "master")
-                .seen("господар")
-                .seen("учитель")
-                .withLearned(new LexiconEntry.Learned("господар", 3, 4));
         final SequenceRun run = new SequenceRun(
-                new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 7, 6, 1, List.of(), null),
+                new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 7, 6, 1, List.of(), null, null),
                 Duration.ofSeconds(14),
                 handWrittenCalls(),
                 handWrittenSegments(),
-                List.of(master),
                 Map.of("OK/[ECHO]", 1),
                 2,
                 3,
@@ -208,7 +201,7 @@ class SequenceEvalOfflineTest {
     }
 
     @Test
-    void measure_handWrittenRun_countsCallsBatchesAndTheLexicon() {
+    void measure_handWrittenRun_countsCallsAndBatches() {
         final SequenceMetrics metrics = measureHandWrittenRun();
 
         assertThat(metrics.calls()).isEqualTo(3);
@@ -220,9 +213,6 @@ class SequenceEvalOfflineTest {
         assertThat(metrics.batchedItems()).isEqualTo(3);
         assertThat(metrics.batchFallbackRate()).isCloseTo(1.0 / 3, within(0.0001));
         assertThat(metrics.editsRefused()).isEqualTo(2);
-        assertThat(metrics.lexiconDistinct()).isEqualTo(2.0);
-        assertThat(metrics.learned()).isEqualTo(1);
-        assertThat(metrics.learnedCoverage()).isEqualTo(0.75);
         assertThat(metrics.callsByKind()).containsEntry("DRAFT", 2).containsEntry("PROOFREAD", 1);
     }
 
@@ -246,32 +236,18 @@ class SequenceEvalOfflineTest {
                 "{\"id\": \"1\"} Він сказав"
             })
     void measure_targetHoldingBatchProtocol_countsOneLeak(final String target) {
-        final SequenceMetrics metrics = measureOf(
-                List.of(decided(0, NarratorPerson.THIRD, "He said.", target, SegmentStatus.ACCEPTED)), List.of());
+        final SequenceMetrics metrics =
+                measureOf(List.of(decided(0, NarratorPerson.THIRD, "He said.", target, SegmentStatus.ACCEPTED)));
 
         assertThat(metrics.leakedProtocol()).isEqualTo(1);
     }
 
     @Test
     void measure_cleanTarget_countsNoLeak() {
-        final SequenceMetrics metrics = measureOf(
-                List.of(decided(0, NarratorPerson.THIRD, "He said.", "Він сказав.", SegmentStatus.ACCEPTED)),
-                List.of());
+        final SequenceMetrics metrics =
+                measureOf(List.of(decided(0, NarratorPerson.THIRD, "He said.", "Він сказав.", SegmentStatus.ACCEPTED)));
 
         assertThat(metrics.leakedProtocol()).isZero();
-    }
-
-    @Test
-    void measure_mrAndMrsBothLearnedPani_bothAreClaimedWrongAndMsIsNot() {
-        final List<LexiconEntry> lexicon = List.of(
-                LexiconEntry.of("p", "mr").withLearned(new LexiconEntry.Learned("пані", 2, 3)),
-                LexiconEntry.of("p", "mrs").withLearned(new LexiconEntry.Learned("Пані", 3, 3)),
-                LexiconEntry.of("p", "ms").withLearned(new LexiconEntry.Learned("міс", 3, 3)));
-
-        final SequenceMetrics metrics = measureOf(List.of(), lexicon);
-
-        assertThat(metrics.termClaimedWrong()).isEqualTo(2);
-        assertThat(metrics.claimedRenderings()).containsExactly("пані <- mr, mrs");
     }
 
     // Later occurrences: master 3 (2 keep господар), Mr 1 (0 keep містер), boy 2 (2), Zerubin 2 (1 keeps зерубін). The
@@ -295,7 +271,7 @@ class SequenceEvalOfflineTest {
                 decided(13, NarratorPerson.THIRD, "The imp hid.", "The imp hid.", SegmentStatus.ACCEPTED),
                 decided(14, NarratorPerson.THIRD, "The imp waited.", null, SegmentStatus.FLAGGED));
 
-        assertThat(measureOf(segments, List.of()).ltcr1()).isEqualTo(0.625);
+        assertThat(measureOf(segments).ltcr1()).isEqualTo(0.625);
     }
 
     // A run with nothing repeated has nothing to be consistent about: -1, which the report prints as n/a, not 0 %.
@@ -304,17 +280,23 @@ class SequenceEvalOfflineTest {
         final List<Decided> segments = List.of(
                 decided(0, NarratorPerson.THIRD, "The master came.", "Господар прийшов.", SegmentStatus.ACCEPTED));
 
-        assertThat(measureOf(segments, List.of()).ltcr1()).isEqualTo(-1.0);
+        assertThat(measureOf(segments).ltcr1()).isEqualTo(-1.0);
     }
 
-    private static SequenceMetrics measureOf(final List<Decided> segments, final List<LexiconEntry> lexicon) {
+    private static SequenceMetrics measureOf(final List<Decided> segments) {
         final SequenceRun run = new SequenceRun(
                 new JobReport(
-                        BookFormat.MARKDOWN, JobState.COMPLETED, segments.size(), segments.size(), 0, List.of(), null),
+                        BookFormat.MARKDOWN,
+                        JobState.COMPLETED,
+                        segments.size(),
+                        segments.size(),
+                        0,
+                        List.of(),
+                        null,
+                        null),
                 Duration.ofSeconds(1),
                 List.of(),
                 segments,
-                lexicon,
                 Map.of(),
                 0,
                 0,
@@ -351,12 +333,10 @@ class SequenceEvalOfflineTest {
                         "genderSlips",
                         "english",
                         "batchFallbacks",
-                        "learnedCoverage",
                         "narrator=unset",
                         "hardGateRound0",
                         "leakedProtocol",
                         "proofreadTruncated",
-                        "termClaimedWrong",
                         "dominantShare");
         assertThat(report.json())
                 .contains(

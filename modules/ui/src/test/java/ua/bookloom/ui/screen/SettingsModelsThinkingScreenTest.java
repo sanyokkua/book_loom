@@ -68,9 +68,9 @@ class SettingsModelsThinkingScreenTest extends SettingsModelsScreenTestBase {
         modelSettings.put(always(GPT_OSS));
         openModels();
 
-        chooseModel(GPT_OSS);
+        chooseModel("ollama", GPT_OSS);
         assertThat(radio("models-thinking-always").isSelected()).isTrue();
-        chooseModel(GEMMA);
+        chooseModel("ollama", GEMMA);
 
         assertThat(radio("models-thinking-recommended").isSelected()).isTrue();
     }
@@ -114,5 +114,15 @@ class SettingsModelsThinkingScreenTest extends SettingsModelsScreenTestBase {
     private static ModelSettings always(final String model) {
         return with("ollama", model, TemperatureChoice.CHOOSE, null, null, null)
                 .withOverrides(ThinkingOverride.ALWAYS, SamplingOverride.profileDefault());
+    }
+
+    // IF this explanation were body text, THEN it would look unlike every other explanation on the tab (S-16).
+    @Test
+    void thinkingOffers_anyModel_isAHint() throws TimeoutException {
+        capabilities.thinking("ollama", GEMMA, SWITCH);
+
+        openModels();
+
+        assertThat(required("models-thinking-offers").getStyleClass()).contains("hint");
     }
 }

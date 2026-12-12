@@ -1,6 +1,6 @@
 {
   "id": "city-her",
-  "about": "The city Valtern is followed by 'Her' (possessive) eight times, each meaning its bankers; it is a place with no gender. Its recurring word 'bankers' is worth keeping.",
+  "about": "The city Valtern is followed by 'Her' (possessive) eight times, each meaning its bankers; it is a place with no gender.",
   "title": "The Ledger Town",
   "author": "Ada Pell",
   "chapters": [
@@ -55,21 +55,14 @@
       }
     ],
     "junk": [],
-    "keep": [],
-    "recurringTerms": [
-      {
-        "term": "bankers",
-        "keep": true
-      }
-    ]
+    "keep": []
   },
   "model": {
     "verdicts": [],
     "targets": {
       "Valtern": "Валтерн",
       "Hale": "Гейл"
-    },
-    "terms": {}
+    }
   },
   "knownFailure": false,
   "fixedBy": null

@@ -22,7 +22,7 @@ public final class LockRule {
      * @param keepOriginal whether the name policy keeps the original spelling of this entry (a name or a brand)
      * @param verifiedName whether the readings verified it as a proper name; never for a common noun
      * @param speaking whether the reading says its meaning matters, so it is translated
-     * @param renderingChecked whether the rendering passed the letter table and the identity rule
+     * @param renderingChecked whether the rendering passed the word rule and the identity rule
      */
     public record Basis(boolean keepOriginal, boolean verifiedName, boolean speaking, boolean renderingChecked) {}
 

@@ -19,12 +19,14 @@ import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.llm.StageStatus;
 import ua.bookloom.api.llm.VerificationPolicy;
 import ua.bookloom.ui.ScriptedProviderVerifier.DraftCall;
+import ua.bookloom.ui.TextLines;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.state.ProviderTest;
 
@@ -145,6 +147,17 @@ class SettingsScreenTest extends SettingsScreenTestBase {
         assertThat(required("settings-form-card").lookup("#settings-model")).isNotNull();
         assertThat(tab("settings-tab-appearance").getContent().lookup("#settings-model"))
                 .isNull();
+    }
+
+    // IF the subtitle kept the prose cap, THEN the Ukrainian sentence would wrap at 680 px under a 1114 px tab (S-23).
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void subtitle_at1440_isOneLine(final String language) {
+        useLocale(Locale.forLanguageTag(language));
+        resizeScene(1440, 700);
+        openSettings();
+
+        assertThat(TextLines.of(label("settings-subtitle"))).isEqualTo(1);
     }
 
     // IF the subtitle were missing, THEN the screen would not state the promise the application keeps.

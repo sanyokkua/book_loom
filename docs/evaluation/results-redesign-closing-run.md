@@ -2,7 +2,7 @@
 
 *The closing run of `redesign-translation-pipeline` against the baseline, with the owner-accepted known limits.*
 
-## Redesign closing run {#redesign-closing-run}
+## Redesign closing run
 
 The success table of `redesign-translation-pipeline` group 16 (task 16.1, design D24). Every rule below is fixed before
 any closing number exists; tasks 16.2 to 16.5 run the measurements and fill the `Result` column, task 16.6 judges each

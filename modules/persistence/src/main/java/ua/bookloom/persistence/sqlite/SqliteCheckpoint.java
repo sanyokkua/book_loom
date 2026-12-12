@@ -9,12 +9,14 @@ import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jdbi.v3.core.Handle;
+import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.CheckpointPort;
 import ua.bookloom.api.project.ChunkCommit;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.GlossaryEntry;
+import ua.bookloom.api.project.NamesCommit;
 import ua.bookloom.api.project.RunRecord;
 import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.TmEntry;
@@ -134,5 +136,69 @@ public final class SqliteCheckpoint implements CheckpointPort {
             SqliteGlossaryRepository.store(h, codec, commit.projectId(), doc);
         }
         return applied;
+    }
+
+    @Override
+    public Result<Integer> commitNames(final NamesCommit commit) {
+        Objects.requireNonNull(commit, "commit");
+        log.debug(
+                "Names commit projectId={} removed={} changed={} added={} deferrals={}",
+                commit.projectId(),
+                commit.removedEntryIds().size(),
+                commit.changed().size(),
+                commit.added().size(),
+                commit.deferrals().size());
+        return db.write("checkpoint names", h -> namesIn(h, commit)).flatMap(Function.identity());
+    }
+
+    // Nothing is stored before the whole glossary has been folded, so a refusal leaves the transaction empty.
+    private Result<Integer> namesIn(final Handle h, final NamesCommit commit) {
+        final String projectId = commit.projectId();
+        final int projects = h.createQuery("SELECT count(*) FROM projects WHERE id = :id")
+                .bind("id", projectId)
+                .mapTo(Integer.class)
+                .one();
+        if (projects == 0) {
+            log.debug("Names commit refused projectId={} code={}: no such project", projectId, ErrorCode.validation);
+            return Result.err(unknownProject(projectId));
+        }
+        final Result<GlossaryDocument> folded = foldNames(SqliteGlossaryRepository.load(h, codec, projectId), commit);
+        if (folded.isErr()) {
+            log.debug("Names commit refused projectId={} code={}", projectId, ErrorCode.validation);
+            return Result.err(Objects.requireNonNull(folded.error(), "error"));
+        }
+        SqliteGlossaryRepository.store(h, codec, projectId, Objects.requireNonNull(folded.data(), "data"));
+        for (final Deferral deferral : commit.deferrals()) {
+            SqliteDeferralRepository.insertIfAbsent(h, codec, projectId, deferral);
+        }
+        SqliteProjectRepository.storePrepare(
+                h,
+                codec,
+                projectId,
+                SqliteProjectRepository.prepareOf(h, codec, projectId).withNamesDone());
+        log.debug("Names commit applied projectId={}", projectId);
+        return Result.ok(commit.removedEntryIds().size()
+                + commit.changed().size()
+                + commit.added().size()
+                + commit.deferrals().size());
+    }
+
+    private static Result<GlossaryDocument> foldNames(final GlossaryDocument start, final NamesCommit commit) {
+        final String projectId = commit.projectId();
+        Result<GlossaryDocument> doc = Result.ok(start);
+        for (final String removedId : commit.removedEntryIds()) {
+            doc = doc.flatMap(held -> SqliteGlossaryRepository.removing(held, projectId, removedId));
+        }
+        for (final GlossaryEntry entry : commit.changed()) {
+            doc = doc.flatMap(held -> SqliteGlossaryRepository.replacing(held, entry));
+        }
+        for (final GlossaryEntry entry : commit.added()) {
+            doc = doc.flatMap(held -> SqliteGlossaryRepository.adding(held, entry));
+        }
+        return doc;
+    }
+
+    private static AppError unknownProject(final String projectId) {
+        return AppError.of(ErrorCode.validation, "Unknown project", "No project '" + projectId + "' is stored.");
     }
 }

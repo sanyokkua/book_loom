@@ -39,24 +39,14 @@ final class StageCases {
         }
     }
 
-    /** A term the term choice must keep (a real term) or drop (an everyday word). */
-    record TermVerdict(String term, boolean keep) {}
-
     /** A glossary entry the review must keep or remove. */
     record HeldTerm(String term, TermType type, boolean keep) {}
 
-    /** The book's lines, the candidate terms for the choice and the held entries for the review. */
-    record TermsCase(
-            String id,
-            String source,
-            String target,
-            List<String> sentences,
-            List<TermVerdict> terms,
-            List<HeldTerm> glossary) {
+    /** The book's lines and the held entries for the review. */
+    record TermsCase(String id, String source, String target, List<String> sentences, List<HeldTerm> glossary) {
 
         TermsCase {
             sentences = List.copyOf(sentences);
-            terms = List.copyOf(terms);
             glossary = List.copyOf(glossary);
         }
     }

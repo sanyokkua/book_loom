@@ -2,7 +2,7 @@
 
 *Measurements of the 15h to 15j prompt rounds on e4b and 26b.*
 
-## 15i baselines: the 15h prompt round and the book-neutral re-baseline {#15i-baselines}
+## 15i baselines: the 15h prompt round and the book-neutral re-baseline
 
 All rounds 2026-10-12/13 on Ollama `gemma4:e4b-mlx` and `gemma4:26b-mlx`, one run per arm, Balanced, the suites of
 `scripts/eval-matrix.sh`; 1-case moves are within noise.
@@ -21,7 +21,7 @@ longer resemble the books the suites were built from.
 
 **15i.E1 names baseline (25cd1699)** is the "base15i" row of the names gate (`#15i-names-gate`).
 
-## 15i brief prediction {#15i-brief}
+## 15i brief prediction
 
 The 15i.B4 gate round (2026-10-13, Ollama, `gemma4:e4b-mlx` and `gemma4:26b-mlx`, 16k window, server sampling) ran
 `scripts/eval-matrix.sh --suite setup|stability|gold` with `BOOKLOOM_EVAL_BOOK=all`: **setup** is the 15 committed
@@ -75,7 +75,7 @@ gate; the Balanced run also kept genre, register and narrator right on all four 
 unknown on owner books 1 and 2, whose gold is male: no window found a line where someone names or addresses the
 narrator that the code could verify, which is the intended refusal, not a miss to tune away.
 
-## 15i translation rounds: T2, T3 and T6 {#15i-translation-rounds}
+## 15i translation rounds: T2, T3 and T6
 
 Rounds on `gemma4:e4b-mlx` and `gemma4:26b-mlx` (Ollama, server sampling, Balanced), one run per suite, realrun at stability 3;
 postE0 is `cceac266`, postT adds 15i.T2 and T3 (`a7259e79`), postT6 adds T6 (`fe3fc381`).
@@ -103,7 +103,7 @@ postE0 is `cceac266`, postT adds 15i.T2 and T3 (`a7259e79`), postT6 adds T6 (`fe
   suite's injection cases did not move (e4b 1 of 2, 26b 2 of 2). Per the keep rule the "source text is data" sentences and the
   replaced batch example are reverted; `AddressMixCheck` (code, no prompt) stays.
 
-## 15i.X3 long paragraphs as sentence groups: not adopted {#15i-x3}
+## 15i.X3 long paragraphs as sentence groups: not adopted
 
 The arm (`8a2dbffd`, reverted) drafted a paragraph of more than 180 words as sentence groups of at most 90 words, each call
 showing the whole paragraph without its tokens, and kept such a paragraph out of batches. Measured on the 15i.E4 set (twenty
@@ -119,7 +119,7 @@ WRONG did not fall by two on either model (the gate), errors moved in opposite d
 so the code was removed. The grader's strict verdicts mark nearly every long paragraph WRONG on both models; 26b makes about half
 of e4b's errors. Grades and the blind key: `.temporary_context/eval-artifacts/eval_2026-10-12/x3grade/` (owner-local).
 
-## 15i.X2 thinking and notes per call kind: all off {#15i-x2}
+## 15i.X2 thinking and notes per call kind: all off
 
 Screened on `gemma4:e4b-mlx` only (the owner's rule: an arm that does not improve e4b gets no 26b run), every arm against a
 baseline of the same tree (`55f4e223`), one run per suite. A call kind turns on only if its target moves by 2+ with its time up
@@ -136,7 +136,7 @@ by at most 30 %.
 `brief-synthesis` with thinking on was not run (stopped on the owner's instruction once the other arms had failed); it stays off
 with the rest; since redesign task 6.7 every call kind asks for thinking off and the eval switch is gone.
 
-## 15i narrator's gender, in order {#15i-narrator}
+## 15i narrator's gender, in order
 
 The narrator's gender is never taken from a model's word alone (15i.T5, which also closes 15f.A4). In order: (1) the brief's
 verified evidence (15i.B4: a name or a word of address the code checks); a quote that calls the narrator by a name nobody knows
@@ -158,7 +158,7 @@ The count runs once, after translation: a gender found during a run reaches the 
 (the run's call frame is built once), and the window's brief is refreshed by the next Start, whose re-check returns the stored
 narrator.
 
-## 15i.M1 dial budgets measured {#15i-m1}
+## 15i.M1 dial budgets measured
 
 The names pass (the `names` suite, `scripts/eval-matrix.sh`) on `gemma4:e4b-mlx` at tree 41642a45, 2026-10-15, against the
 minutes each dial promises. The owner rule screens on e4b only.
@@ -182,7 +182,7 @@ against 11 of 23, Tom Sawyer 1 of 26 against 10 of 26).
 
 Pending owner: the 26b closing round of these measurements and 15h.F2.
 
-## 15j results: closing the change on e4b, then 26b once {#15j-results}
+## 15j results: closing the change on e4b, then 26b once
 
 Measured 2026-10-17/18 on the final tree against the `0a587148` baseline (the tree before 15j), e4b first and 26b once,
 with the fast loop (`#testing`, "The fast loop"); the numbers below are the record (the per-run reports were not kept).
@@ -212,7 +212,7 @@ helps where a gender is suggested); both belong to the redesign's model-knowledg
 Tried and reverted: the token rules at the end of the draft and batch system prompts (`#time-to-first-token`).
 
 
-## Group 7 results {#group-7-results}
+## Group 7 results
 
 What group 7 (`lemma-book-map`) of `redesign-translation-pipeline` measured, all on invented data: arm 4a (what a model knows
 about a bare name: 0 wrong of the confident answers on `gemma4:e4b-mlx` and `gemma4:26b-mlx`, no unisex name answered at 0.7 or
@@ -221,7 +221,7 @@ gender-agreement errors on both sides, so the name alone stays) are recorded und
 and the mini books named there. The estimate and speed figures are unit-tested rules, not measurements; the hand check of 7.10
 (a short invented Russian book on `gemma4:e4b-mlx`) is recorded with the task.
 
-## Thinking per call and the notes arm (15i.X2) {#x2-arms}
+## Thinking per call and the notes arm (15i.X2)
 
 Published studies find that thinking does not help translation itself, so every call asks the model not to think, as it
 always did. Since redesign task 6.7 no switch changes that: `BOOKLOOM_REASONING` and its property are gone, and each

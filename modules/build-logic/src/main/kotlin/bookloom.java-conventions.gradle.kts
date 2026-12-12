@@ -2,7 +2,7 @@
 //
 // Pinning the toolchain means a contributor with JDK 21 installed still builds against 25 — Gradle downloads it —
 // so "works on my machine" cannot diverge on language level
-// (docs/spec_baseline/specification/04_Build_and_Release/01_BUILD_AND_TOOLING.md#build-system, ADR-0001).
+// (docs/development/getting-started.md#build-configuration, ADR-0001).
 //
 // Also owns the compiler-facing quality stack per design decision D2: Lombok as the sole annotation processor,
 // Error Prone + NullAway as javac plugins, Checkstyle and SpotBugs + FindSecBugs bound into `check`.
@@ -190,8 +190,8 @@ tasks.withType<Javadoc>().configureEach {
 dependencyLocking {
     lockAllConfigurations()
 
-    // STRICT lock mode, opted into with `-PstrictLocks` (the CI merge gate passes it; see
-    // `.github/workflows/ci.yml`, task 7.4). Gradle exposes NO command-line flag for the lock mode — `--write-locks`
+    // STRICT lock mode, opted into with `-PstrictLocks` (the `static` job of
+    // `.github/workflows/verify.yml` passes it, task 7.4). Gradle exposes NO command-line flag for the lock mode — `--write-locks`
     // and `--update-locks` are the only locking flags — so the switch has to live in the build script and be driven
     // by a property.
     //

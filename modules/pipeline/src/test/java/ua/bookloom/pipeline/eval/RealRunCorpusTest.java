@@ -12,12 +12,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import ua.bookloom.api.llm.ChatRequest;
+import ua.bookloom.pipeline.ScriptedCalls;
 import ua.bookloom.pipeline.batch.BatchItem;
 import ua.bookloom.pipeline.batch.BatchReply;
 import ua.bookloom.pipeline.batch.BatchReplyParser;
+import ua.bookloom.pipeline.batch.ItemStatus;
 import ua.bookloom.pipeline.eval.RunCase.Check;
 import ua.bookloom.pipeline.glossary.FrequencyScan;
-import ua.bookloom.pipeline.glossary.KeyTermScan;
 import ua.bookloom.pipeline.glossary.NameCandidate;
 import ua.bookloom.pipeline.index.BookIndex;
 import ua.bookloom.pipeline.index.IndexTestBooks;
@@ -85,10 +86,9 @@ class RealRunCorpusTest {
             scanCase.lines().forEach(line -> segments.add(EvalProject.segment(segments.size(), line)));
         }
         final BookIndex index = IndexTestBooks.ofSegments(segments);
-        return (scanCase.scan() == ScanCase.Scan.KEY_TERMS
-                        ? KeyTermScan.candidates(index, index.story(), "en")
-                        : FrequencyScan.candidates(index, index.story(), 1, "en"))
-                .stream().map(NameCandidate::term).toList();
+        return FrequencyScan.candidates(index, index.story(), 1, "en").stream()
+                .map(NameCandidate::term)
+                .toList();
     }
 
     private static Stream<Arguments> repairs() {
@@ -194,18 +194,19 @@ class RealRunCorpusTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("batchCases")
-    void batch_requestedByTheRun_asksForTermsAndCarriesItsContext(final String id, final BatchCase batchCase) {
-        final EvalProject project = EvalProject.of(batchCase.setup("en", "uk"), (kind, segment, request) -> {
-            throw new IllegalStateException("no call");
-        });
+    void batch_requestedByTheRun_carriesItsContextAndNoTermRow(final String id, final BatchCase batchCase) {
+        final ScriptedCalls seam = ScriptedCalls.answering();
+        final EvalProject project = EvalProject.of(batchCase.setup("en", "uk"), seam);
         final PreparedBatch prepared = project.batch().orElseThrow();
-        final String user = user(project.batchRequest(prepared));
+        project.draftBatch(prepared);
+        final String user = user(seam.requests().getFirst());
 
         assertThat(prepared.items()).hasSize(batchCase.chunk().size());
         assertThat(user)
-                .contains("master", "master → господар", "Нелл")
+                .contains("master", "Нелл")
                 .contains("Source: "
-                        + batchCase.surroundings().preceding().getFirst().source());
+                        + batchCase.surroundings().preceding().getFirst().source())
+                .doesNotContain("master → господар");
     }
 
     @Test
@@ -214,11 +215,11 @@ class RealRunCorpusTest {
                 .filter(c -> c.kind().equals("batch-context"))
                 .findFirst()
                 .orElseThrow();
-        final EvalProject project = EvalProject.of(batchCase.setup("en", "uk"), (kind, segment, request) -> {
-            throw new IllegalStateException("no call");
-        });
+        final ScriptedCalls seam = ScriptedCalls.answering();
+        final EvalProject project = EvalProject.of(batchCase.setup("en", "uk"), seam);
+        project.draftBatch(project.batch().orElseThrow());
 
-        assertThat(user(project.batchRequest(project.batch().orElseThrow())))
+        assertThat(user(seam.requests().getFirst()))
                 .contains("Nell → Нелл")
                 .doesNotContain("Раніше: Нелл і хлопчик прийшли до дому господаря");
     }
@@ -227,14 +228,14 @@ class RealRunCorpusTest {
     @MethodSource("acceptedBatchReplies")
     void batchReply_productionParser_verdictMatchesTheLabel(
             final String id, final BatchCase batchCase, final BatchCase.Reply reply) {
-        assertThat(parse(batchCase, reply).isClean()).as(id).isEqualTo(reply.expectAccepted());
+        assertThat(isClean(parse(batchCase, reply))).as(id).isEqualTo(reply.expectAccepted());
     }
 
     @Test
     void knownFailure_batchReplies_areStillReadWrongByProduction() {
         assertThat(RunCorpus.batches())
                 .allSatisfy(batchCase -> assertThat(batchCase.replies().stream().filter(BatchCase.Reply::knownFailure))
-                        .allSatisfy(reply -> assertThat(parse(batchCase, reply).isClean())
+                        .allSatisfy(reply -> assertThat(isClean(parse(batchCase, reply)))
                                 .as(batchCase.id() + "/" + reply.shape() + " now reads right: drop knownFailure (task "
                                         + reply.fixedBy() + ")")
                                 .isNotEqualTo(reply.expectAccepted())));
@@ -297,5 +298,9 @@ class RealRunCorpusTest {
 
     private static String user(final ChatRequest request) {
         return request.messages().get(1).content();
+    }
+
+    private static boolean isClean(final BatchReply reply) {
+        return reply.failingIds().isEmpty() && reply.count(ItemStatus.EXTRA) == 0;
     }
 }

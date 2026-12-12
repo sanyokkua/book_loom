@@ -115,7 +115,7 @@ class GlossaryServiceChangesTest {
         final EntryChanges<GlossaryEntry> changes = Objects.requireNonNull(
                 service.translate(PROJECT, model, events::add).data());
 
-        assertThat(changes.isEmpty()).isTrue();
+        assertThat(changes.size()).isZero();
         assertThat(model.requests()).isEmpty();
     }
 

@@ -16,6 +16,7 @@ import ua.bookloom.pipeline.lexicon.CooccurrenceLearner.Learned;
 class CooccurrenceLearnerTest {
 
     private static final Set<String> NO_NAMES = Set.of();
+    private static final Set<String> HALE = Set.of("Хейл");
     private static final int CHATTER = 24;
 
     private static final List<String[]> FILLER = List.of(
@@ -26,10 +27,10 @@ class CooccurrenceLearnerTest {
             new String[] {"The door was old.", "Двері були старі, і він це знав."},
             new String[] {"A bell rang twice.", "Двічі продзвенів дзвін, і що тепер?"});
 
-    private static CooccurrenceLearner learnerWithFiller(final String... terms) {
-        final CooccurrenceLearner learner = new CooccurrenceLearner();
+    static CooccurrenceLearner learnerWithFiller(final String... terms) {
+        final CooccurrenceLearner learner = new CooccurrenceLearner(List.of(), null, null);
         for (final String term : terms) {
-            learner.track(term);
+            learner.trackTitle(term);
         }
         FILLER.forEach(pair -> learner.observe(pair[0], pair[1]));
         for (int i = 0; i < CHATTER; i++) {
@@ -66,17 +67,6 @@ class CooccurrenceLearnerTest {
 
         assertThat(established(learner, "boy"))
                 .hasValueSatisfying(found -> assertThat(found.rendering()).isEqualTo("хлопець"));
-    }
-
-    @Test
-    void established_capitalisedMidSentenceWord_isAName_andIsIgnored() {
-        final CooccurrenceLearner learner = learnerWithFiller("djinni");
-
-        learner.observe("The djinni laughed.", "Тоді засміявся Зерубін голосно.");
-        learner.observe("The djinni sulked.", "Там похмурився Зерубін довго.");
-        learner.observe("The djinni waited.", "Тут чекав Зерубін мовчки.");
-
-        assertThat(established(learner, "djinni")).isEmpty();
     }
 
     @Test
@@ -207,9 +197,10 @@ class CooccurrenceLearnerTest {
         learner.observe("Mrs Hale sang.", "Пані Хейл співала.");
         learner.observe("Mrs Hale wept.", "Пані Хейл плакала.");
 
-        assertThat(established(learner, "Mr"))
+        // A title is asked with the glossary's names excluded, as the run asks it, so the name beside it is no rival.
+        assertThat(learner.established("Mr", HALE))
                 .hasValueSatisfying(found -> assertThat(found.rendering()).isEqualTo("пан"));
-        assertThat(established(learner, "Mrs"))
+        assertThat(learner.established("Mrs", HALE))
                 .hasValueSatisfying(found -> assertThat(found.rendering()).isEqualTo("пані"));
     }
 
@@ -221,15 +212,15 @@ class CooccurrenceLearnerTest {
         learner.observe("Mr Hale and Mrs Hale sat.", "Пан Хейл і пані Хейл сіли.");
         learner.observe("Mr Hale and Mrs Hale ate.", "Пан Хейл і пані Хейл їли.");
 
-        assertThat(learner.established("Mr", NO_NAMES)).isPresent();
-        assertThat(learner.established("Mrs", NO_NAMES)).isPresent();
+        assertThat(learner.established("Mr", HALE)).isPresent();
+        assertThat(learner.established("Mrs", HALE)).isPresent();
     }
 
     // Among землі, земля and землю the dictionary form is the one with no oblique ending.
     @Test
     void established_withObliqueEndingData_prefersTheDictionaryForm() {
-        final CooccurrenceLearner learner = new CooccurrenceLearner(List.of("і", "ю", "и", "ів"));
-        learner.track("earth");
+        final CooccurrenceLearner learner = new CooccurrenceLearner(List.of("і", "ю", "и", "ів"), null, null);
+        learner.trackTitle("earth");
         FILLER.forEach(pair -> learner.observe(pair[0], pair[1]));
         learner.observe("The earth shook.", "Землі трясло.");
         learner.observe("He knelt on the earth.", "Він став навколішки на землю.");
@@ -251,33 +242,6 @@ class CooccurrenceLearnerTest {
 
         assertThat(established(learner, "earth"))
                 .hasValueSatisfying(found -> assertThat(found.rendering()).isEqualTo("землі"));
-    }
-
-    // The newspaper The Times is a name: its words are never a common word's rendering.
-    @Test
-    void established_titleCaseNameOfACommonWord_learnsNothing() {
-        final CooccurrenceLearner learner = new CooccurrenceLearner();
-        learner.track("times", true);
-        FILLER.forEach(pair -> learner.observe(pair[0], pair[1]));
-        learner.observe("He read The Times.", "Він читав часи.");
-        learner.observe("She quoted The Times.", "Вона цитувала часи.");
-        learner.observe("The Times printed it.", "Часи надрукували це.");
-        learner.observe("The Times wrote so.", "Часи написали так.");
-
-        assertThat(learner.established("times", NO_NAMES)).isEmpty();
-    }
-
-    @Test
-    void established_commonWordAlsoWrittenInLowerCase_isStillLearned() {
-        final CooccurrenceLearner learner = new CooccurrenceLearner();
-        learner.track("times", true);
-        FILLER.forEach(pair -> learner.observe(pair[0], pair[1]));
-        learner.observe("It was hard in those times.", "Було важко в ті часи.");
-        learner.observe("Times were hard.", "Часи були важкі.");
-        learner.observe("In bad times we wept.", "У лихі часи ми плакали.");
-        learner.observe("The times changed.", "Часи змінилися.");
-
-        assertThat(learner.established("times", NO_NAMES)).isPresent();
     }
 
     private static void observeMaster(final CooccurrenceLearner learner, final String rendering, final int times) {
@@ -321,7 +285,7 @@ class CooccurrenceLearnerTest {
 
     @Test
     void retained_termNobodyTracks_isNothing() {
-        assertThat(new CooccurrenceLearner().retained("master", "господар", NO_NAMES))
+        assertThat(new CooccurrenceLearner(List.of(), null, null).retained("master", "господар", NO_NAMES))
                 .isEmpty();
     }
 
@@ -380,17 +344,5 @@ class CooccurrenceLearnerTest {
 
         assertThat(established(learner, "Ms"))
                 .hasValueSatisfying(found -> assertThat(found.rendering()).isEqualTo("міс"));
-    }
-
-    @Test
-    void established_sameTitleTrackedAsACommonTerm_ignoresTheCapitalisedWord() {
-        final CooccurrenceLearner learner = learnerWithFiller();
-        learner.track("Ms", false);
-
-        learner.observe("Then Ms Hale spoke.", "Тоді Міс Гейл промовила.");
-        learner.observe("Ms Moore left.", "Потім Міс Мур пішла.");
-        learner.observe("They saw Ms West.", "Вони бачили Міс Вест.");
-
-        assertThat(established(learner, "Ms")).isEmpty();
     }
 }

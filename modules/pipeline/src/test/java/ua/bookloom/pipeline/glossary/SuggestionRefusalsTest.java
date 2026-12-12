@@ -27,8 +27,7 @@ import ua.bookloom.pipeline.prompt.PromptTemplates;
 import ua.bookloom.pipeline.prompt.StyleSheet;
 
 /**
- * A suggested target is refused, and asked once more, when it loses a word of a multi-word name, opens with a letter the
- * language file's {@code translit} does not allow, holds a letter the target language does not use, or ends in a case
+ * A suggested target is refused, and asked once more, when it loses a word of a multi-word name, holds a letter the target language does not use, or ends in a case
  * form of a name that ends in a consonant (15j.J4, 15j.J10); asked a second time and refused again it leaves the entry
  * without a target. Every name here is invented.
  */
@@ -45,7 +44,7 @@ class SuggestionRefusalsTest {
 
     private Result<List<Suggestion>> asked(
             final GlossaryEntry entry, final NamePolicy policy, final ScriptedChatModel model) {
-        return suggest.suggest(List.of(entry), BOOK, EN_UK, policy, calls(model));
+        return suggest.suggest(List.of(entry), BOOK, EN_UK, policy, calls(model), TargetContext.none());
     }
 
     private static GlossaryEntry place(final String term) {
@@ -74,8 +73,17 @@ class SuggestionRefusalsTest {
     @Test
     void suggest_placeWhoseSecondWordIsTranslatedToACommonWord_isKept() {
         final ScriptedChatModel model = new ScriptedChatModel().answer(says("Varno City", "місто Варно"));
+        // The book writes the common word in lower case too, so the word is translated and no sound is judged.
+        final BookSlice book =
+                GlossaryTestSegments.of(List.of("Nell reached Varno City at dusk.", "The city was quiet."));
 
-        final Result<List<Suggestion>> result = asked(place("Varno City"), NamePolicy.TRANSLITERATE, model);
+        final Result<List<Suggestion>> result = suggest.suggest(
+                List.of(place("Varno City")),
+                book,
+                EN_UK,
+                NamePolicy.TRANSLITERATE,
+                calls(model),
+                TargetContext.none());
 
         assertThat(result.data()).extracting(Suggestion::target).containsExactly("місто Варно");
         assertThat(model.requests()).hasSize(1);
@@ -103,17 +111,6 @@ class SuggestionRefusalsTest {
     }
 
     @Test
-    void suggest_renderingThatOpensWithTheWrongLetter_isRefusedAndTheRightOneKept() {
-        final ScriptedChatModel model =
-                new ScriptedChatModel().answer(says("Charrow", "Сарроу")).answer(says("Charrow", "Чарроу"));
-
-        final Result<List<Suggestion>> result = asked(place("Charrow"), NamePolicy.TRANSLITERATE, model);
-
-        assertThat(result.data()).extracting(Suggestion::target).containsExactly("Чарроу");
-        assertThat(lastUserText(model.requests().get(1))).contains("does not begin the way the name sounds");
-    }
-
-    @Test
     void suggest_renderingWithALetterTheTargetLanguageDoesNotUse_isRefusedAndAskedOnceMore() {
         final ScriptedChatModel model =
                 new ScriptedChatModel().answer(says("Brynn", "Брынн")).answer(says("Brynn", "Бринн"));
@@ -122,7 +119,65 @@ class SuggestionRefusalsTest {
                 asked(entry("Brynn", TermType.CHARACTER, Gender.MALE, null), NamePolicy.TRANSLITERATE, model);
 
         assertThat(result.data()).extracting(Suggestion::target).containsExactly("Бринн");
-        assertThat(lastUserText(model.requests().get(1))).contains("letter the target language does not use");
+        assertThat(lastUserText(model.requests().get(1)))
+                .contains("characters outside the Ukrainian alphabet", "\"ы\"");
+    }
+
+    // A character of another script used to be dropped by the reply reader with no second ask.
+    @Test
+    void suggest_renderingWithACharacterOfAnotherScript_isRefusedAndAskedOnceMoreNamingIt() {
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answer(says("Brynn", "\u0411\u0440\uC88D\u043D"))
+                .answer(says("Brynn", "\u0411\u0440\u0438\u043D\u043D"));
+
+        final Result<List<Suggestion>> result =
+                asked(entry("Brynn", TermType.CHARACTER, Gender.MALE, null), NamePolicy.TRANSLITERATE, model);
+
+        assertThat(result.data()).extracting(Suggestion::target).containsExactly("\u0411\u0440\u0438\u043D\u043D");
+        assertThat(lastUserText(model.requests().get(1)))
+                .contains("characters outside the Ukrainian alphabet: \"\uC88D\"");
+    }
+
+    // The small model wrote the example's rendering for a name that sounds nothing like it.
+    @Test
+    void suggest_renderingThatCopiesAnExampleOfTheRequest_isRefusedAndAskedOnceMore() {
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answer(says("Brynn", "\u041C\u043E\u0441\u0441\u0433\u0440\u043E\u0443\u0432"))
+                .answer(says("Brynn", "\u0411\u0440\u0438\u043D\u043D"));
+
+        final Result<List<Suggestion>> result =
+                asked(entry("Brynn", TermType.CHARACTER, Gender.MALE, null), NamePolicy.TRANSLITERATE, model);
+
+        assertThat(result.data()).extracting(Suggestion::target).containsExactly("\u0411\u0440\u0438\u043D\u043D");
+        assertThat(lastUserText(model.requests().get(1))).contains("it copies an example from the instructions");
+    }
+
+    @Test
+    void suggest_renderingThatSoundsNothingLikeTheName_isRefusedAndAskedOnceMore() {
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answer(says("Arvelle", "\u0413\u0430\u0440\u0434"))
+                .answer(says("Arvelle", "\u0410\u0440\u0432\u0435\u043B\u044C"));
+
+        final Result<List<Suggestion>> result =
+                asked(entry("Arvelle", TermType.CHARACTER, Gender.MALE, null), NamePolicy.TRANSLITERATE, model);
+
+        assertThat(result.data())
+                .extracting(Suggestion::target)
+                .containsExactly("\u0410\u0440\u0432\u0435\u043B\u044C");
+        assertThat(lastUserText(model.requests().get(1))).contains("it does not sound like the name");
+    }
+
+    @Test
+    void suggest_renderingThatSoundsNothingLikeTheNameTwice_isLeftWithoutATarget() {
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answer(says("Arvelle", "\u0413\u0430\u0440\u0434"))
+                .answer(says("Arvelle", "\u0413\u0430\u0440\u0434"));
+
+        final Result<List<Suggestion>> result =
+                asked(entry("Arvelle", TermType.CHARACTER, Gender.MALE, null), NamePolicy.TRANSLITERATE, model);
+
+        assertThat(result.data()).isEmpty();
+        assertThat(model.requests()).hasSize(2);
     }
 
     @Test

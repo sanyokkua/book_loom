@@ -56,12 +56,6 @@ class SequenceReportTest {
         assertThat(json.get("outputs").get("s0").asText()).isEqualTo("Господар прийшов.");
         assertThat(json.get("perRepeat").get(2).get("outputs").get("s0").asText())
                 .isEqualTo("Господар прийшов.");
-        assertThat(json.get("perRepeat")
-                        .get(1)
-                        .get("summaryGate")
-                        .get("dropShare")
-                        .asDouble())
-                .isEqualTo(-1.0);
     }
 
     @Test
@@ -74,11 +68,10 @@ class SequenceReportTest {
 
     private static SequenceRun run(final int hardGateFailures) {
         return new SequenceRun(
-                new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 1, 1, 0, List.of(), null),
+                new JobReport(BookFormat.MARKDOWN, JobState.COMPLETED, 1, 1, 0, List.of(), null, null),
                 Duration.ofSeconds(1),
                 List.of(),
                 List.of(ONE),
-                List.of(),
                 Map.of(),
                 0,
                 hardGateFailures,

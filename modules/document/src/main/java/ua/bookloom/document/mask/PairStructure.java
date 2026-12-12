@@ -10,6 +10,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.document.PlaceholderPair;
+import ua.bookloom.util.text.VisibleText;
 
 /**
  * Reads the order of a segment's paired tokens in one text: whether each pair opens before it closes and nests with
@@ -67,7 +68,7 @@ final class PairStructure {
             return false;
         }
         final String between = text.substring(from + pair.open().length(), to);
-        return !between.replaceAll("⟦g\\d+⟧", "").isBlank();
+        return !VisibleText.isBlank(between.replaceAll("⟦g\\d+⟧", ""));
     }
 
     /**
@@ -132,7 +133,8 @@ final class PairStructure {
         if (depth == 0) {
             outside.append(text, cursor, text.length());
         }
-        return !outside.toString().isBlank();
+        // A no-break space is no text: nobody can see or type it, so a gap of them must not hold a target's words out.
+        return !VisibleText.isBlank(outside);
     }
 
     /**

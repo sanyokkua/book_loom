@@ -2,7 +2,6 @@ package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static ua.bookloom.ui.AutoNamesFixture.HALE;
-import static ua.bookloom.ui.AutoNamesFixture.TABLE;
 
 import java.util.List;
 import javafx.geometry.Orientation;
@@ -14,12 +13,16 @@ import javafx.scene.control.TableRow;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.Result;
+import ua.bookloom.api.pipeline.JobStage;
+import ua.bookloom.api.pipeline.ProofreadCoverage;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.ViewNames;
+import ua.bookloom.ui.state.RunStage;
 
 /**
  * Names &amp; style while "Prepare names automatically" runs in the background: the screen is read-only and says so,
@@ -38,12 +41,10 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
 
     private void showWithSuggestion() throws Exception {
         readyToStart();
-        lexicon.holds(TABLE);
         glossary.willAnswer(Result.ok(List.of(SUGGESTED, HALE, LOCKED)));
         onFx(() -> shell.activate(ViewNames.IMPORT));
         onFx(() -> shell.activate(ViewNames.NAMES_STYLE));
-        awaitFx(() -> glossaryTable().getItems().size() == 3
-                && !recurringTable().getItems().isEmpty());
+        awaitFx(() -> glossaryTable().getItems().size() == 3);
         showAtSceneSize(1920, 700);
     }
 
@@ -90,15 +91,10 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
     @ValueSource(
             strings = {
                 "names-style-add",
-                "recurring-add",
                 "names-style-scan",
-                "recurring-scan",
                 "names-style-review",
-                "recurring-review",
                 "names-style-translate",
-                "recurring-translate",
                 "names-style-import",
-                "recurring-import",
                 "names-style-auto",
                 "names-style-accept-all"
             })
@@ -112,7 +108,7 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
 
     // IF reading stopped with editing, THEN the person could not look up a name while the pass runs.
     @ParameterizedTest
-    @ValueSource(strings = {"names-style-search", "recurring-search", "names-style-export", "recurring-export"})
+    @ValueSource(strings = {"names-style-search", "names-style-export"})
     void hiddenPass_running_keepsReadingAndExportingOn(final String id) throws Exception {
         showWithSuggestion();
 
@@ -137,9 +133,7 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
                 "names-style-table|.text-field",
                 "names-style-table|.glossary-choice",
                 "names-style-table|.glossary-remove",
-                "names-style-table|.glossary-accept",
-                "recurring-table|.text-field",
-                "recurring-table|.button"
+                "names-style-table|.glossary-accept"
             })
     void hiddenPass_running_disablesEveryRowControl(final String tableAndSelector) throws Exception {
         showWithSuggestion();
@@ -191,6 +185,23 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
         assertThat(isDisabled("names-style-add")).isFalse();
     }
 
+    // IF the names step of a run left the screen editable, THEN an edit would race the step's single write.
+    @Test
+    void namesStyle_runInItsNamesStep_isReadOnlyWithShowProgress() throws Exception {
+        readyToStart();
+        mirror().publishRunStarted("p1", "Frankenstein.epub", null);
+        mirror().live().publishStage(new RunStage(JobStage.PREP, ProofreadCoverage.NONE, 0));
+        WaitForAsyncUtils.waitForFxEvents();
+        glossary.willAnswer(Result.ok(List.of(SUGGESTED, HALE, LOCKED)));
+        onFx(() -> shell.activate(ViewNames.NAMES_STYLE));
+        awaitFx(() -> glossaryTable().getItems().size() == 3);
+
+        assertThat(isDisabled("names-style-add")).isTrue();
+        assertThat(isBannerShown()).isTrue();
+        onFx(() -> button("names-style-hidden-show").fire());
+        assertThat(ThemeTestSupport.onFx(() -> navigator.currentView().get())).isEqualTo(ViewNames.TRANSLATING);
+    }
+
     // IF the freeze outlived the pass, THEN the screen would stay read-only with nothing running.
     @Test
     void hiddenPass_ends_enablesThemAgainAndHidesTheBanner() throws Exception {
@@ -200,7 +211,6 @@ class NamesStyleHiddenScreenTest extends NamesStyleAutoScreenTestBase {
         namesPass.release();
 
         awaitFx(() -> !isDisabled("names-style-add"));
-        assertThat(isDisabled("recurring-add")).isFalse();
         assertThat(isDisabled("names-style-import")).isFalse();
         assertThat(isBannerShown()).isFalse();
         assertThat(inTable("names-style-table", ".text-field")).isNotEmpty().noneMatch(Node::isDisabled);

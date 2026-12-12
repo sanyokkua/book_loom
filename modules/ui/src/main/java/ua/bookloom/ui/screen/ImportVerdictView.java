@@ -27,9 +27,6 @@ import ua.bookloom.ui.state.Tone;
 final class ImportVerdictView {
 
     private static final double CONTROLS_SPACING = 10;
-    private static final String ERROR_GLYPH = "⛔";
-    private static final String OK_GLYPH = "✓";
-    private static final String INFO_GLYPH = "ℹ";
 
     /** What the verdict's controls do. */
     record Actions(Runnable cancelReading, Runnable showThem, Runnable chooseAnother, Runnable showDetails) {
@@ -62,8 +59,7 @@ final class ImportVerdictView {
         Objects.requireNonNull(verdict, "verdict");
         Objects.requireNonNull(state, "state");
         log.debug("building the verdict line of kind {}", verdict.kind());
-        final Banner banner =
-                new Banner("import-verdict", roleOf(verdict.kind()), glyphOf(verdict.kind()), "", verdict.text());
+        final Banner banner = new Banner("import-verdict", roleOf(verdict.kind()), "", verdict.text());
         banner.getStyleClass().add("import-verdict");
         // A wrapped label's own minimum is one line, so a page shorter than its parts would squash the sentence.
         banner.setMinHeight(Region.USE_PREF_SIZE);
@@ -71,6 +67,7 @@ final class ImportVerdictView {
         controls.setAlignment(Pos.CENTER_LEFT);
         switch (verdict.kind()) {
             case READING -> reading(controls);
+            case STOPPING -> controls.getChildren().add(bar());
             case ALREADY -> controls.getChildren().add(showThem());
             case DRM, UNSUPPORTED, NO_TEXT -> controls.getChildren().add(chooseAnother());
             case DAMAGED -> controls.getChildren().addAll(chooseAnother(), details());
@@ -89,25 +86,21 @@ final class ImportVerdictView {
             case READY -> Tone.OK;
             case TWO_MARKS, UNRECOGNIZED -> Tone.WARN;
             case DRM, UNSUPPORTED, DAMAGED, NO_TEXT -> Tone.ERR;
-            case READING, ALREADY -> Tone.INFO;
+            case READING, STOPPING, ALREADY -> Tone.INFO;
         };
     }
 
-    private static String glyphOf(final ImportVerdict.Kind kind) {
-        return switch (kind) {
-            case READY -> OK_GLYPH;
-            case TWO_MARKS, UNRECOGNIZED -> ImportViews.WARNING_GLYPH;
-            case DRM, UNSUPPORTED, DAMAGED, NO_TEXT -> ERROR_GLYPH;
-            case READING, ALREADY -> INFO_GLYPH;
-        };
+    // A stop cannot be taken back, so the stopping line has the bar alone; the reading line adds Cancel at its end.
+    private static ProgressBar bar() {
+        final ProgressBar bar = new ProgressBar(ProgressIndicator.INDETERMINATE_PROGRESS);
+        bar.setId("import-verdict-bar");
+        bar.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(bar, Priority.ALWAYS);
+        return bar;
     }
 
     private void reading(final HBox controls) {
-        final ProgressBar bar = new ProgressBar(ProgressIndicator.INDETERMINATE_PROGRESS);
-        bar.setId("import-verdict-bar");
-        // The mockup's bar fills the line and Cancel sits at its end.
-        bar.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(bar, Priority.ALWAYS);
+        final ProgressBar bar = bar();
         final Button cancel = button(
                 "import-verdict-cancel",
                 MessageKey.IMPORT_VERDICT_CANCEL,

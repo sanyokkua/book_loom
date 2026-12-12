@@ -21,7 +21,6 @@ public sealed interface JobEvent
                 StepsPlanned,
                 StepChanged,
                 BriefSampleRead,
-                ChapterSummaryKept,
                 ProofreadForecast,
                 ProofreadRoundStarted,
                 ProofreadWindowRead {}

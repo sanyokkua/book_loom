@@ -3,7 +3,6 @@ package ua.bookloom.ui.screen;
 import com.google.inject.Inject;
 import java.util.List;
 import java.util.Objects;
-import javafx.application.Platform;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
@@ -13,26 +12,23 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.collections.WeakListChangeListener;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.ui.MemorySource;
+import ua.bookloom.ui.control.ScrollHost;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.control.Visibility;
 import ua.bookloom.ui.control.Wrapped;
 import ua.bookloom.ui.dialog.ConfirmPrompt;
-import ua.bookloom.ui.dialog.ProviderTestDialog;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.state.ActivityKind;
 import ua.bookloom.ui.state.ActivityTracker;
 import ua.bookloom.ui.state.ProviderDraft;
-import ua.bookloom.ui.state.ProviderEngine;
 import ua.bookloom.ui.state.ProviderForm;
 import ua.bookloom.ui.state.ProviderInUse;
 import ua.bookloom.ui.state.ProviderRow;
@@ -52,10 +48,9 @@ public final class SettingsController {
 
     private final SettingsViewModel viewModel;
     private final ProviderForm form;
-    private final ProviderEngine engine;
+    private final ProviderParts parts;
     private final Messages messages;
     private final ConfirmPrompt confirm;
-    private final ProviderTestDialog testDialog;
     private final ProviderSwitch providerSwitch;
     private final ActivityTracker activities;
     private final SettingsTabGuard guard;
@@ -106,7 +101,7 @@ public final class SettingsController {
     private Label deleteReason;
 
     @FXML
-    private ScrollPane formScroll;
+    private ScrollHost formScroll;
 
     @FXML
     private VBox formBody;
@@ -127,8 +122,8 @@ public final class SettingsController {
      * Receives the collaborators the injector owns.
      *
      * @param viewModel the state this screen shows
-     * @param parts what the open provider's form holds, saves and deletes, the engine found at its address, and the
-     *     card that shows what a test sent and got back
+     * @param parts what the open provider's form holds, saves and deletes, the engine found at its address, the
+     *     card that shows what a test sent and got back, and what the program says about the picker's model
      * @param messages the catalogue the built rows are worded from
      * @param confirm the question asked before a provider is deleted
      * @param activities the model work under way, which keeps the provider in use from being deleted
@@ -148,11 +143,10 @@ public final class SettingsController {
             final ProviderGuards guards,
             final MemorySource memory) {
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
-        this.form = Objects.requireNonNull(parts, "parts").form();
-        this.engine = parts.engine();
+        this.parts = Objects.requireNonNull(parts, "parts");
+        this.form = parts.form();
         this.messages = Objects.requireNonNull(messages, "messages");
         this.confirm = Objects.requireNonNull(confirm, "confirm");
-        this.testDialog = parts.testDialog();
         this.providerSwitch = Objects.requireNonNull(guards, "guards").providerSwitch();
         this.activities = Objects.requireNonNull(activities, "activities");
         this.guard = guards.guard();
@@ -164,7 +158,7 @@ public final class SettingsController {
     @FXML
     void initialize() {
         log.debug("building the settings screen");
-        formView = new ProviderFormView(viewModel, form, engine, messages, testDialog, memory);
+        formView = new ProviderFormView(viewModel, parts, messages, memory);
         rowList = new ProviderRowList(viewModel, messages, providerList, this::open);
         formBody.getChildren().setAll(formView.node());
         installTips();
@@ -356,24 +350,25 @@ public final class SettingsController {
                 ConfirmPrompt.Question.DELETE_PROVIDER, List.of(name), List.of(name), () -> form.delete(id, () -> {}));
     }
 
+    // The model entry may be asked for from another tab (the Models tab's no-model link); it is shown on Providers,
+    // whose hidden content is laid out first, so the entry's place in the scroll is known.
     private void onFocusRequested(final ProviderForm.Spot spot) {
-        if (spot == ProviderForm.Spot.MODEL) {
-            scrollTo(formView.model().combo());
+        if (spot != ProviderForm.Spot.MODEL) {
+            return;
         }
-    }
-
-    private void scrollTo(final Node target) {
-        Platform.runLater(() -> {
-            final Node content = formScroll.getContent();
-            final double height = content.getBoundsInLocal().getHeight();
-            final double view = formScroll.getViewportBounds().getHeight();
-            if (height > view) {
-                final double top = target.localToScene(target.getBoundsInLocal())
-                                .getMinY()
-                        - content.localToScene(content.getBoundsInLocal()).getMinY();
-                formScroll.setVvalue(Math.clamp(top / (height - view), 0, 1));
-            }
-        });
+        final Tab providers = tabs.getTabs().stream()
+                .filter(tab -> SettingsTabGuard.PROVIDERS_TAB.equals(tab.getId()))
+                .findFirst()
+                .orElseThrow();
+        if (providers.isSelected()) {
+            formScroll.reveal(formView.model().combo());
+            return;
+        }
+        log.debug("model entry asked for from another tab: showing the Providers tab");
+        tabs.getSelectionModel().select(providers);
+        tabs.applyCss();
+        tabs.layout();
+        formScroll.reveal(formView.model().combo());
     }
 
     private void open(final String id) {

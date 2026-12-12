@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
-import ua.bookloom.api.project.QuoteStyle;
 import ua.bookloom.pipeline.checks.QuoteConventions;
 import ua.bookloom.pipeline.checks.QuotePair;
 
@@ -49,35 +48,6 @@ record TypographyRules(
                 Boolean.parseBoolean(property(language, "comma-outside-quote")),
                 Boolean.parseBoolean(property(language, "repair-speech")),
                 Boolean.parseBoolean(property(language, "dialogue-dash")));
-    }
-
-    /**
-     * These rules with the Brief's keys applied: its apostrophe when it is a single character, its quote pairs when
-     * all four marks are single characters; anything else keeps the language's own.
-     */
-    TypographyRules with(final TypographyChoices choices) {
-        final String mark = choices.apostrophe();
-        final QuoteStyle style = choices.quoteStyle();
-        return new TypographyRules(
-                mark != null && mark.length() == 1 ? mark.charAt(0) : apostrophe,
-                noSpaceBefore,
-                style != null && isSingleChars(style) ? pairsOf(style) : quotes,
-                isCommaOutsideQuote,
-                isSpeechRepaired,
-                isDialogueDashWritten);
-    }
-
-    private static boolean isSingleChars(final QuoteStyle style) {
-        return style.outerOpen().length() == 1
-                && style.outerClose().length() == 1
-                && style.innerOpen().length() == 1
-                && style.innerClose().length() == 1;
-    }
-
-    private static List<QuotePair> pairsOf(final QuoteStyle style) {
-        return List.of(
-                new QuotePair(style.outerOpen().charAt(0), style.outerClose().charAt(0)),
-                new QuotePair(style.innerOpen().charAt(0), style.innerClose().charAt(0)));
     }
 
     private static String property(final String language, final String name) {

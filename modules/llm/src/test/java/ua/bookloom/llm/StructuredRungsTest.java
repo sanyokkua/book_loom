@@ -30,7 +30,7 @@ class StructuredRungsTest {
     private static final String GEMMA = "google/gemma-4-e4b";
     private static final String SCHEMA = "{\"type\":\"object\",\"properties\":{\"target\":{\"type\":\"string\"}}}";
     private static final ResponseFormat DRAFT = new ResponseFormat("draft", SCHEMA);
-    private static final ResponseFormat SUMMARY = new ResponseFormat("summary", SCHEMA);
+    private static final ResponseFormat FILE_NAME = new ResponseFormat("file_name", SCHEMA);
     private static final String GRAMMAR_REFUSAL =
             "{\"error\":\"Failed to initialize samplers: failed to parse grammar\"}";
     private static final String NO_STRUCTURED = "{\"error\":\"structured output is unavailable\"}";
@@ -56,7 +56,7 @@ class StructuredRungsTest {
 
         model.chat(request(DRAFT, CallKind.DRAFT));
         model.chat(request(DRAFT, CallKind.DRAFT));
-        model.chat(request(SUMMARY, CallKind.CHAPTER_SUMMARY));
+        model.chat(request(FILE_NAME, CallKind.FILE_NAME));
 
         assertThat(models.bodies(Dialect.LM_STUDIO))
                 .extracting(body -> body.has("response_format"))
@@ -72,7 +72,7 @@ class StructuredRungsTest {
         final GatedChatModel model = models.model(Dialect.LM_STUDIO, GEMMA);
 
         model.chat(request(DRAFT, CallKind.DRAFT));
-        model.chat(request(SUMMARY, CallKind.CHAPTER_SUMMARY));
+        model.chat(request(FILE_NAME, CallKind.FILE_NAME));
 
         assertThat(models.bodies(Dialect.LM_STUDIO))
                 .extracting(body -> body.has("response_format"))

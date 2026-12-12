@@ -61,8 +61,6 @@ class NamesTranslationTest {
                 Gender.MALE,
                 Origin.USER,
                 false,
-                false,
-                null,
                 null,
                 null,
                 0);
@@ -148,8 +146,7 @@ class NamesTranslationTest {
                         List.of(),
                         List.of(),
                         List.of(new Suggestion(proved, "Вельк"), new Suggestion(entryOf("Hale"), "Гейл"))),
-                "en",
-                List.of());
+                "en");
 
         assertThat(report.isOk()).as("%s", report.error()).isTrue();
         assertThat(held())

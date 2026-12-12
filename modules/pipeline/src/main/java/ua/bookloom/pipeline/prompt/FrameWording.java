@@ -31,7 +31,6 @@ public final class FrameWording {
             "rule.numbers",
             "rule.inflect",
             "reminder.marks",
-            "reminder.dialogue",
             "reminder.narrator",
             "illustration.label");
 

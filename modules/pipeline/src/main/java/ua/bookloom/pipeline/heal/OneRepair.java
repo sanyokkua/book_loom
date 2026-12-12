@@ -223,7 +223,7 @@ final class OneRepair {
             if (same) {
                 return new Verdict.Reject("no-change");
             }
-            return worse ? new Verdict.Reject("blockers") : new Verdict.Keep();
+            return worse ? new Verdict.Reject("blockers") : new Verdict.Keep(false);
         }
         final WindowFacts facts = WindowFacts.of(
                 outcome.maskedSource(),
@@ -231,7 +231,7 @@ final class OneRepair {
                 settings.frame().targetLanguage(),
                 settings.names(),
                 trigger(defects, fixing, evaluated),
-                false);
+                false); // the repair keeps "cleared or lower"
         return NeverWorse.judge(
                 new Candidate(standing.maskedText(), standing.qa(), List.of()),
                 new Candidate(evaluated.maskedCandidate(), evaluated.qa(), List.of()),

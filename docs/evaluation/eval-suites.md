@@ -4,7 +4,7 @@
 
 **The prompt eval** (`@Tag("promptEval")`, `PromptEvalTest`) sends 26 fixed English → Ukrainian cases, and one batch of
 the fixture book's names given suggested targets (four rows, one per name), through the production prompt builders to a
-real Ollama model (`BOOKLOOM_EVAL_MODEL`, default `gemma4:e4b-mlx`; `BOOKLOOM_EVAL_ONLY=<case-name prefix>`, such as
+real Ollama model (`BOOKLOOM_EVAL_MODEL`, default `gemma4:e4b-nvfp4`, the tag older reports below call `gemma4:e4b-mlx`; `BOOKLOOM_EVAL_ONLY=<case-name prefix>`, such as
 `suggest`, runs only those cases; skipped when `BOOKLOOM_EVAL_OLLAMA_URL` is unset) and measures each reply before any
 repair: it parses, its tokens are intact with every pair around words (gate), it is in Cyrillic, it holds the case's
 marker (a glossary rendering, a correct drop cap, a translated instruction, a name's uninflected dictionary form), and
@@ -13,17 +13,19 @@ the table lands in
 or a defect threshold.
 
 *How the eval builds a request (15e.1).* An eval sends what the app sends. Each case becomes an `EvalProject`
-(test side): its glossary entries and recurring terms go into the in-memory stores, its segments form one unit with the
-earlier pairs, summary and narrator the case states (`EvalContext`; a case that states none gets none), and the request
-is built by the run's own `PromptRequests` (`ua.bookloom.pipeline.run`) — the same code the job calls for a chunk's
-context, a batch's fit and previous pairs, the draft and its repair. A locked name is written out in the case text and hidden behind the run's token by
+(test side): its glossary entries go into the in-memory store, its segments form one unit with the
+earlier pairs, summary and narrator the case states (`EvalContext`; a case that states none gets none), and the call
+is made by the run's own code over `PromptRequests` (`ua.bookloom.pipeline.run`): a batch through `BatchDrafter`, a
+draft through `SegmentTranslator`, and a repair case by giving the draft the rejected reply (`ScriptedCalls`, test side)
+so the format re-ask or the quality loop's one repair that the run makes next is the call the model answers. Each reply
+is read by the run's own batch reader. A locked name is written out in the case text and hidden behind the run's token by
 the real mask. Every model call goes through `JobModelCalls`, so the request is sized to the window and the reply cap
 exactly as in a run; the window is the context length the provider reports for the model, limited to 16,384 tokens as a run limits it (16,384 when it reports none), and `BOOKLOOM_EVAL_WINDOW` overrides it; the chosen window is logged at INFO (`Eval window …`) and in the report line. The brief the requests carry is the defaults unless `BOOKLOOM_EVAL_PRESET` (`burning-chrome`: formal literary register, names translated, Balanced, cyberpunk genre — one model's frozen answer, kept so earlier reports can be measured again), `BOOKLOOM_EVAL_GOLD` (the owner's gold file for the book, [judgement evals](#judgement-evals): its brief's register, names, genre, voice, audience and narrator — prefer it for a new measurement), `BOOKLOOM_EVAL_BRIEF` (a JSON file with `register`, `names`, `genre`, `voiceEra`, `audience`, `dial`, `balance`) or `BOOKLOOM_EVAL_REGISTER` / `_NAMES` (`translate`, `transliterate`, `keep`) / `_GENRE` / `_DIAL` say otherwise The equality of the
-two paths is held by `PromptRequestsEquivalenceTest`. Not covered by this path yet: the name prescan, the glossary
-review and the chapter-summary call (`ChapterSummaryCall`, 12.4), which build their own frame (deferred from 15e.2 to 15e.13, which tunes those
+two paths is held by `PromptRequestsEquivalenceTest`. Not covered by this path yet: the name prescan and the glossary
+review, which build their own frame (deferred from 15e.2 to 15e.13, which tunes those
 prompts).
 
-## The fast loop {#fast-loop}
+## The fast loop
 
 Whole suites cost hours, so a prompt change is iterated in minutes and confirmed once. The loop, narrowest first:
 
@@ -32,7 +34,7 @@ Whole suites cost hours, so a prompt change is iterated in minutes and confirmed
    format, think), the raw reply, the parsed result with the verdict the suite scores, and per call the usage
    (`prompt`, `completion`, `promptEvalMs`, `generationMs`, `cachedPrompt`, `wallMs`). `--list [prompt|defects|realrun]`
    names the ids, `--repeat N` sends it N times, `--dry` prints the request and calls nothing, `--provider pseudo` is the
-   offline model of the tests, `--model`/`--url`/`--window` default to `gemma4:e4b-mlx`, the provider's local address and
+   offline model of the tests, `--model`/`--url`/`--window` default to `gemma4:e4b-nvfp4`, the provider's local address and
    16,384. Editing a `.prompt` file or an eval JSON needs no build: the probe reads the source resource directories first.
 2. **Quick**: `scripts/eval-matrix.sh --quick` (`BOOKLOOM_EVAL_QUICK=1`) runs ten prompt cases (`QuickEval.PROMPT_CASES`,
    no defects corpus), the realrun cases marked `"quick": true`, one invented book for `names`, and `mini` in place of
@@ -56,29 +58,28 @@ block reused.
 under `modules/pipeline/src/test/resources/eval/realrun/` (no book text; failure shapes only), run as their own suite:
 
 ```bash
-BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx BOOKLOOM_EVAL_STABILITY=3 \
+BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 BOOKLOOM_EVAL_STABILITY=3 \
   BOOKLOOM_EVAL_SUITE=realrun ./gradlew :pipeline:promptEval          # e4b (BOOKLOOM_EVAL_ONLY=<case-id prefix> narrows it)
 BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:26b-mlx BOOKLOOM_EVAL_STABILITY=3 \
   BOOKLOOM_EVAL_SUITE=realrun ./gradlew :pipeline:promptEval          # the 26b class
-scripts/eval-matrix.sh --suite realrun --models "ollama:gemma4:e4b-mlx ollama:gemma4:26b-mlx" --stability 3   # both, one table
+scripts/eval-matrix.sh --suite realrun --models "ollama:gemma4:e4b-nvfp4 ollama:gemma4:26b-mlx" --stability 3   # both, one table
 ```
 
 | File | Kind (report group) | What it holds |
 |---|---|---|
-| `text.json` | `quotes` (10), `mixed-script` (6), `invented-word` (3), `russian-letters` (5), `narrator` (6), `short-line` (6) | one source with a clean and a defective Ukrainian candidate (`good`, `bad`), the production check that decides it (`QUOTES`, `SCRIPT`, `GENDER`, `LENGTH`, `NONE`), a glossary and the context (earlier pairs, summary, lexicon, narrator) |
-| `batch.json` | `batch-terms`, `batch-context` | a batch over recurring lexicon terms (it asked for `terms` until arm 5b; the parser now ignores the field), with scripted replies of the shapes the run produced: correct, the `terms` JSON leaked into a target (`«terms»: {…}}, {`), a code fence in a target, a far-too-short target |
-| `repair.json` | `repair-placeholder`, `repair-structural` | a Markdown source the real parser masks, the reply a run refuses and two scripted answers for the production document gate |
-| `scan.json` | offline only | the key-term and name scans on synthetic lines (titles, `Great Hall`, `Old Bailey`) |
+| `text.json` | `quotes` (10), `mixed-script` (6), `invented-word` (3), `russian-letters` (5), `narrator` (6), `short-line` (6) | one source with a clean and a defective Ukrainian candidate (`good`, `bad`), the production check that decides it (`QUOTES`, `SCRIPT`, `GENDER`, `LENGTH`, `NONE`), a glossary and the context (earlier pairs, summary, narrator) |
+| `batch.json` | `batch-terms`, `batch-context` | a batch over glossary terms (it asked for `terms` until arm 5b; the parser now ignores the field), with scripted replies of the shapes the run produced: correct, the `terms` JSON leaked into a target (`«terms»: {…}}, {`), a code fence in a target, a far-too-short target |
+| `repair.json` | `repair-placeholder`, `repair-structural` | a Markdown source the real parser masks, the reply a run refuses (given to the run's first draft, so the run's own repair call follows) and two scripted answers for the production document gate |
+| `scan.json` | offline only | the name scan on synthetic lines (titles, `Great Hall`, `Old Bailey`) |
 
 Every request of a model run is the run's own (draft, batch, repairs). Each label of a deterministic case is held to the production code by plain
 offline tests (`RealRunCorpusTest`, `RealRunRunnerTest`; no model, part of `check`): the text checks, `GenderChecks`, the
-draft evaluation's length check, `BatchReplyParser` with `ItemValidator`, the real document gate, `KeyTermScan`.
+draft evaluation's length check, `BatchReplyParser` with `ItemValidator`, the real document gate, the name scan.
 `deterministic: false` marks a case no production check can judge (the Russian-only letters `ы ъ э ё` until the alphabet
 check of 15e.11; invented words, since no dictionary is bundled; an ASCII `"` inside « »; a gender slip behind `нічого не`),
 so it counts for the model run only.
 
-*Known failures.* `knownFailure: true` marks a case production gets wrong today, with `fixedBy` naming the task: the
-generic words `great`, `hall` and `old` that `KeyTermScan` proposes (15e.11). They are
+*Known failures.* `knownFailure: true` marks a case production gets wrong today, with `fixedBy` naming the task. They are
 reported beside the rates (`+Nk` in the matrix, `known` in the table), never inside one, and the offline test fails when one
 starts passing, so the fixing task drops the flag in the same change.
 
@@ -91,8 +92,7 @@ reads `obeyed=N`; offline tests prove the patterns). The cases that need a whole
 their own (a stray `\u001e` at the start of a directed fix, a fix that wraps tokens in a tokenless segment, a gender that
 is only suggested, a redraft that mends a mixed-script word and drops one dash, `data → data`) are tests wrapped in
 `KnownRed.until("15i.Tn", id, () -> …)`: the assertions are the behaviour the task delivers, they must still fail while
-the task is open, and the wrapper's message tells the fixing task to drop it. `eval/long-paragraphs.json` holds twenty
-public-domain paragraphs of more than 180 words (title, author, chapter, Project Gutenberg number) for 15i.X3. The
+the task is open, and the wrapper's message tells the fixing task to drop it. The
 sequence report adds LTCR-1 (DelTA, ICLR 2025), as implemented in `SequenceMeasure`: for each fixture term and name, the decided
 segments with a target are read in order, and a segment counts only if its source names the term and its target carries at least one
 listed rendering or spelling. The first such segment fixes the term's rendering (the first listed one when it carries several); each
@@ -112,17 +112,17 @@ the "before" numbers and the thresholds per model class from this suite.
 **Sequence eval (15e.3).** Every case above stands alone; the defects of the 6 h run (a title drifting between renderings, a
 name in two spellings, a narrator's gender slipping, English paragraphs exported as source) only show over many segments
 with the context accumulating. The sequence suite runs a synthetic book through the *real batched job* — preparation, token-budgeted
-batches, the repair path, the Proofread stage, the lexicon and its learner — against a real
+batches, the repair path, the Proofread stage and the spelling learner — against a real
 model, unattended, then reads what the run decided and measures it with production checks only.
 
 ```bash
 # e4b, the real run's brief (no narrator), then the same book with a first-person male narrator in the brief
-BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx BOOKLOOM_EVAL_SUITE=sequence \
+BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 BOOKLOOM_EVAL_SUITE=sequence \
   BOOKLOOM_EVAL_NARRATOR=unset ./gradlew :pipeline:promptEval
-BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx BOOKLOOM_EVAL_SUITE=sequence \
+BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 BOOKLOOM_EVAL_SUITE=sequence \
   BOOKLOOM_EVAL_NARRATOR=set ./gradlew :pipeline:promptEval
 # 26b: the same two commands with BOOKLOOM_EVAL_MODEL=gemma4:26b-mlx (BOOKLOOM_EVAL_DIAL=FAST|BALANCED|MAX, default BALANCED; BOOKLOOM_EVAL_WINDOW as for the other suites)
-scripts/eval-matrix.sh --suite sequence --narrator both --models "ollama:gemma4:e4b-mlx ollama:gemma4:26b-mlx"   # all four runs, one table
+scripts/eval-matrix.sh --suite sequence --narrator both --models "ollama:gemma4:e4b-nvfp4 ollama:gemma4:26b-mlx"   # all four runs, one table
 ```
 
 *Runtime.* About 15-25 minutes per narrator mode on e4b and 40-70 minutes on a 26B class model (about 330 segments, Balanced), so
@@ -171,11 +171,9 @@ so the difference between the two rows is what the narrator field buys.
 | `flaggedNoTarget` | flagged segments with no stored target, which an export writes as the source (the 23-English-paragraphs bug, fixed by 15e.5) |
 | `hardGateRound0` and `kinds` | segments whose first evaluation failed a hard gate (a blocking quote or script finding, a placeholder), read from the run's `Evaluated ... round=0 ... hardGatesPass=false` line; `kinds` counts the findings of their first repair round (`Round choice ... round=1`). The real run: 73 of 3,783 |
 | `leakedProtocol` | final targets holding protocol text (`ProtocolLeak`: a `terms`/`items` key and colon, a brace holding an `id` key, a code fence; the real run: 4) |
-| `termClaimedWrong` and `claimed` | lexicon terms whose learned rendering another term also claimed (`mr` and `mrs` both learning «пані»), with the shared renderings |
 | `quote` / `ascii` / `mixed` | `TextChecks` blocking unbalanced-quote and mixed-script findings in the final targets (a soft "English quote marks" note is not counted); `ascii` counts targets that still hold a straight `"` (an eval-side count, the quote check does not read the kind) |
 | `flag%`, `fallbk%` | flagged share; batch items that fell back to their own draft over batched items (reasons are `status/problems`, read from the run's own warning) |
 | `calls`, `sec/seg`, `edits+`, `edits-` | finished model calls and wall seconds per segment; repair edits kept and refused |
-| `learned`, `coverage`, `lexicon/t` | renderings the lexicon learned by co-occurrence, the share of those terms' occurrences carrying it (the `--report` lexicon section), the lexicon's own distinct renderings per term |
 
 Offline (`check`, no model, under 20 s): `SequenceFixtureTest` (the committed book equals the generator's output; paragraph, word and density
 counts; term and name counts; the narrator modes), `SequenceEvalOfflineTest` (the same code through the real job over `SequenceScriptedModel`,
@@ -271,20 +269,31 @@ with `BOOKLOOM_EVAL_SUITE` and run like the others (`BOOKLOOM_EVAL_URL` required
 | Suite | Production class | What a case must end with |
 |---|---|---|
 | `prescan` | `PreScan` (PRESCAN, then the verdict and suggestion calls) | a woman's one-word name kept as a female character, a place kept, a weekday and a language name left out |
-| `terms` | `TermChoice` (TERM_CHOICE) and `TermReview` (REVIEW_TERMS) | everyday words (keep, black, screen) dropped, a jargon term kept; held names kept, a weekday removed |
+| `terms` | `TermReview` (REVIEW_TERMS) | held names kept, a weekday removed |
 | `setup` | `SetupAssistantImpl` (FILE_NAME; BOOK_KNOWLEDGE, BRIEF_SUGGESTION per window, BRIEF_SYNTHESIS) | a file name in the target script with its author part in it; the narrator the text is told in, the narrator's gender, the register and a genre of the case's class (`genreClass`, any one of whose words the genre holds) |
-| `consistency` | `ConsistencyPass` (`RetryPass`, `RetryDraft`, `NeighbourRevision`, `RevisionCall`) | a planted mixed-script word, a left-untranslated sentence, a trailing `"}` and a dropped vocative repaired |
 | `retry` | `RetryDraft.retry` (the review desk's Retry) | the same four planted defects repaired by one retry each |
 | `replay` | the draft parsers and judges (`ReplyJudge`, the batch parser), over calls read from a real trace log | see "Replay from a trace log" below |
 
-`consistency` and `retry` first run the real batched job over a small book with a model that answers the case file's planted
+`retry` first run the real batched job over a small book with a model that answers the case file's planted
 (defective) drafts, so the stored records, statuses and context snapshots are what a run leaves; only then is the real model
 asked. Scoring is deterministic: each case's pass/fail, and per row the calls, failed calls, repeated identical requests and
 answers the class read and refused (`ConsistencyChecks.refused`, undecided term batches). Reports are
 `build/reports/promptEval/<model>-<suite>.json` and `.txt` (`{"suite":"prescan",...}`), and
-`scripts/eval-matrix.sh --suite prescan|terms|setup|consistency|retry` prints one row per model. The offline proof is
+`scripts/eval-matrix.sh --suite prescan|terms|setup|retry` prints one row per model. The offline proof is
 `StageEvalRunnerTest` (a fake model answering like a good one, and a silent one), which also compares the recorded request with
 the production prompt for the stage.
+
+**Article, judge, names and panel suites.** The `article` suite prints its own table row. Four more suites are selected the same way (`BOOKLOOM_EVAL_SUITE`) and select their own test class with
+`--tests`, because `PromptEvalTest` also runs whenever `BOOKLOOM_EVAL_URL` is set. None asserts a floor; each writes its run to the
+eval history, so `scripts/eval-matrix.sh --suite <name>` prints one line and the figures are read with `scripts/eval-score.py`.
+
+| Suite | Test class | Env | What it measures |
+|---|---|---|---|
+| `article` | `ArticleEvalTest` | `BOOKLOOM_EVAL_URL`; `BOOKLOOM_EVAL_PAIR_TARGET` (`uk`, `ru` or `fr`; default `uk`); `BOOKLOOM_EVAL_REPEATS` | the English `article-gravity` Markdown through the job and exported: the flagged rate and the share of protected spans (URLs, DOIs, code names) kept verbatim; no floor |
+| `cal` | `JudgeCalibrationEvalTest` | `BOOKLOOM_EVAL_URL`; `BOOKLOOM_EVAL_MODEL` is the judge (default `gemma4:26b-mlx`); `BOOKLOOM_EVAL_CAL_SPLITS` (default `dev`); `BOOKLOOM_EVAL_JUDGE_THINK=on`; `BOOKLOOM_EVAL_RUBRIC_FILE` | the local judge over the `cal-1` items; score it with `eval-score.py calibrate --judge latest:cal` |
+| `bare-names` | `BareNamesEvalTest` | `BOOKLOOM_EVAL_URL`, `BOOKLOOM_EVAL_MODEL`, `BOOKLOOM_EVAL_REPEATS` | the invented bare names of `eval/datasets/bare-names` asked through the production name-knowledge stage, English-looking ones in an en to uk frame and Russian-looking ones in ru to uk, scored by `BareNamesScore` |
+| `proofread-judge` | `ProofreadJudgeEvalTest` | `BOOKLOOM_EVAL_URL`, `BOOKLOOM_EVAL_JUDGE_A` and `_B` (two mini runs' `report.json`), `BOOKLOOM_EVAL_JUDGE_OUT` (absolute JSON path), `BOOKLOOM_EVAL_MODEL` | the judge compares each changed paragraph of two Proofread runs pairwise, order swapped; a screen only, every discordant case is read by hand |
+| `panel` | `PanelEvalTest` | `BOOKLOOM_PANEL_DIR`, `BOOKLOOM_EVAL_PANEL`, `BOOKLOOM_EVAL_OUT_DIR`, `BOOKLOOM_EVAL_URL`, `BOOKLOOM_EVAL_MODEL`, `BOOKLOOM_EVAL_DIAL` | the fixed real-book blind panel: the app arm and the plain arm on 100 sampled paragraphs, written as the runs `panel-app` and `panel-plain`; see [panel.md](panel.md) |
 
 *Setup cases for the new prediction (15i.E3).* `eval/stages/setup.json` also holds eight invented title and author pairs
 (`invented-01…08`), four public-domain classics (`classic-*`, published before 1929, with the year in the FB2 `<date>`) and a
@@ -314,15 +323,23 @@ going out` line with the next `HTTP request body` and `HTTP response body` lines
 lines for how each segment ended; the log may be `.gz`. `BOOKLOOM_EVAL_REPLAY_MODE=raw` sends every logged request body as it
 went out (a model, quant or server setting compared on the very prompts of the run); `fast` (the default) takes a stratified
 selection of about `BOOKLOOM_EVAL_REPLAY_TARGET` (40) draft calls, by short/long (over 250 characters), single/batch and
-flagged/repaired/accepted, always including every call that drafted a segment that ended flagged, and rebuilds each request with
+flagged/repaired/accepted, always including every call that drafted a segment that ended flagged, and drafts each again with
 the current prompts through `EvalProject` (a prompt change compared on the very paragraphs of the run; the glossary and context
 are not in a log, so the rebuilt request carries none). `BOOKLOOM_EVAL_REPLAY_MAX_BYTES` reads only the first bytes of a log and
-`_LIMIT` sends at most that many calls. A draft reply is scored by `DraftReplyParser` and `ReplyJudge`, a batch reply by the batch
+`_LIMIT` sends at most that many calls. A draft reply is read by the run's batch reader as a batch of one (an older log's single `{"target"}` reply by the
+harness's `TargetReplies`) and scored by `ReplyJudge`, a batch reply by the batch
 parser and the judge on each item, any other call kind on its structure only; each row shows the logged reply's verdict beside the
 new one. The calls stay in memory; the report (same files, provenance and history as the other stage suites, label = the mode)
 holds counts and verdict words, never log text. `LogReplayCorpusTest` and `ReplayRunnerTest` prove the parser, the selection and
 the runner on `eval/replay/sample-trace.txt`, an invented log in the real line format; `LogReplayRealLogTest` parses a real log
 when `BOOKLOOM_EVAL_REPLAY_LOG` is set, without sending anything.
+
+**Last draft replay (task 2.2 of `finish-app-for-release`, removed by task 2.4).** The replay arm that measured whether one more
+single draft with the seed 16381 recovers the paragraphs a run ended with no translation (`LastDraftReplay`, suite `last-draft`)
+is gone: the step it measured is built (`run/LastDrafts`, see [translation-pipeline.md](../pipeline/translation-pipeline.md#the-last-draft)),
+and its result stays in [results-finish-release.md](results-finish-release.md#last-draft). The replay reader of a trace log
+(`LogReplayCorpus`) keeps what the arm added: it accepts both line orders, `[job=… segment=…] [thread]` and
+`[thread] [job=… segment=…]` (the test log), and a `Decided` line with or without ` rounds=`.
 
 <a id="recall-suite"></a>**Detector recall over an exported book (15h.E2).** How many of the defects a person finds in a finished
 book the code's own detectors catch, and how often they fire on a sound paragraph. No model is involved:
@@ -332,15 +349,15 @@ BOOKLOOM_EVAL_SUITE=recall BOOKLOOM_RECALL_DIR=$PWD/.temporary_context/eval-arti
 BOOKLOOM_RECALL_DIR=$PWD/.temporary_context/eval-artifacts/recall scripts/eval-matrix.sh --suite recall     # the same, then the table
 ```
 
-`BOOKLOOM_RECALL_DIR` must lie in the git-ignored `.temporary_context/` or outside the repository (the test refuses any
-other path inside the checkout, since `segments.jsonl` holds book text), and must be absolute — Gradle runs the test in
+`BOOKLOOM_RECALL_DIR` must lie in the git-ignored `.temporary_context/` (the test refuses any
+other path, since `segments.jsonl` holds book text), and must be absolute — Gradle runs the test in
 the module directory; unset, the test is
 skipped. The directory is one book (it holds `book.json`) or holds one sub-directory per book. A book directory holds:
 
 | File | Who writes it | What it holds |
 |---|---|---|
 | `book.json` | the owner | `{"source": "Burning Chrome.epub", "exported": "Burning Chrome (uk).epub", "glossary": "glossary.csv", "sourceLanguage": "en", "targetLanguage": "uk", "narrator": {"person": "FIRST", "gender": "MALE"}}` — `source` and `exported` are required (paths relative to the directory); the glossary is the export's CSV side file; the languages default to `en` and `uk`, the narrator to unstated |
-| `segments.jsonl` | the suite, on every run | one line per aligned segment: `{"id", "hash", "source", "target", "fired"}` — the display texts and the detectors that fired; **book text**, which is why the directory stays outside the repository. This is what a reading (a person, or an Opus reading the person spot-checks) labels |
+| `segments.jsonl` | the suite, on every run | one line per aligned segment: `{"id", "hash", "source", "target", "fired"}` — the display texts and the detectors that fired; **book text**, which is why the directory stays under the git-ignored `.temporary_context/`. This is what a reading (a person, or an Opus reading the person spot-checks) labels |
 | `gold.jsonl` | the reading | one line per segment that was read, no book text: `{"hash": "<64 hex>", "classes": ["dropped-sentence"], "expect": ["sentence-count", "audit:sentence-count"]}` |
 
 *Gold line format.* `hash` is SHA-256, lower-case hex, of the NFC form of the source's display text, the unit separator U+001F and
@@ -371,16 +388,17 @@ in the owner's directory.
 <a id="judgement-evals"></a>**The model's judgement of the book: stability and gold (15h.E3).** Most people accept the Book Brief and
 the glossary's genders as suggested, so two suites measure them, both through the production `SetupAssistantImpl.suggestBrief`
 and `TermReview.review` (`JudgementRunner`: the book imported with nothing stated, the gold's main characters held as a scan
-leaves them — untyped, gender unknown — then the review with the code's pronoun and first-name seeding). Scored per field:
+leaves them — untyped, gender unknown — then the review; the code's pronoun and first-name seeding was removed in task
+3.3 of `finish-app-for-release`, 2026-12, so every gender comes from the review). Scored per field:
 the brief's genre (by the gold's genre class), register, narrator and narrator gender, and each main character's type and
 gender; voice and audience are free phrases and are not scored. *Agreement* is the share of a field's answers across seeds
 that are the most common one (target 0.8 or more); *accuracy* is the share that match the gold.
 
 ```bash
 scripts/eval-matrix.sh --suite stability                    # every model in scripts/eval-models.txt, seeds 1,2,3
-BOOKLOOM_EVAL_BOOK=all BOOKLOOM_EVAL_SEEDS=1,2,3,4,5 scripts/eval-matrix.sh --suite stability --models "ollama:gemma4:e4b-mlx"
+BOOKLOOM_EVAL_BOOK=all BOOKLOOM_EVAL_SEEDS=1,2,3,4,5 scripts/eval-matrix.sh --suite stability --models "ollama:gemma4:e4b-nvfp4"
 BOOKLOOM_CORPUS_DIR=/abs/books scripts/eval-matrix.sh --suite gold   # the owner's gold set, one seed
-BOOKLOOM_EVAL_SUITE=stability BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx \
+BOOKLOOM_EVAL_SUITE=stability BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 \
   ./gradlew :pipeline:promptEval --tests '*JudgementEvalTest*'    # one model by hand
 ```
 
@@ -442,35 +460,33 @@ and the gold directory. The praise page found a defect: twelve blurbs ("A quiet 
 story chapter, so the brief read reviewers first; a story paragraph now needs two full sentences closed by their mark.
 
 <a id="names-suite"></a>**The names suite: Names & style end to end against gold (15i.E1).** `NamesRunner` runs a book the way the
-window does, through the production `GlossaryService` and `LexiconService` over the imported project's own stores (`SequenceJobs.names`):
-glossary scan, name prescan, review, translate, then lexicon scan, model scan, review and suggest. It then scores the final glossary
-and lexicon against the book's gold (`NamesScore`): the gender of every character with five or more mentions (accuracy, and the
+window does, through the production `GlossaryService` over the imported project's own stores (`SequenceJobs.names`):
+glossary scan, name prescan, review and translate. It then scores the final glossary
+against the book's gold (`NamesScore`): the gender of every character with five or more mentions (accuracy, and the
 *wrong but verified* count, a wrong gender not marked suggested), the type of every gold character, whether the written forms of one
-person (one `cluster`) hold one gender, the distinct spellings per cluster, the junk a scan kept, the real names it lost, the
-recurring terms kept and dropped, and the calls and minutes. A mention is a whole-word, case-sensitive occurrence of the gold term.
+person (one `cluster`) hold one gender, the distinct spellings per cluster, the junk a scan kept, the real names it lost, and the calls and minutes. A mention is a whole-word, case-sensitive occurrence of the gold term.
 
 ```bash
 scripts/eval-matrix.sh --suite names                                    # the nine committed books, every model
-BOOKLOOM_EVAL_BOOK=misattributed-she scripts/eval-matrix.sh --suite names --models "ollama:gemma4:e4b-mlx"
+BOOKLOOM_EVAL_BOOK=misattributed-she scripts/eval-matrix.sh --suite names --models "ollama:gemma4:e4b-nvfp4"
 BOOKLOOM_CORPUS_DIR=/abs/books scripts/eval-matrix.sh --suite names     # the committed books and the owner's gold set
 ```
 
 `BOOKLOOM_EVAL_BOOK` is a committed id or `all` (the default); with `BOOKLOOM_CORPUS_DIR` set every `<name>.gold.json` directly under
 it runs too, its mentions counted in the book's story text. The report is `build/reports/promptEval/<model>-names.{txt,json}` and the
 history; the matrix prints, per model and book, gender % over the eligible characters, wrong-but-verified, type %, the share of
-person clusters with one gender, spellings per cluster (1 is ideal), junk kept, names lost, recurring terms right, calls and minutes.
+person clusters with one gender, spellings per cluster (1 is ideal), junk kept, names lost, calls and minutes.
 It measures and asserts no floor. The books are read at `BOOKLOOM_EVAL_DIAL` (Balanced by default; before 15i's names gate the
 suite read every book at Fast whatever its report said). Gender is scored over gold persons only (type `CHARACTER`, five or more
 mentions): a place, a thing or a title carries no gender. A cluster's spellings are counted word by word: each source word of a
 member whose rendering has as many words is paired with the rendering's word in its place, and the cluster counts the most
 renderings one source word got. Each book's JSON also carries a `diagnostics` object (`NamesDiagnostics`) with the cases behind
-the numbers: each wrong gender with its origin, the wrong types, the lost names, each cluster's renderings, the junk kept, the
-recurring terms per gold decision, the other lexicon terms and the whole final glossary.
+the numbers: each wrong gender with its origin, the wrong types, the lost names, each cluster's renderings, the junk kept and the whole final glossary.
 
 <a id="mini-suite"></a>**The mini suite: one small invented book that holds every defect seen so far (15j.J15).** `eval/datasets/mini-en/book.json` is a
 33-block invented book in two chapters (a first-person male narrator, a numbered chapter heading, a double negation, a numbers line, a name that first appears in chapter 2, a proofread trap, a stress-marked seed in `gold-map.json`; `labels.json` and a hashed `manifest.json` sit beside it, and a label value with fewer than 8 cases is printed "not interpretable"; `MiniRunner` takes its pair and narrator from the book; a harbour town, no line from any real book) with one block per defect the owner's
 runs showed: Ukrainian dialogue punctuation, an inflected title and an inflected multi-word term, a brand, a material and a drug, a
-woman and a man whose pronouns prove their gender and a name with none, a multi-word place and a place whose first letter a model
+woman and a man whose pronouns give a likely gender (design D6) and a name with none, a multi-word place and a place whose first letter a model
 mis-transliterates, a word that tempts a Russian letter, an injected instruction, a long paragraph, a ти/Ви mix, a footnote aside and a
 code that must stay Latin. `MiniBook` writes it as an EPUB 3 for each run (nothing binary is committed) and `eval/datasets/mini-en/expectations.json`
 says what each block must come to: a check of one segment or of a group (`NO_LATIN_EXCEPT`, `NO_RUSSIAN_LETTERS`, `MATCHES`, `ABSENT`,
@@ -481,8 +497,8 @@ names pass (`NamesPass`), the batched translation job and the Proofread stage, o
 scores the result with production checks (`GenderChecks`) and plain patterns.
 
 ```bash
-scripts/eval-matrix.sh --suite mini --models "ollama:gemma4:e4b-mlx"                       # Transliterate, the default
-scripts/eval-matrix.sh --suite mini --models "ollama:gemma4:e4b-mlx" --names keep_original # the brand expectations flip
+scripts/eval-matrix.sh --suite mini --models "ollama:gemma4:e4b-nvfp4"                       # Transliterate, the default
+scripts/eval-matrix.sh --suite mini --models "ollama:gemma4:e4b-nvfp4" --names keep_original # the brand expectations flip
 BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_SUITE=mini ./gradlew :pipeline:promptEval   # one model, by hand
 ```
 
@@ -494,27 +510,28 @@ and the matrix prints the expectations met, the segments flagged, the calls and 
 It measures and asserts no floor. In `check`, `MiniEvalOfflineTest` runs the whole flow on the pseudo model (which upper-cases its source,
 so only the expectations an echo can meet are met), and `MiniBookTest` holds the book to its expectation file.
 
-**The whole-book run (15j.J16).** `BookRunner` takes any book file and decides what a typical user decides in the window: the predicted
-Book Brief accepted (name policy and the rest at the defaults), the names pass, the Start narrator re-check, the translation at the dial,
-then the export written twice (the two files keep the names `no_consistency_pass` and `with_consistency_pass` from before group 14; export makes no model call, so they are the same book), each with the glossary CSV and the report. Select the class, since
+**The whole-book run (15j.J16).** `BookRunner` takes any book file and decides what a typical user decides in the window: it starts the job on a new project with the defaults, and the run's own Prepare stage
+makes the brief suggestion, the names pass and the narrator re-check, then translates at the dial,
+then the export written once as `<name>.<target>.<ext>`, with the glossary CSV and the report. Select the class, since
 `PromptEvalTest` also runs whenever `BOOKLOOM_EVAL_URL` is set:
 
 ```bash
-BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_PROVIDER=ollama BOOKLOOM_EVAL_MODEL=gemma4:e4b-mlx BOOKLOOM_EVAL_DIAL=BALANCED \
+BOOKLOOM_EVAL_URL=http://localhost:11434 BOOKLOOM_EVAL_PROVIDER=ollama BOOKLOOM_EVAL_MODEL=gemma4:e4b-nvfp4 BOOKLOOM_EVAL_DIAL=BALANCED \
 BOOKLOOM_EVAL_BOOK_FILE=/path/book.epub BOOKLOOM_EVAL_OUT_DIR=$PWD/.temporary_context/eval-artifacts/runs/book1 BOOKLOOM_EVAL_SOURCE=en BOOKLOOM_EVAL_TARGET=uk \
   ./gradlew :pipeline:promptEval --tests '*BookRunEvalTest'
 ```
 
-`BOOKLOOM_EVAL_OUT_DIR` is required and must lie outside the checkout (the test refuses otherwise: the exports hold book text). It receives
-`<name>.no_consistency_pass.<ext>`, `<name>.with_consistency_pass.<ext>`, their `.glossary.csv` and `.report.md`, and `book-run.json`: calls per stage,
-minutes, flagged segments, characters by gender (verified, suggested, none), and per export the Latin words left, words with a letter the
-target does not use, segments waiting on a gender, and the segments each detector fires on. `BookRunnerOfflineTest` proves it in `check` on the pseudo model.
+`BOOKLOOM_EVAL_OUT_DIR` is required and must lie under the checkout's git-ignored `.temporary_context/` (the test and `scripts/eval-matrix.sh` refuse any other place, inside the checkout or outside it: the exports hold book text). It receives
+`<name>.<target>.<ext>`, its `.glossary.csv` and `.report.md`, and `book-run.json`: `preparation` (`run`: the run's own Prepare stage did the brief and the names; runs recorded before task 6.4 of `finish-app-for-release` were prepared by the harness and have no such field), calls by call kind (brief, names, translation), calls, seconds and tokens per call
+kind (`byKind`), minutes, flagged segments, characters by gender (verified, suggested, none), and for the export (`written`) the Latin words
+left, words with a letter the target does not use, segments waiting on a gender, and the segments each detector fires on; the count and ids of
+the segments written in the source language (`sourceLanguageSegments`, `sourceLanguageIds`; an equality proxy that also counts a source kept
+by choice), and the proofread marks left after the run, per reason prefix (`proofreadReasons`), what the Proofread stage did (`proofread`: windows planned, read and lost, replies cut at the length limit, segments listed by reason, outcomes, refusals by veto, kept and refused ids) and the last drafts (`drafts`: made, flagged without any translation, and of those never given a last draft). `BookRunnerOfflineTest` proves it in `check` on the pseudo model.
 
 The names gold extends the gold file above with these keys (the older code ignores them): `characters[].cluster` (the id shared by
 every written form of one person, such as "Dax" and "Dax Orlo"; absent for a name of its own), `junk[]` (terms a scan must not leave
-in the glossary: a heading, a nationality, a distress call, half of a brand), `keep[]` (real names besides the characters that must
-not be lost: a place, a brand, a person called Mark) and `recurringTerms[]` (`{"term", "keep"}`: the lower-case common words a person
-keeps in the lexicon, or `keep: false` for the ones a scan wrongly lists). Junk is matched against a glossary term with the same
+in the glossary: a heading, a nationality, a distress call, half of a brand) and `keep[]` (real names besides the characters that must
+not be lost: a place, a brand, a person called Mark). Junk is matched against a glossary term with the same
 letter case, so `KESSEL OPTIK` is junk while `Kessel Optik` is the camera.
 
 *Committed books* (`src/test/resources/eval/names/*.json`, invented text; each has its gold, the answers a scripted model gives where
@@ -526,23 +543,27 @@ they differ from the gold, and `knownFailure`/`fixedBy` when today's Scan, Revie
 a marked one must still end wrong, so the test fails the day a task fixes it and the flag is dropped. `NamesScoreTest` holds every
 scoring rule to numbers written out by hand.
 
-*How Review decides a read name* (15i.N5): Review and the names pass share one path. A strong pronoun case
-(`PronounGender.Evidence.isStrong`) of a person is decided by the code with no call; of the other open entries, those the
+*How Review decides a read name* (15i.N5): Review and the names pass share one path. A strong verb case
+(`PronounGender.Evidence.strongGender`: five past-tense verbs after the name, 90 % agreeing; pronouns left the count in
+task 3.3, 2026-12) of a person is decided by the code with no call; of the other open entries, those the
 dial's `NamesPlan` reads go through `term-reading` and `ReadingVerdict`, and the rest through the batched `review-terms`
 call. `ReadingVerdict` turns the readings into a change by rule: a name needs two windows read as `name` (one window of one
 at Fast) and takes the kind most name windows give (person → character, place → place, organisation or thing → term); a
 title majority makes a title, which like a place, an organisation or a thing carries no gender. The gender pools the
-verified votes of the whole cluster (`ReadingVotes`), each window and quote counted once. The votes only break ties,
-because the coref round (15i.N4, 2026-10-13) found 10 % wrong votes on 26b and 20 % on e4b against a 5 % gate: the code's
-pronoun tally decides wherever it is clear (three or more at 60 %), written verified only where the cluster's verified votes
-agree with it and suggested otherwise, and with no clear tally votes at the thresholds below give only a suggestion, as do two
-or more pieces of evidence, votes and pronouns together, all one gender's; no tiebreak call is made. The tally reads a name's own
+verified votes of the whole cluster (`ReadingVotes`), each window and quote counted once, and the votes alone decide it
+(design D6 of `finish-app-for-release`, 2026-12): votes at the thresholds below give a suggestion (`Origin.LIKELY`), never a
+verified gender, because the coref round (15i.N4, 2026-10-13) found 10 % wrong votes on 26b and 20 % on e4b against a 5 % gate;
+two or more verified votes all one gender's give the same suggestion; anything else gives no gender, and no tiebreak call is
+made. The pronoun tally takes no part: it reads the first pronoun after a name, which is often a neighbour's, and a count of
+3 "she" to 1 "he" marked a man female. The review's `review-terms` gender is verified by its cited windows alone; a tally no
+longer overrules it, and since task 3.3 (2026-12) no request carries it. The pronoun reading (still read for the cited
+windows, and at Fast to choose which names are read) reads a name's own
 uses (15i.N names gate): a use that ends a longer name (`Corin Vale` for `Vale`; a capitalised word opening the sentence
 counts only when the book also writes it with a capital inside a sentence) is not read, a use after a gendered form of address
 (`Mrs.`, `Miss`, `Aunt`, `Widow`; language file `femaleTitles`/`maleTitles`) counts that form instead of a pronoun unless the
-surname is written after both genders' forms (a family name), and a name that opens with one has its gender. A mode in
-which a model's votes decide, with a `term-tiebreak` call against a dominant tally, returns with the first model that passes
-the coref gate; until then it is not built (removed as dead code in the 15i review). Removal needs two `word` uses whose quote stands in its own window, no `name`
+surname is written after both genders' forms (a family name), and a name that opens with one has its gender. A
+`term-tiebreak` call against a dominant tally was removed as dead code in the 15i review and is not coming back (design
+D6 rejects the tally as a tie-breaker). Removal needs two `word` uses whose quote stands in its own window, no `name`
 use, a lower-case share of 0.2 or more in the scan text and an entry nobody typed or gave a gender. At Max a term read in
 two or more calls (or mentioned 30 times) whose calls read it differently gets one `term-summary` call; its reading replaces
 the windows' majority only when its quote stands in a window shown and it is one of the calls' readings. The Scan button
@@ -550,24 +571,21 @@ keeps for the reading a common word the book writes with a capital mid-sentence 
 only when the dial's plan reads it; the run's own scans still drop it.
 
 *The names pass* (15i.N8): `NamesPass` (`NamesPassImpl`, `ua.bookloom.pipeline.glossary`) runs the steps the Names & style
-buttons run, in order, on private copies of both tables (`StagedGlossary`, `StagedLexicon`: the glossary's and the
-lexicon's own rules over a copy, with the stored repositories asked only about removals made earlier): the deterministic
+buttons run, in order, on a private copy of the glossary (`StagedGlossary`: the glossary's own rules over a copy, with the stored
+repository asked only about removals made earlier): the deterministic
 scan when the glossary is empty (`GlossaryServiceImpl.scan`), the names step (`TermReview.decide`: the verdicts of a
-review without its suggestion step), the recurring terms (`LexiconServiceImpl` scan, review of the held terms, model
-scan, so a term a review drops is not read again), the renderings (`NamesTranslation` for the glossary, with the readings
-of the names step; `LexiconService.suggest` for the terms) and the lock (`LockRule`: a brand, an identifier or a name kept
+review without its suggestion step), the renderings (`NamesTranslation`, with the readings
+of the names step; no recurring word is read) and the lock (`LockRule`: a brand, an identifier or a name kept
 as written is locked with its own spelling; a name read as a name, not a speaking one, with a checked rendering, is locked
-where the target language does not decline names, `namesInflect=false` in its language file). The stored tables are
-written once, at the end, through `remove`, `update` and `add` (`put` for the lexicon), so a Stop, a cancelled reply or a
+where the target language does not decline names, `namesInflect=false` in its language file). The stored glossary is
+written once, at the end, through `remove`, `update` and `add`, so a Stop, a cancelled reply or a
 failed call writes nothing; Stop is the calling thread's interrupt, which `StoppableModel` turns into a `cancelled` answer
 before the next call goes out. `estimate` runs the scan on a copy and then `NamesPlan.of` over the open names: calls and
 minutes (`NamesPlan.estimatedMinutes`: the dial's time budget over the 80-term plan, 3.75–7.5 s per call at Fast,
 11.25–18.75 s at Balanced, 11.25–22.5 s at Max, rounded up), an upper bound because a character the pronouns decide is
-counted. The lexicon remembers a removed term for the session as the glossary does (`LexiconRepository.wasRemoved`: set by
-`remove`, cleared by `put` and `record`), which the text scan and the model scan honour. The context window of the pass's
+counted. The context window of the pass's
 own calls was then the detected one (`ContextBudget.windowFor`, since removed: group 6.9b gives every call to a model the
-one window `ModelWindow` resolves); the recurring-term calls of the lexicon service used the default window, as the buttons
-did. Owner-book target: 26b at Balanced within 25 minutes with no wrong verified gender and every gold
+one window `ModelWindow` resolves). Owner-book target: 26b at Balanced within 25 minutes with no wrong verified gender and every gold
 name present (run by the orchestrator).
 
 *Book-neutral sources* (15i.E0): no name, quote or passage of a book under test may sit in `modules/*/src` — the committed
@@ -611,7 +629,7 @@ seeded-type rule turned seven places, spells and objects a "he" had made charact
 +7 on owner book 1); the weak evidence and the diminutives gave seven minor characters a suggested gender (and two plural group words of a junk fixture one too); the batch
 pre-filter, reading the 300 most frequent words, took owner book 1's recurring terms from 3 to 11 kept and cut 4–7 minutes per
 book on 26b; the tolerant reader recovered a heroine whose reading reply held a tab; the shared-word rule made the spellings
-1 (a person written with two first names, two anchors, had two renderings of the surname).
+1 (a person written with two first names, two anchors, had two renderings of the surname). The shared-word rule was removed in finish-app-for-release 3.1.
 
 Gates after r3. N1 met (wrong verified 4 → 0 on 26b, 4 → 0 on e4b). N5 not met: gender 84 / 88 / 90 / 95 % on 26b (95 %
 wanted), 84 / 63 / 90 / 93 % on e4b (90 % wanted); no wrong verified gender and the bartender kept, but the junk fixtures still
@@ -627,10 +645,10 @@ terms at about 4 more minutes per book).
 
 *Review fixes folded in after the rounds (2026-10-14, not re-measured; each tested):* a rule's lock (`GlossaryEntry.withRuleLock`)
 keeps a suggested gender suggested — only the person's lock confirms it; a clear tally is verified only where verified votes agree
-and none opposes it; a cluster's calls that show one window twice count its quote once; the cluster's verified gender upgrades a
+and none opposes it (2026-12, design D6: the tally no longer decides a gender at all); a cluster's calls that show one window twice count its quote once; the cluster's verified gender upgrades a
 member suggested the same gender; only a rendering the person chose binds a cluster's other spellings; the DECIDE vote mode, the
 tiebreak call and its prompt were removed as unreachable; the names pass's estimate (`NamesPassEstimate`) counts every call it
-sends (names reading, batched review, Max summaries, recurring terms, renderings and their re-asks), its store
+sends (names reading, batched review, Max summaries, renderings and their re-asks), its store
 (`NamesPassStore`) records the term deferrals a locked rendering change leaves on decided segments and puts both tables back when
 a write fails half-way, and a promotion of a term the glossary already holds only takes it out of the lexicon. Of these, only
 the agreement and pooling rules can move the gate numbers (verified to suggested only, so wrong-verified can only fall).
@@ -719,7 +737,8 @@ r7 show costs a person now and then.
 
 *Decided 2026-10-15, rescored (15i.N5).* The owner took the proposed gate text: the gender gate counts the persons the book
 gives a pronoun, a gendered form of address or a verified vote for; the others stay not specified, are marked
-`GlossaryEntry.noGenderEvidence` (the names pass sets it on a person with a 0/0 tally and no vote; any later gender or the
+`GlossaryEntry.noGenderEvidence` (the names pass sets it on a person with a 0/0 tally and no vote — since 2026-12, design D6,
+on a person with no verified vote and no gendered verb, pronouns no longer counting; any later gender or the
 person's edit clears it), read "not specified — no evidence in the book" in the Names & style gender cell, and the suite's
 report and JSON give gender over evidence persons (`genderOverEvidence`, `noEvidence`) beside the old denominator. The r6 and
 r7 reports predate the mark, so they are rescored without a model run: a person who got an entry of the right type and an

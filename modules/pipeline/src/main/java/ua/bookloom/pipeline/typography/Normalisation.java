@@ -56,22 +56,6 @@ public record Normalisation(
     }
 
     /**
-     * Whether a code repair of the given kind fired.
-     *
-     * @param key {@code stress-mark}, {@code leading-dash}, {@code dialogue-dash} or {@code heading-number}
-     * @return {@code true} if that repair changed the text at least once, {@code false} otherwise
-     */
-    public boolean fired(final String key) {
-        return switch (key) {
-            case "stress-mark" -> repairs.stress() > 0;
-            case "leading-dash" -> repairs.leadingDash() > 0;
-            case "dialogue-dash" -> repairs.dialogueDash() > 0;
-            case "heading-number" -> repairs.leadingNumber() > 0;
-            default -> false;
-        };
-    }
-
-    /**
      * Whether the pass changed anything.
      *
      * @return {@code true} when at least one mark or space was changed

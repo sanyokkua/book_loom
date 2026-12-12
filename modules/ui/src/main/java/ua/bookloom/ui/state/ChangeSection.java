@@ -2,12 +2,10 @@ package ua.bookloom.ui.state;
 
 import ua.bookloom.ui.i18n.MessageKey;
 
-/** The table of Names &amp; style a row of an operation's results belongs to. */
+/** The table of Names &amp; style a row of an operation's results belongs to; the glossary is the only one. */
 public enum ChangeSection {
     /** A row of the glossary. */
-    NAMES(MessageKey.RESULTS_SECTION_NAMES),
-    /** A row of the recurring terms. */
-    TERMS(MessageKey.RESULTS_SECTION_TERMS);
+    NAMES(MessageKey.RESULTS_SECTION_NAMES);
 
     private final MessageKey heading;
 

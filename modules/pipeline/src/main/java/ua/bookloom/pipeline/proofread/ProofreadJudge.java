@@ -82,8 +82,9 @@ final class ProofreadJudge {
          *
          * @param restored the rewrite restored through the gate, in both forms
          * @param qa the rewrite's evaluation
+         * @param equalScore whether it is kept only because the score was equal and the change small
          */
-        record Keep(GateResult.Restored restored, QaResult qa) implements Judged {}
+        record Keep(GateResult.Restored restored, QaResult qa, boolean equalScore) implements Judged {}
 
         /**
          * The rewrite is refused.
@@ -105,8 +106,6 @@ final class ProofreadJudge {
      * @param rewrite the non-null text the reply gave
      * @param reasons the non-null reasons the segment was marked by, which name the finding a keep should clear
      * @param arrived the non-null genders now known that the segment's open deferrals waited on
-     * @param unmarkedMaxFocus whether the segment is an unmarked focus of Max's whole-book round, where a small
-     *     rewrite at an equal score is kept
      * @return the judgement; never null
      */
     Judged judge(
@@ -114,17 +113,15 @@ final class ProofreadJudge {
             final String current,
             final String rewrite,
             final List<String> reasons,
-            final List<ArrivedGender> arrived,
-            final boolean unmarkedMaxFocus) {
+            final List<ArrivedGender> arrived) {
         final Optional<String> readable = withoutControlCodes(segment, rewrite);
         if (readable.isEmpty()) {
             return rejected(segment, CONTROL_CHARACTERS);
         }
         final String candidate = WhitespaceRestoration.restore(current, readable.get());
-        log.debug("Proofread rewrite judging segmentId={} unmarkedMaxFocus={}", segment.id(), unmarkedMaxFocus);
+        log.debug("Proofread rewrite judging segmentId={}", segment.id());
         return switch (book.gate().restore(segment, candidate)) {
-            case GateResult.Restored restored ->
-                inScope(segment, new Texts(current, restored, unmarkedMaxFocus), reasons, arrived);
+            case GateResult.Restored restored -> inScope(segment, new Texts(current, restored), reasons, arrived);
             case GateResult.GateFailed failed ->
                 rejected(segment, failed.finding().raisedBy());
             case GateResult.StepError(final AppError error) -> rejected(segment, "gate-error " + error.code());
@@ -144,8 +141,8 @@ final class ProofreadJudge {
                 segment.masked(), stripped, book.frame().targetLanguage());
     }
 
-    /** The text in place, the rewrite as the gate restored it, and whether the focus is an unmarked Max paragraph. */
-    private record Texts(String current, GateResult.Restored restored, boolean unmarkedMaxFocus) {
+    /** The text in place and the rewrite as the gate restored it. */
+    private record Texts(String current, GateResult.Restored restored) {
 
         // Read on the masked form like the text in place, so the book's markup and escapes are no words.
         String plainAfter() {
@@ -163,7 +160,14 @@ final class ProofreadJudge {
         final List<TextSpan> wrong = arrived.stream()
                 .flatMap(fact -> fact.wrongWords(plainBefore, book.frame().targetLanguage()).stream())
                 .toList();
-        return GenderScope.breach(plainBefore, texts.plainAfter(), wrong)
+        // Only a fix for the narrator alone may change gender endings: a character's adjective may name someone else.
+        final boolean narratorOnly = !arrived.isEmpty() && arrived.stream().allMatch(ArrivedGender::narrator);
+        log.debug(
+                "Proofread gender scope segmentId={} wrongWords={} endingsMayChange={}",
+                segment.id(),
+                wrong.size(),
+                narratorOnly);
+        return GenderScope.breach(plainBefore, texts.plainAfter(), wrong, narratorOnly)
                 .map(reason -> rejected(segment, reason))
                 .orElseGet(() -> byNeverWorse(segment, texts, reasons, arrived));
     }
@@ -180,19 +184,20 @@ final class ProofreadJudge {
                 book.frame().targetLanguage(),
                 book.glossary(),
                 trigger(before, reasons, arrived, texts),
-                texts.unmarkedMaxFocus());
+                true);
         final Candidate held = new Candidate(current, before, FinalAudit.checksOf(book.audit(), segment, current));
         final Candidate fresh = new Candidate(
                 restored.maskedForm(), after, FinalAudit.checksOf(book.audit(), segment, restored.maskedForm()));
         final Verdict verdict = NeverWorse.judge(held, fresh, facts);
         log.debug(
-                "Proofread rewrite judged segmentId={} findings={}->{} keep={}",
+                "Proofread rewrite judged segmentId={} findings={}->{} keep={} equalScore={}",
                 segment.id(),
                 before.findings().size(),
                 after.findings().size(),
-                verdict instanceof Verdict.Keep);
+                verdict instanceof Verdict.Keep,
+                verdict instanceof Verdict.Keep(final boolean equal) && equal);
         return switch (verdict) {
-            case Verdict.Keep() -> new Judged.Keep(restored, after);
+            case Verdict.Keep(final boolean equal) -> new Judged.Keep(restored, after, equal);
             case Verdict.Reject(final String veto) -> rejected(segment, NeverWorseReasons.of(veto, held, fresh, facts));
         };
     }

@@ -55,14 +55,7 @@ public final class CodeSweep {
             final SweepInputs inputs = new SweepInputs(projectId, targetLanguage, gate, sourcesOf(document));
             return new TermSweep(glossary, segments, new RevisionWriter(segments, deferrals))
                     .sweep(inputs, Objects.requireNonNull(open.data(), "open"))
-                    .map(swept -> {
-                        log.debug(
-                                "Term sweep done project={} substitutions={} proposals={}",
-                                projectId,
-                                swept.substitutions(),
-                                swept.proposals());
-                        return swept;
-                    });
+                    .map(swept -> logged(projectId, swept));
         } catch (Exception cause) {
             log.error("Unexpected term sweep failure project={}", projectId, cause);
             return Result.err(AppError.of(
@@ -72,6 +65,17 @@ public final class CodeSweep {
                     null,
                     cause));
         }
+    }
+
+    private static TermSweep.Swept logged(final String projectId, final TermSweep.Swept swept) {
+        log.debug(
+                "Term sweep done project={} substitutions={} stored={} proposed={} refused={}",
+                projectId,
+                swept.substitutions(),
+                swept.stored().size(),
+                swept.proposed().size(),
+                swept.refused().size());
+        return swept;
     }
 
     private static Map<String, Segment> sourcesOf(final Document document) {

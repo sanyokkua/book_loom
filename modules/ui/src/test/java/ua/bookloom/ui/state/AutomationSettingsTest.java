@@ -35,7 +35,7 @@ class AutomationSettingsTest {
         automation.load();
 
         assertThat(automation.reviewModeProperty().get()).isEqualTo(ReviewMode.MANUAL);
-        assertThat(automation.defaultDialProperty().get()).isEqualTo(QualityDial.MAX);
+        assertThat(automation.defaultQualityProperty().get()).isEqualTo(DefaultQuality.MAX);
         assertThat(automation.openReviewDeskProperty().get()).isFalse();
         assertThat(automation.keepAwakeProperty().get()).isFalse();
         assertThat(automation.reopenLastProjectProperty().get()).isFalse();
@@ -49,7 +49,7 @@ class AutomationSettingsTest {
         automation.load();
 
         assertThat(automation.reviewModeProperty().get()).isEqualTo(ReviewMode.UNATTENDED);
-        assertThat(automation.defaultDialProperty().get()).isEqualTo(QualityDial.BALANCED);
+        assertThat(automation.defaultQualityProperty().get()).isEqualTo(DefaultQuality.BY_MODEL);
         assertThat(automation.openReviewDeskProperty().get()).isTrue();
         assertThat(automation.keepAwakeProperty().get()).isTrue();
         assertThat(automation.reopenLastProjectProperty().get()).isTrue();
@@ -126,11 +126,34 @@ class AutomationSettingsTest {
         assertThat(automation.reviewModeProperty().get()).isEqualTo(ReviewMode.ASSISTED);
     }
 
+    // A fresh installation leaves the quality to the AI model: Fast on a small model, Balanced otherwise.
+    @Test
+    void defaultDial_freshDatabase_isByTheModel() {
+        final AutomationSettings automation = direct(store);
+
+        automation.load();
+
+        assertThat(automation.defaultQualityProperty().get()).isEqualTo(DefaultQuality.BY_MODEL);
+        assertThat(store.stored(AppSetting.DEFAULT_DIAL)).isEmpty();
+    }
+
     @Test
     void chooseDial_max_storesMax() {
-        direct(store).chooseDial(QualityDial.MAX);
+        direct(store).chooseDefaultQuality(DefaultQuality.MAX);
 
         assertThat(store.stored(AppSetting.DEFAULT_DIAL)).contains(QualityDial.MAX);
+    }
+
+    // "By the AI model" is the absent key, so choosing it again forgets the fixed quality.
+    @Test
+    void chooseDial_byTheModelAfterMax_forgetsTheStoredQuality() {
+        final AutomationSettings automation = direct(store);
+        automation.chooseDefaultQuality(DefaultQuality.MAX);
+
+        automation.chooseDefaultQuality(DefaultQuality.BY_MODEL);
+
+        assertThat(store.stored(AppSetting.DEFAULT_DIAL)).isEmpty();
+        assertThat(automation.defaultQualityProperty().get()).isEqualTo(DefaultQuality.BY_MODEL);
     }
 
     @Test
@@ -153,8 +176,8 @@ class AutomationSettingsTest {
         final AutomationSettings automation =
                 new AutomationSettings(new SettingWriter(store, held::add, Runnable::run), choice, gate);
 
-        automation.chooseDial(QualityDial.FAST);
-        automation.chooseDial(QualityDial.MAX);
+        automation.chooseDefaultQuality(DefaultQuality.FAST);
+        automation.chooseDefaultQuality(DefaultQuality.MAX);
         runNewestFirst(held);
 
         assertThat(store.stored(AppSetting.DEFAULT_DIAL)).contains(QualityDial.MAX);

@@ -12,8 +12,10 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.project.Project;
+import ua.bookloom.api.settings.AppSetting;
 import ua.bookloom.pipeline.index.BookIndex;
 import ua.bookloom.pipeline.project.ChapterBoundaries;
+import ua.bookloom.util.lang.LanguageTags;
 
 /**
  * The refusals that stop a run before any model call: a target or source language that is not a language code, an
@@ -45,6 +47,17 @@ public final class RunStart {
             Objects.requireNonNull(document, "document");
             Objects.requireNonNull(index, "index");
             Objects.requireNonNull(chapters, "chapters");
+        }
+
+        /**
+         * Returns what the run starts from with the project as it is stored after the Prepare stage, so the run
+         * translates with the brief that stage wrote.
+         *
+         * @param stored the non-null project read again from the store
+         * @return the same book, index and chapters with {@code stored}
+         */
+        public Started withProject(final Project stored) {
+            return new Started(stored, document, index, chapters);
         }
     }
 
@@ -95,12 +108,22 @@ public final class RunStart {
                     "No open project has this id; open the book again."));
         }
         log.debug("Run start checks passed project={}", project.id());
-        log.debug(
-                "Run start chapter summaries on={} storyShape={} forced={}",
-                project.brief().summariesOn(),
-                project.brief().storyShape(),
-                project.brief().chapterSummaries());
+        rememberTarget(stores, Objects.requireNonNull(project.brief().targetLanguage(), "target"));
         return Result.ok(new Started(project, document, index, chapters));
+    }
+
+    private static void rememberTarget(final RunStores stores, final String target) {
+        final Optional<String> tag = LanguageTags.normalize(target);
+        log.debug("Remembering the target language target={} normalised={}", target, tag.orElse(null));
+        if (tag.isEmpty()) {
+            return;
+        }
+        final Result<String> stored = stores.settings().put(AppSetting.LAST_TARGET_LANGUAGE, tag.get());
+        if (stored.isErr()) {
+            log.warn(
+                    "last target language not stored, the run goes on code={}",
+                    Objects.requireNonNull(stored.error()).code());
+        }
     }
 
     private static @Nullable AppError languageRefusal(final Project project) {

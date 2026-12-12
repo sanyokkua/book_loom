@@ -2,8 +2,6 @@ package ua.bookloom.ui.screen;
 
 import static ua.bookloom.ui.AutoNamesFixture.HALE;
 import static ua.bookloom.ui.AutoNamesFixture.MID;
-import static ua.bookloom.ui.AutoNamesFixture.PENTACLE;
-import static ua.bookloom.ui.AutoNamesFixture.TABLE;
 import static ua.bookloom.ui.AutoNamesFixture.WELL;
 import static ua.bookloom.ui.AutoNamesFixture.WELL_TYPED;
 
@@ -14,7 +12,6 @@ import javafx.scene.control.TableView;
 import org.junit.jupiter.api.AfterEach;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.ui.AutoNamesFixture;
 import ua.bookloom.ui.BookFixtures;
 import ua.bookloom.ui.ThemeTestSupport;
@@ -22,8 +19,7 @@ import ua.bookloom.ui.ViewNames;
 
 /**
  * The screen and the scripted pass the "Prepare names automatically" tests (15i.U6) share: Names &amp; style opened over
- * a glossary of {@code Well} and {@code Hale} and one recurring term, {@code table}, with a pass that adds, drops and
- * changes rows in both.
+ * a glossary of {@code Well} and {@code Hale}, with a pass that adds, drops and changes rows in it.
  */
 abstract class NamesStyleAutoScreenTestBase extends TranslatingScreenTestBase {
 
@@ -38,12 +34,10 @@ abstract class NamesStyleAutoScreenTestBase extends TranslatingScreenTestBase {
 
     void showScreen() throws Exception {
         readyToStart();
-        lexicon.holds(TABLE);
         glossary.willAnswer(Result.ok(List.of(WELL, HALE)));
         onFx(() -> shell.activate(ViewNames.IMPORT));
         onFx(() -> shell.activate(ViewNames.NAMES_STYLE));
-        awaitFx(() -> !glossaryTable().getItems().isEmpty()
-                && !recurringTable().getItems().isEmpty());
+        awaitFx(() -> !glossaryTable().getItems().isEmpty());
     }
 
     void showScreenWithoutModel() throws Exception {
@@ -62,25 +56,14 @@ abstract class NamesStyleAutoScreenTestBase extends TranslatingScreenTestBase {
         return (TableView<GlossaryEntry>) required("names-style-table");
     }
 
-    @SuppressWarnings("unchecked")
-    TableView<LexiconEntry> recurringTable() {
-        return (TableView<LexiconEntry>) required("recurring-table");
-    }
-
     List<String> glossaryTerms() {
         return ThemeTestSupport.onFx(() ->
                 glossaryTable().getItems().stream().map(GlossaryEntry::term).toList());
     }
 
-    List<String> recurringTerms() {
-        return ThemeTestSupport.onFx(() ->
-                recurringTable().getItems().stream().map(LexiconEntry::term).toList());
-    }
-
-    // Scripts the pass to succeed and to leave both stores as its single write would.
+    // Scripts the pass to succeed and to leave the glossary as its single write would.
     void passWillSucceed() {
         namesPass.willAnswer(Result.ok(AutoNamesFixture.report()));
-        namesPass.writes(() -> lexicon.replaceHeld(PENTACLE));
         glossary.willAnswer(Result.ok(List.of(WELL_TYPED, MID)));
     }
 

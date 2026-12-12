@@ -120,7 +120,12 @@ class RunLogTest {
     void configure_detailedLogOffAndLevelWarn_runLogStillHoldsInfoLinesAndOrdinaryLogDoesNot() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
 
-        LoggingBootstrap.configure(logDir, false, resolved(Level.WARN));
+        LoggingBootstrap.configure(
+                logDir,
+                false,
+                resolved(Level.WARN),
+                new ResolvedTraceFile(false, ResolvedTraceFile.Source.DEFAULT, null),
+                () -> "");
         final Logger logger = LoggerFactory.getLogger("ua.bookloom.test");
         logger.info("a lifecycle line");
         logger.debug("a branch line");
@@ -149,7 +154,12 @@ class RunLogTest {
     void configure_started_logsTheRunLogFileNameOnceAtInfo() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
 
-        LoggingBootstrap.configure(logDir, false, resolved(Level.INFO));
+        LoggingBootstrap.configure(
+                logDir,
+                false,
+                resolved(Level.INFO),
+                new ResolvedTraceFile(false, ResolvedTraceFile.Source.DEFAULT, null),
+                () -> "");
         final String runLogName = runLogs(logDir).get(0).getFileName().toString();
 
         assertThat(onlyRunLogText(logDir)).containsOnlyOnce("run log file=" + runLogName);
@@ -165,7 +175,12 @@ class RunLogTest {
         Files.createDirectory(stuck);
         Files.writeString(stuck.resolve("inside"), "a directory with content cannot be deleted");
 
-        LoggingBootstrap.configure(logDir, false, resolved(Level.INFO));
+        LoggingBootstrap.configure(
+                logDir,
+                false,
+                resolved(Level.INFO),
+                new ResolvedTraceFile(false, ResolvedTraceFile.Source.DEFAULT, null),
+                () -> "");
 
         assertThat(onlyRunLogText(logDir)).containsOnlyOnce("run log housekeeping failed for " + stuck.getFileName());
     }

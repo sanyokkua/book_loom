@@ -23,13 +23,12 @@ class LogKindTest {
         "ACCEPTED, OK, LOG_ACCEPTED",
         "REPAIRED, INFO, LOG_MODEL_CALL",
         "MEMORY, INFO, LOG_GLOSSARY_APPLIED",
-        "SUMMARY, INFO, LOG_CHAPTER_SUMMARY_KEPT",
         "PROOF, INFO, LOG_PROOFREAD",
         "RETRIED, WARN, LOG_RETRIED",
         "SEGMENT_ERROR, ERR, LOG_SEGMENT_ERROR",
         "MILESTONE, INFO, LOG_MILESTONE"
     })
-    void kind_eachOfTheEight_hasItsRoleAndDefaultCatalogueKey(
+    void kind_eachOfTheSeven_hasItsRoleAndDefaultCatalogueKey(
             final LogKind kind, final Tone role, final MessageKey key) {
         assertThat(kind.role()).isEqualTo(role);
         assertThat(kind.messageKey()).isEqualTo(key);
@@ -41,13 +40,12 @@ class LogKindTest {
         "ACCEPTED, ok, ✓",
         "REPAIRED, fix, ↺",
         "MEMORY, mem, ≡",
-        "SUMMARY, sum, Σ",
         "PROOF, proof, ¶",
         "RETRIED, retry, ↻",
         "SEGMENT_ERROR, err, ✕",
         "MILESTONE, info, ◆"
     })
-    void tagAndMark_eachOfTheEight_isItsFixedWordAndGlyph(final LogKind kind, final String tag, final String mark) {
+    void tagAndMark_eachOfTheSeven_isItsFixedWordAndGlyph(final LogKind kind, final String tag, final String mark) {
         assertThat(kind.tag()).isEqualTo(tag);
         assertThat(kind.mark()).isEqualTo(mark);
     }
@@ -59,12 +57,11 @@ class LogKindTest {
         "REPAIRED, false",
         "PROOF, false",
         "MEMORY, false",
-        "SUMMARY, false",
         "RETRIED, true",
         "SEGMENT_ERROR, true",
         "MILESTONE, false"
     })
-    void isTrouble_eachOfTheEight_isTrueOnlyForRetriesAndErrors(final LogKind kind, final boolean trouble) {
+    void isTrouble_eachOfTheSeven_isTrueOnlyForRetriesAndErrors(final LogKind kind, final boolean trouble) {
         assertThat(kind.isTrouble()).isEqualTo(trouble);
     }
 
@@ -90,7 +87,7 @@ class LogKindTest {
         final List<String> marks =
                 Arrays.stream(LogKind.values()).map(LogKind::mark).toList();
 
-        assertThat(LogKind.values()).hasSize(8);
+        assertThat(LogKind.values()).hasSize(7);
         assertThat(marks).doesNotHaveDuplicates();
     }
 
@@ -125,7 +122,6 @@ class LogKindTest {
 
         assertThat(entry.technical()).isTrue();
         assertThat(entry.messageKey()).isEqualTo(MessageKey.LOG_MODEL_CALL);
-        assertThat(entry.wording()).isEqualTo(entry);
         assertThat(new LogEntry(LogKind.MILESTONE, List.of("paused")).technical())
                 .isFalse();
     }

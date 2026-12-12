@@ -40,6 +40,8 @@ import ua.bookloom.ui.state.WorkVisibility;
  */
 class ProgressDialogTest extends ProgressWorkTestBase {
 
+    private static final double PANE_INSET = 8;
+
     private ActivityTracker tracker() {
         return injector.getInstance(ActivityTracker.class);
     }
@@ -122,6 +124,21 @@ class ProgressDialogTest extends ProgressWorkTestBase {
         assertThat(selectedIndex()).isZero();
     }
 
+    // IF the panes had no inner padding, THEN the first row of each touched the pane's border and the divider.
+    @Test
+    void panes_firstRows_areInsetFromThePaneBorder() throws TimeoutException {
+        begin(ActivityKind.NAMES_PASS);
+        awaitDialog();
+
+        final double[] left = insetInItsPane(follow());
+        final double[] right = insetInItsPane(required("progress-mode-simple"));
+
+        assertThat(left[0]).as("left pane, left").isGreaterThanOrEqualTo(PANE_INSET);
+        assertThat(left[1]).as("left pane, top").isGreaterThanOrEqualTo(PANE_INSET);
+        assertThat(right[0]).as("right pane, left").isGreaterThanOrEqualTo(PANE_INSET);
+        assertThat(right[1]).as("right pane, top").isGreaterThanOrEqualTo(PANE_INSET);
+    }
+
     // IF Escape cancelled the names pass, THEN minutes of work would be lost to one key.
     @Test
     void escape_onNamesPass_hidesDialogAndWorkRuns() throws TimeoutException {
@@ -170,7 +187,10 @@ class ProgressDialogTest extends ProgressWorkTestBase {
         onFx(((Button) required("progress-background"))::fire);
 
         await(() -> !isDialogShown());
-        assertThat(injector.getInstance(HiddenWork.class).screen().get()).isEqualTo(ViewNames.NAMES_STYLE);
+        assertThat(injector.getInstance(HiddenWork.class)
+                        .freezes(ViewNames.NAMES_STYLE)
+                        .get())
+                .isTrue();
         assertThat(cancelled).isEmpty();
     }
 

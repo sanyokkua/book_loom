@@ -19,8 +19,8 @@ import ua.bookloom.api.document.UnitRole;
 import ua.bookloom.pipeline.chunk.TokenEstimator;
 
 /**
- * A book's chapters, taken from its body structure by one rule for every format (design D10), so a chapter's summary
- * key and the place a batch ends come out the same on every run and every Continue. The story is the segments of the
+ * A book's chapters, taken from its body structure by one rule for every format (design D10), so a chapter's key and
+ * the place a batch ends come out the same on every run and every Continue. The story is the segments of the
  * non-auxiliary {@link UnitRole#BODY} units in reading order. The chapter level is the shallowest level of listed
  * structure nodes reaching the story that holds at least two of them (a single top node is looked through); each of
  * its nodes starts a chapter that runs to the next start, so a sub-heading stays inside and a spine file the
@@ -53,8 +53,6 @@ public final class ChapterBoundaries {
      * @param segmentCount how many story segments it holds; positive
      * @param segmentIds its segments' ids, in reading order; copied
      * @param tokens its source tokens, estimated in the source language
-     * @param sourceHash the hash of its segments' masked source ({@link ChapterStandings#sourceHash}), which a stored
-     *     summary keeps, so a summary written from other text is told from a fresh one
      * @param pseudo {@code true} if the book has no chapter level and the chapter was cut by size, {@code false}
      *     otherwise
      */
@@ -66,14 +64,12 @@ public final class ChapterBoundaries {
             int segmentCount,
             List<String> segmentIds,
             int tokens,
-            String sourceHash,
             boolean pseudo) {
 
         /** Rejects a missing part and copies the ids. */
         public Chapter {
             Objects.requireNonNull(key, "key");
             Objects.requireNonNull(unitId, "unitId");
-            Objects.requireNonNull(sourceHash, "sourceHash");
             segmentIds = List.copyOf(Objects.requireNonNull(segmentIds, "segmentIds"));
         }
     }
@@ -163,18 +159,6 @@ public final class ChapterBoundaries {
      */
     public Optional<Chapter> chapterOf(final String segmentId) {
         return Optional.ofNullable(bySegment.get(Objects.requireNonNull(segmentId, "segmentId")));
-    }
-
-    /**
-     * Tells whether two segments are in the same chapter.
-     *
-     * @param first the non-null id of one segment
-     * @param second the non-null id of the other
-     * @return {@code true} if both are in the story and in one chapter, {@code false} otherwise
-     */
-    public boolean sameChapter(final String first, final String second) {
-        final Optional<Chapter> chapter = chapterOf(first);
-        return chapter.isPresent() && chapter.equals(chapterOf(second));
     }
 
     /**
@@ -333,7 +317,6 @@ public final class ChapterBoundaries {
                 segments.size(),
                 segments.stream().map(Segment::id).toList(),
                 story.tokens(range.from(), range.to()),
-                ChapterStandings.sourceHash(segments),
                 pseudo);
     }
 }

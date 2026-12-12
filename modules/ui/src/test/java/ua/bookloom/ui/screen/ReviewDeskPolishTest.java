@@ -58,7 +58,7 @@ class ReviewDeskPolishTest extends ReviewDeskTestBase {
         openDeskWith(List.of(sourceOnly()), List.of());
 
         assertThat(main().isDisabled()).isTrue();
-        assertThat(labelText("review-accept-note"))
+        assertThat(labelText("review-accept-note-text"))
                 .isEqualTo("Write or retry a translation first: this segment has no translation to accept.");
     }
 

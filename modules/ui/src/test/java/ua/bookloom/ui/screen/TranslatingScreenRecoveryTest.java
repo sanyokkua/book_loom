@@ -42,7 +42,7 @@ class TranslatingScreenRecoveryTest extends TranslatingScreenTestBase {
     private void waitForProvider(
             final AppError error, final RecoveryWaiting.Status status, final int attempt, final long secondsLeft) {
         chooseModel();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror().publishProgress(ProgressFixtures.progress(7, 11, 78, 0, 22));
         mirror().publishRunState(RunState.PAUSED);
         mirror().review().publishProviderError(error);
@@ -72,7 +72,8 @@ class TranslatingScreenRecoveryTest extends TranslatingScreenTestBase {
 
         assertThat(labelText("translating-banner-title")).isEqualTo("BookLoom cannot reach Ollama");
         assertThat(labelText("translating-banner-text"))
-                .isEqualTo("Is the Ollama app open? BookLoom tries again by itself in 4:12.");
+                .isEqualTo(
+                        "Check that Ollama is running and this computer can reach it. BookLoom tries again by itself in 4:12.");
         assertThat(required("translating-banner").getStyleClass()).contains("banner-warn");
         assertThat(shownActions()).containsExactly(RETRY, SKIP, SETTINGS);
         assertThat(enabledControls()).containsExactly("translating-pause", "translating-stop");

@@ -24,11 +24,16 @@ class ReminderTest {
     }
 
     @Test
-    void reminder_markAndDialogue_twoLinesMarkFirst() {
-        final List<FocusItem> items = List.of(new FocusItem("ch1:1", DIALOGUE), new FocusItem("ch1:2", MARKED));
+    void of_dialogueItemWithMarks_remindsOfMarksOnly() {
+        final FocusItem item = new FocusItem("ch1:0", "— Подожди ⟦g0⟧меня⟦g1⟧, — сказала она.");
 
-        assertThat(Reminder.of(items, FRAME))
-                .containsExactly("Keep every ⟦…⟧ mark exactly once.", "Dialogue lines start with «— ».");
+        assertThat(Reminder.of(List.of(item), FRAME)).containsExactly("Keep every ⟦…⟧ mark exactly once.");
+    }
+
+    @Test
+    void of_dialogueItemWithoutMarks_isEmpty() {
+        assertThat(Reminder.of(List.of(new FocusItem("ch1:1", DIALOGUE)), FRAME))
+                .isEmpty();
     }
 
     @Test

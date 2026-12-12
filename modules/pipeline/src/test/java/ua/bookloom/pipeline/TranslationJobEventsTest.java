@@ -30,7 +30,6 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
-import ua.bookloom.api.pipeline.Finished;
 import ua.bookloom.api.pipeline.FlaggedSegment;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobListener;
@@ -61,11 +60,7 @@ class TranslationJobEventsTest {
             "SegmentDecided",
             "CallSnapshotUpdated");
 
-    // The chapter-summary steps (one per chapter) are planned before the chunk's drafts.
-    private static final List<String> OPENING = List.of("StageStarted", "StageStarted", "StepsPlanned", "StepsPlanned");
-
-    // A one-chapter book's chapter is its last: its summary step starts and ends with no call once it is decided.
-    private static final List<String> LAST_CHAPTER = List.of("StepChanged", "StepChanged");
+    private static final List<String> OPENING = List.of("StageStarted", "StageStarted", "StepsPlanned");
 
     // Every run ends with its Proofread stage, announced before the run finishes.
     private static final List<String> PROOFREAD = List.of("StageStarted");
@@ -94,11 +89,10 @@ class TranslationJobEventsTest {
         assertThat(events)
                 .extracting(JobEventLabels::label)
                 .containsExactlyElementsOf(concat(List.of(
-                        List.of("StageStarted PREP", "StageStarted TRANSLATE", "StepsPlanned", "StepsPlanned"),
+                        List.of("StageStarted PREP", "StageStarted TRANSLATE", "StepsPlanned"),
                         acceptedOnFirstCall("Book.txt:0", 1, 2),
                         acceptedOnFirstCall("Book.txt:1", 2, 1),
                         acceptedOnFirstCall("Book.txt:2", 3, 0),
-                        LAST_CHAPTER,
                         List.of("StageStarted PROOFREAD", "Finished COMPLETED"))));
         assertStageSnapshots(events);
     }
@@ -134,23 +128,15 @@ class TranslationJobEventsTest {
         assertThat(events.getLast()).isEqualTo(new ua.bookloom.api.pipeline.Finished(report(result)));
     }
 
-    // Installing the terminal state after Finished would make this callback observe RUNNING instead.
-    @Test
-    void finished_callback_observesTerminalState() {
-        final TranslationJobImpl translation = markdownJob(replies("ONE."), "One.");
-        final AtomicReference<JobState> observed = new AtomicReference<>();
-        translation.subscribe(event -> observeFinishedState(translation, observed, event));
-
-        final Result<JobReport> result = translation.run();
-
-        assertThat(observed.get()).isEqualTo(JobState.COMPLETED);
-        assertThat(report(result).end()).isEqualTo(JobState.COMPLETED);
-    }
-
     // Losing a flag reason or its segment order would change this preserved report list.
     @Test
     void report_flaggedSegments_retainsOrderedIdsAndReasons() {
         final ScriptedChatModel model = replies("ONE.")
+                .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(TranslationJobTestSupport.cutOffReply())
+                .answer(Result.ok(new ChatResponse("", FinishReason.STOP)))
+                // the last drafts of the two flagged segments, in reading order, are refused the same way
+                .answer(TranslationJobTestSupport.cutOffReply())
                 .answer(TranslationJobTestSupport.cutOffReply())
                 .answer(Result.ok(new ChatResponse("", FinishReason.STOP)));
 
@@ -180,8 +166,7 @@ class TranslationJobEventsTest {
 
         assertThat(report(result).end()).isEqualTo(JobState.COMPLETED);
         assertThat(selfCalls).hasValue(1);
-        assertThat(healthy)
-                .hasSize(OPENING.size() + ACCEPTED_ON_FIRST_CALL.size() + LAST_CHAPTER.size() + PROOFREAD.size() + 1);
+        assertThat(healthy).hasSize(OPENING.size() + ACCEPTED_ON_FIRST_CALL.size() + PROOFREAD.size() + 1);
     }
 
     // Equal listener instances still need independently removable subscription handles.
@@ -219,7 +204,7 @@ class TranslationJobEventsTest {
         assertThat(healthy)
                 .extracting(event -> event.getClass().getSimpleName())
                 .containsExactlyElementsOf(
-                        concat(List.of(OPENING, ACCEPTED_ON_FIRST_CALL, LAST_CHAPTER, PROOFREAD, List.of("Finished"))));
+                        concat(List.of(OPENING, ACCEPTED_ON_FIRST_CALL, PROOFREAD, List.of("Finished"))));
     }
 
     // Moving work across this pause boundary would insert another decision between Paused and Resumed.
@@ -245,7 +230,6 @@ class TranslationJobEventsTest {
                         ACCEPTED_ON_FIRST_CALL,
                         List.of("Paused", "Resumed"),
                         ACCEPTED_ON_FIRST_CALL,
-                        LAST_CHAPTER,
                         PROOFREAD,
                         List.of("Finished"))));
         shutdown(workers);
@@ -306,13 +290,6 @@ class TranslationJobEventsTest {
 
     private static List<String> concat(final List<List<String>> parts) {
         return parts.stream().flatMap(List::stream).toList();
-    }
-
-    private static void observeFinishedState(
-            final TranslationJobImpl translation, final AtomicReference<JobState> observed, final JobEvent event) {
-        if (event instanceof Finished) {
-            observed.set(translation.state());
-        }
     }
 
     private static void unsubscribeAfterFirst(final AtomicReference<Subscription> self, final AtomicInteger calls) {

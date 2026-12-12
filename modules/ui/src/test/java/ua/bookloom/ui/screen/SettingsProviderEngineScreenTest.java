@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.control.ComboBox;
 import org.junit.jupiter.api.Test;
+import org.kordamp.ikonli.feather.Feather;
+import org.kordamp.ikonli.javafx.FontIcon;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
@@ -200,6 +202,17 @@ class SettingsProviderEngineScreenTest extends SettingsScreenTestBase {
         assertThat(stored.engineChoice()).isNull();
         assertThat(stored.kind()).isEqualTo(ProviderKind.OPENAI_COMPATIBLE);
         assertThat(stored.baseUrl()).isEqualTo(URI.create(OLLAMA_V1));
+    }
+
+    // IF the offer drew its own "i", THEN the information banners would carry three different marks.
+    @Test
+    void providerForm_ollamaBehindOpenAi_offerCarriesTheInfoIcon() throws TimeoutException {
+        openOllamaBehindOpenAi();
+        testConnection(connectedWith(detected(ServerEngine.OLLAMA, "0.40.11", true)));
+
+        final FontIcon icon = (FontIcon) required("settings-engine-offer").lookup(".banner-icon");
+
+        assertThat(icon.getIconCode()).isEqualTo(Feather.INFO);
     }
 
     // Use it switches the provider to Ollama's own connection at the host root, and the offer is gone.

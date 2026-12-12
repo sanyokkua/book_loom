@@ -3,8 +3,6 @@ package ua.bookloom.pipeline.glossary;
 import java.lang.Character.UnicodeScript;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -15,26 +13,30 @@ import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.NamePolicy;
 import ua.bookloom.api.project.TargetState;
+import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.glossary.IdentityRule.Kept;
 import ua.bookloom.pipeline.glossary.SuggestionReplies.Standing;
 import ua.bookloom.pipeline.glossary.TransliterationCheck.Problem;
 import ua.bookloom.pipeline.prompt.CallFrame;
 import ua.bookloom.pipeline.prompt.LanguageRules;
+import ua.bookloom.pipeline.prompt.NameRules;
 import ua.bookloom.util.lang.Languages;
 import ua.bookloom.util.lang.Script;
-import ua.bookloom.util.text.Edges;
 import ua.bookloom.util.text.StressMarks;
 
 /**
  * The rules a target must meet in the target language (15i.N6, 15j.J1, 15j.J4, 15j.J10, design D4). {@link #standing}
  * judges a suggestion as it arrives (identity, alphabet, and for a name that is not a speaking name every capitalised
- * word kept, the letter table under Transliterate and the dictionary form), and then {@link #suggestionRefusal}; a
+ * word kept and, under Transliterate, the dictionary form), and then {@link #suggestionRefusal}; a
  * refusal of either is asked once more. {@link #validate} judges a target before anything accepts it by the language
- * file's keys (letters, Latin, stress marks, capitals, word count, the Brief's conventions, an accepted name's forms) and
- * raises the review flags, computed each time and never stored. Speaking names and brands come from the readings.
+ * file's keys (letters, Latin, stress marks, capitals, word count, an accepted name's forms read with the language's
+ * conventions) and raises the review flags, computed each time and never stored. Speaking names and brands come from
+ * the readings.
  */
 @Slf4j
 final class TargetValidator implements SuggestionReplies.Judge {
+
+    private static final String SOUND_REASON = "it does not sound like the name";
 
     private static final Pattern WORD_PARTS = Pattern.compile("[\\s\\-\u2010\u2011\u2013]+");
 
@@ -50,8 +52,6 @@ final class TargetValidator implements SuggestionReplies.Judge {
         CAPITALISATION("capitalisation differs"),
         /** A name's words counted by their hyphenated parts differ in number. */
         WORD_COUNT("different number of words"),
-        /** The other alternative of a convention the Brief stores; the text names both. */
-        CONVENTION("spelled against the book's convention"),
         /** Not a form the accepted target's table generates. */
         RESPELLING("a different spelling of the accepted name");
 
@@ -89,8 +89,14 @@ final class TargetValidator implements SuggestionReplies.Judge {
      *
      * @param reason the rule that refused
      * @param text the reason in the person's words
+     * @param retryText the reason as the retry's row quotes it, which may name what was refused
      */
-    record Refusal(Reason reason, String text) {}
+    record Refusal(Reason reason, String text, String retryText) {
+
+        Refusal(final Reason reason, final String text) {
+            this(reason, text, text);
+        }
+    }
 
     /**
      * What the rules say of one target.
@@ -127,15 +133,21 @@ final class TargetValidator implements SuggestionReplies.Judge {
     private final @Nullable String analysisLanguage;
     private final NamePolicy policy;
     private final TargetContext context;
-    private final Map<String, List<String>> table;
-    private final String forbiddenLetters;
-    private final List<String> caseEndings;
-    private final String openFinals;
+    private final @Nullable AlphabetRule alphabet;
+    private final String languageName;
+    private final CaseForms forms;
+    private final ExampleTargets examples;
     private final Set<String> articles;
     private final TargetConventions conventions;
 
     TargetValidator(final CallFrame frame, final NamePolicy policy, final TargetContext context) {
-        this(frame.targetLanguage(), frame.analysisLanguage(), policy, context, Map.of());
+        this(frame, policy, context, "");
+    }
+
+    /** As the three-argument form, refusing a copy of an example target the request's {@code instructions} give. */
+    TargetValidator(
+            final CallFrame frame, final NamePolicy policy, final TargetContext context, final String instructions) {
+        this(frame.targetLanguage(), frame.analysisLanguage(), policy, context, instructions);
     }
 
     private TargetValidator(
@@ -143,19 +155,19 @@ final class TargetValidator implements SuggestionReplies.Judge {
             @Nullable final String analysisLanguage,
             final NamePolicy policy,
             final TargetContext context,
-            final Map<String, String> chosen) {
+            final String instructions) {
         this.targetLanguage = targetLanguage;
         this.analysisLanguage = analysisLanguage;
         this.policy = policy;
         this.context = context;
         final LanguageRules rules = LanguageRules.bundled();
-        this.table = rules.translit(targetLanguage);
-        this.forbiddenLetters = rules.forbiddenLetters(targetLanguage);
-        this.caseEndings = rules.wordsOf(targetLanguage, "nonNominativeEndings");
-        this.openFinals =
-                analysisLanguage == null ? "" : String.join("", rules.wordsOf(analysisLanguage, "openNameFinals"));
+        final String letters = rules.letters(targetLanguage);
+        this.alphabet = letters.isEmpty() ? null : new AlphabetRule(letters);
+        this.languageName = NameRules.languageName(targetLanguage);
+        this.forms = new CaseForms(targetLanguage, analysisLanguage);
+        this.examples = ExampleTargets.of(instructions);
         this.articles = analysisLanguage == null ? Set.of() : Set.copyOf(rules.wordsOf(analysisLanguage, "articles"));
-        this.conventions = TargetConventions.of(targetLanguage, chosen);
+        this.conventions = TargetConventions.of(targetLanguage);
     }
 
     /**
@@ -165,26 +177,18 @@ final class TargetValidator implements SuggestionReplies.Judge {
      * @param analysisLanguage the language the code reads the book in, or null for the generic rules
      * @param policy the Book Brief's name policy; never null
      * @param context the held entries and what the readings said of them; never null
-     * @param chosen the Brief's declared conventions, by name; never null
      * @return the validator
      */
     static TargetValidator of(
             final String targetLanguage,
             @Nullable final String analysisLanguage,
             final NamePolicy policy,
-            final TargetContext context,
-            final Map<String, String> chosen) {
+            final TargetContext context) {
         Objects.requireNonNull(targetLanguage, "targetLanguage");
         Objects.requireNonNull(policy, "policy");
         Objects.requireNonNull(context, "context");
-        Objects.requireNonNull(chosen, "chosen");
-        log.debug(
-                "Target validator target={} analysis={} policy={} conventions={}",
-                targetLanguage,
-                analysisLanguage,
-                policy,
-                chosen.keySet());
-        return new TargetValidator(targetLanguage, analysisLanguage, policy, context, chosen);
+        log.debug("Target validator target={} analysis={} policy={}", targetLanguage, analysisLanguage, policy);
+        return new TargetValidator(targetLanguage, analysisLanguage, policy, context, "");
     }
 
     /**
@@ -204,11 +208,6 @@ final class TargetValidator implements SuggestionReplies.Judge {
         if (IdentityRule.isIdentifier(term)) {
             log.debug("Rendering of entry {} changes an identifier", entry.id());
             return Standing.IDENTIFIER;
-        }
-        if (hasForbiddenLetter(rendering)) {
-            log.debug("Rendering of entry {} holds a letter the target language does not use", entry.id());
-            log.trace("Rendering '{}' of '{}' holds a letter outside the alphabet", rendering, term);
-            return Standing.ALPHABET;
         }
         final boolean isName = SuggestionLocks.isNameLike(entry, context);
         if (policy == NamePolicy.KEEP_ORIGINAL || !isName || SuggestionLocks.isTranslatable(entry, context)) {
@@ -231,17 +230,16 @@ final class TargetValidator implements SuggestionReplies.Judge {
         final boolean isName = SuggestionLocks.isNameLike(entry, context);
         final boolean isWordCountOff = isName && parts(entry.term()) != parts(candidate);
         final List<Refusal> refusals = Stream.of(
-                        forbidden(candidate),
+                        alphabet(entry, candidate),
                         latin(entry, candidate),
                         stressMark(candidate),
                         capitals(entry, candidate, isName),
                         isWordCountOff ? Optional.of(refusal(Reason.WORD_COUNT)) : Optional.<Refusal>empty(),
-                        convention(candidate),
                         respelling(entry, candidate))
                 .flatMap(Optional::stream)
                 .toList();
         final List<Flag> flags = new ArrayList<>();
-        if (isName && isObliqueLooking(entry.term(), candidate)) {
+        if (isName && forms.isObliqueLooking(entry.term(), candidate)) {
             flags.add(Flag.OBLIQUE_ENDING);
         }
         if (isWordCountOff) {
@@ -263,17 +261,47 @@ final class TargetValidator implements SuggestionReplies.Judge {
                 .filter(refusal -> !(isCountFree && refusal.reason() == Reason.WORD_COUNT))
                 .findFirst();
         first.ifPresent(refusal -> log.debug("Suggestion for entry {} refused: {}", entry.id(), refusal.reason()));
-        return first.map(Refusal::text).orElse(null);
+        if (first.isEmpty() && examples.copies(entry.term(), rendering)) {
+            log.debug("Suggestion for entry {} copies an example of the request", entry.id());
+            return ExampleTargets.REASON;
+        }
+        if (first.isEmpty() && isSoundJudged(entry, rendering) && SoundLikeness.isFar(entry.term(), rendering)) {
+            log.debug("Suggestion for entry {} does not sound like the name", entry.id());
+            return SOUND_REASON;
+        }
+        return first.map(Refusal::retryText).orElse(null);
     }
 
-    private Optional<Refusal> forbidden(final String candidate) {
-        return hasForbiddenLetter(candidate) ? Optional.of(refusal(Reason.FORBIDDEN_LETTER)) : Optional.empty();
+    // A person's or place's name spelled by sound: not a speaking name, no common word, not kept, not an identifier.
+    // A Latin rendering of a Latin term is compared too: a name written as another name is just as far.
+    private boolean isSoundJudged(final GlossaryEntry entry, final String rendering) {
+        final boolean isNameType = entry.type() == TermType.CHARACTER || entry.type() == TermType.PLACE;
+        return isNameType
+                && policy == NamePolicy.TRANSLITERATE
+                && !SuggestionLocks.isTranslatable(entry, context)
+                && !SuggestionLocks.isKeptAsWritten(entry, policy, context)
+                && !IdentityRule.isIdentifier(entry.term())
+                && !rendering.isBlank();
+    }
+
+    private Optional<Refusal> alphabet(final GlossaryEntry entry, final String candidate) {
+        if (alphabet == null) {
+            return Optional.empty();
+        }
+        final String outside = alphabet.outside(entry.term(), candidate);
+        return outside.isEmpty()
+                ? Optional.empty()
+                : Optional.of(new Refusal(
+                        Reason.FORBIDDEN_LETTER,
+                        Reason.FORBIDDEN_LETTER.label(),
+                        "it has characters outside the " + languageName + " alphabet: \"" + outside + "\""));
     }
 
     private Optional<Refusal> latin(final GlossaryEntry entry, final String candidate) {
         final Optional<Script> script = Languages.scriptOf(targetLanguage);
-        final boolean isOtherScript =
-                script.isPresent() && !script.get().letterScripts().contains(UnicodeScript.LATIN);
+        final boolean isOtherScript = alphabet == null
+                && script.isPresent()
+                && !script.get().letterScripts().contains(UnicodeScript.LATIN);
         final boolean isKept =
                 IdentityRule.isIdentifier(entry.term()) || SuggestionLocks.isKeptAsWritten(entry, policy, context);
         final boolean hasLatin = candidate
@@ -297,10 +325,6 @@ final class TargetValidator implements SuggestionReplies.Judge {
         return isLost ? Optional.of(refusal(Reason.CAPITALISATION)) : Optional.empty();
     }
 
-    private Optional<Refusal> convention(final String candidate) {
-        return conventions.refusal(candidate).map(text -> new Refusal(Reason.CONVENTION, text));
-    }
-
     // An accepted target fixes the spelling: a pinned one may take any form its table generates, a locked one none.
     private Optional<Refusal> respelling(final GlossaryEntry entry, final String candidate) {
         final String accepted = entry.target();
@@ -319,10 +343,6 @@ final class TargetValidator implements SuggestionReplies.Judge {
         return isForm ? Optional.empty() : Optional.of(refusal(Reason.RESPELLING));
     }
 
-    private boolean isObliqueLooking(final String term, final String candidate) {
-        return isCaseForm(term, candidate) || NameForms.looksVocative(lastWord(candidate), targetLanguage);
-    }
-
     private static int parts(final String text) {
         return (int) WORD_PARTS
                 .splitAsStream(text.strip())
@@ -336,54 +356,18 @@ final class TargetValidator implements SuggestionReplies.Judge {
 
     private Standing nameStanding(final GlossaryEntry entry, final String rendering) {
         final String term = entry.term();
-        final Optional<Problem> problem =
-                TransliterationCheck.problem(term, rendering, table, policy == NamePolicy.TRANSLITERATE, articles);
+        final Optional<Problem> problem = TransliterationCheck.problem(term, rendering, articles);
         if (problem.isPresent()) {
             log.debug("Rendering of entry {}: {}", entry.id(), problem.get());
             log.trace("Rendering '{}' of '{}': {}", rendering, term, problem.get());
-            return problem.get() == Problem.LOST_WORD ? Standing.LOST_WORD : Standing.LETTERS;
+            return Standing.LOST_WORD;
         }
-        if (policy == NamePolicy.TRANSLITERATE && isCaseForm(term, rendering)) {
+        if (policy == NamePolicy.TRANSLITERATE && forms.isCaseForm(term, rendering)) {
             log.debug("Rendering of entry {} is a case form of a name that ends in a consonant", entry.id());
             log.trace("Rendering '{}' of '{}' ends in a case ending", rendering, term);
             return Standing.OBLIQUE;
         }
         return Standing.OPEN;
-    }
-
-    private boolean hasForbiddenLetter(final String rendering) {
-        return rendering.toLowerCase(Locale.ROOT).codePoints().anyMatch(point -> forbiddenLetters.indexOf(point) >= 0);
-    }
-
-    // A name that ends in a consonant sound stays so in the dictionary form: the rendering is a case form only when it
-    // is the source's own transliteration plus an oblique ending (Korvel, not Корвелом) - the letter before the ending
-    // stands for the source's last letter (language file translit) and the stem is no shorter than the source. A name
-    // that merely ends like one (Том, Львів) or is no transliteration of the source is kept; a lower-case last word is
-    // a translated common word (річка); a language that lists no open final letters judges nothing.
-    private boolean isCaseForm(final String term, final String rendering) {
-        final String name = lastWord(term).toLowerCase(Locale.ROOT);
-        final String word = lastWord(rendering);
-        if (openFinals.isEmpty() || name.isEmpty() || word.isEmpty() || !Character.isUpperCase(word.codePointAt(0))) {
-            return false;
-        }
-        final String finalLetter = name.substring(name.length() - 1);
-        final List<String> letters = table.getOrDefault(finalLetter, List.of());
-        final String lower = word.toLowerCase(Locale.ROOT);
-        return Character.isLetter(finalLetter.charAt(0))
-                && !openFinals.contains(finalLetter)
-                && caseEndings.stream().anyMatch(ending -> isStemPlus(lower, ending, name.length(), letters));
-    }
-
-    private static boolean isStemPlus(
-            final String word, final String ending, final int sourceLength, final List<String> letters) {
-        final int stemLength = word.length() - ending.length();
-        return word.endsWith(ending)
-                && stemLength >= sourceLength
-                && letters.contains(word.substring(stemLength - 1, stemLength));
-    }
-
-    private static String lastWord(final String name) {
-        return Edges.trailingRun(name.strip(), c -> !Character.isWhitespace(c) && c != '-');
     }
 
     private Standing copyStanding(final GlossaryEntry entry, final String rendering) {

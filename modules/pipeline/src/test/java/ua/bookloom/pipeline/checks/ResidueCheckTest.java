@@ -8,6 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import ua.bookloom.api.document.UnitRole;
 
 /** Reply residue (JSON closers, wrapper labels) the model leaves in a target, from the Glass Harbour hand run. */
 class ResidueCheckTest {
@@ -82,6 +83,32 @@ class ResidueCheckTest {
     @Test
     void find_sourceWithTheSameLabel_isNotASurplus() {
         assertThat(ResidueCheck.find("Output: x", "Вивід. Output:", "uk")).isEmpty();
+    }
+
+    @Test
+    void addedLabel_titleOpeningWithALabelTheSourceLacks_isBlocking() {
+        assertThat(ResidueCheck.addedLabel("The Quiet Shore", "Назва: Тихий берег", UnitRole.FRONT_MATTER))
+                .hasValueSatisfying(finding -> {
+                    assertThat(finding.kind()).isEqualTo(FindingKind.PROTOCOL_LEAK);
+                    assertThat(finding.blocking()).isTrue();
+                    assertThat(finding.span().text()).isEqualTo("Назва:");
+                });
+    }
+
+    // A label the source has is the book's own; a colon after more than three words or inside the text is no label;
+    // running prose may introduce speech with a colon after "he said".
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "source has a label|FRONT_MATTER|Title: The Quiet Shore|Назва: Тихий берег",
+                "colon later in the text|FRONT_MATTER|The Quiet Shore and the sea|Тихий берег і море: повість",
+                "no label|FRONT_MATTER|The Quiet Shore|Тихий берег",
+                "running prose|BODY|He said, \"Come.\"|Він сказав: «Іди».",
+            })
+    void addedLabel_noAddedLabel_isEmpty(
+            final String name, final UnitRole role, final String source, final String target) {
+        assertThat(ResidueCheck.addedLabel(source, target, role)).isEmpty();
     }
 
     @Test

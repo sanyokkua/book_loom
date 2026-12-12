@@ -2,21 +2,18 @@ package ua.bookloom.ui.state;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.function.UnaryOperator;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.collections.ListChangeListener;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.Result;
-import ua.bookloom.api.llm.ModelCapabilities;
-import ua.bookloom.api.llm.ModelReport;
 import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.llm.ModelSettings;
-import ua.bookloom.api.llm.ProbeVerdicts;
 import ua.bookloom.api.llm.RefusedSetting;
 import ua.bookloom.api.persistence.ModelSettingsRepository;
 import ua.bookloom.ui.BackgroundExecutor;
@@ -38,25 +35,30 @@ import ua.bookloom.ui.i18n.Messages;
 public final class ModelForm extends ModelFormProperties {
 
     private final ModelSettingsRepository store;
-    private final ModelCapabilities capabilities;
-    private final ModelQuantChips quantChips;
-    private final StructuredAnswers structured;
+    private final ModelFactsSource factsSource;
     private final SettingsViewModel viewModel;
     private final ExecutorService background;
-    private final ExecutorService io;
     private final Messages messages;
     private ModelDraft baseline = draft.get();
 
     // Counts the models chosen; a load that arrives after another choice is dropped. FX thread only.
     private long epoch;
 
+    // Set while a follow of the current model waits for the FX thread, so the provider and model set in one event
+    // are followed once, together. FX thread only.
+    private boolean followPending;
+
+    // Set by the first follow (the Models tab entered): until then a change of the current model reads nothing, so
+    // building the screens or restoring the stored model at launch asks no server. FX thread only.
+    private boolean following;
+
     /**
-     * Creates the form and follows the roster: the first time models are listed, one is chosen.
+     * Creates the form; once {@link #followCurrent()} has run, it follows the current provider and model whenever either
+     * changes.
      *
      * @param sources the per-model settings, what the providers say about a model, and whether it answered in the
      *     structured form this session
-     * @param roster the models on offer
-     * @param viewModel names the current model, which is chosen first
+     * @param viewModel names the current provider and model, the provider's display name, dialect and engine
      * @param messages the catalogue the unsaved question's model name is worded from
      * @param background the daemon executor the store is read and written on, never the FX thread
      * @param io the executor the provider is asked on
@@ -64,22 +66,64 @@ public final class ModelForm extends ModelFormProperties {
     @Inject
     public ModelForm(
             final ModelSources sources,
-            final ModelRoster roster,
             final SettingsViewModel viewModel,
             final Messages messages,
             @BackgroundExecutor final ExecutorService background,
             @IoExecutor final ExecutorService io) {
         this.store = Objects.requireNonNull(sources, "sources").store();
-        this.capabilities = sources.capabilities();
-        this.quantChips = sources.quantChips();
-        this.structured = sources.structured();
+        // Its own source: the provider form describes the model its picker holds with another one.
+        this.factsSource = new ModelFactsSource(sources, background, io);
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
         this.messages = Objects.requireNonNull(messages, "messages");
         this.background = Objects.requireNonNull(background, "background");
-        this.io = Objects.requireNonNull(io, "io");
-        Objects.requireNonNull(roster, "roster").entries().addListener((ListChangeListener<ModelEntry>)
-                change -> followOffer(roster.entries()));
-        this.structured.revision().addListener(observed -> followStructured());
+        viewModel.selectedProviderId().addListener((observed, was, now) -> requestFollow());
+        viewModel.model().addListener((observed, was, now) -> requestFollow());
+        viewModel.providers().addListener((ListChangeListener<ProviderRow>) change -> requestFollow());
+    }
+
+    /**
+     * Shows the settings of the current provider's current model, or none while no model is chosen. The model already
+     * shown keeps its draft (its provider's name, dialect and engine are read again); another model replaces it, and a
+     * draft with changes is dropped with one INFO line: within Settings the leave question was asked before the
+     * current model could change, so such a change came from outside (the first-launch pick, say). FX thread only.
+     */
+    public void followCurrent() {
+        following = true;
+        followPending = false;
+        final @Nullable ModelEntry current = viewModel
+                .selection()
+                .flatMap(chosen -> viewModel
+                        .configOf(chosen.providerId())
+                        .map(config -> new ModelEntry(
+                                config.id(),
+                                viewModel.providerName(config.id()),
+                                config.kind(),
+                                chosen.modelId(),
+                                config.effectiveEngine())))
+                .orElse(null);
+        final @Nullable ModelEntry shown = selected.get();
+        log.debug("following the current model: {} (shown {})", current, shown);
+        if (current != null && current.equals(shown)) {
+            selected.set(current);
+            return;
+        }
+        if (dirty.get()) {
+            log.info("current model changed outside Settings; unsaved settings of {} discarded", subject());
+        }
+        if (current == null) {
+            clearSelection();
+        } else {
+            select(current);
+        }
+    }
+
+    // The view model sets the provider and the model one after the other; following after both keeps a pair that
+    // never existed from being read.
+    private void requestFollow() {
+        if (following && !followPending) {
+            followPending = true;
+            Platform.runLater(this::followCurrent);
+        }
     }
 
     /**
@@ -89,7 +133,7 @@ public final class ModelForm extends ModelFormProperties {
      *
      * @param entry the model to show
      */
-    public void select(final ModelEntry entry) {
+    void select(final ModelEntry entry) {
         Objects.requireNonNull(entry, "entry");
         if (entry.equals(selected.get())) {
             log.debug("model {} is already shown", entry.modelId());
@@ -102,7 +146,7 @@ public final class ModelForm extends ModelFormProperties {
         show(baseline);
         refused.clear();
         clearFeedback();
-        facts.set(new ModelFacts(null, null, null, List.of(), ProbeVerdicts.none(), structuredOf(entry), true, null));
+        factsSource.follow(new ModelSelection(entry.providerId(), entry.modelId()));
         reading.set(true);
         background.execute(() -> loadStored(entry, mine));
     }
@@ -125,7 +169,7 @@ public final class ModelForm extends ModelFormProperties {
      */
     public void switchContext(final boolean on) {
         edit(current ->
-                current.withContext(on, current.contextText(), facts.get().loaded()));
+                current.withContext(on, current.contextText(), facts().get().loaded()));
     }
 
     /**
@@ -201,6 +245,11 @@ public final class ModelForm extends ModelFormProperties {
         });
     }
 
+    /** What the program says about the chosen model; the Thinking and limits sections read it. */
+    public ReadOnlyObjectProperty<ModelFacts> facts() {
+        return factsSource.facts();
+    }
+
     /**
      * The name the unsaved changes belong to.
      *
@@ -235,42 +284,8 @@ public final class ModelForm extends ModelFormProperties {
         baseline = ModelDraft.of(settings);
         show(baseline);
         refused.setAll(settings.refused());
-        facts.set(facts.get().withVerdicts(settings.probeVerdicts()));
         reading.set(false);
         log.debug("stored settings of {} shown", entry.modelId());
-        io.execute(() -> askReport(entry, mine));
-    }
-
-    private void askReport(final ModelEntry entry, final long mine) {
-        final Result<ModelReport> asked = capabilities.report(new ModelSelection(entry.providerId(), entry.modelId()));
-        final ModelReport report =
-                asked.isOk() ? Objects.requireNonNull(asked.data()) : ModelReport.windowsOnly(null, null);
-        quantChips.publishFacts(new ModelSelection(entry.providerId(), entry.modelId()), report.quantAdvice());
-        Platform.runLater(() -> reported(entry, mine, report));
-    }
-
-    private void reported(final ModelEntry entry, final long mine, final ModelReport report) {
-        if (mine != epoch) {
-            log.debug("report #{} of {} dropped: the latest is #{}", mine, entry.modelId(), epoch);
-            return;
-        }
-        facts.set(new ModelFacts(
-                report.contextLength(),
-                report.loadedContext(),
-                report.verdict(),
-                report.warnings(),
-                facts.get().verdicts(),
-                structuredOf(entry),
-                false,
-                report.thinking()));
-        log.debug(
-                "model {} reported: context {}, loaded {}, verdict {}, warnings {}, thinking {}",
-                entry.modelId(),
-                report.contextLength(),
-                report.loadedContext(),
-                report.verdict(),
-                report.warnings().size(),
-                report.thinking().kind());
     }
 
     private void saved(
@@ -310,37 +325,6 @@ public final class ModelForm extends ModelFormProperties {
         }
     }
 
-    // A new offer keeps the chosen model while it is on it; else the model that was chosen is gone (its provider was
-    // deleted, say) and the first one is shown, or nothing when the offer is empty, so Save cannot store an orphan.
-    private void followOffer(final List<ModelEntry> offered) {
-        final @Nullable ModelEntry shown = selected.get();
-        if (shown != null) {
-            final int at = offered.indexOf(shown);
-            if (at >= 0) {
-                selected.set(offered.get(at));
-                return;
-            }
-            log.debug("model {} of {} is no longer offered", shown.modelId(), shown.providerId());
-        }
-        if (offered.isEmpty()) {
-            clearSelection();
-        } else {
-            chooseFirst(offered);
-        }
-    }
-
-    private void chooseFirst(final List<ModelEntry> offered) {
-        final String provider = viewModel.selectedProviderId().get();
-        final String model = viewModel.model().get().strip();
-        final ModelEntry choice = offered.stream()
-                .filter(entry ->
-                        entry.providerId().equals(provider) && entry.modelId().equals(model))
-                .findFirst()
-                .orElse(offered.getFirst());
-        log.debug("first choice: {} of {}", choice.modelId(), choice.providerId());
-        select(choice);
-    }
-
     private void clearSelection() {
         if (selected.get() == null) {
             return;
@@ -351,19 +335,8 @@ public final class ModelForm extends ModelFormProperties {
         show(baseline);
         refused.clear();
         clearFeedback();
-        facts.set(ModelFacts.NONE);
+        factsSource.follow(null);
         reading.set(false);
-    }
-
-    private void followStructured() {
-        final @Nullable ModelEntry entry = selected.get();
-        if (entry != null) {
-            facts.set(facts.get().withStructured(structuredOf(entry)));
-        }
-    }
-
-    private @Nullable Boolean structuredOf(final ModelEntry entry) {
-        return structured.lookup(entry.providerId(), entry.modelId()).orElse(null);
     }
 
     private static ModelSettings defaultsOf(final ModelEntry entry) {

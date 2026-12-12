@@ -29,18 +29,15 @@ import ua.bookloom.api.pipeline.ExportRequest;
 import ua.bookloom.api.pipeline.ExportService;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobState;
-import ua.bookloom.api.pipeline.LexiconService;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.pipeline.RunRequest;
 import ua.bookloom.api.pipeline.TranslationEngine;
 import ua.bookloom.api.pipeline.TranslationJob;
-import ua.bookloom.api.project.LexiconEntry;
-import ua.bookloom.pipeline.RenderingConsistency;
 import ua.bookloom.util.paths.DestinationPath;
 
 /**
  * Parses and executes the one-book translation command behind the public launcher — the headless proof tool: it checks
- * the provider, opens the book with the brief the flags ask for, optionally reviews its names, runs it unattended
+ * the provider, opens the book with the brief the flags ask for, runs it unattended
  * (recovering from outages like a window run) and exports. A run that did not complete — failed, stopped, or
  * interrupted with Ctrl+C — still exports what it translated unless {@code --no-partial} is given.
  *
@@ -60,18 +57,16 @@ public final class TranslateCommand {
     private static final String USAGE = "Usage: translate <book> [--to <lang>] [--from <lang>] [--overwrite] "
             + "[--provider pseudo|ollama|lmstudio|openai-compatible] [--model <id>] [--base-url <url>] "
             + "[--timeout <seconds>] [--quality fast|balanced|max] [--names translate|transliterate|keep] "
-            + "[--review-names] [--max-outage <duration>] [--report <file>] [--stop-after <segments>] [--no-partial]";
+            + "[--code-prepare] [--max-outage <duration>] [--report <file>] [--stop-after <segments>] [--no-partial]";
 
     private final TranslationEngine engine;
     private final ChatModelFactory models;
     private final ProviderSetup providers;
     private final BookOpener opener;
-    private final NameReview names;
     private final ExportService exports;
     private final ShutdownCancellation shutdown;
     private final Clock clock;
     private final ModelCapabilities capabilities;
-    private final LexiconService lexicon;
     private final CallLedger ledger;
 
     /** Runs one parsed command and reports only its user-facing result to the supplied stream. */
@@ -163,13 +158,16 @@ public final class TranslateCommand {
         }
         final String projectId = dataOf(opened).projectId();
         report.brief(dataOf(opened).brief());
-        if (arguments.options().reviewNames()) {
-            report.names(timed(report, "names", () -> names.review(projectId, dataOf(model), out)));
-        }
         final Integer detected = capabilities.detectedTokens(selection).orElse(null);
         log.debug("translate command detectedContext={}", detected);
         final Result<TranslationJob> job = engine.newJob(
-                new RunRequest(projectId, ReviewMode.UNATTENDED, detected, selection.modelId(), selection),
+                new RunRequest(
+                        projectId,
+                        ReviewMode.UNATTENDED,
+                        detected,
+                        selection.modelId(),
+                        selection,
+                        !arguments.options().codePrepare()),
                 dataOf(model));
         if (job.isErr()) {
             return printError(errorOf(job), out);
@@ -188,7 +186,6 @@ public final class TranslateCommand {
         shutdown.hold(job::cancel);
         final Result<JobReport> result = timed(report, "translate", job::run);
         report.run(result, watch);
-        report.lexicon(RenderingConsistency.of(lexiconOf(target.projectId())));
         if (result.isErr()) {
             return printError(errorOf(result), out);
         }
@@ -218,13 +215,9 @@ public final class TranslateCommand {
         }
     }
 
-    private List<LexiconEntry> lexiconOf(String projectId) {
-        final List<LexiconEntry> held = lexicon.entries(projectId).data();
-        return held == null ? List.of() : held;
-    }
-
     private int exportAndReport(
             JobReport run, boolean completed, Target target, RunReport report, PrintStream out, UnattendedRun watch) {
+        final List<String> renderings = report.renderings(run.renderingReport());
         final Result<ExportReport> exported =
                 timed(report, "export", () -> export(target.projectId(), target.destination(), target.arguments()));
         if (exported.isErr()) {
@@ -237,12 +230,14 @@ public final class TranslateCommand {
         if (completed) {
             out.println("Completed: " + written.destination() + " (accepted=" + run.accepted() + ", flagged="
                     + run.flagged() + ")");
+            renderings.forEach(out::println);
             return 0;
         }
         final AppError ending = endingError(run, watch);
         out.println("Partial: " + written.destination() + " (accepted=" + run.accepted() + ", flagged="
                 + run.flagged() + ", pending=" + written.pending() + ") — the run ended " + run.end() + ": "
                 + ending.title());
+        renderings.forEach(out::println);
         return PARTIAL_EXIT;
     }
 

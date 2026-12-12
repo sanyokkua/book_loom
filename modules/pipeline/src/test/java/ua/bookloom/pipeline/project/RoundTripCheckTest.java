@@ -28,18 +28,15 @@ import ua.bookloom.api.document.BookInspector;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.RunRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
 import ua.bookloom.api.persistence.SettingsRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.ImportedBook;
 import ua.bookloom.api.pipeline.RoundTripReport;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.persistence.InMemoryPersistenceModule;
 import ua.bookloom.pipeline.UuidIdSource;
-import ua.bookloom.pipeline.run.BriefKeyRecheck;
 
 /** The zero-edit round trip over the real document module, with decorators that damage the written copy. */
 class RoundTripCheckTest {
@@ -172,12 +169,9 @@ class RoundTripCheckTest {
                 injector.getInstance(RunRepository.class),
                 new ProjectCopies(
                         injector.getInstance(GlossaryRepository.class),
-                        injector.getInstance(LexiconRepository.class),
                         injector.getInstance(SegmentRepository.class),
                         new UuidIdSource()),
-                injector.getInstance(SettingsRepository.class),
-                new BriefKeyRecheck(injector.getInstance(SegmentRepository.class), new OpenProjects()),
-                injector.getInstance(SummaryRepository.class));
+                injector.getInstance(SettingsRepository.class));
     }
 
     private Path book(@Nullable final String language) {

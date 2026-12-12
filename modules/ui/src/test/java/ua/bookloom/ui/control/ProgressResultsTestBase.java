@@ -121,20 +121,6 @@ abstract class ProgressResultsTestBase extends ShellTestBase {
                 new EditableTarget("key-" + term, "", "character"));
     }
 
-    /** A recurring term the pass added with its rendering, whose key is the term. */
-    static ChangeRow addedTerm(final long id, final String term, final String rendering) {
-        return new ChangeRow(
-                id,
-                ChangeKind.ADDED,
-                term,
-                "—",
-                rendering,
-                null,
-                ChangeOrigin.MODEL,
-                ChangeSection.TERMS,
-                new EditableTarget(term, rendering, ""));
-    }
-
     static ChangeRow found(final long id, final String term) {
         return new ChangeRow(id, ChangeKind.ADDED, term, "—", "—", null, ChangeOrigin.TEXT, ChangeSection.NAMES);
     }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
+import java.util.Locale;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -12,12 +13,17 @@ import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
+import ua.bookloom.api.project.Origin;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.ui.BookFixtures;
+import ua.bookloom.ui.FitProbe;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.ViewNames;
 
@@ -26,6 +32,9 @@ class GlossaryTableLayoutTest extends TranslatingScreenTestBase {
 
     private static final double ROW_CENTRE = 23;
     private static final double ONE_PIXEL = 1;
+    // Measured at 13 px in Ukrainian: "персонаж · книга" 98.6 px and "жіночий · книга" 87.9 px, plus 26 px of cell.
+    private static final double KIND_ONE_LINE = 126;
+    private static final double GENDER_ONE_LINE = 115;
     private static final GlossaryEntry VICTOR =
             GlossaryEntry.of("e1", "p1", "Victor", "Віктор", TermType.CHARACTER, Gender.MALE, true);
 
@@ -87,11 +96,13 @@ class GlossaryTableLayoutTest extends TranslatingScreenTestBase {
                         .toList()))
                 .satisfiesExactly(
                         term -> assertThat(term).isGreaterThanOrEqualTo(96),
-                        kind -> assertThat(kind).isGreaterThanOrEqualTo(104),
-                        forms -> assertThat(forms).isGreaterThanOrEqualTo(76),
+                        kind -> assertThat(kind).isGreaterThanOrEqualTo(KIND_ONE_LINE),
+                        forms -> assertThat(forms)
+                                .as("an empty Forms column is its header's width")
+                                .isLessThan(76),
                         target -> assertThat(target).isGreaterThanOrEqualTo(170),
                         state -> assertThat(state).isGreaterThanOrEqualTo(80),
-                        gender -> assertThat(gender).isGreaterThanOrEqualTo(84),
+                        gender -> assertThat(gender).isGreaterThanOrEqualTo(GENDER_ONE_LINE),
                         remove -> assertThat(remove).isGreaterThanOrEqualTo(36));
         assertThat(ThemeTestSupport.onFx(() -> table().getFixedCellSize())).isEqualTo(46);
     }
@@ -123,5 +134,41 @@ class GlossaryTableLayoutTest extends TranslatingScreenTestBase {
                         .filter(Node::isVisible)
                         .map(node -> ((Label) node).getText()))
                 .contains("No name matches the search.");
+    }
+
+    // IF a value that fits its column in one line still wrapped, THEN every row would grow tall: a value whose words,
+    // measured in the platform's font, fit the column's text width is one line; a longer one wraps at most once. On the
+    // owner's Mac both common Ukrainian values fit; the Ubuntu font is a fifth wider, so there they wrap once.
+    @ParameterizedTest
+    @CsvSource({"1000", "1024"})
+    void kindAndGender_ukrainianCommonValues_areOneLineWhenTheyFit(final double width) throws Exception {
+        useLocale(Locale.forLanguageTag("uk"));
+        resizeScene(width, 700);
+        final GlossaryEntry book =
+                VICTOR.withType(TermType.CHARACTER, Origin.BOOK).withGenderFrom(Gender.FEMALE, Origin.BOOK);
+        showGlossary(List.of(book));
+        awaitFx(() -> table().getWidth() > 0 && table().lookup(".glossary-wraps .text") != null);
+
+        final List<String> verdicts = ThemeTestSupport.onFx(() -> table().lookupAll(".glossary-wraps").stream()
+                .filter(Node::isVisible)
+                .map(node -> (Text) node.lookup(".text"))
+                .map(GlossaryTableLayoutTest::verdict)
+                .toList());
+
+        assertThat(verdicts)
+                .hasSize(2)
+                .allSatisfy(verdict -> assertThat(verdict).isEmpty());
+        assertThat(ThemeTestSupport.onFx(() -> FitProbe.cutParts(table()))).isEmpty();
+    }
+
+    // Empty when the value is one line if it fits its width and at most two lines if not.
+    private static String verdict(final Text shown) {
+        final Text probe = new Text(shown.getText());
+        probe.setFont(shown.getFont());
+        final double oneLine = probe.getLayoutBounds().getHeight();
+        final boolean fits = probe.getLayoutBounds().getWidth() <= shown.getWrappingWidth();
+        final double lines = shown.getLayoutBounds().getHeight() / oneLine;
+        final boolean right = fits ? lines < 1.5 : lines < 2.5;
+        return right ? "" : shown.getText() + (fits ? " fits but wraps" : " wraps more than once");
     }
 }

@@ -19,6 +19,9 @@ import static ua.bookloom.pipeline.TranslationJobTestSupport.project;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.report;
 import static ua.bookloom.pipeline.TranslationJobTestSupport.stored;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -26,13 +29,17 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.LoggerFactory;
 import ua.bookloom.api.AppError;
 import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.document.SegmentStatus;
+import ua.bookloom.api.llm.ChatResponse;
+import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobReport;
 import ua.bookloom.api.pipeline.JobStage;
@@ -69,6 +76,7 @@ import ua.bookloom.pipeline.run.RunStores;
 class ProofreadResumeTest {
 
     private static final String PROOFREAD = "proofread";
+    private static final String WINDOW_PASS = "ua.bookloom.pipeline.proofread.ProofreadWindowPass";
     private static final int SIXTEEN = 16;
     /** Six marks, two lines apart, so each is its own window at any batch size. */
     private static final List<Integer> SIX_MARKS = List.of(0, 3, 6, 9, 12, 15);
@@ -76,8 +84,11 @@ class ProofreadResumeTest {
     @TempDir
     private Path tempDir;
 
+    private final ListAppender<ILoggingEvent> logged = new ListAppender<>();
+
     @AfterEach
     void cleanUpWorkers() {
+        ((Logger) LoggerFactory.getLogger(WINDOW_PASS)).detachAppender(logged);
         TranslationJobTestSupport.shutdownAll();
     }
 
@@ -179,7 +190,6 @@ class ProofreadResumeTest {
                 stores.projects(),
                 stores.segments(),
                 stores.glossary(),
-                stores.lexicon(),
                 project.deferrals(),
                 new DialParameterProfiles());
     }
@@ -264,6 +274,72 @@ class ProofreadResumeTest {
                 .isEqualTo(ProofreadOutcome.UNCHANGED);
     }
 
+    // IF the round's end line counted the windows it set out to read, THEN a log with a window left unread would still
+    // say every window was read; it counts the windows read and those left unread apart.
+    @Test
+    void timeout_thirdTime_roundEndLineCountsTheUnreadWindow() {
+        final TestProject project = flaggedBook(QualityDial.BALANCED, List.of(3, 9));
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answerTo(PROOFREAD, Result.err(timeout()))
+                .answerTo(PROOFREAD, Result.err(timeout()))
+                .answerTo(PROOFREAD, Result.err(timeout()));
+        final TranslationJobImpl translation = job(project, model);
+        final LinkedBlockingQueue<Paused> pauses = pausesOf(translation);
+        translation.pauseAt(Set.of(PausePoint.ON_ERROR));
+        logged.start();
+        ((Logger) LoggerFactory.getLogger(WINDOW_PASS)).addAppender(logged);
+
+        final Future<Result<JobReport>> run = executor().submit(translation::run);
+        awaitPaused(pauses);
+        translation.resume();
+        awaitPaused(pauses);
+        translation.resume();
+
+        assertThat(report(await(run)).end()).isEqualTo(JobState.COMPLETED);
+        assertThat(logged.list)
+                .extracting(ILoggingEvent::getFormattedMessage)
+                .filteredOn(line -> line.startsWith("Proofread round 1 ended"))
+                .singleElement(InstanceOfAssertFactories.STRING)
+                .endsWith(" read=1 unread=1");
+    }
+
+    // IF the tally planned the round again after a kept rewrite answered a window's mark, THEN the screen would count
+    // fewer windows than the round read ("read 1 of 2" after a round that read 2 of 3, its log saying so); the window
+    // the rewrite answered away still counts among the round's windows, on the screen and in the round's end line.
+    @Test
+    void tally_keptRewriteAnsweredAWindowAndOneLeftUnread_countsTheWindowsTheRoundRead() {
+        final TestProject project = flaggedBook(QualityDial.BALANCED, List.of(3, 9, 12));
+        final String russianLetter = "Дзвін ударыв 3 разів на світанку.";
+        update(project, "Book.md:3", record -> record.withMachineTarget(russianLetter, russianLetter));
+        final ScriptedChatModel model = new ScriptedChatModel()
+                .answerTo(
+                        PROOFREAD,
+                        Result.ok(new ChatResponse(
+                                TestReplies.proofreadEdits("Book.md:3", "ударыв", "ударив"), FinishReason.STOP)))
+                .answerTo(PROOFREAD, Result.ok(new ChatResponse("No list here.", FinishReason.STOP)));
+        final TranslationJobImpl translation = job(project, model);
+        final List<JobEvent> events = new CopyOnWriteArrayList<>();
+        translation.subscribe(events::add);
+        logged.start();
+        ((Logger) LoggerFactory.getLogger(WINDOW_PASS)).addAppender(logged);
+
+        assertThat(report(translation.run()).end()).isEqualTo(JobState.COMPLETED);
+
+        assertThat(stored(project, "Book.md:3").proofread())
+                .extracting(ProofreadVerdict::outcome)
+                .isEqualTo(ProofreadOutcome.KEPT);
+        assertThat(stored(project, "Book.md:9").proofread()).as("left unread").isNull();
+        assertThat(events)
+                .filteredOn(ProofreadRoundStarted.class::isInstance)
+                .containsExactly(new ProofreadRoundStarted(1, 1, 3, 3));
+        assertThat(tallies(project).tally(project.id(), 2).data()).hasValue(new ProofreadTally(1, 3, 2, 2));
+        assertThat(logged.list)
+                .extracting(ILoggingEvent::getFormattedMessage)
+                .filteredOn(line -> line.startsWith("Proofread round 1 ended"))
+                .singleElement(InstanceOfAssertFactories.STRING)
+                .endsWith(" windows=3 read=2 unread=1");
+    }
+
     /** Sixteen lines, all decided before the run, those at {@code flagged} decided FLAGGED. */
     private TestProject flaggedBook(final QualityDial dial, final List<Integer> flagged) {
         final TestProject project = project(
@@ -284,7 +360,7 @@ class ProofreadResumeTest {
         ok(project.stores().glossary().add(hale));
         final GlossaryEntry renamed = locked(project, "Hale", "Гейл");
         ok(project.stores().glossary().update(renamed));
-        DeferralRegister.termChanged(hale, renamed, decided(project))
+        DeferralRegister.termChanged(hale, renamed, decided(project), null)
                 .forEach(deferral -> ok(project.deferrals().add(deferral)));
     }
 

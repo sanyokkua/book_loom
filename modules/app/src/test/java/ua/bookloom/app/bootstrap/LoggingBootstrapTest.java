@@ -68,7 +68,7 @@ class LoggingBootstrapTest {
     void configure_resolvedLogDir_writesThereRatherThanADefaultLocation() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
 
-        assertThat(LoggingBootstrap.configure(logDir, false, resolved(Level.INFO)))
+        assertThat(configureOrdinary(logDir, false, resolved(Level.INFO)))
                 .as("a false return means the SLF4J provider did not resolve at all, so nothing below is meaningful")
                 .isTrue();
         LoggerFactory.getLogger(LoggingBootstrapTest.class).info("configured appender canary");
@@ -82,7 +82,7 @@ class LoggingBootstrapTest {
     void configure_noConsoleRequested_stillWritesToTheFile() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
 
-        LoggingBootstrap.configure(logDir, false, resolved(Level.INFO));
+        configureOrdinary(logDir, false, resolved(Level.INFO));
         LoggerFactory.getLogger(LoggingBootstrapTest.class).info("file only");
 
         assertThat(logLines(logDir.resolve("bookloom.log"))).isNotEmpty();
@@ -98,7 +98,7 @@ class LoggingBootstrapTest {
     @Test
     void warnIfOnNetworkFilesystem_flaggedPaths_writesItsOwnWarningLine() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
-        LoggingBootstrap.configure(logDir, false, resolved(Level.INFO));
+        configureOrdinary(logDir, false, resolved(Level.INFO));
         final AppPaths flagged = AppPaths.of(tempDir, logDir).withNetworkFilesystem(true);
 
         Launcher.warnIfOnNetworkFilesystem(flagged);
@@ -122,7 +122,7 @@ class LoggingBootstrapTest {
     @Test
     void logStartup_afterLoggingIsConfigured_writesTheVersionAndTheResolvedDataDir() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
-        LoggingBootstrap.configure(logDir, false, resolved(Level.INFO));
+        configureOrdinary(logDir, false, resolved(Level.INFO));
         final AppPaths paths = AppPaths.of(tempDir, logDir);
 
         Launcher.logStartup(paths, AppEnvironment.DEV);
@@ -135,7 +135,7 @@ class LoggingBootstrapTest {
     @Test
     void warnIfOnNetworkFilesystem_localPaths_saysNothing() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
-        LoggingBootstrap.configure(logDir, false, resolved(Level.INFO));
+        configureOrdinary(logDir, false, resolved(Level.INFO));
 
         Launcher.warnIfOnNetworkFilesystem(AppPaths.of(tempDir, logDir));
 
@@ -145,7 +145,7 @@ class LoggingBootstrapTest {
     @Test
     void configure_traceLevel_writesTraceFromBookloomLogger() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
-        LoggingBootstrap.configure(logDir, false, resolved(Level.TRACE));
+        configureOrdinary(logDir, false, resolved(Level.TRACE));
 
         LoggerFactory.getLogger("ua.bookloom.test").trace("trace canary");
 
@@ -155,7 +155,7 @@ class LoggingBootstrapTest {
     @Test
     void configure_devDefault_writesDebugButNotTrace() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
-        LoggingBootstrap.configure(logDir, false, resolved(Level.DEBUG));
+        configureOrdinary(logDir, false, resolved(Level.DEBUG));
         final Logger logger = LoggerFactory.getLogger("ua.bookloom.test");
 
         logger.debug("debug canary");
@@ -168,7 +168,7 @@ class LoggingBootstrapTest {
     @Test
     void configure_filtersInfoFromLoggerOutsideBookloom() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
-        LoggingBootstrap.configure(logDir, false, resolved(Level.DEBUG));
+        configureOrdinary(logDir, false, resolved(Level.DEBUG));
 
         LoggerFactory.getLogger("third.party").info("library info canary");
 
@@ -178,7 +178,7 @@ class LoggingBootstrapTest {
     @Test
     void configure_pattern_includesJobMdcValue() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
-        LoggingBootstrap.configure(logDir, false, resolved(Level.INFO));
+        configureOrdinary(logDir, false, resolved(Level.INFO));
 
         try (var mdc = org.slf4j.MDC.putCloseable("job", "job-42")) {
             assertThat(mdc).isNotNull();
@@ -192,7 +192,7 @@ class LoggingBootstrapTest {
     @Test
     void configure_pattern_includesSegmentMdcValue() throws IOException {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
-        LoggingBootstrap.configure(logDir, false, resolved(Level.INFO));
+        configureOrdinary(logDir, false, resolved(Level.INFO));
 
         try (var job = org.slf4j.MDC.putCloseable("job", "job-42");
                 var segment = org.slf4j.MDC.putCloseable("segment", "Book.md:0")) {
@@ -210,7 +210,7 @@ class LoggingBootstrapTest {
         final Path logDir = Files.createDirectory(tempDir.resolve("logs"));
         final ResolvedLogLevel rejected = new ResolvedLogLevel(Level.DEBUG, ResolvedLogLevel.Source.DEFAULT, "LOUD");
 
-        LoggingBootstrap.configure(logDir, false, rejected);
+        configureOrdinary(logDir, false, rejected);
 
         assertThat(logLines(logDir.resolve("bookloom.log")))
                 .anyMatch(line -> line.contains("rejected log level value=LOUD"));
@@ -223,7 +223,7 @@ class LoggingBootstrapTest {
         final ResolvedLogLevel resolved = LoggingLevelResolver.resolve(
                 Map.of("BOOKLOOM_LOG_LEVEL", "trace")::get, Map.<String, String>of()::get, AppEnvironment.PROD);
 
-        LoggingBootstrap.configure(logDir, false, resolved);
+        configureOrdinary(logDir, false, resolved);
         LoggerFactory.getLogger("ua.bookloom.test").trace("lowercase trace canary");
 
         assertThat(logLines(logDir.resolve("bookloom.log"))).anyMatch(line -> line.contains("lowercase trace canary"));
@@ -236,7 +236,7 @@ class LoggingBootstrapTest {
         final ResolvedLogLevel resolved = LoggingLevelResolver.resolve(
                 Map.of("BOOKLOOM_LOG_LEVEL", "LOUD")::get, Map.<String, String>of()::get, AppEnvironment.PROD);
 
-        LoggingBootstrap.configure(logDir, false, resolved);
+        configureOrdinary(logDir, false, resolved);
         final Logger logger = LoggerFactory.getLogger("ua.bookloom.test");
         logger.info("info canary");
         logger.debug("debug canary");
@@ -370,6 +370,16 @@ class LoggingBootstrapTest {
         final LoggerContext context = (LoggerContext) LoggerFactory.getILoggerFactory();
         return (RollingFileAppender<ILoggingEvent>)
                 context.getLogger(Logger.ROOT_LOGGER_NAME).getAppender(LoggingBootstrap.TRACE_APPENDER_NAME);
+    }
+
+    private static boolean configureOrdinary(
+            final Path logDir, final boolean devConsole, final ResolvedLogLevel level) {
+        return LoggingBootstrap.configure(
+                logDir,
+                devConsole,
+                level,
+                new ResolvedTraceFile(false, ResolvedTraceFile.Source.DEFAULT, null),
+                () -> "");
     }
 
     private static ResolvedLogLevel resolved(Level level) {

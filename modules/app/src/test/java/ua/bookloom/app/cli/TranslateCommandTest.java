@@ -46,16 +46,17 @@ import ua.bookloom.util.paths.AppEnvironment;
 import ua.bookloom.util.paths.AppPaths;
 
 class TranslateCommandTest {
+    private static final String EMPTY_REPORT = "renderings agreed=0 split=0 none=0 dash=0 quotes=0 fixed=0 notFixed=0";
 
     private static final String MARKDOWN = "He opened the *old* door.\n";
 
     @TempDir
     private Path tempDir;
 
-    // WHEN one Markdown book is given without a target language, THEN the command writes one uppercase report line
-    // and a same-format Ukrainian output beside the source.
+    // WHEN one Markdown book is given without a target language, THEN the command writes one uppercase report line,
+    // the rendering report's summary, and a same-format Ukrainian output beside the source.
     @Test
-    void run_markdownWithDefaultTarget_writesOutputAndExactlyOneReportLine() throws IOException {
+    void run_markdownWithDefaultTarget_writesOutputAndTheReportLines() throws IOException {
         final Path source = writeMarkdown(tempDir.resolve("Book.md"));
         final ByteArrayOutputStream console = new ByteArrayOutputStream();
 
@@ -65,7 +66,7 @@ class TranslateCommandTest {
         assertThat(exit).isZero();
         assertThat(Files.readString(destination)).isEqualTo("HE OPENED THE *OLD* DOOR.\n");
         assertThat(consoleText(console).lines())
-                .containsExactly("Completed: " + destination + " (accepted=0, flagged=1)");
+                .containsExactly("Completed: " + destination + " (accepted=0, flagged=1)", EMPTY_REPORT);
     }
 
     // Pseudo remains offline: it creates the fixed model but neither registers nor verifies a provider.
@@ -80,7 +81,7 @@ class TranslateCommandTest {
                 .run(List.of(writeMarkdown(tempDir.resolve("Book.md")).toString()), printStream(console));
 
         assertThat(exit).isZero();
-        assertThat(consoleText(console).lines()).hasSize(1);
+        assertThat(consoleText(console).lines()).hasSize(2);
         assertThat(configs.registered()).isEmpty();
         assertThat(verifier.selections()).isEmpty();
         assertThat(models.selections()).containsExactly(new ModelSelection("pseudo", "uppercase"));
@@ -109,7 +110,8 @@ class TranslateCommandTest {
                         "connection: ok",
                         "models: ok",
                         "inference: ok (structured output: supported)",
-                        "Completed: " + tempDir.resolve("Book.uk.md") + " (accepted=0, flagged=1)");
+                        "Completed: " + tempDir.resolve("Book.uk.md") + " (accepted=0, flagged=1)",
+                        EMPTY_REPORT);
     }
 
     // Explicit endpoint and timeout flags alter only the configuration registered for this command run.

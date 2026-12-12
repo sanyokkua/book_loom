@@ -12,9 +12,14 @@ import ua.bookloom.api.pipeline.ReviewDesk;
  * @param desk the review desk, whose open work the export reads
  * @param projects the stored projects
  * @param proofread where the Proofread stage stands, which the export screen warns about
+ * @param mirror the run state and the review desk's actions, which change what an export writes
  */
 public record ExportBook(
-        CurrentProject project, ReviewDesk desk, ProjectService projects, ProofreadStanding proofread) {
+        CurrentProject project,
+        ReviewDesk desk,
+        ProjectService projects,
+        ProofreadStanding proofread,
+        StateMirror mirror) {
 
     /** Rejects a missing part. */
     @Inject
@@ -23,5 +28,6 @@ public record ExportBook(
         Objects.requireNonNull(desk, "desk");
         Objects.requireNonNull(projects, "projects");
         Objects.requireNonNull(proofread, "proofread");
+        Objects.requireNonNull(mirror, "mirror");
     }
 }

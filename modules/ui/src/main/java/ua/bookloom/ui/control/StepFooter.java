@@ -63,7 +63,7 @@ public final class StepFooter extends HBox {
     private boolean hinting;
     private @Nullable Pane host;
 
-    private StepFooter(final @Nullable Action backAction, final Action forward, final boolean forwardAvailable) {
+    private StepFooter(final @Nullable Action backAction, final Action forward) {
         Objects.requireNonNull(forward, "forward");
         super(SPACING);
         setAlignment(Pos.CENTER_LEFT);
@@ -72,7 +72,6 @@ public final class StepFooter extends HBox {
         this.back = backAction == null ? null : button(backAction);
         HBox.setHgrow(spacer, Priority.ALWAYS);
         this.forward = button(forward);
-        this.forward.setDisable(!forwardAvailable);
         hint.setId(forward.id() + "-hint");
         hint.getStyleClass().add("muted");
         restoreInPlace();
@@ -223,18 +222,7 @@ public final class StepFooter extends HBox {
      * @return the footer
      */
     public static StepFooter of(final @Nullable Action back, final Action forward) {
-        return new StepFooter(back, forward, true);
-    }
-
-    /**
-     * Builds a footer whose forward action is drawn but disabled, because no step follows.
-     *
-     * @param back the backward action, or {@code null}
-     * @param forward the forward action, shown unavailable
-     * @return the footer
-     */
-    public static StepFooter withUnavailableForward(final @Nullable Action back, final Action forward) {
-        return new StepFooter(back, forward, false);
+        return new StepFooter(back, forward);
     }
 
     /**

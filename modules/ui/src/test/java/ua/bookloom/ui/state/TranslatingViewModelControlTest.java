@@ -188,8 +188,10 @@ class TranslatingViewModelControlTest extends TranslatingViewModelTestBase {
 
         assertThat(engine.requests())
                 .containsExactly(
-                        new RunRequest("p1", ReviewMode.UNATTENDED, null, MODEL, new ModelSelection("ollama", MODEL)),
-                        new RunRequest("p1", ReviewMode.UNATTENDED, null, MODEL, new ModelSelection("ollama", MODEL)));
+                        new RunRequest(
+                                "p1", ReviewMode.UNATTENDED, null, MODEL, new ModelSelection("ollama", MODEL), true),
+                        new RunRequest(
+                                "p1", ReviewMode.UNATTENDED, null, MODEL, new ModelSelection("ollama", MODEL), true));
         assertThat(projects.imports()).containsExactly(BOOK);
         assertThat(state()).isEqualTo(RunState.RUNNING);
         assertThat(controls()).isEqualTo(PAUSE_AND_STOP);

@@ -67,7 +67,7 @@ class ScreenMinimumSizeTest extends ImportScreenTestBase {
     @Test
     void translating_runningWithLiveRowsAndLog_atMinimumWidth_needsNoSidewaysScrolling() {
         final StateMirror mirror = injector.getInstance(StateMirror.class);
-        mirror.publishRunStarted("Frankenstein.epub", null);
+        mirror.publishRunStarted("project-1", "Frankenstein.epub", null);
         mirror.live()
                 .publishCalls(LiveCallFixtures.calls(
                         LiveCallFixtures.waiting(2, 8, LONG_TEXT, LiveCallFixtures.smallPrompt()),

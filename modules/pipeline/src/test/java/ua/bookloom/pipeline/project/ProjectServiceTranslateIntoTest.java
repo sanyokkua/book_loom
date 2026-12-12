@@ -15,7 +15,6 @@ import ua.bookloom.api.pipeline.ProjectChange;
 import ua.bookloom.api.pipeline.ProjectOpening;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.NameOrigin;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.SegmentRecord;
@@ -41,8 +40,6 @@ class ProjectServiceTranslateIntoTest {
         world.translate(uk, "en", "uk");
         world.glossary.add(
                 GlossaryEntry.of("g1", uk, "Mira Holt", "Міра Голт", TermType.CHARACTER, Gender.FEMALE, true));
-        world.lexicon.put(LexiconEntry.of(uk, "warden"));
-        world.lexicon.record(uk, "warden", "наглядач");
         world.tm.put(new TmEntry("t1", uk, "hash", "ctx", "The rain kept falling.", "Дощ не вщухав."));
         world.segments.update(uk, firstSegmentOf(uk), record -> record.withStatus(SegmentStatus.ACCEPTED));
     }
@@ -59,18 +56,6 @@ class ProjectServiceTranslateIntoTest {
         assertThat(mira.gender()).isEqualTo(Gender.FEMALE);
         assertThat(mira.locked()).isTrue();
         assertThat(mira.target()).isNull();
-    }
-
-    // The Recurring terms keep the term only: a rendering or a choice in Ukrainian means nothing in German.
-    @Test
-    void translateInto_recurringTerm_keepsNoRenderingsAndNoChoice() {
-        final Project copy = savedProject(world.service.translateInto(uk, "de", null));
-
-        final LexiconEntry warden =
-                Objects.requireNonNull(world.lexicon.all(copy.id()).data()).getFirst();
-        assertThat(warden.term()).isEqualTo("warden");
-        assertThat(warden.renderings()).isEmpty();
-        assertThat(warden.chosen()).isNull();
     }
 
     @Test

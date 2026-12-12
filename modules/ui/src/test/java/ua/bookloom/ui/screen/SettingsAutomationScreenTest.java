@@ -1,8 +1,10 @@
 package ua.bookloom.ui.screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import javafx.scene.Node;
@@ -10,19 +12,24 @@ import javafx.scene.Parent;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.Tab;
 import javafx.scene.control.ToggleButton;
+import org.controlsfx.control.SegmentedButton;
 import org.controlsfx.control.ToggleSwitch;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.pipeline.ReviewMode;
 import ua.bookloom.api.settings.AppSetting;
+import ua.bookloom.ui.FitProbe;
 import ua.bookloom.ui.MemorySettings;
 import ua.bookloom.ui.RecordingReviewModeChoice;
+import ua.bookloom.ui.SwitchProbe;
 import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.UiTestInjector;
 import ua.bookloom.ui.state.AutomationSettings;
+import ua.bookloom.ui.state.DefaultQuality;
 import ua.bookloom.ui.state.KeepAwakeGate;
 import ua.bookloom.ui.state.RunState;
 import ua.bookloom.ui.state.StateMirror;
@@ -126,6 +133,69 @@ class SettingsAutomationScreenTest extends SettingsScreenTestBase {
         assertThat(text("automation-review-override")).startsWith("BOOKLOOM_REVIEW_MODE is set for this launch");
     }
 
+    // IF a fresh installation showed a fixed quality, THEN a small model would spend a quarter of the run proofreading.
+    @Test
+    void quality_freshDatabase_byTheModelIsOfferedFirstAndChosen() throws TimeoutException {
+        openAutomation();
+
+        assertThat(injector.getInstance(AutomationSettings.class)
+                        .defaultQualityProperty()
+                        .get())
+                .isEqualTo(DefaultQuality.BY_MODEL);
+        assertThat(toggle("automation-quality-by-model").getText()).isEqualTo("By the AI model");
+        assertThat(((SegmentedButton) required("automation-quality"))
+                        .getButtons()
+                        .getFirst()
+                        .getId())
+                .isEqualTo("automation-quality-by-model");
+        assertThat(text("automation-quality-hint"))
+                .startsWith("By the AI model: Fast on a small model, Balanced otherwise.");
+    }
+
+    // IF the chosen segment were not selected before the first click, THEN the control would show no choice at all
+    // although "Never - translate unattended" and "By the AI model" are what is in force (S-01).
+    @Test
+    void segments_freshData_showUnattendedAndByTheAiModelSelected() throws TimeoutException {
+        openAutomation();
+
+        final ToggleButton review = toggle("automation-review-unattended");
+        final ToggleButton quality = toggle("automation-quality-by-model");
+        assertThat(List.of(review.isSelected(), quality.isSelected())).containsOnly(true);
+        assertThat(List.of(
+                        review.getPseudoClassStates().toString(),
+                        quality.getPseudoClassStates().toString()))
+                .allSatisfy(states -> assertThat(states).contains("selected"));
+        assertThat(review.getToggleGroup().getSelectedToggle()).isSameAs(review);
+    }
+
+    // IF a segment ended its words in an ellipsis, THEN "Залежно від моделі ШІ" could not be chosen with confidence.
+    @ParameterizedTest(name = "{0} at {1} x {2}")
+    @CsvSource({"en, 944, 600", "uk, 944, 600", "uk, 1920, 700"})
+    void quality_smallestWindow_cutsNoWord(final String language, final double width, final double height)
+            throws TimeoutException {
+        useLocale(Locale.forLanguageTag(language));
+        openAutomation();
+        resizeScene(width, height);
+
+        final List<String> cut = ThemeTestSupport.onFx(() -> FitProbe.cutParts(required("automation-quality")));
+
+        assertThat(cut).as("segments drawn shorter than their words").isEmpty();
+    }
+
+    @Test
+    void quality_byTheModelChosenAfterMax_forgetsTheStoredQuality() throws TimeoutException {
+        store.put(AppSetting.DEFAULT_DIAL, QualityDial.MAX);
+        openAutomation();
+
+        onFx(() -> toggle("automation-quality-by-model").fire());
+
+        WaitForAsyncUtils.waitFor(
+                WAIT_SECONDS,
+                TimeUnit.SECONDS,
+                () -> store.stored(AppSetting.DEFAULT_DIAL).isEmpty());
+        assertThat(toggle("automation-quality-max").isSelected()).isFalse();
+    }
+
     @Test
     void quality_maxChosen_storedMax() throws TimeoutException {
         openAutomation();
@@ -218,5 +288,22 @@ class SettingsAutomationScreenTest extends SettingsScreenTestBase {
         WaitForAsyncUtils.waitFor(WAIT_SECONDS, TimeUnit.SECONDS, () -> isShown("automation-save-error"));
         assertThat(((Labeled) required("automation-save-error")).getText())
                 .isEqualTo("The choice could not be saved. It holds until BookLoom closes.");
+    }
+
+    // IF each switch's thumb followed its own words, THEN the three would stand at three x (S-06).
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "uk"})
+    void switches_oneGroup_startAtOneX(final String language) throws TimeoutException {
+        useLocale(Locale.of(language));
+        resizeScene(1440, 700);
+        openAutomation();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        final double first = SwitchProbe.thumbX(switchOf("automation-open-desk"));
+
+        assertThat(List.of(
+                        SwitchProbe.thumbX(switchOf("automation-keep-awake")),
+                        SwitchProbe.thumbX(switchOf("automation-reopen"))))
+                .allSatisfy(x -> assertThat(x).isCloseTo(first, within(0.5)));
     }
 }

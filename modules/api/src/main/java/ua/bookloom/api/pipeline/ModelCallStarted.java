@@ -13,8 +13,8 @@ import org.jspecify.annotations.Nullable;
  * request, which is why it carries what a person needs to judge a stall: which call, which attempt, how long it may
  * take and how large the request is.
  *
- * @param segmentId the segment the request belongs to, or null for a call not tied to one segment (a prescan or
- *     summary call, or a batch draft or proofread window over several segments)
+ * @param segmentId the segment the request belongs to, or null for a call not tied to one segment (a prescan call,
+ *     or a batch draft or proofread window over several segments)
  * @param kind what the call is for
  * @param segmentIds every segment the call is about, in document order; empty for a call about none
  * @param attempt the attempt, counted from one

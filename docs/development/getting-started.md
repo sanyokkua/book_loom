@@ -1,11 +1,11 @@
 # Getting started
 
-*How to set up a machine, build and run BookLoom, supply a provider key, and package, clean and troubleshoot it.*
+*How to set up a machine, build and run BookLoom, give it a provider key, and package, clean and fix problems. For new contributors.*
 
-## Prerequisites {#prerequisites}
+## Prerequisites
 
-**JDK 25, installed by you.** The build asks for a language version, not a vendor, and declares no toolchain
-download repository, so Gradle cannot fetch one.
+**JDK 25, installed by you.** The build asks for a language version, not a vendor, and has no toolchain download
+repository, so Gradle cannot fetch a JDK for you.
 
 | OS | Install |
 |---|---|
@@ -14,31 +14,37 @@ download repository, so Gradle cannot fetch one.
 | Windows | `winget install EclipseAdoptium.Temurin.25.JDK`, or <https://adoptium.net> |
 
 ```bash
-./gradlew -q javaToolchains    # what Gradle can see — the check that counts; java -version does not
+./gradlew -q javaToolchains    # what Gradle can see; this is the check that counts, `java -version` is not
+export JAVA_HOME=$(/usr/libexec/java_home -v 25)   # macOS with several JDKs: pick 25 for the wrapper (any vendor)
 ```
 
-**Gradle** comes from the committed wrapper (9.6.1, pinned checksum). Always `./gradlew`; never a system `gradle`.
-On Windows use `gradlew.bat` from `cmd`/PowerShell, or `./gradlew` from Git Bash.
+**Gradle** comes from the committed wrapper (9.6.1, with a pinned checksum). Always use `./gradlew`, never a system
+`gradle`. On Windows use `gradlew.bat` from `cmd` or PowerShell, or `./gradlew` from Git Bash.
 
-**Windows also needs a POSIX shell and Python 3**: the git hooks run with `runner: sh`, the packaging and smoke
-scripts are bash, and `scripts/sync-agent-files.py` is Python. Install Git Bash (bundled with Git for Windows) or
-WSL. Line endings are handled by `.gitattributes`; do not change `core.autocrlf` to work around a formatting failure.
+**Windows also needs a POSIX shell and Python 3.** The git hooks run with `runner: sh`, the packaging and smoke scripts
+are bash, and `scripts/sync-agent-files.py` is Python. Install Git Bash (it comes with Git for Windows) or WSL. Line
+endings are handled by `.gitattributes`. Do not change `core.autocrlf` to get around a formatting failure.
+
+**Git hooks, once per clone.** Agents never bypass them (`AGENTS.md`).
+
+```bash
+brew install lefthook gitleaks    # Windows: scoop install lefthook gitleaks
+lefthook install                  # writes .git/hooks; nothing runs until this is done
+```
 
 Optional:
 
 | Tool | Needed for | Install |
 |---|---|---|
-| `lefthook` | git hooks (inactive until installed per clone) | `brew install lefthook` / `scoop install lefthook` |
-| `gitleaks` | the pre-commit secret scan; the hook fails without it | `brew install gitleaks` / `scoop install gitleaks` |
-| `fakeroot` | the Linux `.deb`; without it `package-linux.sh` warns and skips it | `apt install fakeroot` |
-| Liberica 25 "Full" (`jdk+fx`) | packaging on **Windows** only — a plain JDK there lacks the JavaFX jmods `jpackage` needs; never on macOS or Linux, whose module-path image refuses a JavaFX-linked `java.base` | <https://bell-sw.com/pages/downloads/> |
+| Liberica 25 "Full" (`jdk+fx`) | packaging on **Windows** only. A plain JDK there lacks the JavaFX jmods that `jpackage` needs. Never use it on macOS or Linux, where the module-path image refuses a JavaFX-linked `java.base`. | <https://bell-sw.com/pages/downloads/> |
 
-There is no `gradle.properties`; one you add is not ignored by git. `org.gradle.parallel` and the build cache stay off on
-purpose ([focused loop](testing.md#test-speed)).
+There is no `gradle.properties`. One you add is not ignored by git. `org.gradle.parallel` and the configuration cache
+stay off on purpose, and the build cache is on in CI only, through `--build-cache`. Tests are never cached
+([why](testing.md#parallelism-and-caches)).
 
 ---
 
-## Quick start {#first-build}
+## Quick start
 
 ```bash
 git clone <repo-url> && cd book_loom
@@ -46,35 +52,38 @@ git clone <repo-url> && cd book_loom
 ./gradlew :app:run       # opens the BookLoom window (1024x700, minimum 960x640)
 ```
 
-The full gate — what pre-push and CI run — is:
+The full check is what pre-push runs, and what CI's pull-request jobs together run task for task:
 
 ```bash
 ./gradlew clean build check spotlessCheck
 ```
 
-About 20 minutes on the owner's machine (measured 2026-11-11 at the end of `redesign-translation-pipeline`: 17m 45s
-to 20m 17s from clean; it was 4m 13s on 2026-10-01). While coding, use the focused loop
-instead ([Test speed and the focused loop](testing.md#test-speed)). Note your own baseline: a run materially longer than it is treated as hung.
+It takes about 20 minutes from clean on the owner's machine (17m 45s to 20m 17s measured). While coding, use the
+focused loop instead ([Test speed and the focused loop](testing.md#test-speed-and-the-focused-loop)). Note your own
+baseline. A run much longer than it is probably hung.
 
 ---
 
-## Provider keys {#provider-keys}
+## Provider keys
 
 Step-by-step commands for each operating system are in [provider-keys.md](provider-keys.md).
 
 A provider that needs a key (LM Studio with a key, OpenAI, a company gateway) never holds the key in BookLoom. In
-Settings › Providers the form's **Key variable** field takes the **name** of an environment variable (for example
-`LMS_KEY`); only that name is saved (`ProviderConfig.credentialRef` in `:api`). The form refuses a key typed where the
-name belongs, and a custom header whose value looks like a credential must be written as `${env:NAME}`. When a request
-is sent, `RequestHeaders` in `:llm` resolves the name to its value and puts it in the sign-in header (`Authorization:
-Bearer <key>`, or the header you name for the API-key type); an unset variable refuses the call with a
-`missingCredential` error instead of sending it unsigned, and the value is never logged, stored or shown.
+Settings › Providers, the **Key variable** field takes the **name** of an environment variable, for example `LMS_KEY`.
+Only that name is saved (`ProviderConfig.credentialRef` in `:api`). The form refuses a key typed where the name
+belongs. A custom header whose value looks like a credential must be written as `${env:NAME}`.
 
-BookLoom's one lookup (`ua.bookloom.app.SystemEnvironmentVariables`) reads its own process environment first, then the
-operating system's store of your user variables, and re-reads at call time (answers are cached for two seconds), so a
-variable set while BookLoom runs is seen without a restart; the form shows the variable as "set" once it can be read.
+When a request is sent, `RequestHeaders` in `:llm` turns the name into its value and puts it in the sign-in header
+(`Authorization: Bearer <key>`, or the header you name for the API-key type). If the variable is not set, the call is
+refused with a `missingCredential` error instead of being sent unsigned. The value is never logged, stored or shown.
+
+BookLoom looks variables up in one place (`ua.bookloom.app.SystemEnvironmentVariables`). It reads its own process
+environment first, then the operating system's store of your user variables. It reads again at call time (answers are
+cached for two seconds), so a variable set while BookLoom runs is seen without a restart. The form shows the variable
+as "set" once it can be read.
+
 An app opened from the Dock, the Start menu, a file manager or an IDE does **not** see `export` lines in `~/.zshrc` or
-`~/.bashrc`, so set the variable where the app looks:
+`~/.bashrc`. Set the variable where the app looks:
 
 | OS | Where | Set it with |
 |---|---|---|
@@ -87,56 +96,59 @@ it through the OS store.
 
 ---
 
-## Layout and modules {#project-structure}
+## Layout and modules
 
 ```
-AGENTS.md                  operating manual (agents)         docs/architecture/        design and current behaviour
-docs/development/         this guide (getting started, running, testing, quality and CI)
-docs/evaluation/          eval suites and the measured results of the prompt and pipeline rounds
-docs/spec_baseline/specification/        the spec — editable reference     docs/spec_baseline/adr/              decisions (ADR-0001 …)
-docs/spec_baseline/implementation_plan/  CHANGE_BACKLOG.md (order of work), 01_MODULE_INVENTORY.md (as-built log), 07_ROADMAP.md,
-                           notes-corpus-verification.md (235-book sweep results), 04_ADR_FORMAT.md
-openspec/                  changes/<name>/ = a unit of work; specs/ = ledger of built behaviour; archive/ = history
-modules/                   all code (see below)              scripts/               jpackage per OS, launch smoke, agent-file sync
-config/                    checkstyle, spotbugs, licence allowlist
-tooling/hooks/             helpers the git hooks call        .lefthook/pre-push/    the pre-push scripts
+AGENTS.md              operating manual for agents and contributors
+docs/                  all documentation; start at docs/README.md
+  development/         this guide (getting started, running, testing, quality and CI)
+  architecture/        how the app is built
+  evaluation/          eval suites and measured results
+openspec/              changes/<name>/ = a unit of work; specs/ = what is built; changes/archive/ = history
+modules/               all code (see below)
+scripts/               packaging, launch smoke, evaluation, fixtures, agent-file sync, document check
+config/                Checkstyle, SpotBugs, the licence allowlist
+tooling/hooks/         helpers the git hooks call
+.lefthook/pre-push/    the pre-push scripts
 ```
 
-Gradle project names are `:api` … `:app` even though the directories sit under `modules/` (ADR-0021).
+Gradle project names are `:api` to `:app`, even though the directories sit under `modules/` (ADR-0021).
 
-| Module | Directory | Status | Holds |
-|---|---|---|---|
-| `:api` | `modules/api` | real | `Result`, `AppError`, `ErrorCode`, `SafeDetails`, the document model (incl. book inspection), `DocumentPort`, the chat-model, translation-engine, project and storage-port contracts (`ua.bookloom.api.llm`, `ua.bookloom.api.pipeline`, `ua.bookloom.api.project`, `ua.bookloom.api.persistence`) |
-| `:util` | `modules/util` | real | per-OS paths, dev/prod environment, hashing, the language catalogue (`util.lang`) |
-| `:document` | `modules/document` | real | EPUB/FB2/Markdown/TXT parse → mask → unmask → write back → close; book inspection, sentence splitting, auxiliary text units; the placeholder gate checks the multiset and the order/nesting of paired placeholders (ADR-0040) |
-| `:llm` | `modules/llm` | real | the `pseudo` model, the Ollama-native and OpenAI-compatible clients (retry, single-flight gate, three-stage verification), detected server engines, per-model profiles, model discovery |
-| `:pipeline` | `modules/pipeline` | real | the translation engine, the pausable job (pause/resume/cancel, which also abort a model request in flight), checked export; prompt templates, chunking, the stored-project service, deterministic QA checks, the one repair behind the never-worse gate, the Proofread stage, the context builder, translation memory and chapter summaries |
-| `:persistence` | `modules/persistence` | real | in-memory adapters behind every `:api` storage port (ADR-0034; command line, tests) and SQLite + JDBI adapters for the window (`bookloom.db`, ADR-0043; Flyway only from the first release); `RepositoryContractTest` runs against both |
-| `:ui` | `modules/ui` | real | the shell, the workflow screens (Import, Book Brief, Names & style, Translating, Export), Projects and Settings (Providers, Models, Generation, Appearance, Automation, Storage & logs), the state mirror and viewmodels, `en`/`uk` bundles, the theme |
-| `:app` | `modules/app` | real | launcher, logging bootstrap, single-instance lock, Guice root, the command-line translator, the `archTest` suite |
-| `build-logic` | `modules/build-logic` | — | the five convention plugins; an **included build**, not a subproject |
+| Module | Directory | Holds |
+|---|---|---|
+| `:api` | `modules/api` | `Result`, `AppError`, `ErrorCode`, `SafeDetails`, the document model (including book inspection), and the interfaces for the document engine, the chat model, the translation engine, projects and storage (`ua.bookloom.api.llm`, `.pipeline`, `.project`, `.persistence`) |
+| `:util` | `modules/util` | per-OS paths, the dev/prod environment, hashing, the language catalogue (`util.lang`) |
+| `:document` | `modules/document` | EPUB, FB2, Markdown and TXT: parse, mask, unmask, write back, close; book inspection, sentence splitting, auxiliary text units; the placeholder check (the multiset, and the order and nesting of paired placeholders, ADR-0040) |
+| `:llm` | `modules/llm` | the `pseudo` model, the Ollama-native and OpenAI-compatible clients (retry, single-flight gate, three-stage verification), detected server engines, per-model profiles, model discovery |
+| `:pipeline` | `modules/pipeline` | the translation engine, the pausable job (pause, resume and cancel also abort a model request in flight), checked export, prompt templates, chunking, the stored-project service, deterministic checks, the one repair, the Proofread stage, the context builder and translation memory |
+| `:persistence` | `modules/persistence` | in-memory adapters for every `:api` storage interface (command line and tests, ADR-0034) and SQLite + JDBI adapters for the window (`bookloom.db`, ADR-0043; Flyway only from the first release); `RepositoryContractTest` runs against both |
+| `:ui` | `modules/ui` | the shell, the workflow screens (Import, Book Brief, Names & style, Translating, Export), Projects and Settings, the state mirror and view models, the `en` and `uk` bundles, the theme |
+| `:app` | `modules/app` | launcher, logging bootstrap, single-instance lock, the Guice composition root, the command-line translator, the `archTest` suite |
+| `build-logic` | `modules/build-logic` | the five convention plugins; an **included build**, not a subproject |
 
-Allowed dependency edges point downward only: `:app`/`:ui` → `:pipeline` → `:document`/`:llm`/`:persistence` →
-`:util` → `:api`. Only `:ui` and `:app` may see JavaFX. ArchUnit enforces this ([Testing](testing.md#testing)).
+Dependencies point downward only: `:app` and `:ui` use `:pipeline`, which uses `:document`, `:llm` and `:persistence`,
+which use `:util`, which uses `:api`. Only `:ui` and `:app` may see JavaFX. ArchUnit enforces this
+([Testing](testing.md#testing)).
 
 ---
 
-## Build configuration {#build-config}
+## Build configuration
 
-**Toolchain.** `bookloom.java-conventions` declares `languageVersion = 25`. The JVM Gradle runs on (from
-`JAVA_HOME`/`PATH`) and the JDK that compiles BookLoom (auto-detected against 25) are chosen independently, so
-`java -version` says nothing about whether the build works. With no JDK 25 detected, configuration succeeds and the
-first `compileJava` fails ([Troubleshooting](#troubleshooting)).
+**Toolchain.** `bookloom.java-conventions` sets `languageVersion = 25`. The JVM that runs Gradle (from `JAVA_HOME` or
+`PATH`) and the JDK that compiles BookLoom (found by version) are chosen separately, so `java -version` does not tell
+you whether the build works. With no JDK 25 found, configuration succeeds and the first `compileJava` fails
+([Troubleshooting](#troubleshooting)).
 
-**Version catalog.** Every coordinate lives in `gradle/libs.versions.toml`, pinned exactly; no build script carries
-an inline `group:artifact:version`. A catalog entry that nothing references does nothing — a transitive version is
-raised only by a matching `constraints {}` block in `bookloom.java-conventions` (Guava is the worked example).
-JavaFX is 26.0.2 (ADR-0019: the first release with a built-in headless platform).
+**Version catalog.** Every library version lives in `gradle/libs.versions.toml`, pinned exactly. No build script has an
+inline `group:artifact:version`. A catalog entry that nothing uses does nothing: a transitive version is raised only by
+a matching `constraints {}` block in `bookloom.java-conventions` (Guava is the example). The rules are in
+[Dependency policy](quality-and-ci.md#dependency-policy). JavaFX is 26.0.2, the first release with a built-in headless
+platform (ADR-0019).
 
-**Dependency locking** (STRICT is opted into with `-PstrictLocks`; the included build has its own lock state):
+**Dependency locking.** Strict mode is opted into with `-PstrictLocks`. The included build has its own lock state.
 
 ```bash
-./gradlew -PstrictLocks verifyLocks                          # the gate: resolve everything, write nothing
+./gradlew -PstrictLocks verifyLocks                          # the check: resolve everything, write nothing
 ./gradlew -p modules/build-logic -PstrictLocks verifyLocks   # the included build
 ./gradlew resolveAndLockAll --write-locks                    # regenerate after a catalog change
 ./gradlew -p modules/build-logic resolveAndLockAll --write-locks
@@ -148,42 +160,40 @@ JavaFX is 26.0.2 (ADR-0019: the first release with a built-in headless platform)
 # then copy the file back; `scripts/ci-linux-ui.sh` with a fresh cache proves it.
 ```
 
-`:app` and `:ui` produce **no lockfile diff** by design: `bookloom.javafx-conventions` deactivates locking on their
-compile/runtime classpaths because a lock entry cannot record which per-OS JavaFX classifier resolved. Verify a new
-`:app` dependency in the catalog, not the lockfile.
+`:app` and `:ui` produce **no lockfile diff** by design. `bookloom.javafx-conventions` turns locking off on their
+compile and runtime classpaths, because a lock entry cannot record which per-OS JavaFX classifier was used. Check a new
+`:app` dependency in the catalog, not in the lockfile.
 
 **Convention plugins** (`modules/build-logic/src/main/kotlin/`):
 
 | Plugin | Applied to | Sets |
 |---|---|---|
-| `bookloom.java-conventions` | all 8 | JDK 25 toolchain, `--release 25`, `-Werror` + `-Xlint:all` (minus a few carve-outs), Lombok as the only annotation processor, Error Prone + NullAway, Checkstyle, SpotBugs + FindSecBugs, dependency locking, version constraints, `resolveAndLockAll`/`verifyLocks` |
+| `bookloom.java-conventions` | all 8 | JDK 25 toolchain, `--release 25`, `-Werror` and `-Xlint:all` (minus a few exceptions), Lombok as the only annotation processor, Error Prone and NullAway, Checkstyle, SpotBugs and FindSecBugs, dependency locking, version constraints, `resolveAndLockAll` and `verifyLocks` |
 | `bookloom.spotless-conventions` | all 8 | Palantir Java Format, 120 columns |
-| `bookloom.test-conventions` | all 8 | JUnit 5 + AssertJ + WireMock + TestFX on the test classpath, headless system properties, parallel test forks, `fastTest` (everything but `slow`), the five local-only tasks `liveLocal` `promptEval` `visual` `corpus` `soak` |
-| `bookloom.coverage-conventions` | the six FX-free modules | JaCoCo branch coverage ≥ 0.80 ([Coverage](quality-and-ci.md#coverage)) |
-| `bookloom.javafx-conventions` | `:ui`, `:app` | JavaFX 26 with per-OS classifiers, `--enable-native-access` on test tasks, the lock carve-out |
+| `bookloom.test-conventions` | all 8 | JUnit 5, AssertJ, WireMock and TestFX on the test classpath, headless system properties, parallel test forks, `fastTest` (everything except `slow`), the five local-only tasks `liveLocal`, `promptEval`, `visual`, `corpus` and `soak`; no `Test` task is ever build-cached |
+| `bookloom.coverage-conventions` | the six modules without JavaFX | JaCoCo branch coverage of at least 0.80 ([Coverage](quality-and-ci.md#coverage)) |
+| `bookloom.javafx-conventions` | `:ui`, `:app` | JavaFX 26 with per-OS classifiers, `--enable-native-access` on test tasks, the lock exception |
 
-The root build adds one thing: the licence gate (`checkLicense`, [Quality gate](quality-and-ci.md#quality-gate)).
+The root build adds one thing: the licence check, `checkLicense` ([Licence gate](quality-and-ci.md#licence-gate)).
 
 ---
 
+## IDE (IntelliJ IDEA)
 
-## IDE (IntelliJ IDEA) {#ide}
-
-Open the repository root, let IDEA import the Gradle build with the wrapper, and create a **Gradle** run
-configuration (not an Application one) with tasks `:app:run` — it runs the same `JavaExec` the CLI does. For
-debugging, run `./gradlew :app:run --debug-jvm` and attach a **Remote JVM Debug** configuration to
-`localhost:5005` (the socket binds to `127.0.0.1` only). An Application configuration may launch `:app` on the module
-path; prefer the Gradle one.
+Open the repository root and let IDEA import the Gradle build with the wrapper. Create a **Gradle** run configuration
+(not an Application one) with the task `:app:run`. It runs the same `JavaExec` as the command line. To debug, run
+`./gradlew :app:run --debug-jvm` and attach a **Remote JVM Debug** configuration to `localhost:5005`. The socket
+listens on `127.0.0.1` only. An Application configuration may start `:app` on the module path, so prefer the Gradle
+one.
 
 If the Build panel reports `Could not resolve org.jetbrains.kotlin:kotlin-stdlib` on
 `:build-logic:generateExternalPluginSpecBuilders` while `./gradlew` builds fine, IntelliJ is using a different,
-locally-installed Gradle than the wrapper (Settings → Build, Execution, Deployment → Build Tools → Gradle →
-Distribution) — switch it back to the Gradle Wrapper.
+locally installed Gradle than the wrapper. Switch it back to the Gradle Wrapper (Settings → Build, Execution,
+Deployment → Build Tools → Gradle → Distribution).
 
 ---
 
-
-## Packaging {#packaging}
+## Packaging
 
 Stage the input first, on every OS:
 
@@ -191,76 +201,79 @@ Stage the input first, on every OS:
 ./gradlew :app:collectDist    # -> modules/app/build/dist/libs/app.jar + the runtime classpath jars
 ```
 
-The scripts require `modules/app/build/dist/libs/app.jar` to exist and drive the plain `jpackage` CLI with a
-module-path launch (`--module-path` / `--module ua.bookloom.app/…Launcher`, see `03_PACKAGING_JPACKAGE.md#module-path`),
-`--java-options "-Dbookloom.env=prod"` and a stripped jlink runtime of the JDK modules (built by the script: automatic modules
-cannot be jlinked, the jars stay on the module path). The Windows `.bat` still launches on the classpath.
-`APP_VERSION` overrides the Gradle version (default `dev`; jpackage's own `--app-version` is coerced to a numeric
-placeholder). There is no cross-compilation: each image is built on its own OS.
+The scripts need `modules/app/build/dist/libs/app.jar` to exist. They run the plain `jpackage` command and start the app
+from the module path, with `--java-options "-Dbookloom.env=prod"` and a small jlink runtime made by the script that holds
+only JDK modules (jlink cannot link automatic modules, so the other jars stay on the module path). The Windows `.bat`
+still starts on the classpath. `APP_VERSION` overrides the Gradle version (default `dev`). jpackage's own
+`--app-version` becomes a numeric placeholder, and a version whose first number is `0` is refused. There is no
+cross-compilation: build each image on its own OS. Each script ends with one portable archive and builds no installer.
 
-| OS | Command | Needs | Produces under `build/package/` |
+| OS | Command | Needs | Produces in `build/package/` |
 |---|---|---|---|
-| macOS | `./scripts/package-macos.sh` | a JDK 25 with `jpackage` | `BookLoom.app`, `BookLoom-<version>-macos-<arch>.tar.gz`, `.dmg` |
-| Linux | `./scripts/package-linux.sh` | a plain JDK 25 (Temurin) with `jpackage`; `fakeroot` for the `.deb` | `BookLoom/`, `…-linux-<arch>.tar.gz`, `.deb` |
-| Windows | `scripts\package-windows.bat` | Liberica 25 Full (`jdk+fx`) | `BookLoom\BookLoom.exe` (app-image only, no zip) |
+| macOS | `./scripts/package-macos.sh` | a JDK 25 with `jpackage` | `BookLoom.app`, `BookLoom-<version>-macos-<aarch64\|x86_64>.tar.gz` |
+| Linux | `./scripts/package-linux.sh` | a plain JDK 25 (Temurin) with `jpackage` | `BookLoom/`, `BookLoom-<version>-linux-<aarch64\|x86_64>.tar.gz` |
+| Windows | `scripts\package-windows.bat` | Liberica 25 Full (`jdk+fx`) | `BookLoom\BookLoom.exe` and `BookLoom-<version>-windows-x86_64.zip` |
 
-**Launch smoke** (POSIX only):
+**Launch smoke** (macOS and Linux only):
 
 ```bash
 ./scripts/launch-smoke.sh [path/to/image]     # SMOKE_TIMEOUT_SECONDS=90 by default
 ```
 
-It launches the packaged image against a throwaway `BOOKLOOM_DATA_DIR` with `-J-Dbookloom.smoke.resolveAll=true` and
-asserts the three startup log lines from [Run and debug](running.md#running) and a fourth, `resolve-all passed: views=<n> ports=<m>`, appear
-in `<dataDir>/logs/bookloom.log`. The property makes the image build its injector in Guice's production stage and, once
-the window is shown, load every screen and resolve every `ua.bookloom.api` port; a `resolve-all FAILED` line names
-what failed and ends the smoke at once. The image runs on the **module path**, where
-`module-info` is enforced, so a missing `requires`, `exports` or `opens` stops the start (proved by removing `opens ua.bookloom.ui.screen`); the step also catches
-a resource left out of the image, a Guice binding that cannot be built in the production stage, a screen whose FXML
-or controller cannot load. (`ResolveAllTest` in `:app` runs the same step in the test JVM.) On Linux the packaged app starts the real GTK toolkit, so a
-display is required — CI starts Xvfb before the smoke. The app icons `jpackage` reads are committed under
-`docs/spec_baseline/specification/assets/icon/dist/`; regenerate them from `appicon.png` with the scripts beside it.
+It starts the packaged image with a throwaway `BOOKLOOM_DATA_DIR` and `-J-Dbookloom.smoke.resolveAll=true`. It then
+expects four lines in `<dataDir>/logs/bookloom.log`: the three startup lines from [Running](running.md#running) and
+`resolve-all passed: views=<n> ports=<m>`. With that property the image builds its injector in Guice's production
+stage. Once the window is shown, it loads every screen and resolves every interface in `ua.bookloom.api`. A
+`resolve-all FAILED` line names the failure and ends the smoke at once.
+
+The image runs on the **module path**, where `module-info` is enforced, so a missing `requires`, `exports` or `opens`
+stops the start. The smoke also catches a resource left out of the image, a Guice binding that cannot be built in the
+production stage, and a screen whose FXML or controller cannot load. `ResolveAllTest` in `:app` runs the same step in
+the test JVM. On Linux the packaged app starts the real GTK toolkit, so a display is needed (CI starts Xvfb first).
+The icons `jpackage` reads are committed. How to regenerate them is in
+[Icons](../project/release-and-packaging.md#icons).
 
 ---
 
-## Cleanup {#cleanup}
+## Cleanup
 
 ```bash
 ./gradlew clean                          # build/ at the root and modules/*/build (reports included)
-./gradlew -p modules/build-logic clean   # the included build — root clean does not reach it
+./gradlew -p modules/build-logic clean   # the included build; the root clean does not reach it
 rm -rf .gradle .kotlin                   # Gradle's project cache; safe, costs one re-configure
 ```
 
-Fresh app state means deleting the data and log directories from [Run and debug](running.md#running), e.g. on macOS
-`~/Library/Application Support/BookLoom-Dev` and `~/Library/Logs/BookLoom-Dev`. The corpus report directory is
-whatever `BOOKLOOM_CORPUS_REPORT_DIR` pointed at, or a `bookloom-corpus-report-*` temp directory.
+To start the app with fresh state, delete the data and log folders listed in [Running](running.md#running). On macOS
+that is `~/Library/Application Support/BookLoom-Dev` and `~/Library/Logs/BookLoom-Dev`. The corpus report folder is
+whatever `BOOKLOOM_CORPUS_REPORT_DIR` pointed at, or a `bookloom-corpus-report-*` temp folder.
 
 ---
 
-## Troubleshooting {#troubleshooting}
+## Troubleshooting
 
-**`Cannot find a Java installation … matching {languageVersion=25}`** — no detectable JDK 25 and no
-auto-provisioning. Install one ([Prerequisites](#prerequisites)) and confirm with `./gradlew -q javaToolchains`.
+**`Cannot find a Java installation … matching {languageVersion=25}`.** No JDK 25 can be found and Gradle cannot
+download one. Install one ([Prerequisites](#prerequisites)) and confirm with `./gradlew -q javaToolchains`.
 
-**`:app:run` appears to hang, then exits 0 after five minutes** — another instance holds `bookloom.lock` (often a
-forgotten IDE launch). The second launch shows a "BookLoom is already running" window, waits up to 300 s for it to be
-dismissed, then exits 0. Dismiss it, or find the first instance (`jps -l`) and its lock file in the data directory.
+**`:app:run` seems to hang, then exits 0 after five minutes.** Another instance holds `bookloom.lock`, often a
+forgotten IDE launch. The second launch shows a "BookLoom is already running" window and waits up to 300 s for it to be
+closed, then exits 0. Close it, or find the first instance (`jps -l`) and its lock file in the data folder.
 
-**A catalog pin changes nothing** — only a `constraints {}` entry in `bookloom.java-conventions` makes a version
-bind. `grep -rn 'libs\.<alias>' --include='*.kts' .`; no hit means decoration.
+**A catalog pin changes nothing.** Only a `constraints {}` entry in `bookloom.java-conventions` makes a transitive
+version apply. Run `grep -rn 'libs\.<alias>' --include='*.kts' .`. No hit means the pin does nothing.
 
-**`:app` shows no lockfile diff after adding a dependency** — correct ([Build configuration](#build-config)); check the catalog.
+**`:app` shows no lockfile diff after adding a dependency.** That is correct ([Build configuration](#build-configuration)).
+Check the catalog.
 
-**A gate run takes materially longer than your baseline** — treat it as hung: kill it and diagnose. Never run two
-gates at once; they contend for the same daemon and outputs.
+**A full check takes much longer than your baseline.** Treat it as hung: stop it and find out why. Never run two at
+once. They fight over the same daemon and output folders.
 
-**A UI test wants a real display** — a hand-rolled `Test` task that skipped `bookloom.test-conventions`. Let the
-convention configure it; do not reach for Monocle.
+**A UI test wants a real display.** A hand-written `Test` task skipped `bookloom.test-conventions`. Let the convention
+configure it. Do not add Monocle.
 
-**`jpackage is not on PATH`, or it fails on missing JavaFX jmods** — a JRE instead of a JDK, or a plain JDK on
-Windows. Install Liberica 25 Full there ([Prerequisites](#prerequisites)); never copy jmods by hand.
+**`jpackage is not on PATH`, or it fails on missing JavaFX jmods.** You have a JRE instead of a JDK, or a plain JDK on
+Windows. Install Liberica 25 Full there ([Prerequisites](#prerequisites)). Never copy jmods by hand.
 
-**Packaging fails with `Specified icon file … does not exist`** — the committed icons are missing from your checkout;
-regenerate them (`docs/spec_baseline/specification/assets/icon/README.md`).
+**Packaging fails with `Specified icon file … does not exist`.** The committed icons are missing from your checkout.
+Regenerate them ([Icons](../project/release-and-packaging.md#icons)).
 
-**`scripts/*.sh` or the hooks do not run on Windows** — run them from Git Bash or WSL, with Python 3 installed.
+**`scripts/*.sh` or the hooks do not run on Windows.** Run them from Git Bash or WSL, with Python 3 installed.

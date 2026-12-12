@@ -192,6 +192,27 @@ public enum FailureReason {
      */
     NO_ENDPOINT_FOR_PARAMETERS("no-endpoint-for-parameters"),
 
+    /** A chat reply arrived with an empty body. */
+    EMPTY_REPLY("empty-reply"),
+
+    /** A chat reply was not JSON at all, most often a proxy's or a gateway's HTML page. */
+    NOT_JSON("not-json"),
+
+    /** A chat reply was JSON but held no answer: no choice in the OpenAI dialect, no message in Ollama's. */
+    NO_CHOICES("no-choices"),
+
+    /** A chat reply's answer held no message, or a message with no text and nothing else to explain it. */
+    NO_MESSAGE("no-message"),
+
+    /** The model answered with a tool call instead of text; BookLoom never offers tools, so nothing can be read. */
+    TOOL_CALL("tool-call"),
+
+    /** The model refused the request in the reply's own refusal field and wrote no text. */
+    REFUSAL("refusal"),
+
+    /** The reply's text came in a shape the dialect does not use there, such as a list of parts instead of a string. */
+    UNEXPECTED_FORM("unexpected-form"),
+
     /** A provider's failure that no catalogue row explains; the error's code alone decides what happens next. */
     UNCLASSIFIED("unclassified");
 

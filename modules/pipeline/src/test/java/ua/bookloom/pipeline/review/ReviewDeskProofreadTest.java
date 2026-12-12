@@ -29,6 +29,7 @@ import ua.bookloom.api.project.SegmentRecord;
 import ua.bookloom.api.project.Severity;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.glossary.GlossaryIds;
+import ua.bookloom.pipeline.proofread.DeferralRegister;
 import ua.bookloom.pipeline.review.ReviewFixtures.Desk;
 
 /**
@@ -45,8 +46,8 @@ class ReviewDeskProofreadTest {
     private static final String GENDER_ID = "ch05.xhtml:40";
     private static final String BEFORE = "Тарн прийде завтра.";
     private static final String AFTER = "Тарн прийшов завтра.";
-    private static final QaFinding TYPOGRAPHY =
-            new QaFinding("fluency", Severity.LOW, "Typography normalised: 1 apostrophe.", "normalised");
+    private static final QaFinding LENGTH_NOTE =
+            new QaFinding("omission", Severity.LOW, "The paragraph is shorter than the source.", "length");
     private static final QaFinding ALPHABET = new QaFinding("language", Severity.HIGH, "кобылу", "alphabet");
 
     @TempDir
@@ -201,12 +202,38 @@ class ReviewDeskProofreadTest {
     void secondLook_fastNoteLevelMark_listsAndCountsWhatTheExportCounts() {
         final Desk desk = ReviewFixtures.epub(tempDir);
         accept(desk, KEPT_ID, BEFORE);
-        update(desk, KEPT_ID, record -> record.withFindings(List.of(TYPOGRAPHY)));
+        update(desk, KEPT_ID, record -> record.withFindings(List.of(LENGTH_NOTE)));
         final ReviewDeskImpl port = desk.reviewDesk(ReviewMode.ASSISTED);
 
         assertThat(ids(port, desk, ReviewFilter.SUSPICIOUS)).containsExactly(KEPT_ID);
         assertThat(Objects.requireNonNull(port.counts(desk.projectId()).data()).suspicious())
                 .isEqualTo(1);
+    }
+
+    // A segment the person edited on the desk is their decision; IF a mark the edit still carries kept it in
+    // Worth a second look, THEN clearing To review would fill that list instead (the count grew from 102 to 133).
+    @Test
+    void secondLook_personEditedAMarkedSegment_leavesTheList() {
+        final Desk desk = ReviewFixtures.epub(tempDir);
+        Objects.requireNonNull(desk.glossary()
+                .add(GlossaryEntry.of(
+                        GlossaryIds.of(desk.projectId(), "Chapter"),
+                        desk.projectId(),
+                        "Chapter",
+                        "Розділ",
+                        TermType.TERM,
+                        Gender.UNKNOWN,
+                        false))
+                .data());
+        accept(desk, KEPT_ID, BEFORE);
+        final ReviewDeskImpl port = desk.reviewDesk(ReviewMode.ASSISTED);
+        assertThat(ids(port, desk, ReviewFilter.SUSPICIOUS)).containsExactly(KEPT_ID);
+
+        Objects.requireNonNull(port.saveEdit(desk.projectId(), KEPT_ID, AFTER).data());
+
+        assertThat(ids(port, desk, ReviewFilter.SUSPICIOUS)).isEmpty();
+        assertThat(Objects.requireNonNull(port.counts(desk.projectId()).data()).suspicious())
+                .isZero();
     }
 
     // IF Changed by proofread went on listing a segment once the person applied its proposal or wrote over a kept
@@ -269,5 +296,21 @@ class ReviewDeskProofreadTest {
 
     private static void add(final Desk desk, final Deferral deferral) {
         Objects.requireNonNull(desk.deferrals().add(deferral).data());
+    }
+
+    // IF the narrator's deferral counted as waiting on a gender, THEN the list held segments the person cannot set (25
+    // against 13 in the hand run); a narrator segment is the person's to look at under Worth a second look instead.
+    @Test
+    void lists_narratorDeferral_isNotWaitingOnAGenderButCharacterIs() {
+        final Desk desk = ReviewFixtures.epub(tempDir);
+        accept(desk, GENDER_ID, "Ірвін прийшов.");
+        accept(desk, KEPT_ID, "Вона пішла.");
+        add(desk, deferral(desk, GENDER_ID, "Irvin"));
+        add(desk, deferral(desk, KEPT_ID, DeferralRegister.NARRATOR));
+        final ReviewDeskImpl port = desk.reviewDesk(ReviewMode.ASSISTED);
+
+        assertThat(ids(port, desk, ReviewFilter.WAITING_ON_GENDER)).containsExactly(GENDER_ID);
+        assertThat(Objects.requireNonNull(port.counts(desk.projectId()).data()).waitingOnGender())
+                .isEqualTo(1);
     }
 }

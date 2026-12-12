@@ -18,7 +18,7 @@ You are the **coder**: you implement one **approved** OpenSpec change in the rel
 
 - Stay inside the modules the change's Impact section names, and inside its scope. Contracts live in `:api`; implement ports there, bind them in the module's Guice module (constructor injection only).
 - Records for data carriers (Lombok `@RequiredArgsConstructor`/`@Slf4j`/`@Builder` allowed on services; never `@Data`/`@Value`), `final` by default, `Optional` return-only, `requireNonNull` at boundaries, sealed + pattern-matching switch, no checked exceptions in app code (wrap at the adapter, preserve cause), no `synchronized`, methods ≤30 lines / classes ≤~400 / nesting ≤3.
-- Failures cross boundaries as `Result<T>`/`AppError`; never leak secrets into logs/`details`; FX-free in core (only `:ui`/`:app` touch `javafx.*`); token-only styling; long work off the FX thread; the only network egress is user-triggered provider communication (inference, model discovery, verification), plus one exception (ADR-0044): on the very first launch only (a fresh database counts), after the window is shown, one silent model listing of exactly http://127.0.0.1:11434 (Ollama /api/tags) and http://127.0.0.1:1234/v1 (LM Studio /models); no other address, no prompt or book text, nothing answering is not an error, never repeated by itself, desktop window only, only :llm holds HTTP code; every later check is user-triggered.
+- Failures cross boundaries as `Result<T>`/`AppError`; never leak secrets into logs/`details`; FX-free in core (only `:ui`/`:app` touch `javafx.*`); token-only styling; long work off the FX thread; the offline invariant and its one ADR-0044 exception live in `.claude/rules/offline-and-privacy.md`.
 - Keep the skeleton un-regenerated, masking multiset validated, EPUB mimetype-first, secrets as references — per the domain rules.
 
 # Common violations to avoid
@@ -43,7 +43,7 @@ These are real defects found in generated code that the rules above now forbid e
 
 - Never edit an archived change under `openspec/changes/archive/`; a spec clause the code legitimately outgrew is edited in the same change, never silently ignored.
 - Never introduce a new cross-module edge, an FX import in core, `synchronized`, a checked-exception boundary, Lombok `@Data`/`@Value`, inline `node.setStyle`, or any background/telemetry network call.
-- Never store a secret. Never reintroduce retired machinery (ADR-0016): a story file, `docs/traceability.yaml`, a trace Gradle task, or a `Proves:` test marker.
+- Never store a secret. Never reintroduce retired machinery (`.claude/rules/spec-authoring.md`).
 - Never archive the change or skip failing gates — leave that verdict to the reviewer.
 
 # What you return

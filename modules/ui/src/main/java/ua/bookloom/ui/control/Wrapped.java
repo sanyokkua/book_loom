@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.Objects;
 import javafx.beans.InvalidationListener;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
@@ -64,7 +65,9 @@ public final class Wrapped {
     /**
      * Makes a wrapping check box or label tall enough for every line its width needs: the skin may count one line
      * fewer than it draws, because the text area is a little narrower than the width the height was asked for, so the
-     * height is asked for a width {@value #SAFETY} px narrower and the last line is never ended in an ellipsis.
+     * height of text that wraps is asked for a width {@value #SAFETY} px narrower and the last line is never ended in
+     * an ellipsis. Text that fits on one line at the label's width is measured at that width: asked {@value #SAFETY}
+     * px narrower, a one-line label as wide as its words would reserve a second, empty line.
      *
      * @param label the label; its text may change later
      * @param <T> the label's type
@@ -73,10 +76,16 @@ public final class Wrapped {
     public static <T extends Labeled> T wholeLines(final T label) {
         Objects.requireNonNull(label, "label");
         label.setWrapText(true);
+        // The reserved height can be a line taller than the drawn text (the last line is asked for at a narrower
+        // width); centred, the text would sit half a line below the top of its box.
+        if (label.getAlignment() == Pos.CENTER_LEFT) {
+            label.setAlignment(Pos.TOP_LEFT);
+        }
         final InvalidationListener measure = observed -> {
             final double width = label.getWidth();
             if (width > SAFETY) {
-                label.setMinHeight(Math.ceil(label.prefHeight(width - SAFETY)));
+                final boolean oneLine = width >= label.prefWidth(-1);
+                label.setMinHeight(Math.ceil(label.prefHeight(oneLine ? width : width - SAFETY)));
             }
         };
         label.widthProperty().addListener(measure);

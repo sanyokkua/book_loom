@@ -14,8 +14,8 @@ class GateNotesTest {
 
     @Test
     void describe_closingTokenDropped_namesItAndWhatThePairWraps() {
-        final String note =
-                GateNotes.describe("⟦g0⟧“A⟦g1⟧bove all,” he said.", "⟦g0⟧«Понад усе», — сказав він.", PAIR, RULE);
+        final String note = GateNotes.describe(
+                "⟦g0⟧“A⟦g1⟧bove all,” he said.", "⟦g0⟧«Понад усе», — сказав він.", PAIR, List.of(), RULE);
 
         assertThat(note).isEqualTo("""
                         The placeholders do not match.
@@ -25,7 +25,7 @@ class GateNotesTest {
 
     @Test
     void describe_inventedAndRepeatedTokens_namesThemWithCounts() {
-        final String note = GateNotes.describe("a ⟦g0⟧b⟦g1⟧ c", "а ⟦g0⟧б⟦g1⟧⟦g1⟧ в ⟦g7⟧", PAIR, RULE);
+        final String note = GateNotes.describe("a ⟦g0⟧b⟦g1⟧ c", "а ⟦g0⟧б⟦g1⟧⟦g1⟧ в ⟦g7⟧", PAIR, List.of(), RULE);
 
         assertThat(note).isEqualTo("""
                         The placeholders do not match.
@@ -35,7 +35,8 @@ class GateNotesTest {
 
     @Test
     void describe_tokenInventedForANameInATextWithNone_saysToWriteTheName() {
-        final String note = GateNotes.describe("and Vance never let", "і ⟦g1⟧ ніколи не дозволяв", List.of(), RULE);
+        final String note =
+                GateNotes.describe("and Vance never let", "і ⟦g1⟧ ніколи не дозволяв", List.of(), List.of(), RULE);
 
         assertThat(note).isEqualTo("""
                         The placeholders do not match.
@@ -55,7 +56,7 @@ class GateNotesTest {
 
     @Test
     void describe_pairReversed_namesTheOrderAndThePair() {
-        final String note = GateNotes.describe("a ⟦g0⟧b⟦g1⟧ c", "а ⟦g1⟧б⟦g0⟧ в", PAIR, RULE);
+        final String note = GateNotes.describe("a ⟦g0⟧b⟦g1⟧ c", "а ⟦g1⟧б⟦g0⟧ в", PAIR, List.of(), RULE);
 
         assertThat(note).isEqualTo("""
                         The placeholders do not match.
@@ -65,7 +66,8 @@ class GateNotesTest {
 
     @Test
     void describe_otherRule_statesItAndDescribesEveryPair() {
-        final String note = GateNotes.describe("a ⟦g0⟧b⟦g1⟧ c", "⟦g0⟧а б в⟦g1⟧", PAIR, "All words in one pair.");
+        final String note =
+                GateNotes.describe("a ⟦g0⟧b⟦g1⟧ c", "⟦g0⟧а б в⟦g1⟧", PAIR, List.of(), "All words in one pair.");
 
         assertThat(note).isEqualTo("""
                         All words in one pair.

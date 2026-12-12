@@ -35,7 +35,7 @@ import ua.bookloom.pipeline.SequenceJobs.Prepared;
 
 /**
  * The article eval (redesign task 1.11): the English {@code article-gravity} Markdown through today's batched job into
- * one target language, then the export with no consistency pass, read for the flagged rate and for the protected spans
+ * one target language, then the export, read for the flagged rate and for the protected spans
  * (URLs, DOIs, code identifiers) the exported Markdown still holds verbatim.
  */
 @Slf4j

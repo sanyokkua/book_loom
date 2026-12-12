@@ -122,9 +122,10 @@ class ModelSettingsTest {
                 .withMeasuredSpeed(CallKind.PROOFREAD, 4.0, MeasuredFrom.RUN)
                 .withMeasuredSpeed(CallKind.DRAFT, 1.2, MeasuredFrom.TEST);
 
-        assertThat(measured.speedOf(CallKind.PROOFREAD)).hasValue(new MeasuredSpeed(4.0, MeasuredFrom.RUN));
-        assertThat(measured.speedOf(CallKind.DRAFT)).hasValue(new MeasuredSpeed(1.2, MeasuredFrom.TEST));
-        assertThat(measured.speedOf(CallKind.CHAPTER_SUMMARY)).isEmpty();
+        assertThat(measured.secondsPerCall())
+                .containsEntry(CallKind.PROOFREAD, new MeasuredSpeed(4.0, MeasuredFrom.RUN));
+        assertThat(measured.secondsPerCall()).containsEntry(CallKind.DRAFT, new MeasuredSpeed(1.2, MeasuredFrom.TEST));
+        assertThat(measured.secondsPerCall()).doesNotContainKey(CallKind.FILE_NAME);
     }
 
     @Test
@@ -134,8 +135,12 @@ class ModelSettingsTest {
 
         final ModelSettings measured = base.withMeasuredSpeed(CallKind.DRAFT, 1.2, MeasuredFrom.TEST);
 
-        assertThat(measured.speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(1.2);
-        assertThat(measured.speedOf(CallKind.DRAFT).map(MeasuredSpeed::from)).hasValue(MeasuredFrom.TEST);
+        assertThat(measured.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(1.2);
+        assertThat(measured.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::from)
+                .isEqualTo(MeasuredFrom.TEST);
         assertThat(measured.refused()).containsExactly(refusal);
         assertThat(measured.contextWindow()).isEqualTo(8192);
     }
@@ -146,8 +151,12 @@ class ModelSettingsTest {
                 .withMeasuredSpeed(CallKind.DRAFT, 1.2, MeasuredFrom.TEST)
                 .withMeasuredSpeed(CallKind.DRAFT, 0.8, MeasuredFrom.RUN);
 
-        assertThat(measured.speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(0.8);
-        assertThat(measured.speedOf(CallKind.DRAFT).map(MeasuredSpeed::from)).hasValue(MeasuredFrom.RUN);
+        assertThat(measured.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(0.8);
+        assertThat(measured.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::from)
+                .isEqualTo(MeasuredFrom.RUN);
     }
 
     @Test
@@ -171,8 +180,12 @@ class ModelSettingsTest {
         assertThat(changed.maxOutput()).isEqualTo(256);
         assertThat(changed.outputField()).isEqualTo(OutputLengthField.MAX_COMPLETION_TOKENS);
         assertThat(changed.refused()).containsExactly(refusal);
-        assertThat(changed.speedOf(CallKind.DRAFT).map(MeasuredSpeed::seconds)).hasValue(1.5);
-        assertThat(changed.speedOf(CallKind.DRAFT).map(MeasuredSpeed::from)).hasValue(MeasuredFrom.RUN);
+        assertThat(changed.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::seconds)
+                .isEqualTo(1.5);
+        assertThat(changed.secondsPerCall().get(CallKind.DRAFT))
+                .extracting(MeasuredSpeed::from)
+                .isEqualTo(MeasuredFrom.RUN);
         assertThat(changed.providerId()).isEqualTo("ollama");
         assertThat(changed.modelId()).isEqualTo("gemma");
     }
@@ -192,7 +205,7 @@ class ModelSettingsTest {
         final RefusedSetting other = new RefusedSetting("top_p", LocalDate.of(2026, 10, 21), "omitted");
         final ModelSettings base = with(TemperatureChoice.OMIT, null, 8192, null, List.of(temperature, other));
 
-        final ModelSettings changed = base.withoutRefusal("temperature");
+        final ModelSettings changed = base.withoutRefusal("temperature", null);
 
         assertThat(changed.refused()).containsExactly(other);
         assertThat(changed.temperatureChoice()).isEqualTo(TemperatureChoice.OMIT);
@@ -203,7 +216,7 @@ class ModelSettingsTest {
     void withoutRefusal_unknownName_returnsEqual() {
         final ModelSettings base = ModelSettings.defaults("ollama", "gemma");
 
-        assertThat(base.withoutRefusal("temperature")).isEqualTo(base);
+        assertThat(base.withoutRefusal("temperature", null)).isEqualTo(base);
     }
 
     @Test

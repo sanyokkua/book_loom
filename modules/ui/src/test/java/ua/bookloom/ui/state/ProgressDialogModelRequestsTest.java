@@ -43,7 +43,7 @@ class ProgressDialogModelRequestsTest {
     }
 
     private static CallSnapshot answered(final long id) {
-        return waiting(id).answered("{}", null, Duration.ofSeconds(4));
+        return waiting(id).answered("{}", null, Duration.ofSeconds(4), null);
     }
 
     private Activity activity() {
@@ -56,7 +56,7 @@ class ProgressDialogModelRequestsTest {
                 true,
                 MessageKey.ACTIVITY_SUGGEST_STYLE,
                 START,
-                new Activity.Progress(null, null, List.of(), null, calls, log),
+                new Activity.Progress(null, List.of(), calls, log),
                 false,
                 false);
     }

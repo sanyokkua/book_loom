@@ -54,16 +54,14 @@
       }
     ],
     "junk": [],
-    "keep": [],
-    "recurringTerms": []
+    "keep": []
   },
   "model": {
     "verdicts": [],
     "targets": {
       "Perpetua": "Перпетуя",
       "Anselm": "Ансельм"
-    },
-    "terms": {}
+    }
   },
   "knownFailure": false,
   "fixedBy": null

@@ -33,7 +33,8 @@ class BatchReplyClosersTest {
         final BatchReply result = parse(entries(last));
 
         assertThat(result.acceptedIds()).containsExactly("1", "2");
-        assertThat(result.isClean()).isTrue();
+        assertThat(result.failingIds()).isEmpty();
+        assertThat(result.count(ItemStatus.EXTRA)).isZero();
     }
 
     // IF nothing but closers were stripped to an empty text, THEN a blank target would pass as a draft.

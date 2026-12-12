@@ -35,6 +35,7 @@ public final class LiveSection {
     private final ReadOnlyObjectWrapper<ConnectionStatus> connection =
             new ReadOnlyObjectWrapper<>(ConnectionStatus.UNKNOWN);
     private final ReadOnlyObjectWrapper<@Nullable RunStage> stage = new ReadOnlyObjectWrapper<>();
+    private final ReadOnlyObjectWrapper<PrepareSteps> prepareSteps = new ReadOnlyObjectWrapper<>(PrepareSteps.EMPTY);
     private boolean counting;
     private final ObservableList<FlaggedRow> queue = FXCollections.observableArrayList();
     private final ObservableList<FlaggedRow> readOnlyQueue = FXCollections.unmodifiableObservableList(queue);
@@ -91,6 +92,25 @@ public final class LiveSection {
      */
     public ReadOnlyObjectProperty<@Nullable RunStage> stage() {
         return stage.getReadOnlyProperty();
+    }
+
+    /**
+     * The steps the run's Prepare stage announced: the brief, the names pass and its stages.
+     *
+     * @return the read-only steps, {@link PrepareSteps#EMPTY} until a step is announced; read on the FX thread
+     */
+    public ReadOnlyObjectProperty<PrepareSteps> prepareSteps() {
+        return prepareSteps.getReadOnlyProperty();
+    }
+
+    /**
+     * Shows the Prepare stage's steps. Not logged: the run session logs each change it folds.
+     *
+     * @param steps the steps to show
+     */
+    public void publishPrepareSteps(final PrepareSteps steps) {
+        Objects.requireNonNull(steps, "steps");
+        Platform.runLater(() -> prepareSteps.set(steps));
     }
 
     /**
@@ -274,6 +294,7 @@ public final class LiveSection {
         waitingOnGender.set(0);
         waitingCall.set(null);
         stage.set(null);
+        prepareSteps.set(PrepareSteps.EMPTY);
         connection.set(ConnectionStatus.UNKNOWN);
         queue.clear();
     }

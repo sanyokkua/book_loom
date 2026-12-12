@@ -94,7 +94,7 @@ class FrequencyScanLemmaTest {
         final GlossaryRepository glossary = Guice.createInjector(new DocumentModule(), new InMemoryPersistenceModule())
                 .getInstance(GlossaryRepository.class);
         return Objects.requireNonNull(
-                FrequencyScan.newTerms(PROJECT, book.index(), book.ordinals(), language, glossary)
+                FrequencyScan.newTerms(PROJECT, book.index(), book.ordinals(), language, null, glossary)
                         .data(),
                 "entries");
     }

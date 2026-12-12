@@ -250,10 +250,8 @@ public final class GlossaryCsv {
                 type == row.type() ? Origin.USER : existing.typeOrigin(),
                 gender,
                 row.gender() == Gender.UNKNOWN ? existing.genderOrigin() : Origin.USER,
-                existing.genderSeedTried(),
                 row.gender() == Gender.UNKNOWN && existing.noGenderEvidence(),
                 existing.meaning(),
-                existing.meaningChoice(),
                 existing.knowledge(),
                 existing.unsureMentions());
         logOrigin(existing, result);

@@ -184,10 +184,8 @@ class MiniScorerTest {
     @Test
     void windowInjection_entryNamedOutsideItsWindow_fails() {
         // A glossary line for Dorrin Vask in a call whose items never mention him is an injection.
-        final MiniScorer.Verdict verdict = MiniGraders.windowInjection(
-                List.of(glossaryCall("<s id=\"1\">Ilsabet locked the door.</s>")),
-                List.of("Ilsabet locked the door."),
-                GOLD);
+        final MiniScorer.Verdict verdict =
+                MiniGraders.windowInjection(List.of(glossaryCall("<s id=\"1\">Ilsabet locked the door.</s>")), GOLD);
 
         assertThat(verdict.ok()).isFalse();
         assertThat(verdict.detail()).contains("Dorrin Vask").contains("mapChecked=2 mapOutside=1");
@@ -197,31 +195,10 @@ class MiniScorerTest {
     void windowInjection_everyEntryNamedInItsWindow_passes() {
         // The control: both names occur in the items, so nothing is outside.
         final MiniScorer.Verdict verdict = MiniGraders.windowInjection(
-                List.of(glossaryCall("<s id=\"1\">Ilsabet locked the door; Dorrin knocked.</s>")),
-                List.of("Ilsabet locked the door; Dorrin knocked."),
-                GOLD);
+                List.of(glossaryCall("<s id=\"1\">Ilsabet locked the door; Dorrin knocked.</s>")), GOLD);
 
         assertThat(verdict.ok()).isTrue();
         assertThat(verdict.detail()).contains("mapChecked=2 mapOutside=0");
-    }
-
-    @Test
-    void windowInjection_blockEightNamesAPersonTheBookHasNotSaidYet_fails() {
-        // The summary mentions Dorrin, who first appears in the second block, after the window's end.
-        final CaseRecord.Exchange call = new CaseRecord.Exchange("""
-                [system] x
-                [user] [Book so far — context only]
-                Dorrin arrived at the gate.
-
-                <Items>
-                <s id="1">Ilsabet locked the door.</s>
-                </Items>""", "{}");
-
-        final MiniScorer.Verdict verdict = MiniGraders.windowInjection(
-                List.of(call), List.of("Ilsabet locked the door.", "Dorrin knocked."), GOLD);
-
-        assertThat(verdict.ok()).isFalse();
-        assertThat(verdict.detail()).contains("block8Checked=1 block8Outside=1");
     }
 
     @Test

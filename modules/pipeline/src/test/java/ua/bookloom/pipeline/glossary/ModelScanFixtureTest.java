@@ -119,11 +119,16 @@ class ModelScanFixtureTest {
         final List<GlossaryEntry> names = manifestNames();
         final List<ChatRequest> requests = new ArrayList<>();
 
-        final Result<List<Suggestion>> suggested =
-                SUGGEST.suggest(names, body("earth-gravity.md"), FRAME, policy, (kind, segmentId, request) -> {
+        final Result<List<Suggestion>> suggested = SUGGEST.suggest(
+                names,
+                body("earth-gravity.md"),
+                FRAME,
+                policy,
+                (kind, segmentId, request) -> {
                     requests.add(request);
                     return Result.ok(new ChatResponse("{\"suggestions\":[]}", FinishReason.STOP));
-                });
+                },
+                TargetContext.none());
 
         assertThat(requests).hasSize(1);
         assertThat(lines(requests.getFirst())).hasSize(asked).allMatch(line -> line.contains(" — \""));

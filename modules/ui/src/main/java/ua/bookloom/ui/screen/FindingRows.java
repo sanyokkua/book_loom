@@ -8,12 +8,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.SegmentView;
-import ua.bookloom.api.project.AppliedEdit;
 import ua.bookloom.api.project.ProofreadOutcome;
 import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.api.project.QaFinding;
 import ua.bookloom.ui.control.ProofreadWords;
-import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
 import ua.bookloom.ui.i18n.RaiserWords;
@@ -43,28 +41,7 @@ final class FindingRows {
      * @return a new row
      */
     VBox of(final QaFinding finding, final boolean technical) {
-        return AppliedEdit.from(finding).map(this::editRow).orElseGet(() -> plainRow(finding, technical));
-    }
-
-    // An edit an older record keeps (AppliedEdit), as the words it removed beside the words it put there.
-    private VBox editRow(final AppliedEdit edit) {
-        final Label heading = new Label(messages.get(
-                MessageKey.REVIEW_EDIT_APPLIED,
-                messages.get(MessageKey.REVIEW_EDIT_CRITERION, edit.criterion().replace('-', '_'))));
-        heading.setId("review-edit-criterion");
-        heading.getStyleClass().add(FINDING_KIND);
-        final Label removed = diffLine("review-edit-removed", "diff-removed", "− " + edit.quote());
-        final Label added = diffLine(
-                "review-edit-added",
-                "diff-added",
-                "+ "
-                        + (edit.replacement().isEmpty()
-                                ? messages.get(MessageKey.REVIEW_EDIT_DELETED)
-                                : edit.replacement()));
-        final VBox row = new VBox(2, heading, removed, added);
-        Tips.install(messages, removed, MessageKey.REVIEW_EDIT_TIP);
-        Tips.install(messages, added, MessageKey.REVIEW_EDIT_TIP);
-        return row;
+        return plainRow(finding, technical);
     }
 
     /**
@@ -123,7 +100,12 @@ final class FindingRows {
         final Label why = wrapped(messages.get(MessageKey.REVIEW_WHY_LINE, messages.get(badge.why())), "finding-note");
         final VBox row = new VBox(2, label, why);
         if (technical) {
-            row.getChildren().add(wrapped(finding.kind() + " · " + finding.note(), "muted"));
+            row.getChildren()
+                    .add(wrapped(
+                            finding.kind() + " · "
+                                    + ProofreadWords.genderKnown(messages, finding.note())
+                                            .orElse(finding.note()),
+                            "muted"));
         }
         return row;
     }

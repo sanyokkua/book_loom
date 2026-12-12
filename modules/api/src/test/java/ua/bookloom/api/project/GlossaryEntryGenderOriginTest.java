@@ -121,12 +121,11 @@ class GlossaryEntryGenderOriginTest {
 
     // IF a gender cleared to unknown kept its old origin, THEN an entry would claim a person fixed nothing.
     @Test
-    void withGender_clearedToUnknown_dropsTheOriginAndMarksSeedingTried() {
+    void withGender_clearedToUnknown_dropsTheOrigin() {
         final GlossaryEntry cleared = person().withGender(Gender.UNKNOWN);
 
         assertThat(cleared.gender()).isEqualTo(Gender.UNKNOWN);
         assertThat(cleared.genderOrigin()).isNull();
-        assertThat(cleared.genderSeedTried()).isTrue();
     }
 
     @Test
@@ -161,12 +160,11 @@ class GlossaryEntryGenderOriginTest {
     }
 
     @Test
-    void withSuggestedGender_aGender_isSuggestedAndMarksSeedingTried() {
-        final GlossaryEntry seeded = unknown().withSuggestedGender(Gender.FEMALE);
+    void withSuggestedGender_aGender_isSuggested() {
+        final GlossaryEntry suggested = unknown().withSuggestedGender(Gender.FEMALE);
 
-        assertThat(seeded.gender()).isEqualTo(Gender.FEMALE);
-        assertThat(seeded.genderOrigin()).isEqualTo(Origin.LIKELY);
-        assertThat(seeded.genderSeedTried()).isTrue();
+        assertThat(suggested.gender()).isEqualTo(Gender.FEMALE);
+        assertThat(suggested.genderOrigin()).isEqualTo(Origin.LIKELY);
     }
 
     @Test
@@ -223,8 +221,6 @@ class GlossaryEntryGenderOriginTest {
                 gender,
                 stated,
                 false,
-                false,
-                null,
                 null,
                 null,
                 0);

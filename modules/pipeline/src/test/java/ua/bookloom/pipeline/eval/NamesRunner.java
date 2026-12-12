@@ -15,23 +15,21 @@ import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.llm.ChatModel;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.pipeline.SequenceJobs;
 import ua.bookloom.pipeline.SequenceJobs.Names;
 import ua.bookloom.pipeline.SequenceJobs.Prepared;
 
 /**
- * Runs Names &amp; style over one book the way the app does, through the production {@code GlossaryService} and
- * {@code LexiconService} over the imported project's stores: the name scan, the review and the translate step, then the
- * recurring-term scan, review and suggest step; the final glossary and lexicon are scored against the book's gold.
+ * Runs Names &amp; style over one book the way the app does, through the production {@code GlossaryService}
+ * over the imported project's stores: the name scan, the review and the translate step; the final glossary is scored
+ * against the book's gold.
  */
 @Slf4j
 final class NamesRunner {
 
     private final StageProbe probe;
     private final QualityDial dial;
-    private List<LexiconEntry> lexicon = List.of();
 
     NamesRunner(final ChatModel model) {
         this(model, QualityDial.FAST);
@@ -40,11 +38,6 @@ final class NamesRunner {
     NamesRunner(final ChatModel model, final QualityDial dial) {
         this.probe = new StageProbe(Objects.requireNonNull(model, "model"));
         this.dial = Objects.requireNonNull(dial, "dial");
-    }
-
-    /** The recurring terms the last run ended with, renderings included. */
-    List<LexiconEntry> lexicon() {
-        return lexicon;
     }
 
     /**
@@ -90,18 +83,12 @@ final class NamesRunner {
         if (failed != null) {
             return new NamesRow(bookId, null, failed);
         }
-        lexicon = names.lexicon().entries(id).data();
         final List<String> text = paragraphs.apply(prepared);
         final List<GlossaryEntry> glossary = names.glossary().entries(id).data();
         final NamesScore score = NamesScore.of(
-                gold,
-                text,
-                glossary,
-                lexicon,
-                probe.since(mark).calls(),
-                Duration.ofNanos(System.nanoTime() - started));
+                gold, text, glossary, probe.since(mark).calls(), Duration.ofNanos(System.nanoTime() - started));
         log.info("Names eval {} done: {}", bookId, score.json());
-        return new NamesRow(bookId, score, NamesDiagnostics.of(gold, text, glossary, lexicon, score), null);
+        return new NamesRow(bookId, score, NamesDiagnostics.of(gold, text, glossary, score), null);
     }
 
     private @Nullable String firstFailure(final String bookId, final Names names, final String id) {
@@ -130,10 +117,6 @@ final class NamesRunner {
         steps.put("prescan", () -> names.glossary().prescan(id, probe, event -> {}));
         steps.put("glossary review", () -> names.glossary().review(id, probe, event -> {}));
         steps.put("translate names", () -> names.glossary().translate(id, probe, event -> {}));
-        steps.put("lexicon scan", () -> names.lexicon().scan(id));
-        steps.put("lexicon model scan", () -> names.lexicon().scanWithModel(id, probe, event -> {}));
-        steps.put("lexicon review", () -> names.lexicon().review(id, probe, event -> {}));
-        steps.put("lexicon suggest", () -> names.lexicon().suggest(id, probe, event -> {}));
         return steps;
     }
 }

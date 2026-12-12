@@ -50,6 +50,8 @@ public final class ImportViewModel {
     private final ReadOnlyBooleanWrapper opening = new ReadOnlyBooleanWrapper(false);
     // What was showing when the open began, for a fault that leaves the book already open untouched. FX thread only.
     private ImportState stateBeforeOpen = new ImportState.Idle();
+    // What was showing when a chosen book began to wait for a run to stop, which the open then counts as shown before.
+    private ImportState stateBeforeStop = new ImportState.Idle();
     // Counts opens and cancels, so an answer that arrives after a cancel can tell it is no longer wanted.
     private int openSerial;
 
@@ -106,36 +108,14 @@ public final class ImportViewModel {
      */
     public void open(final Path source) {
         Objects.requireNonNull(source, ArgNames.SOURCE);
-        begin(source, null);
-    }
-
-    /**
-     * Imports a book, then removes a stored project: the one destructive path, taken only when the person chose
-     * "Replace and delete this translation". The project is removed only once the new book is stored, so a book that
-     * cannot be opened leaves it among the stored projects. Returns at once. FX thread only.
-     *
-     * @param source the file to import
-     * @param projectId the stored project the new book replaces; it is no longer the open book when this returns
-     */
-    public void openReplacing(final Path source, final String projectId) {
-        Objects.requireNonNull(source, ArgNames.SOURCE);
-        Objects.requireNonNull(projectId, "projectId");
-        begin(source, projectId);
-    }
-
-    private void begin(final Path source, final @Nullable String replacedId) {
-        log.debug("open requested for {}, replacing project {}", source, replacedId);
+        log.debug("open requested for {}", source);
         if (opening.get()) {
             log.debug("open of {} ignored: a book is still being opened", source);
             return;
         }
         final String fileName = fileNameOf(source);
-        stateBeforeOpen = state.get();
-        final OpenedBook open = current.book().get();
-        if (replacedId != null && open != null && open.projectId().equals(replacedId)) {
-            log.debug("project {} is deleted by the replacement: it stops being the open book", replacedId);
-            current.clear();
-        }
+        final ImportState shown = state.get();
+        stateBeforeOpen = shown instanceof ImportState.Stopping ? stateBeforeStop : shown;
         opening.set(true);
         openSerial++;
         final ActivityTracker.Handle registered = activities.begin(ActivityKind.IMPORT, null);
@@ -144,7 +124,18 @@ public final class ImportViewModel {
         state.set(new ImportState.Opening(fileName));
         log.info("opening {}", fileName);
         log.trace("opening the file at {}", source);
-        submit(source, fileName, replacedId, openSerial);
+        submit(source, fileName, openSerial);
+    }
+
+    /**
+     * Shows that the chosen file waits for the open project's run to stop before it is opened. FX thread only.
+     *
+     * @param source the chosen file
+     */
+    void showStopping(final Path source) {
+        log.debug("{} waits for the run to stop", fileNameOf(source));
+        stateBeforeStop = state.get();
+        state.set(new ImportState.Stopping(fileNameOf(source)));
     }
 
     /**
@@ -182,37 +173,25 @@ public final class ImportViewModel {
         disposal.letGo(previous, discardCreated);
     }
 
-    private void submit(final Path source, final String fileName, final @Nullable String replacedId, final int serial) {
+    private void submit(final Path source, final String fileName, final int serial) {
         try {
-            executor.execute(() -> importOffThread(source, fileName, replacedId, serial));
+            executor.execute(() -> importOffThread(source, fileName, serial));
         } catch (RuntimeException rejected) {
             log.error("importing {} could not be submitted", fileName, rejected);
             publish(fileName, Result.err(ImportAnswers.internalError(rejected)), null);
         }
     }
 
-    private void importOffThread(
-            final Path source, final String fileName, final @Nullable String replacedId, final int serial) {
-        log.debug(
-                "importing {} on {}, replacing project {}",
-                fileName,
-                Thread.currentThread().getName(),
-                replacedId);
+    private void importOffThread(final Path source, final String fileName, final int serial) {
+        log.debug("importing {} on {}", fileName, Thread.currentThread().getName());
         final Set<String> before = disposal.storedIds();
-        final Result<ImportAnswers.Answer> answer = importGuarded(source, replacedId);
+        final Result<ImportAnswers.Answer> answer = importGuarded(source);
         Platform.runLater(() -> deliver(fileName, answer, serial, before));
     }
 
-    // The replaced project goes only once the new book is stored, so a book that cannot be opened leaves it in place.
-    private Result<ImportAnswers.Answer> importGuarded(final Path source, final @Nullable String replacedId) {
+    private Result<ImportAnswers.Answer> importGuarded(final Path source) {
         try {
-            final Result<ImportedBook> created = projects.create(source);
-            final ImportedBook book = created.data();
-            final String createdId = book == null ? null : book.projectId();
-            if (replacedId != null) {
-                disposal.removeReplaced(replacedId, createdId);
-            }
-            return ImportAnswers.answerOf(source, created);
+            return ImportAnswers.answerOf(source, projects.create(source));
         } catch (Exception thrown) {
             log.error("the project service threw instead of returning a result while importing", thrown);
             return Result.err(ImportAnswers.internalError(thrown));

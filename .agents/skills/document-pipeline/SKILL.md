@@ -96,7 +96,7 @@ lists (image alt text, ADR-0041) change, so formatting is preserved by construct
    nested with the other pairs, a pair that held text in the source MUST still hold text in
    the target, and a line-break token MUST keep its innermost enclosing pair — an **atomic**
    token may move freely (ADR-0040 as amended). A violation HARD-FAILS the chunk (never export
-   a broken set) — the pipeline routes it to self-heal/flag (EC-INLINE-2).
+   a broken set) — the pipeline gives it one repair, kept only through `NeverWorse`, else the segment is flagged (EC-INLINE-2).
 6. **Reassemble + repackage** per format:
    - **EPUB:** write `mimetype` FIRST and STORED (uncompressed); preserve all other ZIP
      entries and their identity; keep all element IDs, cross-reference targets, images, and
@@ -117,9 +117,8 @@ lists (image alt text, ADR-0041) change, so formatting is preserved by construct
 
 ## Reference index
 
-- In-repo authorities: `docs/spec_baseline/specification/01_Product/03_DOCUMENT_FORMATS.md`,
-  `docs/spec_baseline/specification/02_Architecture/03_DOCUMENT_MODEL.md`,
-  `docs/spec_baseline/specification/00_Foundation/02_GLOSSARY.md`.
+- In-repo authorities: `docs/architecture/document-engine.md`,
+  `docs/pipeline/context-glossary-memory.md`.
 
 ## Mandatory validation checklist
 

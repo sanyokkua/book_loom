@@ -38,6 +38,7 @@ final class PendingLines {
      *
      * @return never more than {@link StateMirror#MAX_LOG_ENTRIES}
      */
+    // test seam: the queue of waiting lines stays within MAX_LOG_ENTRIES
     int size() {
         return lines.size();
     }

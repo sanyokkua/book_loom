@@ -11,6 +11,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 import ua.bookloom.api.llm.StageStatus;
 import ua.bookloom.api.llm.VerificationStage;
 import ua.bookloom.ui.control.Tips;
@@ -29,9 +30,14 @@ import ua.bookloom.ui.state.StageChip;
 /**
  * The card at the top of the Providers form: whose model this is, what the last check found, and the two things a
  * person usually wants next. Its words are computed from the view model on each change, so it can never disagree with
- * the form below it.
+ * the form below it. Its tone follows the same verdict as its title: neutral until a test passed, the success tone
+ * after one passed, the danger tone after one failed (S-10).
  */
+@Slf4j
 final class ProviderSummaryCard {
+
+    private static final String BAD = "summary-card-bad";
+    private static final String OK = "summary-card-ok";
 
     private final SettingsViewModel viewModel;
     private final Messages messages;
@@ -39,7 +45,7 @@ final class ProviderSummaryCard {
     private final Label title = new Label();
     private final Label line = new Label();
     private final Label reason = new Label();
-    private final ListChangeListener<StageChip> onStages = change -> markBad();
+    private final ListChangeListener<StageChip> onStages = change -> markState();
 
     ProviderSummaryCard(
             final SettingsViewModel viewModel,
@@ -61,7 +67,7 @@ final class ProviderSummaryCard {
         box.getChildren().addAll(title, line, new HBox(8, test(dialog), changeModel(form)), reason);
         Visibility.bind(box, viewModel.adding().not());
         viewModel.tests().stages().addListener(new WeakListChangeListener<>(onStages));
-        markBad();
+        markState();
     }
 
     VBox node() {
@@ -123,7 +129,7 @@ final class ProviderSummaryCard {
     private Button changeModel(final ProviderForm form) {
         final Button change = new Button(messages.get(MessageKey.SETTINGS_SUMMARY_CHANGE_MODEL));
         change.setId("settings-summary-change-model");
-        change.getStyleClass().add("btn-ghost");
+        change.getStyleClass().add("btn-secondary");
         Tips.install(messages, change, MessageKey.SETTINGS_SUMMARY_CHANGE_MODEL_TIP);
         change.setOnAction(event -> form.openFoldAt(ProviderForm.Spot.MODEL));
         return change;
@@ -173,12 +179,19 @@ final class ProviderSummaryCard {
         return String.join(" · ", parts);
     }
 
-    private void markBad() {
+    private void markState() {
         final boolean failed =
                 viewModel.tests().stages().stream().anyMatch(chip -> chip.status() == StageStatus.FAILED);
-        box.getStyleClass().remove("summary-card-bad");
+        final boolean passed = !failed
+                && inference()
+                        .filter(chip -> chip.status() == StageStatus.PASSED)
+                        .isPresent();
+        log.debug("summary card tone: failed {}, passed {}", failed, passed);
+        box.getStyleClass().removeAll(BAD, OK);
         if (failed) {
-            box.getStyleClass().add("summary-card-bad");
+            box.getStyleClass().add(BAD);
+        } else if (passed) {
+            box.getStyleClass().add(OK);
         }
     }
 }

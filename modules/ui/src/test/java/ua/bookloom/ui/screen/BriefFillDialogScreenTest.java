@@ -5,7 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.concurrent.TimeoutException;
 import javafx.event.Event;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +53,22 @@ class BriefFillDialogScreenTest extends BriefRunScreenTestBase {
                 scene, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false)));
     }
 
+    // The 700 px test window leaves the step column about 70 px of viewport, so row 1 is scrolled to its middle.
+    private void scrollIntoView(final Node row) {
+        onFx(() -> {
+            Node walk = row;
+            while (!(walk instanceof ScrollPane)) {
+                walk = walk.getParent();
+            }
+            final ScrollPane pane = (ScrollPane) walk;
+            final double content = pane.getContent().getLayoutBounds().getHeight();
+            final double view = pane.getViewportBounds().getHeight();
+            final Bounds inContent = pane.getContent().sceneToLocal(row.localToScene(row.getBoundsInLocal()));
+            final double centre = inContent.getMinY() + inContent.getHeight() / 2;
+            pane.setVvalue(Math.clamp((centre - view / 2) / (content - view), 0, 1));
+        });
+    }
+
     @SuppressWarnings("unchecked")
     private ListView<Object> list(final String id) {
         return (ListView<Object>) required(id);
@@ -90,7 +109,7 @@ class BriefFillDialogScreenTest extends BriefRunScreenTestBase {
                         "Read sample 2 · ch1 · p15–p27",
                         "Read sample 3 · ch2 · p03–p12",
                         "Read sample 4 · ch3 · p01–p20",
-                        "Decide genre, readers, voice and story shape");
+                        "Decide genre, readers and voice");
     }
 
     // The title is only the file name, so the model is not asked and the dialog lists no such step.
@@ -190,6 +209,7 @@ class BriefFillDialogScreenTest extends BriefRunScreenTestBase {
         fillIn();
         awaitApplicable();
 
+        scrollIntoView(required("progress-step-1"));
         clickOn(required("progress-step-1"));
         WaitForAsyncUtils.waitForFxEvents();
 

@@ -44,7 +44,7 @@ final class ImportConformanceCases {
                     Preparation.BOOK_READING,
                     Overlay.NONE,
                     List.of(
-                            new Part("#import-verdict", Kind.BACKGROUND, "info-bg", "#e5edf0", "#293940"),
+                            new Part("#import-verdict", Kind.BACKGROUND, "info-bg", "#e5edf0", "#18272e"),
                             new Part("#import-verdict", Kind.BORDER, "info-bd", "#b7cbd2", "#3d525b"))),
             new Screen(
                     "IMPORT_VERDICT_ALREADY",
@@ -52,7 +52,7 @@ final class ImportConformanceCases {
                     Preparation.BOOK_ALREADY_STORED,
                     Overlay.NONE,
                     List.of(
-                            new Part("#import-verdict", Kind.BACKGROUND, "info-bg", "#e5edf0", "#293940"),
+                            new Part("#import-verdict", Kind.BACKGROUND, "info-bg", "#e5edf0", "#18272e"),
                             new Part("#import-verdict", Kind.BORDER, "info-bd", "#b7cbd2", "#3d525b"))),
             // The book's checks answered: the count pills of the tree and the chunk warning in the facts card.
             new Screen(

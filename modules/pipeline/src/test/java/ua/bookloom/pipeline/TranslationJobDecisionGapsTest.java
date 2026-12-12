@@ -71,35 +71,47 @@ class TranslationJobDecisionGapsTest {
             final String label,
             final Result<ChatResponse> firstReply,
             final int firstSegmentCalls,
+            final int lastDraftCalls,
             final ErrorCode reason) {
         final Path source = TestBooks.markdown(tempDir.resolve("Book.md"), "He opened the *old* door.\n\nShe left.\n");
         final ScriptedChatModel model = new ScriptedChatModel();
         IntStream.range(0, firstSegmentCalls).forEach(call -> model.answer(firstReply));
         model.answer(
                 Result.ok(new ChatResponse(TranslationJobTestSupport.targetReply("SHE LEFT."), FinishReason.STOP)));
+        // the flagged first segment is sent once more as its last draft, which a plain draft step answers the same way
+        IntStream.range(0, lastDraftCalls).forEach(call -> model.answer(firstReply));
 
         final JobReport report = report(job(UnaryOperator.identity(), source, "en", model));
 
         assertThat(report.end()).isEqualTo(JobState.COMPLETED);
         assertThat(report.accepted()).isEqualTo(1);
         assertThat(report.flaggedSegments()).containsExactly(new FlaggedSegment("Book.md:0", reason));
-        assertThat(model.requests()).hasSize(firstSegmentCalls + 1);
+        assertThat(model.requests()).hasSize(firstSegmentCalls + 1 + lastDraftCalls);
     }
 
     // A reply missing its tokens that no deterministic repair can place (one word cannot hold the pair and keep text
-    // outside it) is flagged only after the draft and its one repair; the
-    // other replies flag the segment at once, after its one call.
+    // outside it) is flagged only after the draft and its one repair (the last draft makes none); a draft cut by length
+    // that gives no complete entry after the draft and its one more ask; the other replies flag the segment at once,
+    // after its one call.
     private static Stream<Arguments> flaggingReplies() {
         return Stream.of(
-                Arguments.of("missing token", reply("ВІДЧИНИВ", FinishReason.STOP), 2, ErrorCode.validation),
+                Arguments.of("missing token", reply("ВІДЧИНИВ", FinishReason.STOP), 2, 1, ErrorCode.validation),
                 Arguments.of(
                         "whitespace with a normal finish",
                         reply("  \n", FinishReason.STOP),
                         1,
+                        1,
                         ErrorCode.emptyCompletion),
-                Arguments.of("cut off by length", reply("HE OPENED", FinishReason.LENGTH), 1, ErrorCode.validation),
-                Arguments.of("model emptyCompletion", refusal(ErrorCode.emptyCompletion), 1, ErrorCode.emptyCompletion),
-                Arguments.of("model contextWindow", refusal(ErrorCode.contextWindow), 1, ErrorCode.contextWindow));
+                Arguments.of(
+                        "cut off by length",
+                        Result.ok(
+                                new ChatResponse("{\"items\":[{\"id\":\"1\",\"target\":\"HE OPE", FinishReason.LENGTH)),
+                        2,
+                        2,
+                        ErrorCode.validation),
+                Arguments.of(
+                        "model emptyCompletion", refusal(ErrorCode.emptyCompletion), 1, 1, ErrorCode.emptyCompletion),
+                Arguments.of("model contextWindow", refusal(ErrorCode.contextWindow), 1, 1, ErrorCode.contextWindow));
     }
 
     // Reporting a thrown model call under any other code would hide an unexpected fault behind a known outcome.

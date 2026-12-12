@@ -127,6 +127,19 @@ class TranslateCommandRecoveryTest {
                 .isFalse();
     }
 
+    // Task 3.7 (here, not in RunReportTest: the command helpers are private to this class).
+    @Test
+    void report_finishedRun_printsNoRecurringTermFigure() throws IOException {
+        final Path report = tempDir.resolve("reports/finished.json");
+
+        command(new ScriptedModels(Set.of(), ErrorCode.unreachable), new ScriptedProbe(0))
+                .run(arguments("--report", report.toString()), print(new ByteArrayOutputStream()));
+
+        final JsonNode json = new ObjectMapper().readTree(Files.readString(report));
+        assertThat(json.path("run").path("end").asText()).isEqualTo("COMPLETED");
+        assertThat(json.has("lexicon")).isFalse();
+    }
+
     // A Fast run's report gives the time of each of the three stages and counts no proofread call.
     @Test
     void run_fastReport_namesPrepareTranslateProofreadTimesAndNoProofreadCall() throws IOException {

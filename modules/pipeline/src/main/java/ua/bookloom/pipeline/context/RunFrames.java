@@ -3,12 +3,10 @@ package ua.bookloom.pipeline.context;
 import com.google.inject.Inject;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -18,7 +16,6 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.llm.ModelProfile;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Gender;
@@ -26,7 +23,6 @@ import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.pipeline.index.BookIndex;
-import ua.bookloom.pipeline.narrator.NarratorDetector;
 import ua.bookloom.pipeline.project.ChapterBoundaries;
 import ua.bookloom.pipeline.prompt.FrameWording;
 import ua.bookloom.pipeline.prompt.LanguageRules;
@@ -71,21 +67,19 @@ public final class RunFrames {
      * The stores a frame's book map is read from and the frame is kept in.
      *
      * @param glossary the glossary store
-     * @param lexicon the recurring terms' store
      * @param frames the store that keeps each distinct frame once per project
      */
-    public record FrameStores(GlossaryRepository glossary, LexiconRepository lexicon, PromptFrameRepository frames) {
+    public record FrameStores(GlossaryRepository glossary, PromptFrameRepository frames) {
 
         /** Rejects a missing store. */
         public FrameStores {
             Objects.requireNonNull(glossary, "glossary");
-            Objects.requireNonNull(lexicon, "lexicon");
             Objects.requireNonNull(frames, "frames");
         }
     }
 
     /**
-     * Builds the frame over the project's glossary and recurring terms as they stand now and keeps it once per project
+     * Builds the frame over the project's glossary as it stands now and keeps it once per project
      * for its hash, so a stored snapshot holds only the key and its call's own sections and a restarted desk joins the
      * two again. A run builds its frame here at Start, and a review retry at the moment it is asked.
      *
@@ -111,15 +105,7 @@ public final class RunFrames {
         Objects.requireNonNull(document, "document");
         return stores.glossary()
                 .all(projectId)
-                .flatMap(entries -> stores.lexicon()
-                        .all(projectId)
-                        .flatMap(terms -> build(
-                                brief,
-                                document,
-                                index,
-                                chapters,
-                                BookMap.of(entries, terms, brief, document.units()),
-                                profile)))
+                .flatMap(entries -> build(brief, document, index, chapters, new BookMap(entries), profile))
                 .flatMap(frame -> stored(stores.frames(), projectId, frame));
     }
 
@@ -194,7 +180,6 @@ public final class RunFrames {
         final RunFrame frame = new RunFrame(
                 brief,
                 BookFacts.of(document),
-                index,
                 chapters,
                 facts,
                 sheet,
@@ -204,34 +189,9 @@ public final class RunFrames {
                 PairOutputRatio.of(rules, brief.sourceLanguage(), target).orElse(OutputReserve.DEFAULT_OUTPUT_RATIO),
                 system,
                 AnalysisFrame.of(brief.sourceLanguage()).blocks(),
-                hashOf(system),
-                firstPersonUnits(brief, index));
+                hashOf(system));
         logFrame(frame);
         return frame;
-    }
-
-    // A chapter whose own text is told as "I" gets the narrator line on its card; read once for the whole book, since a
-    // card is drawn for every call. A narrator the brief names is the style sheet's, so nothing is read then.
-    private static Set<String> firstPersonUnits(final BookBrief brief, final BookIndex index) {
-        if (brief.narrator().person() != NarratorPerson.UNSPECIFIED) {
-            return Set.of();
-        }
-        final Map<String, List<Integer>> byUnit = new LinkedHashMap<>();
-        index.story()
-                .forEach(
-                        ordinal -> byUnit.computeIfAbsent(index.segment(ordinal).unitId(), unit -> new ArrayList<>())
-                                .add(ordinal));
-        final List<String> units = List.copyOf(byUnit.keySet());
-        final List<List<String>> chapters =
-                byUnit.values().stream().map(index::visibleTexts).toList();
-        final Set<String> first = NarratorDetector.detect(chapters, brief.sourceLanguage())
-                .map(hint -> hint.chapters().stream()
-                        .filter(position -> position >= 1 && position <= units.size())
-                        .map(position -> units.get(position - 1))
-                        .collect(Collectors.toUnmodifiableSet()))
-                .orElse(Set.of());
-        log.debug("Run frame first-person units={} of {}", first, units.size());
-        return first;
     }
 
     private void logFrame(final RunFrame frame) {
@@ -303,10 +263,7 @@ public final class RunFrames {
                         .replace("{gender}", narrator.gender().name().toLowerCase(Locale.ROOT))
                 : "";
         log.debug("Run frame reminders: narrator line {}", stated ? "stated" : "none");
-        return new RunFrame.ReminderWords(
-                FrameWording.wording(rules, target, "reminder.marks"),
-                FrameWording.wording(rules, target, "reminder.dialogue"),
-                line);
+        return new RunFrame.ReminderWords(FrameWording.wording(rules, target, "reminder.marks"), line);
     }
 
     /** The {@code source} and {@code target} slots of the translate templates: the languages' English names. */

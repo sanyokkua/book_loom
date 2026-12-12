@@ -13,8 +13,9 @@ import ua.bookloom.api.pipeline.ReviewCounts;
 import ua.bookloom.api.pipeline.ReviewDesk;
 
 /**
- * How many segments of the open project no run has decided, read from the review desk off the FX thread and published
- * as read-only properties.
+ * How many segments of the open project still wait for a run's Translate stage — the ones no run has decided and the
+ * flagged ones that wait for their last draft — read from the review desk off the FX thread and published as read-only
+ * properties.
  *
  * <p>A failed read reports none, so a screen never offers a start on a count the desk did not give; the desk logged the
  * failure where it built the error.
@@ -64,17 +65,21 @@ final class PendingCount {
     private void read(final String projectId) {
         final Result<ReviewCounts> counts = desk.counts(projectId);
         final ReviewCounts data = counts.data();
-        final int pending = data == null ? 0 : data.pending();
-        final int segments = data == null ? 0 : data.total();
+        final int pending = data == null ? 0 : data.pending() + data.awaitingLastDraft();
+        // The segments the brief keeps in the source language are never translated, so they are neither pending nor
+        // decided: counting them in the total made a fresh book look partly decided (as the run and Export count it).
+        final int segments = data == null ? 0 : data.total() - data.sourceKept();
         log.debug(
-                "project {} has {} pending of {} segments (read succeeded: {})",
+                "project {} has {} pending of {} segments to translate, {} kept as source (read succeeded: {})",
                 projectId,
                 pending,
                 segments,
+                data == null ? 0 : data.sourceKept(),
                 data != null);
         Platform.runLater(() -> {
-            total.set(segments);
+            // The count first, so decided (total minus pending) never reads the whole book for a moment.
             count.set(pending);
+            total.set(segments);
             remains.set(pending > 0);
         });
     }

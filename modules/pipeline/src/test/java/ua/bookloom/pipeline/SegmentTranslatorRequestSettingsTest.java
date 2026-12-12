@@ -15,6 +15,7 @@ import ua.bookloom.api.llm.ChatRequest;
 import ua.bookloom.api.llm.ChatResponse;
 import ua.bookloom.api.llm.FinishReason;
 import ua.bookloom.document.DocumentModule;
+import ua.bookloom.pipeline.memory.ProtectedMask;
 
 /** A draft states the output allowance of its source, and its structural repair states the same one. */
 class SegmentTranslatorRequestSettingsTest {
@@ -40,7 +41,13 @@ class SegmentTranslatorRequestSettingsTest {
                         FinishReason.STOP)));
 
         DraftStepFixtures.segmentTranslator(documents, model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment);
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(model.requests())
                 .extracting(ChatRequest::contextWindow, ChatRequest::expectedOutputTokens)

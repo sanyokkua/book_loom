@@ -8,14 +8,18 @@ import java.util.Set;
 import java.util.stream.IntStream;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.StructureNode;
 import ua.bookloom.api.document.UnitRole;
 import ua.bookloom.api.llm.ModelProfile;
+import ua.bookloom.api.llm.ModelWindow;
 import ua.bookloom.api.llm.ReasoningControl;
+import ua.bookloom.api.pipeline.CallKind;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.pipeline.index.BookIndex;
 import ua.bookloom.pipeline.index.IndexTestBooks;
+import ua.bookloom.pipeline.memory.ProtectedMask;
 import ua.bookloom.pipeline.project.ChapterBoundaries;
 import ua.bookloom.pipeline.prompt.LanguageRules;
 import ua.bookloom.pipeline.prompt.PromptTemplates;
@@ -34,6 +38,24 @@ final class FrameFixtures {
     static final RunFrames RUN_FRAMES = new RunFrames(TEMPLATES, BOOK_RULES);
     static final ContextBuilder BUILDER = new ContextBuilder(TEMPLATES);
 
+    /** Plans a call as a run does, fitted to the profile's window, and keeps the plan. */
+    static Result<PromptPlan> plan(
+            final CallKind kind,
+            final Window window,
+            final BookMap map,
+            final RunFrame frame,
+            final ModelProfile profile,
+            final List<ProtectedMask> masks) {
+        return BUILDER.planFitted(
+                        kind,
+                        window,
+                        map,
+                        frame,
+                        profile,
+                        CallInputs.of(masks, ModelWindow.of(profile.context(), null)))
+                .map(ContextBuilder.FittedPlan::plan);
+    }
+
     static Document book(final String... paragraphs) {
         return IndexTestBooks.document(IndexTestBooks.unit("ch1", UnitRole.BODY, paragraphs));
     }
@@ -42,8 +64,8 @@ final class FrameFixtures {
         return BookBrief.defaults(source).withLanguages(source, target);
     }
 
-    static BookMap emptyMap(final BookBrief brief) {
-        return BookMap.of(List.of(), List.of(), brief);
+    static BookMap emptyMap() {
+        return new BookMap(List.of());
     }
 
     static RunFrame frame(final Document document, final BookBrief brief, final ModelProfile profile) {
@@ -57,7 +79,7 @@ final class FrameFixtures {
             final ModelProfile profile) {
         final ChapterBoundaries chapters = ChapterBoundaries.of(document, structure, brief.sourceLanguage());
         return Objects.requireNonNull(RUN_FRAMES
-                .build(brief, document, BookIndex.of(document), chapters, emptyMap(brief), profile)
+                .build(brief, document, BookIndex.of(document), chapters, emptyMap(), profile)
                 .data());
     }
 

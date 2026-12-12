@@ -22,6 +22,8 @@ module ua.bookloom.pipeline {
     requires jakarta.inject;
     requires com.fasterxml.jackson.databind;
     requires org.slf4j;
+    // Automatic module (com.ibm.icu): the generic transliterator of the name sound check (design D47).
+    requires com.ibm.icu;
 
     exports ua.bookloom.pipeline;
 

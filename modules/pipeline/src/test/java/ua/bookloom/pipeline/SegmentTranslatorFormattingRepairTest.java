@@ -15,6 +15,7 @@ import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.pipeline.heal.DraftOutcome;
+import ua.bookloom.pipeline.memory.ProtectedMask;
 
 /** Formatting-repair regressions whose real Markdown restoration path is the contract under test. */
 class SegmentTranslatorFormattingRepairTest {
@@ -38,7 +39,13 @@ class SegmentTranslatorFormattingRepairTest {
 
         final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
                         documents, model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment);
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(DraftStepFixtures.drafted(result).restoredTarget())
                 .isEqualTo("See [translated chapter](ch2.md) two now.");
@@ -54,7 +61,13 @@ class SegmentTranslatorFormattingRepairTest {
 
         final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
                         documents, model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment);
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(DraftStepFixtures.drafted(result).restoredTarget()).isNotNull();
         assertThat(DraftStepFixtures.drafted(result).autoRepair()).isNotNull();
@@ -69,7 +82,13 @@ class SegmentTranslatorFormattingRepairTest {
 
         final Result<DraftOutcome> result = DraftStepFixtures.segmentTranslator(
                         documents, model, BookFormat.MARKDOWN, "uk", "en")
-                .translate(segment);
+                .translateSplit(
+                        segment,
+                        null,
+                        ProtectedMask.none(segment.masked()),
+                        DraftStepFixtures.NEVER_SPLITS,
+                        Integer.MAX_VALUE,
+                        false);
 
         assertThat(DraftStepFixtures.drafted(result).restoredTarget()).isEqualTo("[ ] Гравітація всюди однакова.");
         assertThat(model.requests()).hasSize(1);

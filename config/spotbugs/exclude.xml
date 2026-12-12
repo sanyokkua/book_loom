@@ -15,12 +15,14 @@
     <Match>
         <Class name="~.*\.package-info"/>
     </Match>
-    <!-- DM_GC in the two soak measurements only: they report the heap a run retains, which is only meaningful after a
-         full collection; production code never calls System.gc(). -->
+    <!-- DM_GC in the two soak measurements, which report the heap a run retains, only meaningful after a full collection,
+         and in the glossary opening test, which proves a listener on the read-only rows outlives a collection;
+         production code never calls System.gc(). -->
     <Match>
         <Or>
             <Class name="ua.bookloom.pipeline.HeapSamples"/>
             <Class name="ua.bookloom.ui.screen.TranslatingScreenSoakTest"/>
+            <Class name="ua.bookloom.ui.state.NamesStyleOpeningTest"/>
         </Or>
         <Bug pattern="DM_GC"/>
     </Match>

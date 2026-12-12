@@ -30,7 +30,7 @@ class RealRunTest {
 
     @Test
     void realRun_realModel_reportsEveryKind() throws IOException {
-        final String model = System.getenv().getOrDefault("BOOKLOOM_EVAL_MODEL", "gemma4:e4b-mlx");
+        final String model = System.getenv().getOrDefault("BOOKLOOM_EVAL_MODEL", "gemma4:e4b-nvfp4");
         final String only = System.getenv().getOrDefault("BOOKLOOM_EVAL_ONLY", "");
 
         final boolean quick = QuickEval.isOn(System.getenv());

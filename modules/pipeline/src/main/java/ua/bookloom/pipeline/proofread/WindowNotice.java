@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +48,7 @@ final class WindowNotice {
             }
         });
         final List<ProofreadItem> items = decided.records().stream()
-                .map(record -> item(question, record, locators, proposed))
+                .map(record -> item(question, record, locators, proposed, decided.equalScored()))
                 .toList();
         log.debug("Proofread window {} announced items={}", question.window().label(), items.size());
         return new ProofreadWindowRead(question.round(), items);
@@ -57,7 +58,8 @@ final class WindowNotice {
             final WindowReader.Question question,
             final SegmentRecord record,
             final Map<String, SegmentLocator> locators,
-            final Map<String, String> proposed) {
+            final Map<String, String> proposed,
+            final Set<String> equalScored) {
         final String id = record.segmentId();
         final String before = DisplayText.of(question.texts().current(id));
         final @Nullable String now = MarkList.maskedTarget(record);
@@ -75,6 +77,7 @@ final class WindowNotice {
                 after,
                 outcome,
                 outcome == ProofreadOutcome.UNCHANGED ? "" : verdict.reason(),
-                question.window().reasons().getOrDefault(id, List.of()));
+                question.window().reasons().getOrDefault(id, List.of()),
+                equalScored.contains(id) && outcome == ProofreadOutcome.KEPT);
     }
 }

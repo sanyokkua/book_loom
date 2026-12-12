@@ -31,6 +31,7 @@ import ua.bookloom.api.llm.ProviderAuth;
 import ua.bookloom.api.llm.ProviderConfig;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.llm.LlmModule;
+import ua.bookloom.llm.ProviderConfigCopies;
 import ua.bookloom.llm.http.HttpClients;
 import ua.bookloom.llm.http.HttpExchange;
 
@@ -60,8 +61,8 @@ class OpenAiCompatibleClientAuthTest {
     @Test
     void chat_bearerAuthAndCustomHeader_sendsBothHeaders() {
         server.stubFor(post(urlEqualTo("/v1/chat/completions")).willReturn(okJson(CHAT_REPLY)));
-        final ProviderConfig config = base().withAuth(ProviderAuth.BEARER)
-                .withCredentialRef(KEY_VARIABLE)
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                        ProviderConfigCopies.withAuth(base(), ProviderAuth.BEARER), KEY_VARIABLE)
                 .withHeaders(Map.of("X-Org", "acme"));
 
         final Result<ChatResponse> result = client(config, Map.of(KEY_VARIABLE, KEY_VALUE))
@@ -79,7 +80,7 @@ class OpenAiCompatibleClientAuthTest {
     void chat_chatPathOverride_postsToTheOverride() {
         server.stubFor(post(urlEqualTo("/v1/custom/chat")).willReturn(okJson(CHAT_REPLY)));
 
-        final Result<ChatResponse> result = client(base().withChatPath("/custom/chat"), Map.of())
+        final Result<ChatResponse> result = client(ProviderConfigCopies.withChatPath(base(), "/custom/chat"), Map.of())
                 .chat("model-a", request())
                 .result();
 
@@ -93,8 +94,9 @@ class OpenAiCompatibleClientAuthTest {
     void listModels_modelsPathOverride_getsTheOverride() {
         server.stubFor(get(urlEqualTo("/v1/catalog")).willReturn(okJson(MODELS_REPLY)));
 
-        final Result<List<ModelInfo>> result =
-                client(base().withModelsPath("/catalog"), Map.of()).listModels().result();
+        final Result<List<ModelInfo>> result = client(ProviderConfigCopies.withModelsPath(base(), "/catalog"), Map.of())
+                .listModels()
+                .result();
 
         assertThat(Objects.requireNonNull(result.data(), "models")).containsExactly(new ModelInfo("model-a"));
         server.verify(0, getRequestedFor(urlEqualTo("/v1/models")));
@@ -105,8 +107,9 @@ class OpenAiCompatibleClientAuthTest {
     void probe_modelsPathOverride_getsTheOverride() {
         server.stubFor(get(urlEqualTo("/v1/catalog")).willReturn(okJson(MODELS_REPLY)));
 
-        final Result<Boolean> result =
-                client(base().withModelsPath("/catalog"), Map.of()).probe().result();
+        final Result<Boolean> result = client(ProviderConfigCopies.withModelsPath(base(), "/catalog"), Map.of())
+                .probe()
+                .result();
 
         assertThat(result.data()).isTrue();
         server.verify(1, getRequestedFor(urlEqualTo("/v1/catalog")));
@@ -115,7 +118,8 @@ class OpenAiCompatibleClientAuthTest {
     // IF the key variable is unset, THEN listing models fails with missingCredential, not discoveryFailed.
     @Test
     void listModels_unsetKey_isMissingCredentialNotDiscoveryFailed() {
-        final ProviderConfig config = base().withAuth(ProviderAuth.BEARER).withCredentialRef(KEY_VARIABLE);
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(base(), ProviderAuth.BEARER), KEY_VARIABLE);
 
         final Result<List<ModelInfo>> result =
                 client(config, Map.of()).listModels().result();
@@ -127,7 +131,8 @@ class OpenAiCompatibleClientAuthTest {
     // IF the key variable is unset, THEN chat fails with missingCredential and no request is sent.
     @Test
     void chat_unsetKey_isMissingCredentialAndSendsNothing() {
-        final ProviderConfig config = base().withAuth(ProviderAuth.BEARER).withCredentialRef(KEY_VARIABLE);
+        final ProviderConfig config = ProviderConfigCopies.withCredentialRef(
+                ProviderConfigCopies.withAuth(base(), ProviderAuth.BEARER), KEY_VARIABLE);
 
         final Result<ChatResponse> result =
                 client(config, Map.of()).chat("model-a", request()).result();

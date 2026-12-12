@@ -60,7 +60,7 @@ class ModelCatalogServiceDraftTest {
     void listModels_ollamaDraftWithModelsPath_listsFromOverrideAndRegistersNothing() {
         server.stubFor(get(urlEqualTo("/catalog/tags"))
                 .willReturn(okJson("{\"models\":[{\"name\":\"model-a\",\"model\":\"model-a\",\"size\":1}]}")));
-        final ProviderConfig draft = ollamaDraft("draft-ollama").withModelsPath("/catalog/tags");
+        final ProviderConfig draft = ProviderConfigCopies.withModelsPath(ollamaDraft("draft-ollama"), "/catalog/tags");
 
         final Result<List<ModelInfo>> result = catalog(Map.of()).listModels(draft);
 
@@ -109,7 +109,7 @@ class ModelCatalogServiceDraftTest {
     // IF the rules refuse the draft, THEN the result is a validation error and no request is sent.
     @Test
     void listModels_invalidDraft_isValidationWithoutRequest() {
-        final ProviderConfig invalid = ollamaDraft("draft-ollama").withChatPath("/custom/chat");
+        final ProviderConfig invalid = ProviderConfigCopies.withChatPath(ollamaDraft("draft-ollama"), "/custom/chat");
 
         final Result<List<ModelInfo>> result = catalog(Map.of()).listModels(invalid);
 

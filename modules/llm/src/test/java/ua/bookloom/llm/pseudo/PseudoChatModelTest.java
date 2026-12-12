@@ -113,32 +113,27 @@ class PseudoChatModelTest {
                         + "\"speaking\":false,\"brand\":false}");
     }
 
-    // The offline model cannot tell a term from a word, so its term choice keeps and drops nothing: every candidate
-    // stays undecided and the recurring-term step goes on.
+    // A request with no response format is answered as plain text: the <Text> block in capitals, the instructions
+    // left out.
     @Test
-    void chat_termChoiceFormat_decidesNothing() {
-        final ChatResponse response = send("[Candidates]\n1. lantern — \"He lit the lantern.\"\n", "term-choice");
+    void answer_noResponseFormat_textInCapitals() {
+        final ChatRequest request = new ChatRequest(List.of(
+                new ChatMessage(ChatRole.USER, "Translate this.\n\n<Text>\nVelemir crossed the pass.\n</Text>\n")));
 
-        assertThat(response.content()).isEqualTo("{\"terms\":[]}");
+        final Result<ChatResponse> result = new PseudoChatModel(mapper()).chat(request);
+
+        assertThat(Objects.requireNonNull(result.data(), "chat response").content())
+                .isEqualTo("VELEMIR CROSSED THE PASS.");
     }
 
-    // The offline model summarises a chapter as it translates: the <Text> block in capitals, the instructions left out.
+    // The offline model cannot proofread, so it asks for no edit, in the proofread reply's own shape.
     @Test
-    void answer_chapterSummary_textInCapitals() {
-        final ChatResponse response =
-                send("Summarise the chapter.\n\n<Text>\nA clerk finds a ledger.\n</Text>\n", "chapter_summary");
-
-        assertThat(response.content()).isEqualTo("{\"summary\":\"A CLERK FINDS A LEDGER.\"}");
-    }
-
-    // The offline model cannot proofread, so every window it reads stays as it is, in the proofread reply's own shape.
-    @Test
-    void answer_proofreadKind_unchanged() {
+    void chat_proofreadFormat_answersAnEmptyEditList() {
         final ChatResponse response = send(
                 "<Items>\n<s id=\"ch1:0\">\nSource: He left.\nCurrent translation: Він пішов.\n</s>\n</Items>",
                 "proofread");
 
-        assertThat(response.content()).isEqualTo("{\"unchanged\":true}");
+        assertThat(response.content()).isEqualTo("{\"edits\":[]}");
     }
 
     // The cap is a provider-side control the pseudo model has no use for; the reply is the same with it set.

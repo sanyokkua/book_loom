@@ -26,6 +26,7 @@ import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.ExportRecord;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 
 /**
@@ -46,9 +47,10 @@ public final class SqliteProjectRepository implements ProjectRepository {
 
     private static final String SELECT = """
             SELECT p.id, p.content_hash, p.name, p.name_origin, p.created_at, p.last_opened_at, p.brief_json,
-                   b.source_path, b.format, b.title
+                   b.source_path, b.format, b.title, d.json AS prepare_json
             FROM projects p JOIN books b ON b.content_hash = p.content_hash
-            """;
+            LEFT JOIN project_docs d ON d.project_id = p.id AND d.kind = '%s'
+            """.formatted(DocKind.PREPARE.key());
     /** A stored book keeps its location: only {@link #relocateBook} moves it, so a stale project never moves it back. */
     private static final String INSERT_BOOK = """
             INSERT INTO books (content_hash, source_path, format, title, json)
@@ -94,8 +96,14 @@ public final class SqliteProjectRepository implements ProjectRepository {
         }
         insertBookIfAbsent(h, project);
         upsertProject(h, project);
+        storePrepare(h, codec, project.id(), project.prepare());
         final int orphans = h.execute(DELETE_ORPHAN_BOOKS);
-        log.debug("Project saved projectId={} orphanBooksRemoved={}", project.id(), orphans);
+        log.debug(
+                "Project saved projectId={} briefDone={} namesDone={} orphanBooksRemoved={}",
+                project.id(),
+                project.prepare().briefDone(),
+                project.prepare().namesDone(),
+                orphans);
         return Result.ok(project);
     }
 
@@ -186,35 +194,6 @@ public final class SqliteProjectRepository implements ProjectRepository {
     }
 
     @Override
-    public Result<Optional<Project>> findByPair(
-            final String contentHash, @Nullable final String sourceLanguage, @Nullable final String targetLanguage) {
-        Objects.requireNonNull(contentHash, CONTENT_HASH);
-        log.debug("Project findByPair hash={} source={} target={}", contentHash, sourceLanguage, targetLanguage);
-        return db.read(
-                "project findByPair",
-                h -> projects(h, "WHERE p.content_hash = :hash AND p.source_lang = :source AND p.target_lang = :target")
-                        .bind("hash", contentHash)
-                        .bind("source", language(sourceLanguage))
-                        .bind("target", language(targetLanguage))
-                        .map((rs, ctx) -> toProject(rs))
-                        .findFirst());
-    }
-
-    @Override
-    public Result<Optional<Project>> findByNameKey(final String contentHash, final String nameKey) {
-        Objects.requireNonNull(contentHash, CONTENT_HASH);
-        Objects.requireNonNull(nameKey, NAME_KEY);
-        log.debug("Project findByNameKey hash={} nameKey={}", contentHash, nameKey);
-        return db.read(
-                "project findByNameKey",
-                h -> projects(h, "WHERE p.content_hash = :hash AND p.name_key = :nameKey")
-                        .bind("hash", contentHash)
-                        .bind(NAME_KEY, nameKey)
-                        .map((rs, ctx) -> toProject(rs))
-                        .findFirst());
-    }
-
-    @Override
     public Result<List<Project>> relocateBook(final String contentHash, final Path newPath) {
         Objects.requireNonNull(contentHash, CONTENT_HASH);
         Objects.requireNonNull(newPath, "newPath");
@@ -257,6 +236,7 @@ public final class SqliteProjectRepository implements ProjectRepository {
     }
 
     private Project toProject(final ResultSet rs) throws SQLException {
+        final String prepareJson = rs.getString("prepare_json");
         return new Project(
                 rs.getString("id"),
                 Path.of(rs.getString("source_path")),
@@ -267,7 +247,19 @@ public final class SqliteProjectRepository implements ProjectRepository {
                 NameOrigin.valueOf(rs.getString("name_origin")),
                 rs.getString("title"),
                 Instant.parse(rs.getString("created_at")),
-                Instant.parse(rs.getString("last_opened_at")));
+                Instant.parse(rs.getString("last_opened_at")),
+                prepareJson == null ? PrepareState.none() : codec.read(prepareJson, PrepareState.class));
+    }
+
+    /** Reads which Prepare steps a project has finished; the checkpoint shares it. */
+    static PrepareState prepareOf(final Handle h, final JsonCodec codec, final String projectId) {
+        return ProjectDocs.read(h, codec, projectId, DocKind.PREPARE, PrepareState.class)
+                .orElseGet(PrepareState::none);
+    }
+
+    /** Writes which Prepare steps a project has finished; the checkpoint shares it. */
+    static void storePrepare(final Handle h, final JsonCodec codec, final String projectId, final PrepareState state) {
+        ProjectDocs.write(h, codec, projectId, DocKind.PREPARE, state);
     }
 
     private static String language(@Nullable final String tag) {

@@ -13,6 +13,7 @@ import ua.bookloom.api.document.DocumentPort;
 import ua.bookloom.api.document.Segment;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.document.DocumentModule;
+import ua.bookloom.pipeline.memory.ProtectedMask;
 
 /**
  * The context size reaches an Ollama server as num_ctx and never reaches an OpenAI-compatible one; the output cap
@@ -64,7 +65,13 @@ class ContextWindowWireMockTest {
             provider.stubAlways(provider.target("Він відчинив ⟦g0⟧старі⟦g1⟧ двері.", Duration.ZERO));
             final SegmentTranslator translator = DraftStepFixtures.segmentTranslator(
                     documents, provider.model(Duration.ofSeconds(5), duration -> {}), BookFormat.MARKDOWN, "uk", "en");
-            translator.translate(segment);
+            translator.translateSplit(
+                    segment,
+                    null,
+                    ProtectedMask.none(segment.masked()),
+                    DraftStepFixtures.NEVER_SPLITS,
+                    Integer.MAX_VALUE,
+                    false);
             return provider.chatBodies().getFirst();
         }
     }

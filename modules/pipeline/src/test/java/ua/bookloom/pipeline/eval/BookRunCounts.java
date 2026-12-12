@@ -37,12 +37,26 @@ final class BookRunCounts {
     // Targets written in letters other than Latin, where every word of Latin letters is one the model left behind.
     private static final Set<String> NON_LATIN_TARGETS =
             Set.of("uk", "ru", "be", "bg", "sr", "mk", "el", "ka", "hy", "he", "ar", "fa");
+    private static final Pattern LETTER = Pattern.compile("\\p{L}");
     private static final Pattern TOKEN = Pattern.compile("⟦[^⟧]*⟧");
     private static final Pattern LATIN_WORD = Pattern.compile("\\p{IsLatin}+(?:['’-]\\p{IsLatin}+)*");
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{M}]+(?:['’ʼ-][\\p{L}\\p{M}]+)*");
 
-    /** Reads one export back and counts what is left in it. */
-    static Written written(
+    /**
+     * What one export read back came to.
+     *
+     * @param written the counts of the exported file
+     * @param sourceLanguageIds the ids of the segments written in the source's own text
+     */
+    record Counted(Written written, List<String> sourceLanguageIds) {}
+
+    /**
+     * Reads one export back and counts what is left in it. The source-language segments are those whose exported text
+     * equals the source's and holds a letter.
+     */
+    // shortcut: equality proxy, it also counts sources kept by choice; task 2.6 replaces it with the export's own
+    // decision.
+    static Counted written(
             final DocumentPort documents,
             final Path source,
             final Path exported,
@@ -67,8 +81,22 @@ final class BookRunCounts {
                 narrator);
         final RecallBookRun run = RecallDetectors.run(book, documents);
         final Written counts = tally(run, exported, report, targetLanguage);
-        log.info("Counted {}: {}", exported.getFileName(), counts);
-        return counts;
+        final List<String> ids = sourceLanguageIds(run);
+        log.info("Counted {}: {} sourceLanguage={}", exported.getFileName(), counts, ids.size());
+        log.debug(
+                "Export report: pending={} sourceKept={} equal-to-source={}",
+                report.pending(),
+                report.sourceKept(),
+                ids.size());
+        return new Counted(counts, ids);
+    }
+
+    private static List<String> sourceLanguageIds(final RecallBookRun run) {
+        return run.segments().stream()
+                .filter(segment -> segment.target().equals(segment.source()))
+                .filter(segment -> LETTER.matcher(segment.source()).find())
+                .map(RecallSegment::id)
+                .toList();
     }
 
     private static Written tally(

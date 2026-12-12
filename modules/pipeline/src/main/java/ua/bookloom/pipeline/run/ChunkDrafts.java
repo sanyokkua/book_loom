@@ -36,10 +36,6 @@ final class ChunkDrafts {
         undecided.remove(segmentId);
     }
 
-    List<DraftOutcome> all() {
-        return List.copyOf(drafts);
-    }
-
     boolean isUndecided(final String segmentId) {
         return undecided.containsKey(segmentId);
     }

@@ -21,11 +21,22 @@ import ua.bookloom.pipeline.qa.QaResult;
 final class SegmentHealer {
 
     private final OneRepair oneRepair;
+    private final boolean lastDraft;
 
-    SegmentHealer(final LoopSettings settings, final GateFunction gate, final ModelCalls calls) {
+    /**
+     * @param lastDraft whether the drafts are last drafts, whose refused text is kept as the machine target by the
+     *     wider rule of {@link MachineTarget#ofLastDraft}
+     */
+    SegmentHealer(
+            final LoopSettings settings, final GateFunction gate, final ModelCalls calls, final boolean lastDraft) {
         Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(calls, "calls");
         this.oneRepair = new OneRepair(new ReplyEvaluator(gate, settings), settings, calls);
+        this.lastDraft = lastDraft;
+    }
+
+    private MachineTarget standingOf(final DraftOutcome.Drafted outcome, final QaResult qa) {
+        return lastDraft ? MachineTarget.ofLastDraft(outcome, qa) : MachineTarget.of(outcome, qa);
     }
 
     /**
@@ -41,7 +52,7 @@ final class SegmentHealer {
         final String segmentId = outcome.segment().id();
         SegmentHealerLogging.logEvaluation(segmentId, 0, initialQa);
         final Resolution standing =
-                new Resolution(MachineTarget.of(outcome, initialQa), initialQa, 0, null, outcome.maskedReply());
+                new Resolution(standingOf(outcome, initialQa), initialQa, 0, null, outcome.maskedReply());
         return oneRepair.repair(outcome, standing).map(done -> decided(outcome, done));
     }
 
@@ -58,7 +69,7 @@ final class SegmentHealer {
         log.debug("Giving up on segment={} code={}", outcome.segment().id(), reason.code());
         return keepRejected(
                 SegmentOutcomes.flagged(
-                        outcome.segment().id(), MachineTarget.of(outcome, initialQa), initialQa, false, reason),
+                        outcome.segment().id(), standingOf(outcome, initialQa), initialQa, false, reason),
                 outcome,
                 null);
     }

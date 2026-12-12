@@ -26,9 +26,6 @@ public enum CallKind {
     /** A glossary suggestion call: the model proposes a target rendering and a gender for held terms. */
     SUGGEST_TARGETS,
 
-    /** The summary of one finished chapter, written in the target language for later windows (design D10). */
-    CHAPTER_SUMMARY,
-
     /** A proofread call re-reading an already-decided segment. */
     PROOFREAD,
 
@@ -46,9 +43,6 @@ public enum CallKind {
 
     /** A names call: the model reads one glossary term in windows from across the book (15i.N4). */
     TERM_READING,
-
-    /** A recurring-term call: the model chooses which candidate words a translator must render the same way. */
-    TERM_CHOICE,
 
     /** A names call: the model gives the most probable gender and kind of bare names, with no book text (design D5). */
     NAME_KNOWLEDGE

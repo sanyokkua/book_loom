@@ -18,7 +18,6 @@ import ua.bookloom.api.ErrorCode;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.pipeline.BookPlan;
 import ua.bookloom.api.pipeline.BookRelocation;
-import ua.bookloom.api.pipeline.ChapterTally;
 import ua.bookloom.api.pipeline.ImportedBook;
 import ua.bookloom.api.pipeline.ProjectChange;
 import ua.bookloom.api.pipeline.ProjectOpening;
@@ -271,7 +270,7 @@ public final class ScriptedProjectService implements ProjectService {
         return scripted != null
                 ? scripted
                 : Result.ok(new ProjectChange.Saved(
-                        projectOf(projectId, imports.getLast()).withBrief(brief), 0));
+                        projectOf(projectId, imports.getLast()).withBrief(brief)));
     }
 
     @Override
@@ -282,16 +281,6 @@ public final class ScriptedProjectService implements ProjectService {
     @Override
     public Result<BookPlan> plan(final String projectId) {
         return plans.plan(projectId);
-    }
-
-    @Override
-    public Result<ChapterTally> chapterTally(final String projectId) {
-        return plans.tally(projectId);
-    }
-
-    /** From now on answers every chapter tally with {@code tally}; until then no chapter is finished. */
-    public void onChapterTally(final ChapterTally tally) {
-        plans.tally(tally);
     }
 
     @Override

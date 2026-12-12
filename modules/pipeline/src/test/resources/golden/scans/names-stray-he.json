@@ -17,8 +17,6 @@
     "firstSentence" : "At the gate Perpetua stopped and looked back at the house.",
     "aliases" : [ ]
   } ],
-  "keyTerms" : [ ],
-  "frequentWords" : [ ],
   "windows" : {
     "Perpetua" : {
       "count" : 17,
@@ -75,13 +73,6 @@
       "examples" : [ "Anselm came down the back stairs in his socks.", "Anselm tied his boots by the stove." ]
     }
   },
-  "unknownGenderMentions" : [ {
-    "term" : "Perpetua",
-    "mentions" : 17
-  }, {
-    "term" : "Anselm",
-    "mentions" : 8
-  } ],
   "pronouns" : {
     "Perpetua" : {
       "female" : [ "she", "she", "she", "she", "she", "she", "she" ],

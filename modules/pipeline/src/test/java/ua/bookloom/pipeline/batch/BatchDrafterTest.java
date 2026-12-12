@@ -70,7 +70,9 @@ class BatchDrafterTest {
 
     private static BatchReply drafted(final BatchDrafter drafter, final List<BatchItem> items) {
         return Objects.requireNonNull(
-                drafter.draft(CONTEXT, items, List.of("a", "b")).data(), "reply");
+                drafter.draft(CONTEXT, items, List.of("a", "b"), BatchDrafterFixtures.sourcesOf(items), null)
+                        .data(),
+                "reply");
     }
 
     static Result<ChatResponse> reply(final String content) {
@@ -81,7 +83,8 @@ class BatchDrafterTest {
     void draft_cleanReply_announcesOneDraftCallAboutEverySegmentAndAcceptsBoth() {
         final BatchDrafter drafter = drafter(reply(CLEAN), 8);
 
-        final Result<BatchReply> result = drafter.draft(CONTEXT, ITEMS, List.of("Book.md:0", "Book.md:1"));
+        final Result<BatchReply> result = drafter.draft(
+                CONTEXT, ITEMS, List.of("Book.md:0", "Book.md:1"), BatchDrafterFixtures.sourcesOf(ITEMS), null);
 
         assertThat(kinds).containsExactly(CallKind.DRAFT);
         assertThat(segments).containsExactly(List.of("Book.md:0", "Book.md:1"));
@@ -243,7 +246,8 @@ class BatchDrafterTest {
         final AppError error = AppError.of(ErrorCode.unreachable, "Provider unreachable", "No answer.");
         final BatchDrafter drafter = drafter(Result.err(error), 8);
 
-        final Result<BatchReply> result = drafter.draft(CONTEXT, ITEMS, List.of("a", "b"));
+        final Result<BatchReply> result =
+                drafter.draft(CONTEXT, ITEMS, List.of("a", "b"), BatchDrafterFixtures.sourcesOf(ITEMS), null);
 
         assertThat(result.isErr()).isTrue();
         assertThat(Objects.requireNonNull(result.error()).code()).isEqualTo(ErrorCode.unreachable);

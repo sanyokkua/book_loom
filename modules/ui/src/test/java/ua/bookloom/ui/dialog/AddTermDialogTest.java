@@ -179,4 +179,16 @@ class AddTermDialogTest extends ShellTestBase {
         assertThat(isShowing()).isFalse();
         assertThat(glossary.added()).isEmpty();
     }
+
+    // IF the two rows were sized each by its own fields, THEN Type would not stand under Source, nor Gender under
+    // Target, and the form would read as two unrelated lines.
+    @Test
+    void form_twoRows_columnsStartAtTheSameX() {
+        openDialogOver(List.of());
+
+        assertThat(sceneBounds("add-term-type").getMinX())
+                .isEqualTo(sceneBounds("add-term-source").getMinX());
+        assertThat(sceneBounds("add-term-gender").getMinX())
+                .isEqualTo(sceneBounds("add-term-target").getMinX());
+    }
 }

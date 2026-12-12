@@ -89,20 +89,6 @@ public final class SqliteSegmentRepository implements SegmentRepository {
     }
 
     @Override
-    public Result<Optional<SegmentRecord>> firstPending(
-            final String projectId, final Set<SegmentKind> keptAuxiliaryKinds) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        Objects.requireNonNull(keptAuxiliaryKinds, KEPT_AUXILIARY_KINDS);
-        return db.read("segment firstPending", h -> {
-            final Optional<SegmentRecord> first = byStatus(h, projectId, SegmentStatus.PENDING).stream()
-                    .filter(record -> !record.isKeptAsSource(keptAuxiliaryKinds))
-                    .findFirst();
-            log.debug("Segment firstPending projectId={} found={}", projectId, first.isPresent());
-            return first;
-        });
-    }
-
-    @Override
     public Result<SegmentCounts> countsByStatus(final String projectId, final Set<SegmentKind> keptAuxiliaryKinds) {
         Objects.requireNonNull(projectId, PROJECT_ID);
         Objects.requireNonNull(keptAuxiliaryKinds, KEPT_AUXILIARY_KINDS);
@@ -138,14 +124,6 @@ public final class SqliteSegmentRepository implements SegmentRepository {
             log.debug("Segment flagged projectId={} count={}", projectId, flagged.size());
             return flagged;
         });
-    }
-
-    @Override
-    public Result<List<SegmentRecord>> byUnit(final String projectId, final String unitId) {
-        Objects.requireNonNull(projectId, PROJECT_ID);
-        Objects.requireNonNull(unitId, "unitId");
-        log.debug("Segment byUnit projectId={} unitId={}", projectId, unitId);
-        return db.read("segment byUnit", h -> query(h, projectId, "AND unit_id = :unit", "unit", unitId));
     }
 
     @Override

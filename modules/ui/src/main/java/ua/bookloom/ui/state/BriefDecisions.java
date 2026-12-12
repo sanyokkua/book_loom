@@ -19,30 +19,27 @@ import ua.bookloom.api.pipeline.SampleAnswer;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.NarratorPerson;
 import ua.bookloom.api.project.Register;
-import ua.bookloom.api.project.StoryShape;
 
 /**
  * The rows of "What it decides", worked out for display only: while the samples are read, a tally of what they
  * answered, and once the answer has arrived, the pipeline's own decision with its evidence. The tally never decides
  * anything the pipeline decides; it counts only an answer that quotes the book, as the pipeline does.
  *
- * <p>The five rows are the dialog's: genre, register, who tells the story, who reads it with the voice, and the story
- * shape. The story shape is decided by the last step alone, from one quote in each of two windows, so while the samples
- * are read it has no value, and once answered its lines are those two quotes.
+ * <p>The four rows are the dialog's: genre, register, who tells the story, and who reads it with the voice.
  */
 @Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class BriefDecisions {
 
-    private static final List<BriefField> ROWS = List.of(
-            BriefField.GENRE, BriefField.REGISTER, BriefField.NARRATOR, BriefField.AUDIENCE, BriefField.STORY_SHAPE);
+    private static final List<BriefField> ROWS =
+            List.of(BriefField.GENRE, BriefField.REGISTER, BriefField.NARRATOR, BriefField.AUDIENCE);
 
     /**
      * The tally of the samples read so far.
      *
      * @param reads what each sample answered, in reading order
-     * @return the five rows; empty when no sample has been read
+     * @return the four rows; empty when no sample has been read
      */
     static List<DecisionRow> running(final List<BriefSampleRead> reads) {
         Objects.requireNonNull(reads, "reads");
@@ -58,7 +55,7 @@ final class BriefDecisions {
      *
      * @param answer what the pipeline decided, with its evidence
      * @param reads what each sample answered, for the per-sample lines
-     * @return the five rows, in the dialog's order
+     * @return the four rows, in the dialog's order
      */
     static List<DecisionRow> answered(final BriefSuggestion answer, final List<BriefSampleRead> reads) {
         Objects.requireNonNull(answer, "answer");
@@ -94,8 +91,7 @@ final class BriefDecisions {
         final int agreeing = proof.map(FieldEvidence::agreeing).orElse(0);
         final boolean uncertain = proof.map(found -> !found.isKept()).orElse(false);
         final boolean likely = proof.map(FieldEvidence::isLikely).orElse(false);
-        final List<SampleLine> lines =
-                group == BriefField.STORY_SHAPE ? shapeLines(answer, value, reads) : linesOf(fieldsOf(group), reads);
+        final List<SampleLine> lines = linesOf(fieldsOf(group), reads);
         log.trace(
                 "decided {}: '{}' {} of {}, uncertain {}, likely {}",
                 group,
@@ -107,43 +103,14 @@ final class BriefDecisions {
         return new DecisionRow(group, value, agreeing, samples, uncertain, likely, lines);
     }
 
-    // The story shape's quotes come from the last step, each placed where the window it names was read.
-    private static List<SampleLine> shapeLines(
-            final BriefSuggestion answer, final String value, final List<BriefSampleRead> reads) {
-        return answer.storyShapeQuotes().stream()
-                .map(quote ->
-                        new SampleLine(quote.sample(), locationOf(quote.sample(), reads), value, quote.quote(), true))
-                .toList();
-    }
-
-    private static String locationOf(final int sample, final List<BriefSampleRead> reads) {
-        return reads.stream()
-                .filter(read -> read.sample() == sample)
-                .map(BriefSampleRead::location)
-                .findFirst()
-                .orElse("");
-    }
-
     private static String valueOf(final BriefField group, final BriefSuggestion answer) {
         return switch (group) {
             case GENRE -> blankIfNull(answer.genre());
             case REGISTER -> registerWord(answer.register());
             case NARRATOR -> narratorWord(answer.narrator(), answer.narratorGender());
             case AUDIENCE -> readers(answer);
-            case STORY_SHAPE -> shapeWord(answer.storyShape());
             // Shown inside the narrator's and the readers' rows, never as rows of their own.
             case VOICE, NARRATOR_GENDER -> "";
-        };
-    }
-
-    // In English like the register's word; the dialog words it in the interface language.
-    private static String shapeWord(final @Nullable StoryShape shape) {
-        if (shape == null) {
-            return "";
-        }
-        return switch (shape) {
-            case ONE_STORY -> "One story";
-            case SEPARATE_STORIES -> "Separate stories";
         };
     }
 

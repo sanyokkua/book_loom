@@ -10,34 +10,17 @@ import ua.bookloom.api.llm.SourceSize;
 class OutputLimitTest {
 
     @Test
-    void forSource_shortSourceWithTwoTokens_expectsFifteenAndCapsAtTheShortSourceFloor() {
-        final OutputLimit limit = OutputLimit.forSource("He opened the ⟦g0⟧old⟦g1⟧ door.", "en", "uk");
+    void forBatch_shortSourceWithTwoTokens_capsAtTheShortSourceFloor() {
+        final OutputLimit limit = OutputLimit.forBatch(List.of("He opened the ⟦g0⟧old⟦g1⟧ door."), "en", "uk");
 
-        assertThat(limit)
-                .extracting(OutputLimit::expectedTokens, OutputLimit::capTokens)
-                .containsExactly(15, 128);
+        assertThat(limit.capTokens()).isEqualTo(128);
     }
 
     // A one-word source under a 64-token cap came back as an empty target; the floor leaves the reply room.
     @Test
-    void forSource_oneWord_capsAtTheShortSourceFloor() {
-        assertThat(OutputLimit.forSource("Well", "en", "uk"))
-                .extracting(OutputLimit::expectedTokens, OutputLimit::capTokens)
-                .containsExactly(3, 128);
-    }
-
-    @Test
-    void forSource_sixHundredCharactersWithFourTokens_capsAtSixHundredSix() {
-        final String masked = "⟦g0⟧⟦g1⟧" + "a".repeat(600) + "⟦g2⟧⟦g3⟧";
-
-        assertThat(OutputLimit.forSource(masked, "en", "uk"))
-                .extracting(OutputLimit::expectedTokens, OutputLimit::capTokens)
-                .containsExactly(377, 606);
-    }
-
-    @Test
-    void forSource_emptyDisplayText_answersNull() {
-        assertThat(OutputLimit.forSource("⟦g0⟧ ⟦g1⟧", "en", "uk")).isNull();
+    void forBatch_oneWord_capsAtTheShortSourceFloor() {
+        assertThat(OutputLimit.forBatch(List.of("Well"), "en", "uk").capTokens())
+                .isEqualTo(128);
     }
 
     // The source size sizes a thinking model's reasoning reserve: the source's own tokens and one item per source.
@@ -50,15 +33,9 @@ class OutputLimitTest {
     }
 
     @Test
-    void forSource_oneSource_statesItsTokensAndOneItem() {
-        assertThat(OutputLimit.forSource("a".repeat(400), "en", "uk"))
-                .extracting(OutputLimit::source)
+    void forBatch_oneSource_statesItsTokensAndOneItem() {
+        assertThat(OutputLimit.forBatch(List.of("a".repeat(400)), "en", "uk").source())
                 .isEqualTo(new SourceSize(113, 1));
-    }
-
-    @Test
-    void forChapterSummary_capsAtTwoHundred() {
-        assertThat(OutputLimit.forChapterSummary()).isEqualTo(new OutputLimit(120, 200));
     }
 
     @Test

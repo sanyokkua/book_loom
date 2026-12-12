@@ -45,19 +45,16 @@ public final class PlannedPrompts {
 
     /** The analysis prompts (design D8): planned on the ANALYSIS frame, their files holding the task alone. */
     public static final Set<PromptName> ANALYSIS = EnumSet.of(
-            PromptName.TERM_CHOICE,
             PromptName.NAME_KNOWLEDGE,
             PromptName.FILE_NAME,
             PromptName.BRIEF_SUGGESTION,
             PromptName.BOOK_KNOWLEDGE,
             PromptName.BRIEF_SYNTHESIS,
             PromptName.TERM_READING,
-            PromptName.LEXICON_READING,
             PromptName.TERM_SUMMARY,
             PromptName.PRESCAN,
             PromptName.REVIEW_TERMS,
-            PromptName.SUGGEST_TARGETS,
-            PromptName.CHAPTER_SUMMARY);
+            PromptName.SUGGEST_TARGETS);
 
     /** The task slots the call frame fills; a caller gives the others. */
     public static final Set<String> FRAME_SLOTS = Set.of(
@@ -70,7 +67,8 @@ public final class PlannedPrompts {
             "languageRules");
 
     private static final String SEGMENT = "body:0";
-    private static final ContextBuilder BUILDER = new ContextBuilder(new PromptTemplates());
+    private static final PromptTemplates TEMPLATES = new PromptTemplates();
+    private static final ContextBuilder BUILDER = new ContextBuilder(TEMPLATES);
     private static final OutputLimit LIMIT = new OutputLimit(100, 200);
 
     /**
@@ -86,7 +84,7 @@ public final class PlannedPrompts {
                 TestPlanners.planner(brief, IndexTestBooks.oneUnit(masked), ModelProfile.defaults());
         final CallKind kind = name.callKind();
         if (kind == CallKind.PROOFREAD) {
-            return proofreadPlan(planner, brief, masked);
+            return proofreadPlan(planner, masked);
         }
         final Focus focus = new Focus(
                 List.of(new FocusItem(SEGMENT, masked)),
@@ -107,12 +105,11 @@ public final class PlannedPrompts {
     }
 
     // A proofread window of the one item, its current text the item itself, marked by an echo.
-    private static PromptPlan proofreadPlan(
-            final TranslatePlanner planner, final BookBrief brief, final String masked) {
+    private static PromptPlan proofreadPlan(final TranslatePlanner planner, final String masked) {
         final Focus focus =
                 new Focus(List.of(new FocusItem(SEGMENT, masked, masked)), Map.of(SEGMENT, List.of("flagged: echo")));
         return Objects.requireNonNull(
-                        planner.planProofread(Window.of(focus), BookMap.of(List.of(), List.of(), brief))
+                        planner.planProofread(Window.of(focus), new BookMap(List.of()))
                                 .data(),
                         "plan")
                 .plan();
@@ -146,6 +143,10 @@ public final class PlannedPrompts {
         name.userSlots().required().forEach(slot -> values.put(slot, filler));
         name.userSlots().optional().forEach(slot -> values.put(slot, filler));
         values.keySet().removeAll(FRAME_SLOTS);
+        // The suggestion call's examples come from its caller, as SuggestTargets passes them, never from the frame.
+        if (name == PromptName.SUGGEST_TARGETS) {
+            values.put("examples", TEMPLATES.nameExamples(frame, NamePolicy.TRANSLITERATE));
+        }
         values.computeIfPresent(
                 "nameRule",
                 (slot, value) -> NameRules.bundled().rule(NamePolicy.TRANSLITERATE, frame.targetLanguage()));

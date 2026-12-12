@@ -47,6 +47,7 @@ public final class InMemoryPromptFrameRepository implements PromptFrameRepositor
         }
     }
 
+    // test seam: implements the port's probe that shows a fixed prompt part is stored once
     @Override
     public Result<List<PromptFrame>> all(final String projectId) {
         Objects.requireNonNull(projectId, PROJECT_ID);

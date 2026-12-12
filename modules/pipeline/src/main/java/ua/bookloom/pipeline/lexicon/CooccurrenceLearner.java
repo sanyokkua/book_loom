@@ -1,14 +1,10 @@
 package ua.bookloom.pipeline.lexicon;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -16,7 +12,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.pipeline.glossary.IdentityRule;
 import ua.bookloom.pipeline.glossary.IdentityRule.Kept;
 
@@ -45,20 +40,11 @@ import ua.bookloom.pipeline.glossary.IdentityRule.Kept;
 @Slf4j
 public final class CooccurrenceLearner {
 
-    /** A common word must be written in lower case in at least this share of the segments that name it. */
-    static final double MIN_LOWER_SHARE = 0.2;
-
     private static final int MIN_SUPPORT = 3;
     private static final double MIN_DICE = 0.6;
 
     /** An established rendering is kept while its association with the term stays at least this high... */
     static final double KEEP_DICE = 0.4;
-
-    /**
-     * A name's spelling must be written mostly where the name is: a title that goes before many surnames ({@code Міс})
-     * keeps company with each of them but is written in segments of their own too.
-     */
-    private static final double MIN_NAME_PRECISION = 0.75;
 
     /** ...and at least this share of the best unrelated rival's, so a word that overtook it replaces it. */
     private static final double KEEP_SHARE = 0.75;
@@ -75,40 +61,25 @@ public final class CooccurrenceLearner {
      */
     public record Learned(String rendering, int support, int occurrences, double dice) {}
 
-    /** A stem's support under a term and its score. */
-    private record Scored(String stem, int support, double dice) {}
-
     private final Vocabulary words = new Vocabulary();
     private final Vocabulary names = new Vocabulary();
     private final Map<String, TrackedTerm> tracked = new LinkedHashMap<>();
-    private final List<String> obliqueEndings;
     private final @Nullable String sourceTag;
     private final @Nullable String targetTag;
-
-    /** A learner with no language data: every surface form of a stem is as good a dictionary form as another. */
-    public CooccurrenceLearner() {
-        this(List.of());
-    }
+    private final LearnedCandidates ranking;
 
     /**
-     * A learner that prefers, among the forms of a stem, one that does not end like an oblique case form.
+     * A learner that prefers, among the forms of a stem, one that does not end like an oblique case form, and refuses
+     * the term's own spelling across scripts as its rendering (15i.N6's identity rule).
      *
      * @param obliqueEndings the non-null endings of the target language's oblique forms; empty for no preference
-     */
-    public CooccurrenceLearner(final List<String> obliqueEndings) {
-        this(obliqueEndings, null, null);
-    }
-
-    /**
-     * A learner that also refuses the term's own spelling across scripts as its rendering (15i.N6's identity rule).
-     *
-     * @param obliqueEndings as above
      * @param sourceTag the source language tag; {@code null} when not known, which allows the copy
      * @param targetTag the target language tag; {@code null} when not known, which allows the copy
      */
     public CooccurrenceLearner(
             final List<String> obliqueEndings, @Nullable final String sourceTag, @Nullable final String targetTag) {
-        this.obliqueEndings = List.copyOf(Objects.requireNonNull(obliqueEndings, "obliqueEndings"));
+        this.ranking = new LearnedCandidates(
+                words, names, List.copyOf(Objects.requireNonNull(obliqueEndings, "obliqueEndings")));
         this.sourceTag = sourceTag;
         this.targetTag = targetTag;
     }
@@ -127,40 +98,6 @@ public final class CooccurrenceLearner {
     }
 
     /**
-     * Starts counting a term; segments observed earlier are not counted for it, so a term tracked late learns from
-     * then on. Tracking a term twice changes nothing.
-     *
-     * @param term the non-blank source term
-     */
-    public void track(final String term) {
-        track(term, false);
-    }
-
-    /**
-     * Starts counting a term, optionally holding it to be a common word.
-     *
-     * @param term the non-blank source term
-     * @param commonWord {@code true} for a term that is no title: if the book writes it in lower case in under a fifth
-     *     of the segments that name it, it is a part of a title or a name ({@code The Times}) and learns nothing
-     */
-    public void track(final String term, final boolean commonWord) {
-        track(term, commonWord, List.of());
-    }
-
-    /**
-     * Starts counting a term with its other forms, so a segment that names any form of the word counts for it.
-     *
-     * @param term the non-blank source term
-     * @param commonWord as {@link #track(String, boolean)}
-     * @param forms the term's other forms ({@link FormGroups}); never null, empty for a word met in one form
-     */
-    public void track(final String term, final boolean commonWord, final Collection<String> forms) {
-        Objects.requireNonNull(term, "term");
-        Objects.requireNonNull(forms, "forms");
-        trackAs(term, new TrackedTerm(term, forms, commonWord, false, false));
-    }
-
-    /**
      * Starts counting a title ({@code Mr}, {@code Ms}), whose rendering a model writes with a capital in mid-sentence
      * ({@code Міс}) as often as without, so the capitalised words are candidates for it as they are for a name.
      *
@@ -168,7 +105,7 @@ public final class CooccurrenceLearner {
      */
     public void trackTitle(final String title) {
         Objects.requireNonNull(title, "title");
-        trackAs(title, new TrackedTerm(title, List.of(), false, false, true));
+        trackAs(title, new TrackedTerm(title, false));
     }
 
     /**
@@ -179,11 +116,11 @@ public final class CooccurrenceLearner {
      */
     public void trackName(final String name) {
         Objects.requireNonNull(name, "name");
-        trackAs(name, new TrackedTerm(name, List.of(), false, true, false));
+        trackAs(name, new TrackedTerm(name, true));
     }
 
     private void trackAs(final String term, final TrackedTerm counts) {
-        if (tracked.putIfAbsent(LexiconEntry.keyOf(term), counts) == null) {
+        if (tracked.putIfAbsent(TermMatch.keyOf(term), counts) == null) {
             log.debug("Learner tracks a term; {} terms tracked", tracked.size());
             log.trace("Learner tracks term {}", term);
         }
@@ -205,9 +142,6 @@ public final class CooccurrenceLearner {
         tracked.values().forEach(counts -> {
             if (namesTerm(counts, source)) {
                 counts.occurrences++;
-                if (counts.lowerCaseForm.matcher(source).find()) {
-                    counts.lowerCaseSegments++;
-                }
                 candidates(counts, stems, nameStems).forEach(stem -> counts.withStem.merge(stem, 1, Integer::sum));
             }
         });
@@ -219,9 +153,6 @@ public final class CooccurrenceLearner {
         if (counts.name) {
             return nameStems;
         }
-        if (!counts.capitals) {
-            return stems;
-        }
         final Set<String> both = new LinkedHashSet<>(stems);
         both.addAll(nameStems);
         return both;
@@ -231,9 +162,9 @@ public final class CooccurrenceLearner {
     // another tracked term owns (Mrs) is that term's, so the
     // two titles never count the same segment.
     private boolean namesTerm(final TrackedTerm counts, final String source) {
-        final Set<String> own = counts.forms.stream().map(LexiconEntry::keyOf).collect(Collectors.toSet());
+        final Set<String> own = counts.forms.stream().map(TermMatch::keyOf).collect(Collectors.toSet());
         return TermMatch.matches(counts.forms, source).stream()
-                .map(LexiconEntry::keyOf)
+                .map(TermMatch::keyOf)
                 .anyMatch(match -> own.contains(match) || !tracked.containsKey(match));
     }
 
@@ -247,18 +178,11 @@ public final class CooccurrenceLearner {
     public Optional<Learned> established(final String term, final Collection<String> excludedWords) {
         Objects.requireNonNull(term, "term");
         Objects.requireNonNull(excludedWords, "excludedWords");
-        final TrackedTerm counts = tracked.get(LexiconEntry.keyOf(term));
+        final TrackedTerm counts = tracked.get(TermMatch.keyOf(term));
         if (counts == null || counts.occurrences < MIN_SUPPORT) {
             return Optional.empty();
         }
-        if (counts.commonWord && counts.lowerCaseSegments < MIN_LOWER_SHARE * counts.occurrences) {
-            log.debug(
-                    "Learner skips a title-case term: lower-case in {} of {} segments",
-                    counts.lowerCaseSegments,
-                    counts.occurrences);
-            return Optional.empty();
-        }
-        final List<Scored> ranked = rank(counts, excludedStems(excludedWords));
+        final List<LearnedCandidates.Scored> ranked = ranking.rank(counts, excludedStems(excludedWords), MIN_SUPPORT);
         final Optional<Learned> found = gate(counts, ranked).filter(learned -> isNoCopy(term, learned));
         log.debug(
                 "Learner term check: occurrences={} candidates={} established={}",
@@ -266,6 +190,21 @@ public final class CooccurrenceLearner {
                 ranked.size(),
                 found.isPresent());
         return found;
+    }
+
+    /**
+     * Every rendering the decided pairs propose for a term, with its support, best association first; the consistency
+     * pass counts their paragraphs, and {@link #established} gates the first of them.
+     *
+     * @param term the source term; need not be tracked
+     * @return never null; empty when the term is not tracked
+     */
+    public List<Learned> candidates(final String term) {
+        Objects.requireNonNull(term, "term");
+        final TrackedTerm counts = tracked.get(TermMatch.keyOf(term));
+        final List<Learned> all = counts == null ? List.of() : ranking.all(counts);
+        log.debug("Learner candidates tracked={} count={}", counts != null, all.size());
+        return all;
     }
 
     /**
@@ -282,22 +221,22 @@ public final class CooccurrenceLearner {
         Objects.requireNonNull(term, "term");
         Objects.requireNonNull(rendering, "rendering");
         Objects.requireNonNull(excludedWords, "excludedWords");
-        final TrackedTerm counts = tracked.get(LexiconEntry.keyOf(term));
+        final TrackedTerm counts = tracked.get(TermMatch.keyOf(term));
         final String stem = stemOf(rendering);
         if (counts == null || excludedStems(excludedWords).contains(stem)) {
             return Optional.empty();
         }
         final int support = counts.withStem.getOrDefault(stem, 0);
-        final double dice = dice(counts, stem, support);
-        final double rival = rank(counts, excludedStems(excludedWords)).stream()
+        final double dice = ranking.dice(counts, stem, support);
+        final double rival = ranking.rank(counts, excludedStems(excludedWords), MIN_SUPPORT).stream()
                 .filter(other -> !related(stem, other.stem()))
-                .mapToDouble(Scored::dice)
+                .mapToDouble(LearnedCandidates.Scored::dice)
                 .max()
                 .orElse(0);
         final boolean kept = support >= MIN_SUPPORT && dice >= KEEP_DICE && dice >= KEEP_SHARE * rival;
         log.debug("Learner retention check: support={} dice={} bestRival={} kept={}", support, dice, rival, kept);
         return kept
-                ? baseForm(counts, stem).map(base -> new Learned(base, support, counts.occurrences, dice))
+                ? ranking.baseForm(counts, stem).map(base -> new Learned(base, support, counts.occurrences, dice))
                 : Optional.empty();
     }
 
@@ -314,80 +253,27 @@ public final class CooccurrenceLearner {
         return excluded;
     }
 
-    private boolean isPrecise(final TrackedTerm counts, final String stem, final int support) {
-        return !counts.name || support >= MIN_NAME_PRECISION * carrying(stem, true, support);
-    }
-
-    // A name's competitors are the segments that carry the stem in any case: a sentence-start word is counted with the
-    // words, a name away from a sentence start with the names, so a common word at a sentence start (Він) stays common.
-    private double dice(final TrackedTerm counts, final String stem, final int support) {
-        return 2.0 * support / (counts.occurrences + carrying(stem, counts.capitals, support));
-    }
-
-    private int carrying(final String stem, final boolean capitals, final int support) {
-        final int found = words.segmentsWith(stem) + (capitals ? names.segmentsWith(stem) : 0);
-        return Math.max(support, found);
-    }
-
-    private List<Scored> rank(final TrackedTerm counts, final Set<String> excluded) {
-        final List<Scored> ranked = new ArrayList<>();
-        counts.withStem.forEach((stem, support) -> {
-            if (support >= MIN_SUPPORT && !excluded.contains(stem) && isPrecise(counts, stem, support)) {
-                ranked.add(new Scored(stem, support, dice(counts, stem, support)));
-            }
-        });
-        ranked.sort(Comparator.comparingDouble(Scored::dice)
-                .reversed()
-                .thenComparing(Comparator.comparingInt(Scored::support).reversed())
-                .thenComparing(Scored::stem));
-        return ranked;
-    }
-
     // The rivals are the other stems that are not the winner's own inflection (one a prefix of the other).
-    private Optional<Learned> gate(final TrackedTerm counts, final List<Scored> ranked) {
+    private Optional<Learned> gate(final TrackedTerm counts, final List<LearnedCandidates.Scored> ranked) {
         if (ranked.isEmpty()) {
             return Optional.empty();
         }
-        final Scored winner = ranked.getFirst();
+        final LearnedCandidates.Scored winner = ranked.getFirst();
         final double rival = ranked.stream()
                 .skip(1)
                 .filter(other -> !related(winner.stem(), other.stem()))
-                .mapToDouble(Scored::dice)
+                .mapToDouble(LearnedCandidates.Scored::dice)
                 .max()
                 .orElse(0);
         if (winner.dice() < MIN_DICE || winner.dice() < RIVAL_MARGIN * rival) {
             log.debug("Learner gate not passed: dice={} bestRival={}", winner.dice(), rival);
             return Optional.empty();
         }
-        return baseForm(counts, winner.stem())
+        return ranking.baseForm(counts, winner.stem())
                 .map(base -> new Learned(base, winner.support(), counts.occurrences, winner.dice()));
     }
 
     private static boolean related(final String one, final String other) {
         return one.startsWith(other) || other.startsWith(one);
-    }
-
-    // With language data, a form that ends like an oblique case form (землі) loses to one that does not (земля).
-    // The base form is the surface form the other forms extend by one letter (господар for господаря,
-    // господарю); a form only longer forms extend by two letters or more is the cut-off of a longer word
-    // (облич of обличчя) and is no rendering. Among forms nothing extends, the shortest of the common
-    // ones is the nearest to the dictionary form (консоль, not консолей), then the most used.
-    private Optional<String> baseForm(final TrackedTerm counts, final String stem) {
-        final Map<String, Integer> forms = new HashMap<>(words.formsOf(stem));
-        if (counts.capitals) {
-            names.formsOf(stem).forEach((form, uses) -> forms.merge(form, uses, Integer::sum));
-        }
-        final Optional<String> base = BaseForms.of(forms, obliqueEndings);
-        if (base.isEmpty()) {
-            log.debug("Learner refuses a cut-off rendering among {} forms of one stem", forms.size());
-        }
-        return counts.name ? base.map(CooccurrenceLearner::capitalised) : base;
-    }
-
-    private static String capitalised(final String word) {
-        return word.isEmpty()
-                ? word
-                : word.substring(0, word.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT)
-                        + word.substring(word.offsetByCodePoints(0, 1));
     }
 }

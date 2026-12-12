@@ -9,6 +9,7 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -17,12 +18,9 @@ import ua.bookloom.ui.ModalHost;
 import ua.bookloom.ui.Navigator;
 import ua.bookloom.ui.ViewNames;
 import ua.bookloom.ui.control.Banner;
-import ua.bookloom.ui.control.LayoutClass;
 import ua.bookloom.ui.control.StepFooter;
 import ua.bookloom.ui.control.Tips;
-import ua.bookloom.ui.control.TwoColumns;
 import ua.bookloom.ui.control.Visibility;
-import ua.bookloom.ui.dialog.NarratorDialog;
 import ua.bookloom.ui.dialog.NoTargetDialog;
 import ua.bookloom.ui.i18n.MessageKey;
 import ua.bookloom.ui.i18n.Messages;
@@ -38,9 +36,9 @@ import ua.bookloom.ui.state.Tone;
 import ua.bookloom.ui.state.TranslatingViewModel;
 
 /**
- * The names and style screen's content for an open book: the line reported in place, the Glossary and the Recurring
- * terms card side by side or stacked, each a {@link TermTableCard}, the note that the step can be skipped, and the
- * footer that goes back to the brief or starts the run.
+ * The names and style screen's content for an open book: the line reported in place, the Glossary as one {@link
+ * TermTableCard} at the full width, the note that the step can be skipped, and the footer that goes back to the brief
+ * or starts the run.
  *
  * <p>The forward action follows the run-state row: Start translation asks {@link TranslatingViewModel#start()} while
  * the project is Ready or Cannot start yet, and Go to Translating only shows the run in every other state, so this
@@ -63,7 +61,6 @@ final class NamesStyleView {
     private final BookBriefViewModel brief;
     private final ModalHost modalHost;
     private final NoTargetDialog noTargetDialog;
-    private final NarratorDialog narratorDialog;
     private final HiddenWork hiddenWork;
     private final FileChooserPort csvFiles;
 
@@ -83,7 +80,6 @@ final class NamesStyleView {
         this.brief = Objects.requireNonNull(brief, "brief");
         this.modalHost = Objects.requireNonNull(dialogs, "dialogs").modalHost();
         this.noTargetDialog = dialogs.noTargetDialog();
-        this.narratorDialog = dialogs.narratorDialog();
         this.hiddenWork = Objects.requireNonNull(hiddenWork, "hiddenWork");
         this.csvFiles = Objects.requireNonNull(csvFiles, "csvFiles");
     }
@@ -92,20 +88,23 @@ final class NamesStyleView {
         Objects.requireNonNull(projectId, "projectId");
         log.debug("showing the glossary of project {}", projectId);
         glossary.show(projectId);
-        final BooleanBinding frozen = hiddenWork.freezes(ViewNames.NAMES_STYLE);
+        // The names step of a run's Prepare stage writes the glossary once at its end, as a hidden names pass does.
+        final BooleanBinding frozen = hiddenWork.freezes(ViewNames.NAMES_STYLE).or(runs.preparing());
         final NamesStyleCards parts = new NamesStyleCards(messages, glossary, csvFiles, modalHost, frozen);
-        final TwoColumns cards = new TwoColumns(parts.glossaryCard(), parts.recurringCard(), LayoutClass.Width.WIDE);
-        cards.equalHeightsProperty().set(true);
+        final TermTableCard<GlossaryEntry> card = parts.glossaryCard();
+        card.setMaxWidth(Double.MAX_VALUE);
+        VBox.setVgrow(card, Priority.ALWAYS);
         final VBox screen = new VBox(
                 SCREEN_SPACING,
                 purpose(),
-                runBanner(),
+                runBanner(frozen),
                 hiddenBanner(frozen),
                 noticeBanner(),
                 AutoNamesBar.build(messages, glossary, brief, frozen),
-                cards,
+                card,
                 footer());
         new ResultsOpener(glossary, modalHost, messages).attach(screen);
+        new RequestedRowSelector(glossary, card.table()).attach(screen);
         return screen;
     }
 
@@ -118,12 +117,13 @@ final class NamesStyleView {
         return purpose;
     }
 
-    // Both tables stay editable while a translation is at work: the run reads the glossary as it is when it gets there.
-    private Banner runBanner() {
+    // The table stays editable while a translation is at work: the run reads the glossary as it is when it gets there.
+    // While the screen is read-only its own banner says so instead.
+    private Banner runBanner(final BooleanBinding frozen) {
         return Visibility.bind(
-                new Banner(
-                        "names-style-run-banner", Tone.INFO, "ℹ", "", messages.get(MessageKey.NAMES_STYLE_RUN_BANNER)),
-                Bindings.createBooleanBinding(() -> runs.view().get().isAtWork(), runs.view()));
+                new Banner("names-style-run-banner", Tone.INFO, "", messages.get(MessageKey.NAMES_STYLE_RUN_BANNER)),
+                Bindings.createBooleanBinding(
+                        () -> runs.view().get().isAtWork() && !frozen.get(), runs.view(), frozen));
     }
 
     // Work in the background writes to this screen once, at its end, so it may not be edited meanwhile.
@@ -132,18 +132,27 @@ final class NamesStyleView {
                 new Banner(
                         "names-style-hidden-banner",
                         Tone.INFO,
-                        "ℹ",
                         messages.get(MessageKey.NAMES_STYLE_HIDDEN_BANNER),
                         messages.get(MessageKey.NAMES_STYLE_HIDDEN_NOTE)),
                 frozen);
         final Button show = banner.addTrailingAction(
-                "names-style-hidden-show", messages.get(MessageKey.WORK_HIDDEN_SHOW), hiddenWork::showProgress);
+                "names-style-hidden-show", messages.get(MessageKey.WORK_HIDDEN_SHOW), this::showProgress);
         Tips.install(messages, show, MessageKey.WORK_HIDDEN_SHOW_TIP);
         return banner;
     }
 
+    // A run's Prepare stage has no progress dialog of its own: its progress is on the Translating screen.
+    private void showProgress() {
+        if (hiddenWork.activity().get() == null) {
+            log.debug("show progress with no hidden work: opening Translating, where the run's Prepare stage is shown");
+            navigator.navigate(ViewNames.TRANSLATING);
+            return;
+        }
+        hiddenWork.showProgress();
+    }
+
     private Node noticeBanner() {
-        final Banner banner = new Banner("names-style-notice", Tone.ERR, "⚠", "", "");
+        final Banner banner = new Banner("names-style-notice", Tone.ERR, "", "");
         final ChangeListener<@Nullable GlossaryNotice> onNotice = (observed, was, now) -> showNotice(banner, now);
         banner.getProperties().put(LISTENER_KEY, onNotice);
         glossary.notice().addListener(new WeakChangeListener<>(onNotice));
@@ -157,7 +166,6 @@ final class NamesStyleView {
         if (notice != null) {
             final boolean failed = notice.level() == GlossaryNotice.Level.ERROR;
             banner.setRole(failed ? Tone.ERR : Tone.INFO);
-            banner.setGlyph(failed ? "⚠" : "ℹ");
             banner.setText(notice.text());
         }
     }
@@ -190,7 +198,8 @@ final class NamesStyleView {
     }
 
     // A start held by other work (the names pass) is off and says why; a disabled button shows no tooltip, so the
-    // reason is also a visible line beside it. A missing model is not a hold: Start then shows Cannot start yet.
+    // reason is also a visible line beside it. A start with no AI model is off too (design D23), its reason in the
+    // tooltip only: the banner above, the title bar's chip and the navigation footer already name the model.
     private void showForward(final StepFooter footer, final RunStateView row) {
         final Forward action = Forward.of(row.row());
         final Button forward = footer.forwardButton();
@@ -198,21 +207,22 @@ final class NamesStyleView {
                 .filter(offered -> RunStateView.START.equals(offered.id()))
                 .findFirst()
                 .orElse(null);
-        final @Nullable String heldBecause = action == Forward.START
-                        && start != null
-                        && !start.enabled()
-                        && translating.otherWork().get() != null
-                ? start.tip().in(messages)
-                : null;
-        final boolean held = heldBecause != null;
-        final String tip = heldBecause == null ? messages.get(action.tip()) : heldBecause;
+        final RunStateView.@Nullable RunAction heldStart =
+                action == Forward.START && start != null && !start.enabled() ? start : null;
+        final boolean held = heldStart != null;
+        final boolean heldByWork = held && translating.otherWork().get() != null;
+        final String tip = heldStart != null ? heldStart.tip().in(messages) : messages.get(action.tip());
         if (!tip.equals(Tips.explanationOf(forward).orElse("")) || forward.isDisable() != held) {
-            log.debug("names and style offers {} as its forward action, held {}", action, held);
+            log.debug(
+                    "names and style offers {} as its forward action, held {}, by other work {}",
+                    action,
+                    held,
+                    heldByWork);
             Tips.install(forward, tip);
         }
         forward.setText(messages.get(action.label()));
         forward.setDisable(held);
-        footer.explainDisabledForward(held ? tip : null);
+        footer.explainDisabledForward(heldByWork ? tip : null);
     }
 
     private void onForward() {
@@ -235,14 +245,10 @@ final class NamesStyleView {
                 .toList();
         log.debug("start pressed with {} entries that have no target", missing.size());
         if (missing.isEmpty()) {
-            begin();
+            startRun();
         } else {
-            noTargetDialog.ask(missing, this::begin);
+            noTargetDialog.ask(missing, this::startRun);
         }
-    }
-
-    private void begin() {
-        narratorDialog.startAfterAsking(this::startRun);
     }
 
     private void startRun() {

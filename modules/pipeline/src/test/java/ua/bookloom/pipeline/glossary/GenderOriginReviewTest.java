@@ -51,6 +51,8 @@ class GenderOriginReviewTest {
     private static final String NO_SUGGESTIONS = "{\"suggestions\":[]}";
     private static final CallFrame FRAME =
             new CallFrame("en", "uk", StyleSheet.from(BookBrief.defaults("en")), ForeignPassagePolicy.KEEP);
+    private static final CallFrame RU_FRAME =
+            new CallFrame("ru", "uk", StyleSheet.from(BookBrief.defaults("ru")), ForeignPassagePolicy.KEEP);
 
     private GlossaryRepository glossary;
     private TermReview review;
@@ -65,7 +67,7 @@ class GenderOriginReviewTest {
     }
 
     // The commit rule on its own: which held origin a verdict may replace. A "verified" verdict is one a cited window
-    // shows by a pronoun the code counted, or one the code decided itself from a strong pronoun case.
+    // shows by a pronoun the code counted, or one the code decided itself from a strong verb case.
     // IF an unverified verdict replaced a verified gender, THEN a small model's guess would undo what the book proved.
     @ParameterizedTest
     @CsvSource(
@@ -148,15 +150,6 @@ class GenderOriginReviewTest {
         assertThat(after.genderOrigin()).isNull();
     }
 
-    // IF the replacement dropped the tried flag, THEN the first-name list could propose a gender for the entry again.
-    @Test
-    void guessed_suggestedGenderReplacedByAVerifiedVerdict_keepsTheSeedTriedFlag() {
-        final GlossaryEntry now = holding(Origin.LIKELY, Gender.MALE);
-        final Verdict verdict = new Verdict(now, Kind.NAME, TermType.CHARACTER, Gender.FEMALE, "", true);
-
-        assertThat(ReviewCommit.guessed(now, verdict).genderSeedTried()).isTrue();
-    }
-
     // The review end to end: three characters held male by three different origins, one verified "she" window each.
     // IF the review treated every known non-suggested gender alike, THEN the book's proof could not correct the
     // verified one, or the person's choice would not be safe.
@@ -198,42 +191,42 @@ class GenderOriginReviewTest {
                 .containsExactly(tuple(Gender.MALE, Origin.BOOK));
     }
 
-    // A strong pronoun case is the code's own verified verdict (no model call for a character); it corrects a
-    // suggested or a verified gender and still never a person's.
+    // A strong verb case is the code's own verified verdict (no model call for a character); it corrects a suggested
+    // or a verified gender and still never a person's.
     @Test
-    void review_strongPronounCase_correctsSuggestedAndVerifiedButNeverAPersonsGender() {
-        glossary.add(holding(Origin.LIKELY, Gender.MALE, "p1:hale", "Hale"));
-        glossary.add(holding(Origin.BOOK, Gender.MALE, "p1:rook", "Rook"));
-        glossary.add(holding(Origin.USER, Gender.MALE, "p1:wren", "Wren"));
+    void review_strongVerbCase_correctsSuggestedAndVerifiedButNeverAPersonsGender() {
+        glossary.add(holding(Origin.LIKELY, Gender.MALE, "p1:hale", "Хейл"));
+        glossary.add(holding(Origin.BOOK, Gender.MALE, "p1:rook", "Рук"));
+        glossary.add(holding(Origin.USER, Gender.MALE, "p1:wren", "Рен"));
         final List<CallKind> kinds = new ArrayList<>();
         final ModelCalls calls = (kind, segmentId, request) -> {
             kinds.add(kind);
             return reply(NO_SUGGESTIONS);
         };
 
-        review.review(PROJECT, strongBook("Hale", "Rook", "Wren"), FRAME, POLICY, QualityDial.FAST, calls);
+        review.review(PROJECT, strongBook("Хейл", "Рук", "Рен"), RU_FRAME, POLICY, QualityDial.FAST, calls);
 
         assertThat(kinds).doesNotContain(CallKind.REVIEW_TERMS);
         assertThat(glossary.all(PROJECT).data())
                 .extracting(GlossaryEntry::term, GlossaryEntry::gender, GlossaryEntry::genderOrigin)
                 .containsExactly(
-                        tuple("Hale", Gender.FEMALE, Origin.BOOK),
-                        tuple("Rook", Gender.FEMALE, Origin.BOOK),
-                        tuple("Wren", Gender.MALE, Origin.USER));
+                        tuple("Хейл", Gender.FEMALE, Origin.BOOK),
+                        tuple("Рук", Gender.FEMALE, Origin.BOOK),
+                        tuple("Рен", Gender.MALE, Origin.USER));
     }
 
-    // An untyped entry a first-name seed or a pre-scan marked as a person (a SUGGESTED gender) is still decided by the
-    // code from a strong pronoun case; the seed's origin is what makes it person-like.
+    // An untyped entry the model's bare-name answer or a pre-scan marked as a person (a SUGGESTED gender) is still
+    // decided by the code from a strong verb case; the suggestion is what makes it person-like.
     @Test
-    void review_untypedEntryWithASuggestedGender_isDecidedByTheCodeFromStrongPronouns() {
-        glossary.add(holding(Origin.LIKELY, Gender.MALE, "p1:hale", "Hale").withType(TermType.OTHER, Origin.RULE));
+    void review_untypedEntryWithASuggestedGender_isDecidedByTheCodeFromStrongVerbs() {
+        glossary.add(holding(Origin.LIKELY, Gender.MALE, "p1:hale", "Хейл").withType(TermType.OTHER, Origin.RULE));
         final List<CallKind> kinds = new ArrayList<>();
         final ModelCalls calls = (kind, segmentId, request) -> {
             kinds.add(kind);
             return reply(NO_SUGGESTIONS);
         };
 
-        review.review(PROJECT, strongBook("Hale"), FRAME, POLICY, QualityDial.FAST, calls);
+        review.review(PROJECT, strongBook("Хейл"), RU_FRAME, POLICY, QualityDial.FAST, calls);
 
         assertThat(kinds).doesNotContain(CallKind.REVIEW_TERMS);
         assertThat(glossary.all(PROJECT).data())
@@ -274,11 +267,11 @@ class GenderOriginReviewTest {
                 + "\"windows\":[1]}";
     }
 
-    // Five "she"s after each name: a strong pronoun case, three names in separate paragraphs.
+    // Five feminine past-tense verbs after each name: a strong verb case, three names in separate paragraphs.
     private static BookSlice strongBook(final String... names) {
         return GlossaryTestSegments.of(Stream.of(names)
-                .flatMap(name ->
-                        IntStream.range(0, 5).mapToObj(index -> "Day " + index + ". " + name + " smiled. She left."))
+                .flatMap(
+                        name -> IntStream.range(0, 5).mapToObj(index -> "День " + index + ". " + name + " улыбнулась."))
                 .toList());
     }
 

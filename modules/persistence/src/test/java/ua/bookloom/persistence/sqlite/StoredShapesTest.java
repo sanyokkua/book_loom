@@ -8,6 +8,15 @@ import org.junit.jupiter.api.Test;
 
 class StoredShapesTest {
 
+    /** The fingerprint at the 3.7 merge, the last build that stored {@code LexiconDocument}. */
+    static final String HELD_THE_LEXICON = "446b2d437d0c6c4b3542aacfe8ab493061e72ec9d1f9ad47b9484ce063d5f46a";
+
+    /** The fingerprint at task 4.7 (commit 9d4f966), the last build that stored a summary of each finished chapter. */
+    static final String HELD_THE_SUMMARY_STORE = "e2d2aedc1e7edec219ca64e7d737876dbf39a08dbf679809122f062caca26803";
+
+    /** The fingerprint at commit f3aa654 (task 8.6), the last build whose brief stored an apostrophe, quotes, an address and conventions. */
+    static final String HELD_THE_BRIEF_CHOICES = "fd75bc96b7929c105f6fd4da91f0a1650c6fef3e3e7c5a3cb773ebb6bfa21657";
+
     private enum Colour {
         RED,
         BLUE
@@ -80,7 +89,7 @@ class StoredShapesTest {
         assertThat(withoutNewFields).isNotEqualTo(described);
     }
 
-    // Proves the stored glossary and lexicon shapes carry the lemma fields, so a database from before them is reset.
+    // Proves the stored glossary shape carries the lemma fields, so a database from before them is reset.
     @Test
     void fingerprint_afterLemmaEntries_differsFromTheStoredOne() {
         final String described = StoredShapes.describe(StoredShapes.ROOTS);
@@ -120,8 +129,24 @@ class StoredShapesTest {
         assertThat(StoredShapes.describe(StoredShapes.ROOTS))
                 .contains("proofread:{awaitingGender:java.util.List<{character:java.lang.String,segments:int,"
                         + "suggested:boolean}>,reRead:int,suggestedGenderSegments:int,"
-                        + "unknownGenderSegments:int,waiting:int}")
+                        + "toReview:int,unknownGenderSegments:int,waiting:int}")
                 .doesNotContain("verifiedSegments");
+    }
+
+    // The project carries which Prepare steps finished, so a database from before is set aside.
+    @Test
+    void describe_afterPrepareState_holdsBriefDoneAndNamesDone() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS)).contains("prepare:{briefDone:boolean,namesDone:boolean}");
+    }
+
+    @Test
+    void fingerprint_withoutTheLexiconRoot_differsFromTheRecordedOldOne() {
+        assertThat(StoredShapes.current()).isNotEqualTo(HELD_THE_LEXICON);
+    }
+
+    @Test
+    void fingerprint_withoutTheChapterSummaryRoot_differsFromTheRecordedOldOne() {
+        assertThat(StoredShapes.current()).isNotEqualTo(HELD_THE_SUMMARY_STORE);
     }
 
     @Test
@@ -129,13 +154,29 @@ class StoredShapesTest {
         assertThat(StoredShapes.current()).isEqualTo(StoredShapes.current()).hasSize(64);
     }
 
-    // The new Brief keys and the per-kind speeds are part of the stored shapes, so an older database is set aside.
+    // The per-kind speeds stay among the stored shapes and the old measured one is gone.
     @Test
-    void fingerprint_afterBriefKeysAndSecondsPerCall_differs() {
-        final String described = StoredShapes.describe(StoredShapes.ROOTS);
+    void describe_afterSecondsPerCall_holdsThemAndNoMeasuredSecondsPerSegment() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS))
+                .contains("secondsPerCall:")
+                .doesNotContain("measuredSecondsPerSegment");
+    }
 
-        assertThat(described).contains("secondsPerCall:", "quoteStyle:", "defaultAddress:", "apostrophe:");
-        assertThat(described).doesNotContain("measuredSecondsPerSegment");
+    // The brief holds nothing the window cannot set, so a database that stored the four is set aside (design D26).
+    @Test
+    void describe_bookBrief_holdsNoApostropheQuoteAddressOrConventions() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS))
+                .doesNotContain(
+                        "apostrophe:java.lang.String",
+                        "quoteStyle:{",
+                        "defaultAddress:{",
+                        "QUOTE_STYLE",
+                        "DEFAULT_ADDRESS");
+    }
+
+    @Test
+    void fingerprint_bookBriefWithoutTheFourComponents_differsFromTheRecordedOldOne() {
+        assertThat(StoredShapes.current()).isNotEqualTo(HELD_THE_BRIEF_CHOICES);
     }
 
     // A segment record no longer counts repair rounds (its components are listed in name order, so the reviewed mark
@@ -147,22 +188,47 @@ class StoredShapesTest {
                 .doesNotContain("repairRounds:");
     }
 
-    // The rolling summary's root is replaced by the chapter summary, and the brief holds the story shape and the
-    // switch, so a database from before group 12 is set aside.
+    // The brief, the suggestion's fields, the call kinds and the context snapshot hold no chapter summary and no story
+    // shape, so a database that stored them is set aside.
     @Test
-    void describe_afterChapterSummaries_holdsTheChapterAndStoryShape() {
+    void describe_afterChapterSummariesGone_holdsNoSummaryAndNoStoryShape() {
         assertThat(StoredShapes.describe(StoredShapes.ROOTS))
-                .contains(
+                .doesNotContain(
                         "chapterKey:",
-                        "sourceHash:",
-                        "storyShape:enum[ONE_STORY,SEPARATE_STORIES]",
-                        "chapterSummaries:java.lang.Boolean")
-                .doesNotContain("lastSummarizedKey");
+                        "storyShape:",
+                        "chapterSummaries:",
+                        "chapterSummaryKeys:",
+                        "STORY_SHAPE",
+                        "CHAPTER_SUMMARY");
     }
 
-    // The brief's likely fields can name the story shape (task 12.7), so a database from before it is set aside.
+    // The segment path gains the last draft, so a database stored before it is set aside (ADR-0043).
     @Test
-    void describe_afterStoryShapeLikely_listsItAmongTheBriefFields() {
-        assertThat(StoredShapes.describe(StoredShapes.ROOTS)).contains("SOURCE_LANGUAGE,STORY_SHAPE,TARGET_LANGUAGE");
+    void describe_afterLastDraft_listsItAmongTheSegmentPaths() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS)).contains("LAST_DRAFT");
+    }
+
+    // A glossary entry no longer marks that a first-name list was tried for its gender, so a database that stored the
+    // mark is set aside (design D9).
+    @Test
+    void describe_afterGenderRulesGone_holdsNoGenderSeedTried() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS))
+                .contains("noGenderEvidence:boolean")
+                .doesNotContain("genderSeedTried");
+    }
+
+    // A glossary entry no longer keeps the answer to the meaning-name question Start used to ask, so a database that
+    // stored it is set aside (design D9).
+    @Test
+    void describe_afterMeaningChoiceGone_holdsNoMeaningChoice() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS))
+                .contains("meaning:java.lang.String")
+                .doesNotContain("meaningChoice:", "TRANSCRIBE_GLOSS");
+    }
+
+    // A brief marks a quality the AI model chooses at the first start, so a database from before is set aside (D9).
+    @Test
+    void describe_afterDialByModel_listsItOnTheBrief() {
+        assertThat(StoredShapes.describe(StoredShapes.ROOTS)).contains("dialByModel:boolean");
     }
 }

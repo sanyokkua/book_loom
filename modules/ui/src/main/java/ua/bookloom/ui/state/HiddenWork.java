@@ -65,15 +65,6 @@ public final class HiddenWork {
     }
 
     /**
-     * The screen the hidden work writes to, whose editable controls bind their disabled state to it.
-     *
-     * @return a binding holding the screen, or {@code null} while no work is hidden
-     */
-    public ObjectBinding<@Nullable ViewNames> screen() {
-        return screen;
-    }
-
-    /**
      * Whether a screen is read-only because work in the background writes to it.
      *
      * @param view the screen whose editable controls follow the binding

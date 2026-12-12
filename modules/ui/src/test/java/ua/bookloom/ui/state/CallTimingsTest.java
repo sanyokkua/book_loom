@@ -32,7 +32,7 @@ class CallTimingsTest {
 
     private static CallSnapshot call(final TokenUsage usage) {
         return CallSnapshot.waiting(1, CallKind.DRAFT, "draft", null, List.of(), List.of(), Instant.EPOCH, 1, 1, null)
-                .answered("{}", usage, Duration.ofSeconds(3));
+                .answered("{}", usage, Duration.ofSeconds(3), null);
     }
 
     // IF a missing first-token time read 0 ms, THEN a server that reports none would look instant.

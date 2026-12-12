@@ -80,7 +80,7 @@ class BookBriefViewModelLanguageProposalTest extends ExportViewModelTestBase {
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();
-        SuggestionApplies.applyPending(brief);
+        SuggestionApplies.applyPending(activities);
     }
 
     private @Nullable String proposal() {

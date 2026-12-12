@@ -22,7 +22,6 @@ import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.Unit;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
-import ua.bookloom.api.persistence.LexiconRepository;
 import ua.bookloom.api.persistence.ProjectRepository;
 import ua.bookloom.api.persistence.PromptFrameRepository;
 import ua.bookloom.api.persistence.SegmentRepository;
@@ -35,7 +34,6 @@ import ua.bookloom.api.project.ContextSnapshot;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.GlossaryEntry;
-import ua.bookloom.api.project.LexiconEntry;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.api.project.PromptFrame;
 import ua.bookloom.api.project.ProofreadVerdict;
@@ -51,6 +49,7 @@ import ua.bookloom.pipeline.memory.ProtectedSpans;
 import ua.bookloom.pipeline.project.OpenProjects;
 import ua.bookloom.pipeline.project.SegmentLocators;
 import ua.bookloom.pipeline.proofread.GenderNowKnown;
+import ua.bookloom.pipeline.proofread.GenderWaits;
 import ua.bookloom.pipeline.proofread.MarkList;
 import ua.bookloom.pipeline.qa.CheckLevel;
 import ua.bookloom.pipeline.qa.CheckLevels;
@@ -75,7 +74,6 @@ public final class ReviewQueries {
     private final DeferralRepository deferrals;
     private final PromptFrameRepository frames;
     private final GlossaryRepository glossary;
-    private final LexiconRepository lexicon;
 
     /**
      * Lists the segments behind a filter chip.
@@ -88,7 +86,7 @@ public final class ReviewQueries {
     public Result<List<SegmentView>> queue(final String projectId, final ReviewFilter filter) {
         Objects.requireNonNull(projectId, PROJECT_ID);
         Objects.requireNonNull(filter, "filter");
-        return read(projectId)
+        return read(projectId, filter == ReviewFilter.SUSPICIOUS)
                 .map(reading -> reading.records().stream()
                         .filter(record -> reading.matches(record, filter))
                         .map(reading::view)
@@ -106,7 +104,7 @@ public final class ReviewQueries {
     public ReviewCounts withDeskLists(final String projectId, final ReviewCounts counts) {
         Objects.requireNonNull(projectId, PROJECT_ID);
         Objects.requireNonNull(counts, "counts");
-        final Reading reading = read(projectId).data();
+        final Reading reading = read(projectId, true).data();
         if (reading == null) {
             return counts;
         }
@@ -127,7 +125,7 @@ public final class ReviewQueries {
     public Result<SegmentView> segment(final String projectId, final String segmentId) {
         Objects.requireNonNull(projectId, PROJECT_ID);
         Objects.requireNonNull(segmentId, "segmentId");
-        return read(projectId)
+        return read(projectId, false)
                 .flatMap(reading -> reading.records().stream()
                         .filter(record -> record.segmentId().equals(segmentId))
                         .findFirst()
@@ -135,7 +133,9 @@ public final class ReviewQueries {
                         .orElseGet(() -> Result.err(refusal("This project holds no segment " + segmentId + "."))));
     }
 
-    private Result<Reading> read(final String projectId) {
+    // The open marks are built over the whole book, seconds on a real one, so only a read that lists or counts Worth
+    // a second look builds them; any other read sees none, which no other filter or view looks at.
+    private Result<Reading> read(final String projectId, final boolean withMarks) {
         final Result<Optional<Project>> project = projects.find(projectId);
         if (project.isErr()) {
             return Result.err(Objects.requireNonNull(project.error()));
@@ -157,8 +157,7 @@ public final class ReviewQueries {
         }
         final Stored held =
                 new Stored(found.get().brief(), document, stored, Objects.requireNonNull(open.data()), joined.data());
-        return glossary.all(projectId)
-                .flatMap(entries -> lexicon.all(projectId).map(terms -> reading(projectId, held, entries, terms)));
+        return glossary.all(projectId).map(entries -> reading(projectId, held, entries, withMarks));
     }
 
     /** What a read found stored, before the glossary is read. */
@@ -170,18 +169,18 @@ public final class ReviewQueries {
             @Nullable Map<String, List<PromptSection>> frames) {}
 
     private Reading reading(
-            final String projectId,
-            final Stored held,
-            final List<GlossaryEntry> entries,
-            final List<LexiconEntry> terms) {
+            final String projectId, final Stored held, final List<GlossaryEntry> entries, final boolean withMarks) {
         final BookIndex index = openProjects.index(projectId);
         return new Reading(
                 held.brief(),
                 held.records(),
                 held.open(),
                 genderKnown(held.brief(), held.records(), held.open(), entries),
-                MarkList.openMarks(
-                        new MarkList.Book(held.brief(), held.document(), entries, terms), held.records(), held.open()),
+                GenderWaits.of(held.open(), entries).segmentIds(),
+                withMarks
+                        ? MarkList.openMarks(
+                                new MarkList.Book(held.brief(), held.document(), entries), held.records(), held.open())
+                        : Set.of(),
                 sourcesOf(held.document()),
                 SegmentLocators.of(held.document()),
                 index == null ? null : index.majorityScript().orElse(null),
@@ -238,6 +237,7 @@ public final class ReviewQueries {
             List<SegmentRecord> records,
             List<Deferral> open,
             Map<String, String> genderKnown,
+            Set<String> genderWaiting,
             Set<String> openMarks,
             Map<String, Segment> sources,
             Map<String, SegmentLocator> locators,
@@ -285,7 +285,7 @@ public final class ReviewQueries {
         private boolean isOpenMark(final SegmentRecord record) {
             return record.status() != SegmentStatus.FLAGGED
                     && openMarks.contains(record.segmentId())
-                    && !isWaitingOnGender(record);
+                    && !holdsGenderDeferral(record);
         }
 
         private static boolean holdsOpenMark(final SegmentRecord record) {
@@ -310,7 +310,15 @@ public final class ReviewQueries {
             };
         }
 
+        // The one rule the export's gender warning counts by (GenderWaits): a narrator deferral and a character whose
+        // gender is given are not the person's to set; a narrator segment that disagrees is a second look instead.
         private boolean isWaitingOnGender(final SegmentRecord record) {
+            return genderWaiting.contains(record.segmentId());
+        }
+
+        // An open gender deferral is a mark of its own that a Continue settles; it is no second look unless the text
+        // disagrees with the gender now known (genderKnown).
+        private boolean holdsGenderDeferral(final SegmentRecord record) {
             return open.stream()
                     .anyMatch(deferral -> deferral.segmentId().equals(record.segmentId())
                             && (deferral.reason() == DeferralReason.GENDER_UNKNOWN

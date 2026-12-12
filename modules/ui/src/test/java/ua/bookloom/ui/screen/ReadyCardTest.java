@@ -3,33 +3,21 @@ package ua.bookloom.ui.screen;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import org.controlsfx.control.ToggleSwitch;
 import org.junit.jupiter.api.Test;
-import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.project.NameOrigin;
 
-/** The Chapter summaries switch on the Translating ready card is the Book Brief's own switch, before Start. */
+/** The Translating ready card before Start holds only the rows the run reads. */
 class ReadyCardTest extends BriefRunScreenTestBase {
 
-    private ToggleSwitch toggle(final String id) {
-        return (ToggleSwitch) required(id);
-    }
-
-    // IF the ready card kept a switch of its own, THEN Start would run with a setting the Brief does not show.
+    // IF the ready card kept a row for a setting the run no longer has, THEN Start would show a choice that does
+    // nothing.
     @Test
-    void switch_sameAsBrief() throws Exception {
+    void readyCard_shown_hasNoSummariesRow() throws Exception {
         projects.willList(List.of(stored("uk", NameOrigin.AUTO, AUTOMATIC_NAME)));
         readyToStart();
         showTranslating();
-        assertThat(read(() -> toggle("translating-ready-summaries").isSelected()))
-                .isTrue();
 
-        onFx(() -> toggle("translating-ready-summaries").setSelected(false));
-        WaitForAsyncUtils.waitForFxEvents();
-
-        assertThat(brief().summariesOn()).isFalse();
-        assertThat(brief().chapterSummaries()).isFalse();
-        showBrief();
-        assertThat(read(() -> toggle("brief-summaries").isSelected())).isFalse();
+        assertThat(isShown("translating-ready-card")).isTrue();
+        assertThat(optional("translating-ready-row-summaries")).isNull();
     }
 }

@@ -53,11 +53,8 @@ class PromptHygieneLintTest {
             Map.entry("expectedTokens", "⟦g0⟧ ⟦g1⟧"),
             Map.entry("summary", "Hale searches for his brother."),
             Map.entry("glossaryTerms", "Hale → Гейл (character, male)"),
-            Map.entry("usualRenderings", "master → господар"),
             Map.entry("lockedNames", "⟦g0⟧ → Гейл, character, male"),
             Map.entry("suggestedTerms", "Moreau → Моро (character, male)"),
-            Map.entry("lexiconTerms", "master → господар"),
-            Map.entry("keyTerms", "master, imp"),
             Map.entry("memoryHint", "He left. → Він пішов."),
             Map.entry("previous", "Двері були відчинені."),
             Map.entry("fileName", "George Orwell. Animal Farm. 1945"),
@@ -90,7 +87,7 @@ class PromptHygieneLintTest {
             Map.entry("existingTerms", "Milton"),
             Map.entry("names", "- Hale\n- Moreau"),
             Map.entry("terms", "Hale (3 uses) — Hale and Moreau opened the old door."),
-            Map.entry("term", "Hale — 7 mentions — pronouns after it: he ×4"),
+            Map.entry("term", "Hale — 7 mentions"),
             Map.entry("windows", "[1] [[Hale]] and Moreau opened the old door.\nHe went in first."),
             Map.entry("calls", """
                     Call 1 — name, person in 6 of 6 windows
@@ -241,7 +238,7 @@ class PromptHygieneLintTest {
         if (PlannedPrompts.ANALYSIS.contains(name)) {
             return messages(name, true).getFirst().content();
         }
-        return TEMPLATES.renderSystem(name, FRAME);
+        return TEMPLATES.renderSystem(name, FRAME, Map.of());
     }
 
     // An analysis task's own slots; the frame fills its languages and examples.

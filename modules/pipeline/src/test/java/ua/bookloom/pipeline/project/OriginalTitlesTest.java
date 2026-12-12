@@ -21,6 +21,7 @@ import ua.bookloom.api.pipeline.OriginalTitle;
 import ua.bookloom.api.pipeline.TitleOrigin;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.document.DocumentModule;
 import ua.bookloom.pipeline.TestBooks;
@@ -48,7 +49,8 @@ class OriginalTitlesTest {
                 NameOrigin.AUTO,
                 "Book",
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                PrepareState.none());
         return OriginalTitles.of(document, project);
     }
 

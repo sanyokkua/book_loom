@@ -26,12 +26,14 @@ import ua.bookloom.ui.state.CurrentProject;
 import ua.bookloom.ui.state.ExportFigures;
 import ua.bookloom.ui.state.ExportOutcome;
 import ua.bookloom.ui.state.ExportViewModel;
+import ua.bookloom.ui.state.NamesStyleViewModel;
 import ua.bookloom.ui.state.OpenedBook;
 import ua.bookloom.ui.state.Tone;
 import ua.bookloom.ui.state.TranslatingViewModel;
 
 /**
- * The export screen, laid out like the mockup: the banners, the tiles across the top, the title card and the card that
+ * The export screen, laid out like the mockup: the banners, the tiles across the top, the fold of names and dialogue
+ * under them, the title card and the card that
  * writes the book beside the side-file cards, and the step footer whose forward action is ⬇ Export book, in the
  * toolbar, with the reason beside it whenever it cannot be pressed.
  *
@@ -55,6 +57,7 @@ final class ExportView {
     private final ExportSideFilesColumn sideFiles;
     private final ExportResult result;
     private final ExportBanners banners;
+    private final RenderingsFold renderings;
     private final VBox statement = new VBox(LINE_SPACING);
     private final ListChangeListener<String> onStatement = change -> showStatement();
     private final ChangeListener<@Nullable ExportFigures> onFigures = (observed, was, now) -> showFigures(now);
@@ -69,7 +72,8 @@ final class ExportView {
             final BookTitleViewModel titleModel,
             final ScreenContext context,
             final FilePicker files,
-            final TranslatingViewModel translating) {
+            final TranslatingViewModel translating,
+            final NamesStyleViewModel names) {
         final Messages words = Objects.requireNonNull(context, "context").messages();
         final Navigator nav = context.navigator();
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
@@ -88,6 +92,12 @@ final class ExportView {
         this.sideFiles = new ExportSideFilesColumn(viewModel, words);
         this.result = new ExportResult(words, files.revealer(), nav);
         this.banners = new ExportBanners(viewModel, translating, words);
+        Objects.requireNonNull(names, "names");
+        // A row leads to its glossary entry: Names & style selects it once its rows are loaded.
+        this.renderings = new RenderingsFold(words, term -> {
+            names.requestedRow().set(term);
+            nav.navigate(ViewNames.NAMES_STYLE);
+        });
         viewModel.figures().addListener(new WeakChangeListener<>(onFigures));
         viewModel.blockReason().addListener(new WeakChangeListener<>(onReason));
         viewModel.runNote().addListener(new WeakChangeListener<>(onReason));
@@ -117,11 +127,12 @@ final class ExportView {
         showOutcome(viewModel.outcome().get());
         showFigures(viewModel.figures().get());
         viewModel.refreshStatement();
-        return new VBox(SCREEN_SPACING, subtitle, banners.build(), result.tiles(), columns, footer());
+        return new VBox(SCREEN_SPACING, subtitle, banners.build(), result.tiles(), renderings, columns, footer());
     }
 
     private void showFigures(final @Nullable ExportFigures figures) {
         result.showFigures(figures);
+        renderings.show(figures == null ? null : figures.open().renderings());
     }
 
     /** Fills or clears the result parts; called on the FX thread when the view model's outcome changes. */

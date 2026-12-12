@@ -85,17 +85,6 @@ public final class CharacterSheet {
         return sheet;
     }
 
-    /**
-     * The sheet for some segments, without pronoun evidence.
-     *
-     * @param segments the segments whose text decides who is present
-     * @param glossary every glossary entry as the run read it
-     * @return one {@code name — gender} line per present character of known gender; never null
-     */
-    public static List<String> select(final List<Segment> segments, final List<GlossaryEntry> glossary) {
-        return select(segments, glossary, null);
-    }
-
     // The line a present name is listed on: its cluster's full name when that has a gender and this name has none or
     // the same one, else the name itself; nothing when the line's gender is not known.
     private static Optional<GlossaryEntry> headOf(final GlossaryEntry entry, final NameClusters clusters) {

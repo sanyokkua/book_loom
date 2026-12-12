@@ -15,7 +15,7 @@
     <padding>
         <Insets top="14"/>
     </padding>
-    <VBox id="settings-appearance-card" styleClass="card" spacing="16" maxWidth="640">
+    <VBox id="settings-appearance-card" styleClass="card" spacing="16" maxWidth="860">
         <Label id="appearance-instant" styleClass="hint" wrapText="true" text="%settings.instant"/>
         <VBox spacing="5">
             <Label styleClass="muted" text="%appearance.theme.label"/>

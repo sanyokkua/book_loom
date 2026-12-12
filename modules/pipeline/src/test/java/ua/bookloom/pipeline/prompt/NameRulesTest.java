@@ -13,7 +13,7 @@ class NameRulesTest {
     @ParameterizedTest
     @CsvSource({
         "uk,Ukrainian orthography's practical transcription",
-        "uk-UA,Гарроу",
+        "uk-UA,H as Г, keep a double consonant",
         "de,'put that meaning in \"meaning\" instead. Spell the name the way an educated native translator would print it,'"
     })
     void rule_transliterate_namesTheTargetsOwnConventionOrTheNeutralOne(final String target, final String phrase) {

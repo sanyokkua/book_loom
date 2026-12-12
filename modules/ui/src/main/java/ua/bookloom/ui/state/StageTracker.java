@@ -5,6 +5,7 @@ import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.document.SegmentStatus;
+import ua.bookloom.api.pipeline.JobEvent;
 import ua.bookloom.api.pipeline.JobStage;
 import ua.bookloom.api.pipeline.ProofreadCoverage;
 import ua.bookloom.api.pipeline.ProofreadForecast;
@@ -12,9 +13,11 @@ import ua.bookloom.api.pipeline.ProofreadRoundStarted;
 import ua.bookloom.api.pipeline.ProofreadWindowRead;
 import ua.bookloom.api.pipeline.SegmentDecided;
 import ua.bookloom.api.pipeline.SegmentDetail;
+import ua.bookloom.api.project.SegmentPath;
 
 /**
- * Follows the stage a run is in and what its Proofread stage does: it publishes the stage when it changes (the stage
+ * Follows the stage a run is in, what its Prepare stage announces and what its Proofread stage does: it lists the
+ * Prepare stage's steps for the live card, publishes the stage when it changes (the stage
  * chip and the strip read it, and it is withdrawn when the run ends), feeds the ledger the Proofread forecast, the
  * marks and the rounds, and turns each read window into a live row and a log entry. Not thread-safe: {@link
  * RunSession} calls it under its publish lock.
@@ -28,6 +31,7 @@ final class StageTracker {
     private final ActivityLogFeed feed;
     private ProofreadCoverage coverage = ProofreadCoverage.NONE;
     private @Nullable RunStage shown;
+    private PrepareSteps prepare = PrepareSteps.EMPTY;
 
     StageTracker(
             final LiveSection live,
@@ -46,6 +50,27 @@ final class StageTracker {
         final RunStage now = shown;
         if (now != null) {
             show(new RunStage(now.stage(), coverage, now.round()));
+        }
+    }
+
+    // The Prepare stage's steps are listed by the live card until the first paragraph; a later stage's steps (a
+    // timeout resend) are the ledger's only.
+    void step(final JobEvent event) {
+        final RunStage now = shown;
+        if (now == null || now.stage() != JobStage.PREP) {
+            log.trace(
+                    "{} outside the Prepare stage is not listed",
+                    event.getClass().getSimpleName());
+            return;
+        }
+        final PrepareSteps next = prepare.apply(event);
+        if (!next.equals(prepare)) {
+            log.debug(
+                    "prepare steps now brief {} entries, names {} entries",
+                    next.brief().entries().size(),
+                    next.names().entries().size());
+            prepare = next;
+            live.publishPrepareSteps(next);
         }
     }
 
@@ -73,9 +98,17 @@ final class StageTracker {
         return feed.windowRead(read);
     }
 
-    // A flagged segment, or an accepted one with a finding left, is a mark the Proofread stage reads (design D15).
+    // A flagged segment, or an accepted one with a finding left, is a mark the Proofread stage reads (design D15). A
+    // last draft decides again a segment already marked at its first decision, so it is no new mark.
     void decided(final SegmentDecided decided) {
         final SegmentDetail detail = decided.detail();
+        if (detail != null && detail.path() == SegmentPath.LAST_DRAFT) {
+            log.debug(
+                    "segment {} last draft decided {}: marked at its first decision",
+                    decided.segmentId(),
+                    decided.status());
+            return;
+        }
         if (decided.status() == SegmentStatus.FLAGGED
                 || (detail != null && !detail.findingKinds().isEmpty())) {
             progress.proofread().marked();

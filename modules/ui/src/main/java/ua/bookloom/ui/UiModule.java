@@ -14,11 +14,9 @@ import ua.bookloom.api.llm.ModelCatalog;
 import ua.bookloom.api.llm.ProviderConfigs;
 import ua.bookloom.api.llm.ProviderVerifier;
 import ua.bookloom.api.persistence.StorageInfo;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.pipeline.DialProfiles;
 import ua.bookloom.api.pipeline.ExportService;
 import ua.bookloom.api.pipeline.GlossaryService;
-import ua.bookloom.api.pipeline.LexiconService;
 import ua.bookloom.api.pipeline.NamesPass;
 import ua.bookloom.api.pipeline.ProjectService;
 import ua.bookloom.api.pipeline.ProofreadProgress;
@@ -37,8 +35,6 @@ import ua.bookloom.ui.dialog.FindBookDialog;
 import ua.bookloom.ui.dialog.FindBookPrompt;
 import ua.bookloom.ui.dialog.ModelPickDialog;
 import ua.bookloom.ui.dialog.ModelPickPrompt;
-import ua.bookloom.ui.dialog.OpenAnotherBookDialog;
-import ua.bookloom.ui.dialog.OpenAnotherBookPrompt;
 import ua.bookloom.ui.dialog.RenameDialog;
 import ua.bookloom.ui.dialog.RenamePrompt;
 import ua.bookloom.ui.dialog.SamePairDialog;
@@ -46,6 +42,8 @@ import ua.bookloom.ui.dialog.SamePairPrompt;
 import ua.bookloom.ui.dialog.SwitchProviderDialog;
 import ua.bookloom.ui.dialog.SwitchProviderPrompt;
 import ua.bookloom.ui.dialog.SystemTextClipboard;
+import ua.bookloom.ui.dialog.TargetLanguageDialog;
+import ua.bookloom.ui.dialog.TargetLanguagePrompt;
 import ua.bookloom.ui.dialog.TextClipboard;
 import ua.bookloom.ui.dialog.TranslateIntoDialog;
 import ua.bookloom.ui.dialog.TranslateIntoPrompt;
@@ -60,6 +58,7 @@ import ua.bookloom.ui.notify.ModalErrorPresenter;
 import ua.bookloom.ui.notify.ToastStack;
 import ua.bookloom.ui.notify.Toasts;
 import ua.bookloom.ui.screen.ReviewDeskLauncher;
+import ua.bookloom.ui.state.AboutFoldState;
 import ua.bookloom.ui.state.AppLanguage;
 import ua.bookloom.ui.state.AutomationSettings;
 import ua.bookloom.ui.state.BookBriefViewModel;
@@ -84,7 +83,6 @@ import ua.bookloom.ui.state.LedgerFigures;
 import ua.bookloom.ui.state.LocalModelProbe;
 import ua.bookloom.ui.state.ModelForm;
 import ua.bookloom.ui.state.ModelListing;
-import ua.bookloom.ui.state.ModelRoster;
 import ua.bookloom.ui.state.ModelSpeedRecorder;
 import ua.bookloom.ui.state.ModelSpeeds;
 import ua.bookloom.ui.state.PlatformFileRevealer;
@@ -106,7 +104,7 @@ import ua.bookloom.ui.state.StateMirror;
 import ua.bookloom.ui.state.StepAvailability;
 import ua.bookloom.ui.state.StepLocks;
 import ua.bookloom.ui.state.StorageSettings;
-import ua.bookloom.ui.state.StoredNarratorFollower;
+import ua.bookloom.ui.state.StoredBriefFollower;
 import ua.bookloom.ui.state.StructuredAnswers;
 import ua.bookloom.ui.state.SystemFileChooser;
 import ua.bookloom.ui.state.TranslatingViewModel;
@@ -128,7 +126,7 @@ import ua.bookloom.ui.theme.PlatformColorSchemeProvider;
  * The singletons are bound explicitly rather than left to JIT so the composition root's graph lists everything the
  * window depends on. The {@link DiagnosticLog} value, the {@link BuildVersion} value, the {@link BackgroundExecutor} pool, the ports ({@link
  * ProviderConfigs}, {@link ProviderVerifier}, {@link ModelCatalog}, {@link ChatModelFactory},
- * {@link TranslationEngine}, {@link ProjectService}, {@link GlossaryService}, {@link LexiconService}, {@link NamesPass}, {@link ReviewDesk} and
+ * {@link TranslationEngine}, {@link ProjectService}, {@link GlossaryService}, {@link NamesPass}, {@link ReviewDesk} and
  * {@link ExportService}) and the {@link ReviewMode} are deliberately absent: the composition root owns the value, the
  * pool and the mode, and {@code :document}, {@code :llm} and {@code :pipeline} implement the ports. This module
  * requires all of them, so a root that forgets one fails at injector-build time rather than when About is first
@@ -151,12 +149,12 @@ public final class UiModule extends AbstractModule {
     private void bindDialogs() {
         bind(ModalErrorPresenter.class);
         bind(ErrorPresenter.class).to(ModalErrorPresenter.class);
-        bind(OpenAnotherBookPrompt.class).to(OpenAnotherBookDialog.class);
         bind(ContinuePrompt.class).to(ContinueDialog.class);
         bind(ModelPickPrompt.class).to(ModelPickDialog.class);
         bind(RenamePrompt.class).to(RenameDialog.class);
         bind(SamePairPrompt.class).to(SamePairDialog.class);
         bind(TranslateIntoPrompt.class).to(TranslateIntoDialog.class);
+        bind(TargetLanguagePrompt.class).to(TargetLanguageDialog.class);
         bind(FindBookPrompt.class).to(FindBookDialog.class);
         bind(SwitchProviderPrompt.class).to(SwitchProviderDialog.class);
         bind(ConfirmPrompt.class).to(ConfirmDialog.class);
@@ -171,7 +169,6 @@ public final class UiModule extends AbstractModule {
         bind(ProviderSwitch.class);
         bind(SettingsViewModel.class);
         bind(StructuredAnswers.class);
-        bind(ModelRoster.class);
         bind(ModelForm.class);
         bindPreferences();
     }
@@ -217,8 +214,11 @@ public final class UiModule extends AbstractModule {
         bind(LastProjectRecorder.class).asEagerSingleton();
         // Eager, so the first book opened is told to the detailed log before any screen asks for the reporter.
         bind(SessionReporter.class).asEagerSingleton();
-        // Eager, so a narrator the run inferred reaches the brief even when no brief screen exists when the run ends.
-        bind(StoredNarratorFollower.class).asEagerSingleton();
+        // Eager, so the brief the run stored reaches the window even when no brief screen exists when the run writes
+        // it,
+        // and so its listener on the mirror runs before the run-state source's (see StoredBriefFollower).
+        bind(StoredBriefFollower.class).asEagerSingleton();
+        bind(AboutFoldState.class).asEagerSingleton();
         bindAnnouncers();
     }
 
@@ -275,7 +275,6 @@ public final class UiModule extends AbstractModule {
         requireBinding(ProjectService.class);
         requireBinding(ProofreadProgress.class);
         requireBinding(GlossaryService.class);
-        requireBinding(LexiconService.class);
         requireBinding(NamesPass.class);
         requireBinding(ReviewDesk.class);
         requireBinding(ExportService.class);
@@ -284,7 +283,6 @@ public final class UiModule extends AbstractModule {
         requireBinding(StorageInfo.class);
         requireBinding(ReviewModeChoice.class);
         requireBinding(DialProfiles.class);
-        requireBinding(SummaryRepository.class);
         requireBinding(CallLedger.class);
     }
 }

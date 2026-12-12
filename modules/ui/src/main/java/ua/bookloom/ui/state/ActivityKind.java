@@ -35,17 +35,7 @@ public enum ActivityKind {
             MessageKey.ACTIVITY_GLOSSARY_TRANSLATE,
             ViewNames.NAMES_STYLE,
             new Behavior(true, true, true, true, false, false)),
-    /** The recurring terms' scan (the text first, then the model); abandoned work if the person leaves the screen. */
-    TERM_SCAN(MessageKey.ACTIVITY_TERM_SCAN, ViewNames.NAMES_STYLE, new Behavior(true, true, true, true, false, false)),
-    /** The recurring terms' model review; abandoned work if the person leaves Names &amp; style. */
-    TERM_REVIEW(
-            MessageKey.ACTIVITY_TERM_REVIEW, ViewNames.NAMES_STYLE, new Behavior(true, true, true, true, false, false)),
-    /** The model's suggestion of a rendering for each recurring term; abandoned work if the person leaves the screen. */
-    TERM_TRANSLATE(
-            MessageKey.ACTIVITY_TERM_TRANSLATE,
-            ViewNames.NAMES_STYLE,
-            new Behavior(true, true, true, true, false, false)),
-    /** The autonomous names pass over both tables of Names &amp; style; abandoned work if the person leaves the screen. */
+    /** The autonomous names pass over the glossary of Names &amp; style; abandoned work if the person leaves the screen. */
     NAMES_PASS(
             MessageKey.ACTIVITY_NAMES_PASS, ViewNames.NAMES_STYLE, new Behavior(true, true, true, true, true, false)),
     /** One segment re-translated from the review panel. */

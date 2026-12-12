@@ -161,7 +161,8 @@ class TranslationJobReviewPauseTest {
     // A chunk reads the glossary once, when it starts, so a lock made inside it applies from the next chunk.
     @Test
     void run_lockDuringFlaggedPauseInsideChunk_masksFromTheNextChunk() {
-        final ScriptedChatModel model = haleReplies();
+        // the last draft of the flagged second paragraph is refused the same way, and does not pause the run again
+        final ScriptedChatModel model = haleReplies().answer(ChunkRunFixtures.target(haleEcho(1)));
         final TestProject project = project(haleBook(), brief("en", "uk"));
         final TranslationJobImpl translation = job(project, model, ReviewMode.ASSISTED);
         final LinkedBlockingQueue<Paused> pauses = pauses(translation);
@@ -172,11 +173,11 @@ class TranslationJobReviewPauseTest {
         translation.resume();
         report(await(run));
 
-        assertThat(model.requests()).hasSize(9);
+        assertThat(model.requests()).hasSize(10);
         assertThat(model.requests().subList(2, 8))
                 .extracting(ChunkRunFixtures::userMessage)
                 .allSatisfy(message -> assertThat(message).contains("<s id=\"1\">Hale counted"));
-        assertThat(userMessage(model.requests().getLast()))
+        assertThat(userMessage(model.requests().get(8)))
                 .contains(shown(HeavyRows.heavy("⟦g0⟧ counted the boats in row 8.")));
         assertThat(stored(project, "Book.md:8").machineTarget()).isEqualTo(haleTarget(8));
     }

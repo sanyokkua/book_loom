@@ -15,16 +15,16 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.pipeline.ProjectSummary;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 import ua.bookloom.ui.BookFixtures;
 import ua.bookloom.ui.RecordingErrorPresenter;
 import ua.bookloom.ui.RecordingToasts;
 import ua.bookloom.ui.ScriptedProjectService;
-import ua.bookloom.ui.dialog.RecordingOpenAnotherBookPrompt;
 
 /**
  * What the import guard tests share: the real runner, mirror and import view model, a scripted project service that
- * lists the open project under its display name, and a recording "Open another book?" question.
+ * lists the open project under its display name.
  */
 abstract class ImportGuardTestBase extends RunnerTestBase {
 
@@ -38,7 +38,6 @@ abstract class ImportGuardTestBase extends RunnerTestBase {
     Path dir;
 
     ScriptedProjectService projects;
-    RecordingOpenAnotherBookPrompt prompt;
     ImportViewModel imports;
     ImportGuard guard;
     RecordingToasts toasts;
@@ -50,7 +49,6 @@ abstract class ImportGuardTestBase extends RunnerTestBase {
         projects.on(
                 DRACULA, Result.ok(BookFixtures.imported("p2", BookFormat.EPUB, "en", "Dracula", "Bram Stoker", 5)));
         projects.willList(List.of(summary("p1", OPEN_NAME, "other-hash")));
-        prompt = new RecordingOpenAnotherBookPrompt();
         final CurrentProject current = new CurrentProject();
         toasts = new RecordingToasts();
         imports = onFx(() -> new ImportViewModel(
@@ -61,7 +59,7 @@ abstract class ImportGuardTestBase extends RunnerTestBase {
                 new DirectExecutor(),
                 new ActivityTracker(new StateMirror())));
         guard = new ImportGuard(
-                new RunAccess(mirror, runner), imports, current, prompt, projects, new DirectExecutor(), toasts);
+                new RunAccess(mirror, runner), imports, current, projects, new DirectExecutor(), toasts);
     }
 
     /** A stored project of {@code name} whose book content has {@code hash}. */
@@ -77,7 +75,8 @@ abstract class ImportGuardTestBase extends RunnerTestBase {
                         NameOrigin.AUTO,
                         "Earth Gravity",
                         Instant.EPOCH,
-                        Instant.EPOCH),
+                        Instant.EPOCH,
+                        PrepareState.none()),
                 3,
                 9,
                 null,
@@ -101,22 +100,6 @@ abstract class ImportGuardTestBase extends RunnerTestBase {
     void requestImport(final Path source) {
         onFx(() -> {
             guard.requestImport(source);
-            return null;
-        });
-        WaitForAsyncUtils.waitForFxEvents();
-    }
-
-    void openNew() {
-        onFx(() -> {
-            prompt.openNew();
-            return null;
-        });
-        WaitForAsyncUtils.waitForFxEvents();
-    }
-
-    void replace() {
-        onFx(() -> {
-            prompt.replace();
             return null;
         });
         WaitForAsyncUtils.waitForFxEvents();

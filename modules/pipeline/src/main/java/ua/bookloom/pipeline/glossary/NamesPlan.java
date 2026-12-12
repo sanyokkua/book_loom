@@ -6,7 +6,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.pipeline.QualityDial;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
@@ -30,7 +32,10 @@ import ua.bookloom.pipeline.index.WindowPlan;
 @Slf4j
 public record NamesPlan(QualityDial dial, List<Candidate> read, WindowPlan windows, int windowsPerCall) {
 
-    /** Fast reads only a likely character the story names this often. */
+    /**
+     * Fast reads only a likely character the story names this often: a character, an entry with a gender, or a name
+     * gendered pronouns follow.
+     */
     static final int FAST_MIN_MENTIONS = 5;
 
     /** Balanced and Max read any candidate the story names this often. */
@@ -69,7 +74,7 @@ public record NamesPlan(QualityDial dial, List<Candidate> read, WindowPlan windo
 
     /**
      * The share of a pass's calls the names reading may take, in percent; the rest is left to the batched review of the
-     * names not read, the recurring terms and the renderings, which the plan cannot count.
+     * names not read and the renderings, which the plan cannot count.
      */
     private static final int READING_SHARE_PERCENT = 60;
 
@@ -90,8 +95,11 @@ public record NamesPlan(QualityDial dial, List<Candidate> read, WindowPlan windo
      *
      * @param entry the entry
      * @param mentions its case-sensitive mentions in the story
+     * @param pronouns the gendered pronouns and past-tense verbs counted after it, pooled over one person's spellings
+     *     ({@link PronounGender.Evidence#total()}); zero where they were not counted: at Balanced and Max, for a
+     *     character or an entry with a gender, or under {@link NamesPlan#FAST_MIN_MENTIONS} mentions
      */
-    public record Candidate(GlossaryEntry entry, int mentions) {}
+    public record Candidate(GlossaryEntry entry, int mentions, int pronouns) {}
 
     /**
      * The plan of a dial over some candidates.
@@ -106,7 +114,7 @@ public record NamesPlan(QualityDial dial, List<Candidate> read, WindowPlan windo
         final int minimum = dial == QualityDial.FAST ? FAST_MIN_MENTIONS : MIN_MENTIONS;
         final List<Candidate> eligible = candidates.stream()
                 .filter(candidate -> candidate.mentions() >= minimum)
-                .filter(candidate -> dial != QualityDial.FAST || isLikelyCharacter(candidate.entry()))
+                .filter(candidate -> dial != QualityDial.FAST || isLikelyCharacter(candidate))
                 .sorted(Comparator.comparingInt(Candidate::mentions).reversed())
                 .toList();
         final List<Candidate> read = withinCap(dial, eligible);
@@ -184,28 +192,84 @@ public record NamesPlan(QualityDial dial, List<Candidate> read, WindowPlan windo
         return Math.ceilDiv(Math.min(windows.count(), candidate.mentions()), windowsPerCall);
     }
 
-    // A character, or an untyped name a first-name list or the pronouns already took for a person.
-    private static boolean isLikelyCharacter(final GlossaryEntry entry) {
+    // A character, an entry with a gender, or a name gendered pronouns follow (owner decision of task 3.3): the
+    // pronouns choose what Fast reads and set no gender — the reading decides that (design D6).
+    private static boolean isLikelyCharacter(final Candidate candidate) {
+        return isPerson(candidate.entry()) || candidate.pronouns() >= CharacterGuard.MIN_PRONOUNS;
+    }
+
+    private static boolean isPerson(final GlossaryEntry entry) {
         return entry.type() == TermType.CHARACTER || entry.gender() != Gender.UNKNOWN;
     }
 
     /**
-     * Counts each entry's case-sensitive mentions in a slice of the book, by the book index's one matching rule.
+     * Counts each entry's case-sensitive mentions in a slice of the book, by the book index's one matching rule, and at
+     * Fast the pronouns after an entry Fast may read only for them.
      *
+     * @param dial the quality dial the plan is for; only Fast reads the pronouns; never null
      * @param entries the entries; never null
      * @param story the slice whose segments count; never null
+     * @param pronouns the gendered pronouns and verbs after an entry, pooled over the spellings of one person as the
+     *     review pools them ({@link #pooledPronouns}); asked only at Fast, for an entry that is not yet a person and is
+     *     written {@link #FAST_MIN_MENTIONS} times or more; never null
      * @return one candidate per entry, in the order given; never null
      */
-    public static List<Candidate> candidates(final List<GlossaryEntry> entries, final BookSlice story) {
+    public static List<Candidate> candidates(
+            final QualityDial dial,
+            final List<GlossaryEntry> entries,
+            final BookSlice story,
+            final ToIntFunction<GlossaryEntry> pronouns) {
+        Objects.requireNonNull(dial, "dial");
         Objects.requireNonNull(entries, "entries");
         Objects.requireNonNull(story, "story");
+        Objects.requireNonNull(pronouns, "pronouns");
         final Set<Integer> slice = new HashSet<>(story.ordinals());
         final List<Candidate> found = entries.stream()
                 .map(entry ->
-                        new Candidate(entry, mentionsOf(entry, story, slice).size()))
+                        candidate(dial, entry, mentionsOf(entry, story, slice).size(), pronouns))
                 .toList();
-        log.debug("Names plan candidates: {} entries counted over {} segments", entries.size(), slice.size());
+        log.debug(
+                "Names plan candidates at {}: {} entries counted over {} segments", dial, entries.size(), slice.size());
         return found;
+    }
+
+    /**
+     * The pronouns after each entry, pooled over the spellings of one person ({@link NameClusters}), for a caller that
+     * holds no pooled evidence of its own.
+     *
+     * @param dial the quality dial; only Fast reads by pronouns, so no other dial builds the clusters
+     * @param glossary the entries whose clusters pool the pronouns; never null
+     * @param story the slice whose text is read; never null
+     * @param languageTag the language the book is read in, or null under Auto (no pronoun table, no pronouns)
+     * @return the count of an entry, 0 for every entry below Fast; never null
+     */
+    public static ToIntFunction<GlossaryEntry> pooledPronouns(
+            final QualityDial dial,
+            final List<GlossaryEntry> glossary,
+            final BookSlice story,
+            @Nullable final String languageTag) {
+        Objects.requireNonNull(dial, "dial");
+        Objects.requireNonNull(story, "story");
+        if (dial != QualityDial.FAST) {
+            log.debug("Names plan pronouns: not counted at {}", dial);
+            return entry -> 0;
+        }
+        final NameClusters clusters = NameClusters.of(glossary, story.index(), languageTag);
+        return entry -> clusters.pronounsOf(entry, story.ordinals()).total();
+    }
+
+    // Only Fast reads by pronouns, and only an entry that is not already a person and is written often enough, so the
+    // pronouns are counted for no other entry or dial.
+    private static Candidate candidate(
+            final QualityDial dial,
+            final GlossaryEntry entry,
+            final int mentions,
+            final ToIntFunction<GlossaryEntry> pronouns) {
+        final boolean counts = dial == QualityDial.FAST && mentions >= FAST_MIN_MENTIONS && !isPerson(entry);
+        final int counted = counts ? pronouns.applyAsInt(entry) : 0;
+        log.debug(
+                "Names plan candidate {}: {} mentions, pronouns counted {}: {}", entry.id(), mentions, counts, counted);
+        return new Candidate(entry, mentions, counted);
     }
 
     /**
@@ -249,28 +313,6 @@ public record NamesPlan(QualityDial dial, List<Candidate> read, WindowPlan windo
      * @param high the most minutes, rounded up; at least {@code low}
      */
     public record Minutes(int low, int high) {}
-
-    /**
-     * Estimates how long the plan's calls take. The dial's time budget (Fast 5–10, Balanced 15–25, Max 30–60 minutes)
-     * is what the plan with the most calls it can make takes, spread over those calls, so a smaller book is told a
-     * shorter time instead of the whole budget.
-     *
-     * @return the fewest and the most whole minutes, each rounded up; zero for a plan that reads nothing
-     */
-    public Minutes estimatedMinutes() {
-        return minutesFor(dial, estimatedCalls());
-    }
-
-    /**
-     * How long a number of calls takes at a dial, at the per-call time of its names reading.
-     *
-     * @param dial the quality dial; never null
-     * @param calls the calls; not negative
-     * @return the fewest and the most whole minutes, each rounded up; zero for no call
-     */
-    public static Minutes minutesFor(final QualityDial dial, final int calls) {
-        return minutesFor(dial, calls, 1.0);
-    }
 
     /**
      * How long a number of calls takes at a dial on a model slower or faster than the one the per-call times were

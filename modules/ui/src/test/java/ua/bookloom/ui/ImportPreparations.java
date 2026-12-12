@@ -16,7 +16,6 @@ import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.Result;
 import ua.bookloom.api.llm.ModelSelection;
 import ua.bookloom.api.pipeline.ProjectSummary;
-import ua.bookloom.ui.state.BookBriefViewModel;
 import ua.bookloom.ui.state.CurrentProject;
 import ua.bookloom.ui.state.ImportGuard;
 import ua.bookloom.ui.state.ImportState;
@@ -93,19 +92,18 @@ final class ImportPreparations {
         WaitForAsyncUtils.waitForFxEvents();
     }
 
-    /** Opens a book into Ukrainian, whose language file gives the brief its extra rows. */
-    void openIntoUkrainian() throws TimeoutException {
+    /** Opens a book found told as "I" with no narrator gender stated, so the brief's tone card shows its notice. */
+    void openABookToldAsI() throws TimeoutException {
         final Path source = Path.of("/books/Frankenstein.epub");
-        projects.on(source, Result.ok(BookFixtures.frankensteinImport()));
+        projects.on(
+                source,
+                Result.ok(BookFixtures.withNarratorHint(
+                        BookFixtures.frankensteinImport(), BookFixtures.firstPersonHint())));
         onFx(() -> {
             injector.getInstance(ImportViewModel.class).open(source);
             return null;
         });
         awaitState(ImportState.Detected.class);
-        onFx(() -> {
-            injector.getInstance(BookBriefViewModel.class).setTargetLanguage("uk");
-            return null;
-        });
         WaitForAsyncUtils.waitForFxEvents();
     }
 

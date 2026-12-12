@@ -3,11 +3,11 @@ package ua.bookloom.pipeline.proofread;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import ua.bookloom.api.Result;
 import ua.bookloom.api.document.Document;
 import ua.bookloom.api.document.SegmentStatus;
 import ua.bookloom.api.document.UnitRole;
@@ -78,7 +78,7 @@ final class ProofreadFixtures {
                         document,
                         BookIndex.of(document),
                         ChapterBoundaries.of(document, IndexTestBooks.navigation(document), brief.sourceLanguage()),
-                        BookMap.of(List.of(), List.of(), brief),
+                        new BookMap(List.of()),
                         model.profile())
                 .data());
     }
@@ -90,9 +90,7 @@ final class ProofreadFixtures {
                 runFrame(document, brief, model),
                 model.profile(),
                 () -> ModelWindow.DEFAULT_WINDOW,
-                document.units(),
-                () -> Result.ok(List.of()),
-                () -> false);
+                document.units());
     }
 
     static JobModelCalls calls(final ChatModel model, final Consumer<JobEvent> events) {
@@ -107,8 +105,14 @@ final class ProofreadFixtures {
                 ModelWindow.DEFAULT_WINDOW);
     }
 
-    static BookMap map(final List<GlossaryEntry> entries, final BookBrief brief) {
-        return BookMap.of(entries, List.of(), brief);
+    static BookMap map(final List<GlossaryEntry> entries) {
+        return new BookMap(entries);
+    }
+
+    /** One segment's edits that replace its whole current text with {@code rewrite}, the old whole-target reply. */
+    static Map<String, List<Map.Entry<String, String>>> whole(
+            final String id, final String current, final String rewrite) {
+        return Map.of(id, List.of(Map.entry(current, rewrite)));
     }
 
     /** A decided record of {@code segmentId} holding {@code text}. */

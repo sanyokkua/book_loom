@@ -63,7 +63,7 @@ class TranslatingScreenTest extends TranslatingScreenTestBase {
             final RunState state, final String title, final String roleClass) {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
 
         publish(state);
 
@@ -79,7 +79,7 @@ class TranslatingScreenTest extends TranslatingScreenTestBase {
     void banner_runAtWorkOrPausedByThePerson_isNotShown(final RunState state) {
         chooseModel();
         showTranslating();
-        mirror().publishRunStarted("Frankenstein.epub", null);
+        mirror().publishRunStarted("project-1", "Frankenstein.epub", null);
 
         publish(state);
 
@@ -143,7 +143,7 @@ class TranslatingScreenTest extends TranslatingScreenTestBase {
         showTranslating();
         publish(RunState.RUNNING);
 
-        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null);
+        mirror().publishOutcome(RunState.STOPPED, cancelledReport(), null, () -> {});
         WaitForAsyncUtils.waitForFxEvents();
 
         assertThat(labelText("translating-live-line"))
@@ -203,8 +203,7 @@ class TranslatingScreenTest extends TranslatingScreenTestBase {
         openActivityLog();
 
         assertThat(logCells().stream().map(Node::getAccessibleText).toList())
-                .containsExactly(
-                        "ok    ✓ Segment 741 was accepted.", "err   ✕ Segment 742 failed with a recoverable error.");
+                .containsExactly("ok    ✓ Segment 741 was accepted.", "err   ✕ Segment 742 needs your review.");
     }
 
     // IF a role were drawn in the wrong token, THEN a flagged segment would look like an accepted one; IF the words

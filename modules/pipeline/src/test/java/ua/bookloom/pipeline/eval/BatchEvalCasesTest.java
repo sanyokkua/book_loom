@@ -26,7 +26,7 @@ class BatchEvalCasesTest {
                                 .flatMap(draft -> draft.glossary().stream())
                                 .distinct()
                                 .toList(),
-                        new EvalContext(batch.earlier(), null, List.of(), null),
+                        new EvalContext(batch.earlier(), null, null),
                         batch.cases().stream().map(Draft::masked).toList(),
                         batch.next() == null ? List.of() : List.of(batch.next().masked())),
                 (kind, segmentId, request) ->

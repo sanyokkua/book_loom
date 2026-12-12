@@ -121,7 +121,6 @@ public final class TranslatingViewModel {
                 () -> blocker.get() == ActivityKind.TRANSLATION ? null : blocker.get(), blocker);
         refreshControls();
         follow();
-        missingInputs.briefChanged(current.brief().get());
         log.debug("translating view model ready");
     }
 
@@ -135,7 +134,6 @@ public final class TranslatingViewModel {
         mirror.runState().addListener(onRunState);
         settings.model().addListener((observed, was, now) -> missingInputs.modelTextChanged());
         current.book().addListener((observed, was, now) -> missingInputs.bookChanged(now));
-        current.brief().addListener((observed, was, now) -> missingInputs.briefChanged(now));
         mirror.review().providerError().addListener(onProviderError);
     }
 
@@ -172,6 +170,7 @@ public final class TranslatingViewModel {
      *
      * @return a read-only property; FX thread only
      */
+    // test seam: held state the Start and Continue controls are derived from
     public ReadOnlyBooleanProperty preparing() {
         return preparing.getReadOnlyProperty();
     }
@@ -181,6 +180,7 @@ public final class TranslatingViewModel {
      *
      * @return a read-only property; FX thread only
      */
+    // test seam: held state the Start and Continue controls are derived from
     public ReadOnlyBooleanProperty pendingRemain() {
         return pending.remains();
     }
@@ -387,7 +387,7 @@ public final class TranslatingViewModel {
                     notice.set(refused);
                 }
             }
-            case COMPLETED -> RunEnding.announce(mirror, toasts);
+            case COMPLETED -> log.debug("run completed; the Export view model announces it once its count is read");
             default -> log.debug("run state is now {}; nothing to route or announce", now);
         }
     }

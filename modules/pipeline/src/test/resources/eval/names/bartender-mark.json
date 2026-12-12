@@ -1,6 +1,6 @@
 {
   "id": "bartender-mark",
-  "about": "A bartender is called Mark, and the book also holds 'a mark on the wall', 'the guild's mark' and a sentence-initial imperative 'Mark the spot'; the name is one man, the common word is no recurring term.",
+  "about": "A bartender is called Mark, and the book also holds 'a mark on the wall', 'the guild's mark' and a sentence-initial imperative 'Mark the spot'; the name is one man, the common word is no name.",
   "title": "The Back Room",
   "author": "Ada Pell",
   "chapters": [
@@ -57,12 +57,6 @@
     "junk": [],
     "keep": [
       "Mark"
-    ],
-    "recurringTerms": [
-      {
-        "term": "mark",
-        "keep": false
-      }
     ]
   },
   "model": {
@@ -70,8 +64,7 @@
     "targets": {
       "Mark": "Марк",
       "Lorna": "Лорна"
-    },
-    "terms": {}
+    }
   },
   "knownFailure": false,
   "fixedBy": null

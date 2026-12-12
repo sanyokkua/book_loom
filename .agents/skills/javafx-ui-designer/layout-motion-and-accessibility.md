@@ -1,8 +1,8 @@
 # Layout, Motion & Accessibility
 
 Supporting reference for `javafx-ui-designer/SKILL.md`. Pinned platform: **JavaFX 26** (`org.openjfx:javafx-*:26.0.2`,
-ADR-0019 — supersedes the spec's "JavaFX 25" mentions; every such mention elsewhere in `docs/spec_baseline/specification/`
-is read through that ADR). CSS `@media` feature queries were introduced in JavaFX 25 itself (viewport `width`/
+ADR-0019 — `docs/architecture/decisions.md#adr-0019--javafx-26-for-its-built-in-headless-mode`;
+any older "JavaFX 25" mention is read through that ADR). CSS `@media` feature queries were introduced in JavaFX 25 itself (viewport `width`/
 `height`/`aspect-ratio`/`orientation`/`display-mode`, plus the user-preference features `prefers-color-scheme`/
 `prefers-reduced-motion`/`prefers-reduced-data`/`prefers-reduced-transparency`), so they are fully available on
 BookLoom's JavaFX 26 runtime — this is real, current-toolkit capability, not a forward-looking note.
@@ -107,9 +107,8 @@ governs how the *check* is enforced, not whether the *feature* exists.
 
 ## Design Audit Checklist
 
-A reusable pre-merge scan across four dimensions. This **supplements** the existing P6 mockup-conformance check in
-`javafx-ui.md`/`theming-tokens.md` — it does not replace it; P6 remains the binding acceptance gate against the
-mockup.
+A reusable pre-merge scan across four dimensions. It **supplements** the TestFX conformance tests that
+`javafx-ui.md` and `theming-tokens.md` require; it does not replace them.
 
 - **Color & contrast** — every color is a looked-up token (no hex in a selector, no `setStyle`); AA contrast holds
   for body and large text in both themes; status colors map to the correct `ok`/`warn`/`err`/`info` role, not an

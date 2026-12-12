@@ -4,10 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.testfx.util.WaitForAsyncUtils;
 import ua.bookloom.api.Result;
 import ua.bookloom.ui.BookFixtures;
-import ua.bookloom.ui.Navigator;
 import ua.bookloom.ui.ViewNames;
 import ua.bookloom.ui.control.Tips;
 import ua.bookloom.ui.state.RunState;
@@ -81,16 +82,19 @@ class TranslatingScreenMissingInputTest extends TranslatingScreenTestBase {
         assertThat(optional("translating-banner")).isNull();
     }
 
-    // IF Go to Translating were offered while that step is locked, THEN the button would lead nowhere.
-    @Test
-    void cannotStart_noTargetLanguageOnNamesStyle_offersNoGoToTranslating() throws TimeoutException {
-        projects.on(BOOK, Result.ok(BookFixtures.frankensteinImport()));
-        openImport();
-        openBook(BOOK);
-        onFx(() -> shell.activate(ViewNames.EXPORT));
+    // IF the no-model banner stood on Import or Export, THEN a warning would show where nothing in it can be done;
+    // the title bar's chip and the navigation footer name the missing model there.
+    @ParameterizedTest
+    @EnumSource(
+            value = ViewNames.class,
+            names = {"IMPORT", "EXPORT"})
+    void cannotStart_noModelOnImportAndExport_showsNoBanner(final ViewNames view) throws TimeoutException {
+        bookOpenAndNoModel();
+
+        onFx(() -> shell.activate(view));
         WaitForAsyncUtils.waitForFxEvents();
 
-        assertThat(optional("translating-go-translating")).isNull();
+        assertThat(optional("translating-banner")).isNull();
     }
 
     // IF choosing a model left the refusal standing, THEN a ready start would still read as refused.
@@ -126,43 +130,6 @@ class TranslatingScreenMissingInputTest extends TranslatingScreenTestBase {
 
         publish(RunState.RUNNING);
 
-        assertThat(optional("translating-banner")).isNull();
-    }
-
-    // IF Start with no target language began a run, THEN the model would be asked to translate into nothing; the
-    // banner names the missing language and Start is off.
-    @Test
-    void cannotStart_noTargetLanguage_namesItAndKeepsStartOff() throws TimeoutException {
-        projects.on(BOOK, Result.ok(BookFixtures.frankensteinImport()));
-        openImport();
-        openBook(BOOK);
-        chooseModel();
-        showTranslating();
-        WaitForAsyncUtils.waitForFxEvents();
-
-        assertThat(labelText("translating-banner-title")).isEqualTo("Cannot start yet — no target language is chosen.");
-        assertThat(button("translating-start").isDisabled()).isTrue();
-        assertThat(engine.requests()).isEmpty();
-        assertNoDialogOrErrorToast();
-    }
-
-    // IF the banner of a missing target language led to Translating, THEN its button would lead away from where the
-    // language is chosen (and do nothing while the step is locked); it leads to the Book Brief and is gone there.
-    @Test
-    void cannotStart_noTargetLanguage_goToBookBriefOpensTheBriefWhereTheBannerIsGone() throws TimeoutException {
-        projects.on(BOOK, Result.ok(BookFixtures.frankensteinImport()));
-        openImport();
-        openBook(BOOK);
-        chooseModel();
-        onFx(() -> shell.activate(ViewNames.IMPORT));
-        WaitForAsyncUtils.waitForFxEvents();
-
-        assertThat(button("translating-go-brief").getText()).isEqualTo("Go to Book Brief");
-        assertThat(optional("translating-go-translating")).isNull();
-        onFx(() -> button("translating-go-brief").fire());
-        WaitForAsyncUtils.waitForFxEvents();
-
-        assertThat(injector.getInstance(Navigator.class).currentView().get()).isEqualTo(ViewNames.BOOK_BRIEF);
         assertThat(optional("translating-banner")).isNull();
     }
 }

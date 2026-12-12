@@ -112,27 +112,11 @@ class StepAnnouncerTest {
     }
 
     @Test
-    void endOpen_prefix_endsOnlyMatching() {
-        steps.started(StepKind.REPAIR, "check-1", "check:a:1", "a");
-        steps.started(StepKind.REPAIR, "check-2", "check:a:2", "a");
-        steps.started(StepKind.REPAIR, "check-1", "check:b:1", "b");
-        events.clear();
-
-        steps.endOpen(StepKind.REPAIR, "check:a", StepResult.FAILED);
-
-        assertThat(events)
-                .containsExactly(
-                        ended(StepKind.REPAIR, "check-1", 0, "a", StepResult.FAILED),
-                        ended(StepKind.REPAIR, "check-2", 1, "a", StepResult.FAILED));
-    }
-
-    @Test
     void silent_anyCall_doesNotFail() {
         final StepAnnouncer silent = StepAnnouncer.silent();
 
         silent.planned(StepKind.DRAFT, 3, false);
         silent.added(StepKind.RESEND, "resend-2", "k", null);
-        silent.endOpen(StepKind.RESEND, "k", StepResult.FAILED);
 
         assertThat(events).isEmpty();
     }

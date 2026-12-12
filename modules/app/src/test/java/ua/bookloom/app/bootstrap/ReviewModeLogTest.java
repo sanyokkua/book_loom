@@ -31,7 +31,11 @@ class ReviewModeLogTest {
     private List<String> logAfter(ResolvedReviewMode resolved) throws IOException {
         final Path logDir = Files.createDirectories(dataDir.resolve("logs"));
         LoggingBootstrap.configure(
-                logDir, false, new ResolvedLogLevel(Level.INFO, ResolvedLogLevel.Source.DEFAULT, null));
+                logDir,
+                false,
+                new ResolvedLogLevel(Level.INFO, ResolvedLogLevel.Source.DEFAULT, null),
+                new ResolvedTraceFile(false, ResolvedTraceFile.Source.DEFAULT, null),
+                () -> "");
         Launcher.logReviewMode(resolved);
         if (LoggerFactory.getILoggerFactory() instanceof LoggerContext context) {
             context.stop();

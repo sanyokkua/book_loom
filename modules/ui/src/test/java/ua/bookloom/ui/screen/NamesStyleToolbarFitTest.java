@@ -16,7 +16,7 @@ import ua.bookloom.ui.ThemeTestSupport;
 import ua.bookloom.ui.ViewNames;
 
 /**
- * The toolbar of both term cards on Names & style shows every caption whole at the window minimum, at the default size
+ * The toolbar of the glossary card on Names & style shows every caption whole at the window minimum, at the default size
  * and at a large one, in English and Ukrainian: the toolbar folds Import and Export into its menu rather than cutting a
  * button's words to an ellipsis, also while a model action runs and its Stop button joins the row.
  */
@@ -32,15 +32,7 @@ class NamesStyleToolbarFitTest extends TranslatingScreenTestBase {
             "names-style-translate",
             "names-style-import",
             "names-style-export",
-            "names-style-more",
-            "recurring-title",
-            "recurring-scan",
-            "recurring-review",
-            "recurring-translate",
-            "recurring-add",
-            "recurring-import",
-            "recurring-export",
-            "recurring-more");
+            "names-style-more");
 
     @AfterEach
     void releaseTheModel() {
@@ -110,7 +102,6 @@ class NamesStyleToolbarFitTest extends TranslatingScreenTestBase {
 
         final List<String> withStop = new java.util.ArrayList<>(CAPTIONS);
         withStop.add("names-style-stop");
-        withStop.add("recurring-stop");
         assertThat(cutCaptions(withStop)).isEmpty();
     }
 
@@ -118,17 +109,16 @@ class NamesStyleToolbarFitTest extends TranslatingScreenTestBase {
     // Translate fold into the menu before the field goes below its floor.
     @ParameterizedTest(name = "{0} x {1}")
     @CsvSource({"uk, 960, 640", "uk, 1024, 700", "uk, 1300, 800"})
-    void toolbar_modelActionRunningInUkrainian_keepsEverySearchFieldAtItsFloor(
+    void toolbar_modelActionRunningInUkrainian_keepsTheSearchFieldAtItsFloor(
             final String tag, final double width, final double height) throws Exception {
         showNamesStyle(tag, width, height);
         glossary.holdModelCalls();
         onFx(() -> button("names-style-review").fire());
         awaitFx(() -> isShown("names-style-stop"));
 
-        final List<Double> widths = ThemeTestSupport.onFx(() -> List.of(
-                required("names-style-search").getLayoutBounds().getWidth(),
-                required("recurring-search").getLayoutBounds().getWidth()));
+        final double searchWidth = ThemeTestSupport.onFx(
+                () -> required("names-style-search").getLayoutBounds().getWidth());
 
-        assertThat(widths).allSatisfy(each -> assertThat(each).isGreaterThanOrEqualTo(SEARCH_FLOOR));
+        assertThat(searchWidth).isGreaterThanOrEqualTo(SEARCH_FLOOR);
     }
 }

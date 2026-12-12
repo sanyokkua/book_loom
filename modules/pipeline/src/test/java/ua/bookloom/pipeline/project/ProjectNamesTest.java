@@ -15,6 +15,7 @@ import ua.bookloom.api.document.BookFormat;
 import ua.bookloom.api.pipeline.ProjectChange;
 import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.NameOrigin;
+import ua.bookloom.api.project.PrepareState;
 import ua.bookloom.api.project.Project;
 
 /** The automatic name, the title it starts with and the clashes inside one book; no repository is involved. */
@@ -163,6 +164,7 @@ class ProjectNamesTest {
                 origin,
                 "Earth Gravity",
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                PrepareState.none());
     }
 }

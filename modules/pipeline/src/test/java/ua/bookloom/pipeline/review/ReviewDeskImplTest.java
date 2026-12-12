@@ -80,7 +80,7 @@ class ReviewDeskImplTest {
         RETRY(FLAGGED_ID) {
             @Override
             Result<SegmentRecord> apply(final Desk desk, final ReviewDeskImpl port, final String id) {
-                return port.retry(desk.projectId(), id, null, false, RetryDraftTest.passing());
+                return port.retry(desk.projectId(), id, null, false, RetryDraftTest.passing(), event -> {});
             }
         },
         APPLY_PROPOSAL(PROPOSAL_ID) {
@@ -190,8 +190,8 @@ class ReviewDeskImplTest {
         latestRun(desk, JobState.RUNNING);
         final ScriptedChatModel model = RetryDraftTest.passing();
 
-        final Result<SegmentRecord> result =
-                desk.reviewDesk(ReviewMode.ASSISTED).retry(desk.projectId(), FLAGGED_ID, null, false, model);
+        final Result<SegmentRecord> result = desk.reviewDesk(ReviewMode.ASSISTED)
+                .retry(desk.projectId(), FLAGGED_ID, null, false, model, event -> {});
 
         assertThat(error(result).code()).isEqualTo(ErrorCode.busy);
         assertThat(model.requests()).isEmpty();
@@ -250,7 +250,6 @@ class ReviewDeskImplTest {
                 desk.retryDraft(ReviewMode.ASSISTED),
                 desk.projects(),
                 throwing(failure),
-                desk.audits(desk.segments()),
                 desk.openProjects());
 
         final Result<ReviewCounts> result = port.counts(desk.projectId());
@@ -275,7 +274,6 @@ class ReviewDeskImplTest {
                 desk.retryDraft(ReviewMode.ASSISTED),
                 desk.projects(),
                 desk.segments(),
-                desk.audits(desk.segments()),
                 desk.openProjects());
 
         final Result<SegmentRecord> result = port.accept(desk.projectId(), FLAGGED_ID);

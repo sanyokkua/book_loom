@@ -23,56 +23,35 @@ import ua.bookloom.pipeline.glossary.ReadingFixtures.Answer;
 import ua.bookloom.pipeline.glossary.ReadingVerdict.Decision;
 
 /**
- * Votes that only break ties (15i.N5): the coreference round of 15i.N4 found 10 % of 26b's and 20 % of e4b's votes
- * wrong against a 5 % gate, so the code's clear pronoun tally decides, verified only where the verified votes agree,
- * and with no clear tally the votes at the deciding thresholds give a suggestion only. The readings are invented
+ * The verified votes decide alone (design D6): the coreference round of 15i.N4 found 10 % of 26b's and 20 % of e4b's
+ * votes wrong against a 5 % gate, so votes at the deciding thresholds give a suggestion only, and the code's pronoun
+ * tally takes no part, since it reads the first pronoun after a name, often a neighbour's. The readings are invented
  * ({@link ReadingFixtures}).
  */
 class ReadingVotesTest {
 
     private static Decision breakingTies(final List<Answer> answers, final PronounGender.Evidence tally) {
-        return ReadingVerdict.decide(facts(untyped(), answers, tally, 0.0, QualityDial.BALANCED, "en"));
+        return ReadingVerdict.decide(facts(untyped(), answers, tally, 0.0, QualityDial.BALANCED, "en"), null);
     }
 
-    // A clear tally (three or more pronouns at 60 %) decides the gender; it is written verified when the verified votes
-    // agree with it and none opposes it, or when it is strong (5 or more pronouns at 90 %) and no verified vote opposes
-    // it (15j.J2: twenty "she" and no "he" stayed suggested); a weaker tally with no vote is a suggestion (15i.N gate:
-    // the tally's nearest-name attribution alone wrote a demon's "it" as a verified "he", four times).
+    // Whatever the tally, the verified votes decide: at the thresholds a suggestion; below them two or more votes all
+    // one way still suggest that gender; a single vote, votes both ways, or no vote give nothing.
+    // IF the tally still counted, THEN a neighbour's "she" would mark a man female (review F5).
     @ParameterizedTest(name = "{0} male, {1} female votes, tally she {2} he {3} -> {4} {5}")
     @CsvSource(
             value = {
-                "3,0,4,0,FEMALE,LIKELY",
-                "0,0,3,2,FEMALE,LIKELY",
-                "0,0,0,4,MALE,LIKELY",
-                "0,0,0,5,MALE,BOOK",
-                "0,0,6,0,FEMALE,BOOK",
-                "0,0,20,0,FEMALE,BOOK",
-                "0,1,0,6,MALE,LIKELY",
-                "1,0,6,0,FEMALE,LIKELY",
-                "0,0,5,1,FEMALE,LIKELY",
-                "3,0,0,3,MALE,BOOK",
-                "1,0,0,3,MALE,BOOK",
-                "0,1,3,0,FEMALE,BOOK",
-                "1,1,0,4,MALE,LIKELY",
-                "2,1,0,4,MALE,LIKELY",
-                "0,0,0,6,MALE,BOOK",
-                // With no clear tally the votes break the tie, but only as a suggestion: at the thresholds suggested,
-                // never
-                // verified. Below them, two or more pieces of evidence all pointing one way still suggest that gender,
-                // and a
-                // single piece, or evidence both ways, gives nothing.
-                "3,0,0,0,MALE,LIKELY",
-                "2,0,1,1,MALE,LIKELY",
-                "2,1,0,0,UNKNOWN,NONE",
-                "1,0,0,0,UNKNOWN,NONE",
-                "1,0,0,1,MALE,LIKELY",
-                "0,0,0,2,MALE,LIKELY",
-                "0,0,2,0,FEMALE,LIKELY",
-                "1,0,1,0,UNKNOWN,NONE",
-                "0,0,1,1,UNKNOWN,NONE"
+                "3,0,4,0,MALE,LIKELY",
+                "0,2,3,0,FEMALE,LIKELY",
+                "0,0,0,5,UNKNOWN,NONE",
+                "0,0,20,0,UNKNOWN,NONE",
+                "0,1,0,6,UNKNOWN,NONE",
+                "1,0,0,3,UNKNOWN,NONE",
+                "2,1,0,4,UNKNOWN,NONE",
+                "1,0,0,1,UNKNOWN,NONE",
+                "0,0,2,0,UNKNOWN,NONE"
             },
             nullValues = "NONE")
-    void decide_tieBreaking_isTheTallysGenderVerifiedOnlyWhenTheVotesAgreeElseSuggested(
+    void genderOf_anyTally_leavesTheVerifiedVotesToDecide(
             final int male,
             final int female,
             final int she,
@@ -88,6 +67,32 @@ class ReadingVotesTest {
 
         assertThat(decision.gender()).isEqualTo(gender);
         assertThat(decision.origin()).isEqualTo(origin);
+    }
+
+    // Two verified quotes for a man against a count of 3 "she" to 1 "he": the count is not evidence, the votes decide
+    // and stay a suggestion (design D6).
+    @Test
+    void genderOf_twoVerifiedQuotesAgainstAnOpposingTally_isLikelyByTheVotes() {
+        final ReadingVotes.GenderCall call = ReadingVotes.genderOf(facts(
+                untyped(),
+                answers(times(2, voting(Gender.MALE)), times(2, name(TermReading.Kind.PERSON))),
+                tally(3, 1),
+                0.0,
+                QualityDial.BALANCED,
+                "en"));
+
+        assertThat(call).isEqualTo(ReadingVotes.GenderCall.of(Gender.MALE, Origin.LIKELY));
+    }
+
+    // A clear count of six "she" and no vote gives no gender: the first pronoun after a name is often a neighbour's.
+    @Test
+    void genderOf_clearTallyAndNoVote_isUnknown() {
+        final ReadingVotes.GenderCall call = ReadingVotes.genderOf(facts(
+                untyped(), times(3, name(TermReading.Kind.PERSON)), tally(6, 0), 0.0, QualityDial.BALANCED, "en"));
+
+        assertThat(call)
+                .extracting(ReadingVotes.GenderCall::gender, ReadingVotes.GenderCall::origin)
+                .containsExactly(Gender.UNKNOWN, null);
     }
 
     // Kind and type do not depend on the mode: the same windows make the same character.

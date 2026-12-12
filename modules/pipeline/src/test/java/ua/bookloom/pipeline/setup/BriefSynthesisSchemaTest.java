@@ -38,15 +38,15 @@ class BriefSynthesisSchemaTest {
     }
 
     @Test
-    void schema_isAnObjectOfTheSixFieldsAllRequiredAndNothingMore() throws java.io.IOException {
+    void schema_isAnObjectOfTheFiveFieldsAllRequiredAndNothingMore() throws java.io.IOException {
         final JsonNode schema = schema();
 
         assertThat(schema.path("type").asText()).isEqualTo("object");
         assertThat(schema.path("additionalProperties").asBoolean(true)).isFalse();
         assertThat(names(schema.path("properties")))
-                .containsExactly("genre", "audience", "voice", "register", "narrator", "storyShape");
+                .containsExactly("genre", "audience", "voice", "register", "narrator");
         assertThat(texts(schema.path("required")))
-                .containsExactlyInAnyOrder("genre", "audience", "voice", "register", "narrator", "storyShape");
+                .containsExactlyInAnyOrder("genre", "audience", "voice", "register", "narrator");
     }
 
     // The model always gives its most probable narrator gender, so the schema offers no empty or unknown gender.
@@ -57,23 +57,6 @@ class BriefSynthesisSchemaTest {
         assertThat(names(narrator.path("properties"))).containsExactly("gender", "quote", "name");
         assertThat(texts(narrator.path("properties").path("gender").path("enum")))
                 .containsExactly("male", "female");
-    }
-
-    // IF the value came first, THEN the model would pick a shape and then look for two passages to fit it.
-    @Test
-    void schema_storyShape_holdsItsQuotesWithTheirPassageBeforeOneOfTwoValues() throws java.io.IOException {
-        final JsonNode shape = schema().path("properties").path("storyShape");
-        final JsonNode quote = shape.path("properties").path("quotes").path("items");
-
-        assertThat(names(shape.path("properties"))).containsExactly("quotes", "value");
-        assertThat(texts(shape.path("required"))).containsExactlyInAnyOrder("quotes", "value");
-        assertThat(shape.path("additionalProperties").asBoolean(true)).isFalse();
-        assertThat(texts(shape.path("properties").path("value").path("enum")))
-                .containsExactly("one story", "separate stories");
-        assertThat(names(quote.path("properties"))).containsExactly("passage", "quote");
-        assertThat(quote.path("properties").path("passage").path("type").asText())
-                .isEqualTo("integer");
-        assertThat(texts(quote.path("required"))).containsExactlyInAnyOrder("passage", "quote");
     }
 
     // IF the value came first, THEN the model would pick a label and then look for a reason to cite.

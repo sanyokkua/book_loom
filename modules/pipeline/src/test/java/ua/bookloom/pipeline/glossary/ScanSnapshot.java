@@ -10,18 +10,16 @@ import java.util.Set;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import ua.bookloom.api.document.Document;
-import ua.bookloom.api.pipeline.UnknownGender;
 import ua.bookloom.api.project.Gender;
 import ua.bookloom.api.project.GlossaryEntry;
 import ua.bookloom.api.project.TermType;
 import ua.bookloom.pipeline.index.BookIndex;
 
 /**
- * What the six readers of a book answer, read from the book's index, as a JSON-ready tree: the name scan (whole story
- * and its first half, as the decision follow-up scans a subset), the key-term scan, the frequent words, the name
- * windows and pronoun tallies of the most frequent names, the term evidence of the most frequent terms and the
- * unknown-gender mention counts. The tree is held to the committed golden file, which was recorded before the readers
- * were switched from the book's segments to its index.
+ * What the readers of a book answer, read from the book's index, as a JSON-ready tree: the name scan (whole story
+ * and its first half, as the decision follow-up scans a subset), the name windows and pronoun tallies of the most
+ * frequent names and the term evidence of the most frequent names. The tree is held to the committed golden file,
+ * which was recorded before the readers were switched from the book's segments to its index.
  */
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -29,8 +27,6 @@ final class ScanSnapshot {
 
     static final int MIN_COUNT = 1;
     static final int PROBE_NAMES = 6;
-    static final int PROBE_TERMS = 5;
-    static final int FREQUENT_LIMIT = 20;
     private static final int PROBE_NAMES_AS_TERMS = 3;
     private static final String PROJECT = "golden";
 
@@ -41,7 +37,6 @@ final class ScanSnapshot {
 
     private static Map<String, Object> of(final IndexReaders readers) {
         final List<NameCandidate> names = readers.names(false, MIN_COUNT);
-        final List<NameCandidate> keyTerms = readers.keyTerms();
         final List<GlossaryEntry> probes = names.stream()
                 .limit(PROBE_NAMES)
                 .map(candidate -> GlossaryEntry.of(
@@ -54,18 +49,14 @@ final class ScanSnapshot {
                         false))
                 .toList();
         final Set<String> terms = new LinkedHashSet<>();
-        keyTerms.stream().limit(PROBE_TERMS).map(NameCandidate::term).forEach(terms::add);
         probes.stream().limit(PROBE_NAMES_AS_TERMS).map(GlossaryEntry::term).forEach(terms::add);
 
         final Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("storySegments", readers.storySegments());
         snapshot.put("nameScan", candidates(names));
         snapshot.put("nameScanFirstHalf", candidates(readers.names(true, MIN_COUNT)));
-        snapshot.put("keyTerms", candidates(keyTerms));
-        snapshot.put("frequentWords", candidates(readers.frequentWords(FREQUENT_LIMIT)));
         snapshot.put("windows", windows(readers.windows(probes)));
         snapshot.put("termEvidence", evidence(readers.evidence(List.copyOf(terms))));
-        snapshot.put("unknownGenderMentions", mentions(readers.mentions(probes)));
         snapshot.put("pronouns", pronouns(probes, readers));
         return snapshot;
     }
@@ -119,17 +110,6 @@ final class ScanSnapshot {
         return out;
     }
 
-    private static List<Object> mentions(final List<UnknownGender> found) {
-        final List<Object> out = new ArrayList<>();
-        for (final UnknownGender gender : found) {
-            final Map<String, Object> row = new LinkedHashMap<>();
-            row.put("term", gender.term());
-            row.put("mentions", gender.mentions());
-            out.add(row);
-        }
-        return out;
-    }
-
     private static Map<String, Object> pronouns(final List<GlossaryEntry> probes, final IndexReaders readers) {
         final Map<String, Object> out = new LinkedHashMap<>();
         probes.forEach(probe -> out.put(probe.term(), pronounLists(readers.pronouns(probe.term()))));
@@ -169,14 +149,6 @@ final class ScanSnapshot {
                     index, firstHalfOnly ? story.subList(0, story.size() / 2) : story, minCount, language);
         }
 
-        List<NameCandidate> keyTerms() {
-            return KeyTermScan.candidates(index, story, language);
-        }
-
-        List<NameCandidate> frequentWords(final int limit) {
-            return KeyTermScan.frequentWords(index, story, language, limit);
-        }
-
         Map<String, NameWindows.Evidence> windows(final List<GlossaryEntry> entries) {
             return NameWindows.of(index, story, entries, language);
         }
@@ -185,12 +157,8 @@ final class ScanSnapshot {
             return TermEvidence.of(index, story, terms);
         }
 
-        List<UnknownGender> mentions(final List<GlossaryEntry> entries) {
-            return CharacterMentions.unknown(entries, index, 1);
-        }
-
         PronounGender.Evidence pronouns(final String term) {
-            return PronounGender.of(term, index, story, language);
+            return PronounGender.of(term, index.visibleTexts(story), language);
         }
     }
 }

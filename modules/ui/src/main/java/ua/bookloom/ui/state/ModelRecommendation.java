@@ -1,26 +1,25 @@
 package ua.bookloom.ui.state;
 
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 import ua.bookloom.api.llm.ProviderKind;
 import ua.bookloom.api.llm.ServerEngine;
 
 /**
- * The model advice for a computer's memory: a tag to pull and, from a larger memory, one more tag offered as an
- * option. Pure arithmetic over a figure the caller read; the pull command is only ever shown as text.
+ * The model suggestion for a computer's memory: one model to name and the tag to pull for it. The advice itself is to
+ * choose the largest model the computer can run; the name is only a suggestion. Pure arithmetic over a figure the
+ * caller read; the pull command is only ever shown as text.
  *
  * @param gb the memory rounded to whole gigabytes
- * @param recommended the model tag recommended for this memory
- * @param optInTag the larger model offered as a slower, higher-quality option, or {@code null} below that memory
+ * @param recommended the tag to pull for the suggested model
  */
-public record ModelRecommendation(
-        int gb, String recommended, @Nullable String optInTag) {
+public record ModelRecommendation(int gb, String recommended) {
 
-    static final int LARGE_FROM_GB = 24;
-    static final int OPT_IN_FROM_GB = 36;
+    public static final int LARGE_FROM_GB = 24;
     static final String SMALL = "gemma4:e4b";
     static final String LARGE = "gemma4:26b-a4b";
-    static final String OPT_IN = "gemma4:31b";
+    /** The name every text shows for the large suggestion; the pull tag {@link #LARGE} appears only in the command. */
+    public static final String LARGE_NAME = "gemma4:26b";
+
     private static final int GB_SHIFT = 30;
     private static final long HALF_GB = 1L << (GB_SHIFT - 1);
 
@@ -31,12 +30,17 @@ public record ModelRecommendation(
         }
         final int gb = (int) ((bytes + HALF_GB) >> GB_SHIFT);
         final String tag = gb >= LARGE_FROM_GB ? LARGE : SMALL;
-        return Optional.of(new ModelRecommendation(gb, tag, gb >= OPT_IN_FROM_GB ? OPT_IN : null));
+        return Optional.of(new ModelRecommendation(gb, tag));
     }
 
-    /** The larger model offered as an option, if any. */
-    public Optional<String> optIn() {
-        return Optional.ofNullable(optInTag);
+    /** Whether the suggestion is the large model, which needs {@link #LARGE_FROM_GB} GB. */
+    public boolean isLarge() {
+        return gb >= LARGE_FROM_GB;
+    }
+
+    /** The name the texts show for the suggestion. */
+    public String name() {
+        return isLarge() ? LARGE_NAME : recommended;
     }
 
     /**

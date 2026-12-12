@@ -68,6 +68,7 @@ public final class WholeWord {
     }
 
     /** How many compiled patterns the cache holds now; never more than {@link #MAX_PATTERNS}. */
+    // test seam: the pattern cache stays within MAX_PATTERNS
     static int cached() {
         return PATTERNS.size();
     }

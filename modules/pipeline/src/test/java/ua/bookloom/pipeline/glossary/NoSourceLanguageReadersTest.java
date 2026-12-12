@@ -64,8 +64,8 @@ class NoSourceLanguageReadersTest {
 
     @Test
     void isTitle_noLanguage_readsTheBundledTitleLists() {
-        assertThat(KeyTermScan.isTitle("Captain", null)).isTrue();
-        assertThat(KeyTermScan.isTitle("Gravel", null)).isFalse();
+        assertThat(StopWords.isTitle("Captain", null)).isTrue();
+        assertThat(StopWords.isTitle("Gravel", null)).isFalse();
     }
 
     // --- the name scan ----------------------------------------------------------------------------------------
@@ -96,18 +96,6 @@ class NoSourceLanguageReadersTest {
         assertThat(namesOf(book, "en")).extracting(NameCandidate::term).containsExactly("Ember");
     }
 
-    // --- the recurring-term scan ------------------------------------------------------------------------------
-
-    // IF a French function word were offered to the model as a candidate term, THEN every batch would carry it.
-    @Test
-    void frequentWords_frenchBookWithNoLanguage_leavesOutAFrenchFunctionWord() {
-        final BookSlice book = GlossaryTestSegments.of(copies("Il marchait dans la rue.", 8));
-
-        final List<NameCandidate> found = KeyTermScan.frequentWords(book.index(), book.ordinals(), null, 10);
-
-        assertThat(found).extracting(NameCandidate::term).contains("marchait").doesNotContain("dans");
-    }
-
     // --- pronouns: no table means no code gender evidence -----------------------------------------------------
 
     // IF English pronouns were read in a book of unknown language, THEN a French "she" would be a guess dressed as
@@ -116,13 +104,6 @@ class NoSourceLanguageReadersTest {
     void of_noLanguage_readsNoPronounEvenWhereEnglishWouldFindThree() {
         assertThat(PronounGender.of("Chisel", FEMALE_TEXTS, null).total()).isZero();
         assertThat(PronounGender.of("Chisel", FEMALE_TEXTS, "en").female()).isEqualTo(3);
-    }
-
-    @Test
-    void seeded_noLanguage_suggestsNoGender() {
-        final GlossaryEntry chisel = entry("Chisel", TermType.CHARACTER);
-
-        assertThat(PronounGender.seeded(chisel, FEMALE_TEXTS, null)).isEqualTo(chisel);
     }
 
     // IF the windows still carried an English pronoun, THEN the reviewer would be shown proof the code does not have.
@@ -139,45 +120,36 @@ class NoSourceLanguageReadersTest {
         assertThat(evidence.pronouns().total()).isZero();
     }
 
-    // --- first-name seeding -----------------------------------------------------------------------------------
-
-    // IF a first-name list were chosen for an unknown language, THEN "Rosalind" would be a woman in any book.
-    @Test
-    void seeded_noLanguage_suggestsNoGenderFromAFirstName() {
-        final GlossaryEntry rosalind = entry("Rosalind", TermType.CHARACTER);
-
-        assertThat(GivenNames.seeded(rosalind, null)).isEqualTo(rosalind);
-        assertThat(GivenNames.seeded(List.of(rosalind), null)).containsExactly(rosalind);
-    }
-
     // --- name hygiene -----------------------------------------------------------------------------------------
 
     // IF English plural suffixes judged an unknown language, THEN a name ending in s would be dropped as a plural.
     @Test
     void rejection_pluralShapedNameWithNoLanguage_isKept() {
-        assertThat(NameHygiene.rejection("Ikons", List.of("Ikon", "Ikons"), null))
+        assertThat(NameHygiene.rejection("Ikons", List.of("Ikon", "Ikons"), null, null))
                 .isEmpty();
-        assertThat(NameHygiene.rejection("Ikons", List.of("Ikon", "Ikons"), "en"))
+        assertThat(NameHygiene.rejection("Ikons", List.of("Ikon", "Ikons"), "en", null))
                 .isPresent();
     }
 
     // IF the English contraction rule judged an unknown language, THEN a name ending in 's would be dropped as English.
     @Test
     void rejection_apostropheSNameWithNoLanguage_isKept() {
-        assertThat(NameHygiene.rejection("Corvin's", List.of("Corvin's"), null)).isEmpty();
-        assertThat(NameHygiene.rejection("Corvin's", List.of("Corvin's"), "en")).isPresent();
+        assertThat(NameHygiene.rejection("Corvin's", List.of("Corvin's"), null, null))
+                .isEmpty();
+        assertThat(NameHygiene.rejection("Corvin's", List.of("Corvin's"), "en", null))
+                .isPresent();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"Le", "The", "Aber", "Nie"})
     void rejection_functionWordOfAnyBundledLanguageWithNoLanguage_isACommonWord(final String term) {
-        assertThat(NameHygiene.rejection(term, List.of(term), null))
+        assertThat(NameHygiene.rejection(term, List.of(term), null, null))
                 .hasValueSatisfying(reason -> assertThat(reason).contains("common word"));
     }
 
     @Test
     void rejection_ordinaryNameWithNoLanguage_isKept() {
-        assertThat(NameHygiene.rejection("Corvin", Stream.of("Corvin", "Flint").toList(), null))
+        assertThat(NameHygiene.rejection("Corvin", Stream.of("Corvin", "Flint").toList(), null, null))
                 .isEmpty();
     }
 }

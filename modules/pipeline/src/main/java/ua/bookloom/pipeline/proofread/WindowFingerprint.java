@@ -12,8 +12,8 @@ import ua.bookloom.api.project.BookBrief;
 import ua.bookloom.api.project.Narrator;
 import ua.bookloom.api.project.ProofreadVerdict;
 import ua.bookloom.pipeline.context.BookMap;
-import ua.bookloom.pipeline.context.LexiconFilter;
 import ua.bookloom.pipeline.context.MapLines;
+import ua.bookloom.pipeline.context.Window;
 import ua.bookloom.pipeline.context.WindowMap;
 import ua.bookloom.util.hash.HashUtil;
 
@@ -31,7 +31,7 @@ import ua.bookloom.util.hash.HashUtil;
 final class WindowFingerprint {
 
     /** The version of the proofread prompt; raised whenever its wording changes, so every window is read again. */
-    static final int PROMPT_VERSION = 1;
+    static final int PROMPT_VERSION = 2;
 
     /** The round of the marked and doubtful windows. */
     static final int ROUND_MARKED = 1;
@@ -43,6 +43,9 @@ final class WindowFingerprint {
     private static final String LIST_SEPARATOR = "\2";
     private static final String ROUND_PREFIX = "r";
     private static final char ROUND_END = ':';
+    private static final ReadingMemo<Reading, Window, MapLines> MAP_LINES = new ReadingMemo<>("Window map lines");
+
+    private record Reading(BookMap map, @Nullable String targetLanguage) {}
 
     /**
      * Fingerprints one window.
@@ -118,23 +121,30 @@ final class WindowFingerprint {
                 .startsWith(ROUND_PREFIX + ROUND_WHOLE_BOOK + ROUND_END);
     }
 
+    /**
+     * Whether a stored fingerprint was taken in the given round.
+     *
+     * @param fingerprint the non-null stored fingerprint
+     * @param round the round, {@link #ROUND_MARKED} or {@link #ROUND_WHOLE_BOOK}
+     * @return {@code true} if it was taken in that round, {@code false} otherwise
+     */
+    static boolean isOfRound(final String fingerprint, final int round) {
+        return Objects.requireNonNull(fingerprint, "fingerprint").startsWith(ROUND_PREFIX + round + ROUND_END);
+    }
+
     // The map lines the window's texts name before the budgets fit the call, so no model profile changes them.
     private static String mapLines(
             final ProofreadWindow window, final ProofreadCall.Texts texts, final BookMap map, final BookBrief brief) {
         final @Nullable String target = brief.targetLanguage();
-        final MapLines lines = WindowMap.select(
+        final MapLines lines = MAP_LINES.read(
+                new Reading(map, target),
                 ProofreadCall.contextWindow(window, texts),
-                List.of(),
-                map,
-                List.of(),
-                LexiconFilter.of(brief.sourceLanguage(), target),
-                target);
+                read -> WindowMap.select(read, List.of(), map, List.of(), target));
         return String.join(
                 String.valueOf(SEPARATOR),
                 String.join(LIST_SEPARATOR, lines.glossary()),
                 String.join(LIST_SEPARATOR, lines.locked()),
-                String.join(LIST_SEPARATOR, lines.suggested()),
-                String.join(LIST_SEPARATOR, lines.lexicon()));
+                String.join(LIST_SEPARATOR, lines.suggested()));
     }
 
     private static String neighbour(final @Nullable String id, final ProofreadCall.Texts texts) {

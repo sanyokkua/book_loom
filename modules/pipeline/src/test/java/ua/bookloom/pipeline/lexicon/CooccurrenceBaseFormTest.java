@@ -21,9 +21,9 @@ class CooccurrenceBaseFormTest {
             new String[] {"A bell rang twice.", "Двічі продзвенів дзвін, і що тепер?"});
 
     private static CooccurrenceLearner learnerWithFiller(final String... terms) {
-        final CooccurrenceLearner learner = new CooccurrenceLearner();
+        final CooccurrenceLearner learner = new CooccurrenceLearner(List.of(), null, null);
         for (final String term : terms) {
-            learner.track(term);
+            learner.trackTitle(term);
         }
         FILLER.forEach(pair -> learner.observe(pair[0], pair[1]));
         for (int i = 0; i < CHATTER; i++) {

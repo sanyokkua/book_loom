@@ -21,7 +21,7 @@ class CallHistoryTest {
     private static final Messages MESSAGES = EnglishMessages.create();
 
     private static CallSnapshot call(final long id) {
-        return ChunkFixtures.draft(id, CallKind.DRAFT, 1).answered("reply " + id, null, Duration.ofSeconds(3));
+        return ChunkFixtures.draft(id, CallKind.DRAFT, 1).answered("reply " + id, null, Duration.ofSeconds(3), null);
     }
 
     // IF the history were not one step per call, THEN the dialog could not list the calls or open one.
@@ -45,8 +45,10 @@ class CallHistoryTest {
     // machine code where the live card says what the call did.
     @Test
     void modelOf_callsWithPromptNamesAsLabels_namesEachRowByItsKindInWords() {
-        final CallSnapshot batch = ChunkFixtures.draft(1, CallKind.DRAFT, 1, 2).answered("{}", null, Duration.ZERO);
-        final CallSnapshot repair = ChunkFixtures.draft(2, CallKind.REPAIR, 1).answered("{}", null, Duration.ZERO);
+        final CallSnapshot batch =
+                ChunkFixtures.draft(1, CallKind.DRAFT, 1, 2).answered("{}", null, Duration.ZERO, null);
+        final CallSnapshot repair =
+                ChunkFixtures.draft(2, CallKind.REPAIR, 1).answered("{}", null, Duration.ZERO, null);
 
         final ProgressDialogModel model =
                 CallHistory.modelOf(List.of(batch, repair), NOW, MESSAGES, ProgressDialogModel.Mode.SIMPLE);

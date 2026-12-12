@@ -1,7 +1,6 @@
 package ua.bookloom.pipeline.context;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static ua.bookloom.pipeline.context.FrameFixtures.BUILDER;
 import static ua.bookloom.pipeline.context.FrameFixtures.DIALOGUE;
 import static ua.bookloom.pipeline.context.FrameFixtures.MARKED;
 import static ua.bookloom.pipeline.context.FrameFixtures.NARRATION;
@@ -29,8 +28,8 @@ class ContextBuilderTest {
     private static final Document BOOK = FrameFixtures.book(NARRATION, DIALOGUE, MARKED, NARRATION);
 
     private static PromptPlan plan(final CallKind kind, final Focus focus, final RunFrame frame) {
-        final Result<PromptPlan> plan =
-                BUILDER.plan(kind, focus, FrameFixtures.emptyMap(frame.brief()), frame, ModelProfile.defaults());
+        final Result<PromptPlan> plan = FrameFixtures.plan(
+                kind, Window.of(focus), FrameFixtures.emptyMap(), frame, ModelProfile.defaults(), List.of());
         assertThat(plan.isOk()).as("plan of %s", kind).isTrue();
         return Objects.requireNonNull(plan.data());
     }
@@ -58,7 +57,7 @@ class ContextBuilderTest {
         assertThat(plan.blocks().getLast().slot()).isEqualTo(BlockSlots.ITEMS);
         assertThat(plan.blocks().getLast().text())
                 .contains("<s id=\"2\">" + MARKED + "</s>")
-                .endsWith("Keep every ⟦…⟧ mark exactly once.\nDialogue lines start with «— ».");
+                .endsWith("Keep every ⟦…⟧ mark exactly once.");
         assertThat(plan.promptTokens()).isPositive();
         assertThat(plan.maxOutputTokens()).isPositive();
         assertThat(plan.contextSize()).isEqualTo(ModelProfile.DEFAULT_HARD_CAP);
@@ -102,10 +101,10 @@ class ContextBuilderTest {
     @Test
     void plan_windowAndMap_mapThenWindowBlocks_declineSentenceOnce() {
         final RunFrame frame = FrameFixtures.frame(BOOK);
-        final BookMap map = BookMap.of(List.of(ZOTOV), List.of(), frame.brief());
+        final BookMap map = new BookMap(List.of(ZOTOV));
 
         final PromptPlan plan = Objects.requireNonNull(
-                BUILDER.plan(CallKind.DRAFT, windowOfThree(), map, frame, ModelProfile.defaults(), List.of())
+                FrameFixtures.plan(CallKind.DRAFT, windowOfThree(), map, frame, ModelProfile.defaults(), List.of())
                         .data());
         final String all = plan.systemText() + "\n" + plan.userText();
 
@@ -152,12 +151,13 @@ class ContextBuilderTest {
     void plan_draftWithoutItems_validationError() {
         final RunFrame frame = FrameFixtures.frame(BOOK);
 
-        final Result<PromptPlan> plan = BUILDER.plan(
+        final Result<PromptPlan> plan = FrameFixtures.plan(
                 CallKind.DRAFT,
-                FrameFixtures.focus(),
-                FrameFixtures.emptyMap(frame.brief()),
+                Window.of(FrameFixtures.focus()),
+                FrameFixtures.emptyMap(),
                 frame,
-                ModelProfile.defaults());
+                ModelProfile.defaults(),
+                List.of());
 
         assertThat(Objects.requireNonNull(plan.error()).code()).isEqualTo(ErrorCode.validation);
     }
@@ -176,12 +176,13 @@ class ContextBuilderTest {
         final RunFrame frame = FrameFixtures.frame(BOOK);
         final ModelProfile thinking = FrameFixtures.withReasoning(ReasoningControl.Kind.ALWAYS);
 
-        final PromptPlan plan = Objects.requireNonNull(BUILDER.plan(
+        final PromptPlan plan = Objects.requireNonNull(FrameFixtures.plan(
                         CallKind.DRAFT,
-                        FrameFixtures.focus(NARRATION),
-                        FrameFixtures.emptyMap(frame.brief()),
+                        Window.of(FrameFixtures.focus(NARRATION)),
+                        FrameFixtures.emptyMap(),
                         frame,
-                        thinking)
+                        thinking,
+                        List.of())
                 .data());
 
         assertThat(plan.maxOutputTokens()).isEqualTo(2048);
@@ -194,19 +195,20 @@ class ContextBuilderTest {
         final Focus focus = FrameFixtures.focus(NARRATION, DIALOGUE);
         final PromptPlan bare = plan(CallKind.DRAFT, focus, frame);
 
-        final PromptPlan withOverhead = Objects.requireNonNull(BUILDER.plan(
+        final PromptPlan withOverhead = Objects.requireNonNull(FrameFixtures.plan(
                         CallKind.DRAFT,
-                        focus,
-                        FrameFixtures.emptyMap(frame.brief()),
+                        Window.of(focus),
+                        FrameFixtures.emptyMap(),
                         frame,
-                        FrameFixtures.withOverhead(135))
+                        FrameFixtures.withOverhead(135),
+                        List.of())
                 .data());
 
         assertThat(withOverhead.promptTokens() - bare.promptTokens()).isEqualTo(135);
     }
 
     @Test
-    void plan_midChapterDraft_sceneBlockHoldsTheCard() {
+    void plan_draft_holdsNoRecentlyPresentCard() {
         final Document book = FrameFixtures.book("Зотов ждал у моста.", NARRATION, NARRATION, NARRATION, NARRATION);
         final RunFrame frame = FrameFixtures.frame(book);
         final Window window = new Window(
@@ -214,26 +216,12 @@ class ContextBuilderTest {
                 new Focus(List.of(new FocusItem("ch1:3", NARRATION)), Map.of()),
                 NARRATION);
 
-        final PromptPlan plan = Objects.requireNonNull(BUILDER.plan(
-                        CallKind.DRAFT,
-                        window,
-                        BookMap.of(List.of(ZOTOV), List.of(), frame.brief()),
-                        frame,
-                        ModelProfile.defaults(),
-                        List.of())
+        final PromptPlan plan = Objects.requireNonNull(FrameFixtures.plan(
+                        CallKind.DRAFT, window, new BookMap(List.of(ZOTOV)), frame, ModelProfile.defaults(), List.of())
                 .data());
 
         assertThat(plan.blocks())
-                .extracting(Block::slot)
-                .containsSubsequence(BlockSlots.REPLY, BlockSlots.SCENE, BlockSlots.WINDOW, BlockSlots.TASK);
-        assertThat(plan.blocks())
-                .filteredOn(block -> block.slot().equals(BlockSlots.SCENE))
-                .singleElement()
-                .satisfies(block -> {
-                    assertThat(block.stability()).isEqualTo(Block.Stability.CHAPTER);
-                    assertThat(block.text())
-                            .endsWith("Scene so far: Chapter 1, after paragraph 2. Recently present, not in this"
-                                    + " passage: Зотов → Зотов (male).");
-                });
+                .extracting(Block::text)
+                .noneMatch(text -> text.contains("Recently present") || text.contains("Scene so far"));
     }
 }

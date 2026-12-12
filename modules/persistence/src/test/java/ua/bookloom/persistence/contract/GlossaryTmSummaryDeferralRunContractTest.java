@@ -1,7 +1,6 @@
 package ua.bookloom.persistence.contract;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -12,10 +11,8 @@ import ua.bookloom.api.Result;
 import ua.bookloom.api.persistence.DeferralRepository;
 import ua.bookloom.api.persistence.GlossaryRepository;
 import ua.bookloom.api.persistence.RunRepository;
-import ua.bookloom.api.persistence.SummaryRepository;
 import ua.bookloom.api.persistence.TmRepository;
 import ua.bookloom.api.pipeline.JobState;
-import ua.bookloom.api.project.ChapterSummary;
 import ua.bookloom.api.project.Deferral;
 import ua.bookloom.api.project.DeferralReason;
 import ua.bookloom.api.project.Gender;
@@ -26,15 +23,13 @@ import ua.bookloom.api.project.TermType;
 import ua.bookloom.api.project.TmEntry;
 
 /**
- * The {@link GlossaryRepository}, {@link TmRepository}, {@link SummaryRepository}, {@link DeferralRepository} and
- * {@link RunRepository} contract, continuing {@link RepositoryContractTest} in its own file by the project's
- * class-length limit (ADR-0034, {@code design.md} D2).
+ * The {@link GlossaryRepository}, {@link TmRepository}, {@link DeferralRepository} and {@link RunRepository}
+ * contract, continuing {@link RepositoryContractTest} in its own file by the project's class-length limit (ADR-0034,
+ * {@code design.md} D2).
  */
 public abstract class GlossaryTmSummaryDeferralRunContractTest extends GlossaryPutAllContractTest {
 
     protected abstract TmRepository tmRepository();
-
-    protected abstract SummaryRepository summaryRepository();
 
     protected abstract DeferralRepository deferralRepository();
 
@@ -259,33 +254,6 @@ public abstract class GlossaryTmSummaryDeferralRunContractTest extends GlossaryP
 
         assertThat(repository.exact("unknown", "h1").data()).isEmpty();
         assertThat(repository.context("unknown", "h1", "c1").data()).isEmpty();
-    }
-
-    // ===== SummaryRepository ===================================================================================
-
-    @Test
-    void chapterSummary_saveAndList_oldestFirst() {
-        givenProjects("p1");
-        final SummaryRepository repository = summaryRepository();
-        repository.save(chapterSummary("p1", "ch10.xhtml:0", "Перший розділ."));
-        repository.save(chapterSummary("p1", "ch2.xhtml:0", "Другий розділ."));
-
-        repository.save(chapterSummary("p1", "ch10.xhtml:0", "Перший розділ, переписаний."));
-
-        assertThat(repository.list("p1").data())
-                .extracting(ChapterSummary::chapterKey, ChapterSummary::text)
-                .containsExactly(
-                        tuple("ch10.xhtml:0", "Перший розділ, переписаний."), tuple("ch2.xhtml:0", "Другий розділ."));
-    }
-
-    @Test
-    void chapterSummary_unknownProject_listsNone() {
-        assertThat(summaryRepository().list("unknown").data()).isEmpty();
-    }
-
-    private static ChapterSummary chapterSummary(final String projectId, final String chapterKey, final String text) {
-        final String unitId = chapterKey.substring(0, chapterKey.indexOf(':'));
-        return new ChapterSummary(projectId, chapterKey, unitId, 0, 4, text, "hash-" + unitId);
     }
 
     // ===== DeferralRepository ===================================================================================

@@ -35,7 +35,7 @@ class ReviewDeskListTest extends ReviewDeskTestBase {
         desk.willAnswerSegment(ReviewFixtures.keptRewrite());
         openDeskWith(ReviewDeskFixtures.fourToReview(), ReviewDeskFixtures.worthASecondLook());
         // The desk reads its counts again when it is shown afresh, as a person reopening it would see them.
-        desk.willAnswerCounts(new ReviewCounts(100, 90, 0, 4, 0, 0, 0, 0, 0, 3, 0, 2, 1));
+        desk.willAnswerCounts(new ReviewCounts(100, 90, 0, 4, 0, 0, 0, 0, 0, 3, 2, 1, 0));
         onFx(() -> injector.getInstance(ReviewViewModel.class).refreshCount());
     }
 
