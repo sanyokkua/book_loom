@@ -258,6 +258,12 @@ paragraphs:
 
 `{"edits":[]}` means nothing to change. An edit applies only when its `find` occurs exactly once in the current text.
 Each edit is judged on its own by `NeverWorse` (`proofread/WindowVerdicts`), so a refused edit never undoes a kept one.
+A fix for a mark that only a gender now known stands behind is first held to its reach (`proofread/GenderScope`):
+the same word count, and no word changed but those the gender check found wrong, else it is refused as `gender-scope`.
+A fix for the narrator's gender alone may also change a word's gender ending — the word keeps its first three or more
+letters and changes at most its last four (`роздерта` → `роздертий`, `сховалася` → `сховався`) — since the narrator's
+adjectives and participles agree with the fixed verb; a fix for a character's gender may not, because a character's
+adjective may describe someone else.
 Why edits: a model that rewrites a whole paragraph writes many tokens to change one word, and may change what was
 right. A kept edit makes an ACCEPTED paragraph `REVISED` and keeps the text before it; an edit of a person's own text
 waits as a proposal. Each window stores its verdict, so a resumed run skips windows already read. A

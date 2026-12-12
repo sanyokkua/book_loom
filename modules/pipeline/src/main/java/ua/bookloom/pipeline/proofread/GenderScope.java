@@ -15,6 +15,10 @@ import ua.bookloom.pipeline.checks.TextSpan;
  * rewrite may change the words the target language's gender check found wrong for that gender, and no other word, so
  * a fix of one person's verb never re-genders another person or rewords the sentence. A rewrite with another word
  * count, or another word changed, is out of reach. Punctuation is left to the never-worse vetoes.
+ *
+ * <p>A fix for the narrator's gender alone may also change a word only in its gender ending (owner decision
+ * 2026-12-12): in a gendered language the narrator's adjectives and participles agree with the fixed verb
+ * ({@code справжня} → {@code справжній}), and nobody else is re-gendered by the narrator's own words.
  */
 @Slf4j
 @SuppressWarnings("checkstyle:HideUtilityClassConstructor")
@@ -23,6 +27,11 @@ final class GenderScope {
 
     /** The refusal's stable name, which the desk shows before the word that broke it. */
     static final String VETO = "gender-scope";
+
+    // The longest gender-ending swap a gendered language makes stays within four letters on each side (Ukrainian
+    // -лася → -вся, Russian -лась → -лся), and three shared letters keep a short different word (їхня → його) out.
+    private static final int MAX_ENDING = 4;
+    private static final int MIN_STEM = 3;
 
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{M}\\p{N}]++(?:['’ʼ-][\\p{L}\\p{M}\\p{N}]++)*+");
 
@@ -44,9 +53,12 @@ final class GenderScope {
      * @param before the non-null plain text in place, which the spans are read on
      * @param after the non-null plain rewrite
      * @param wrong the non-null spans of {@code before} the gender check found wrong
+     * @param endingsMayChange whether a word outside the wrong words may change its gender ending, which only the
+     *     narrator's gender allows
      * @return the refusal naming the word if the rewrite reaches beyond the wrong words, or empty if it does not
      */
-    static Optional<String> breach(final String before, final String after, final List<TextSpan> wrong) {
+    static Optional<String> breach(
+            final String before, final String after, final List<TextSpan> wrong, final boolean endingsMayChange) {
         Objects.requireNonNull(wrong, "wrong");
         final List<MatchResult> old =
                 WORD.matcher(Objects.requireNonNull(before, "before")).results().toList();
@@ -60,12 +72,31 @@ final class GenderScope {
         }
         for (int index = 0; index < old.size(); index++) {
             final MatchResult word = old.get(index);
-            if (!word.group().equals(fresh.get(index)) && !isWrong(word, wrong)) {
+            if (!word.group().equals(fresh.get(index))
+                    && !isWrong(word, wrong)
+                    && !(endingsMayChange && onlyEndingDiffers(index, word.group(), fresh.get(index)))) {
                 log.debug("Gender scope breached: word {} changed outside the wrong words", index);
                 return Optional.of(VETO + ": " + word.group() + " → " + fresh.get(index));
             }
         }
         return Optional.empty();
+    }
+
+    private static boolean onlyEndingDiffers(final int index, final String old, final String fresh) {
+        int stem = 0;
+        while (stem < old.length() && stem < fresh.length() && old.charAt(stem) == fresh.charAt(stem)) {
+            stem++;
+        }
+        final boolean ending =
+                stem >= MIN_STEM && old.length() - stem <= MAX_ENDING && fresh.length() - stem <= MAX_ENDING;
+        log.debug(
+                "Gender scope word {} changed outside the wrong words: stem={} lengths={}->{} endingOnly={}",
+                index,
+                stem,
+                old.length(),
+                fresh.length(),
+                ending);
+        return ending;
     }
 
     private static boolean isWrong(final MatchResult word, final List<TextSpan> wrong) {

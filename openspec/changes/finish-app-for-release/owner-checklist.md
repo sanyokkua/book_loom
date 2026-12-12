@@ -210,11 +210,12 @@ one-argument `BookExporter` constructor are test-only too and kept as seams.
 
 ## 11. One decision raised by the Ukrainian hand run
 
-When the run learns the narrator's gender after drafting, the Proofread stage may change only the words the gender
+When the run learned the narrator's gender after drafting, the Proofread stage could change only the words the gender
 check flagged. Ukrainian also marks gender on adjectives and participles ("справжня" → "справжній"), so a correct fix
-that changes them too is refused, and the segment stays in "Worth a second look" (4 of 14 in run 2). Choose one:
+that changes them too was refused, and the segment stayed in "Worth a second look" (4 of 14 in run 2).
 
-- **A (suggested):** for the narrator's fact only, also allow words that differ only in their gender ending, with the
-  same word count. Risk: rarely, a woman's first-person line inside quoted dialogue could be changed.
-- **B:** keep the rule; those segments stay for the person to check.
-- **C:** teach the gender check to flag first-person adjectives and participles too.
+**Decided 2026-12-12: option A, built.** For the narrator's gender only, a fix may also change a word's gender ending
+(the word keeps its first three or more letters and changes at most its last four), at the same word count; a fix for
+a character's gender keeps the strict rule (`GenderScope`, `WindowVerdictsGenderEndingTest`). Risk: rarely, a
+woman's first-person line inside quoted dialogue could be changed. Option B (keep the rule) and C (teach the gender
+check adjectives) were not taken.

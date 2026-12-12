@@ -382,6 +382,32 @@ WHEN a proofread reply arrives, the system SHALL read it as one JSON object `{"e
 - **WHEN** the current translation is `Він дуже швидко пішов.` and an edit's `find` is `дуже ` and its `replace` is empty
 - **THEN** the candidate text is `Він швидко пішов.`, and it goes to the never-worse gate
 
+### Requirement: Let a fix for the narrator's gender change gender endings too
+
+WHEN a proofread fix answers a mark that only genders now known stand behind, the system SHALL refuse it as `gender-scope` if its word count differs or a word outside those the gender check found wrong changes, except that, when every such gender is the narrator's, a word that keeps its first three or more letters and changes at most its last four letters on each side SHALL be allowed.
+
+**Source**: owner decision 2026-12-12, `owner-checklist.md#11-one-decision-raised-by-the-ukrainian-hand-run`. In plain words: the gender check flags the narrator's verb after «я», but the adjectives and participles that describe the narrator agree with it too (`справжня` → `справжній`), so a correct fix that changed them was refused (4 of 14 in a hand run); such a word may now change its ending, while a new or dropped word, a different word, or a fix for a character's gender stays refused, because a character's adjective may describe someone else.
+
+#### Scenario: The narrator's adjectives follow the verb
+
+- **WHEN** the narrator is now known male, the gender check flags `почула` in `Я почула крик і, роздерта страхом, сховалася, мов справжня боягузка.`, and the fix is `Я почув крик і, роздертий страхом, сховався, мов справжній боягуз.`
+- **THEN** the fix goes to the never-worse gate, is kept, and the narrator deferral is settled
+
+#### Scenario: A narrator fix with another word count is refused
+
+- **WHEN** the same text is fixed to `Я почув гучний крик і, роздертий страхом, сховався, мов справжній боягуз.`
+- **THEN** the fix is refused with a reason starting `gender-scope` and naming `10 words became 11`, and the text stays
+
+#### Scenario: A narrator fix that changes another word is refused
+
+- **WHEN** the narrator is now known male and `Я почула крик, і їхня тиша злякала мене.` is fixed to `Я почув крик, і його тиша злякала мене.`
+- **THEN** the fix is refused as `gender-scope: їхня → його`, and the text stays
+
+#### Scenario: A character's fix keeps the strict rule
+
+- **WHEN** `Ивар` is now known female and `Івар почув крик і, роздертий страхом, сховався.` is fixed to `Івар почула крик і, роздерта страхом, сховалася.`
+- **THEN** the fix is refused as `gender-scope: роздертий → роздерта`, and the text stays
+
 ### Requirement: Suggest the brief inside the run's Prepare stage when nobody has filled it
 
 WHEN a run reaches its Prepare stage, the project's brief step is not finished, and the brief holds no genre, no voice and era, no audience, the default register, an unspecified narrator and no field marked likely, the application SHALL ask the model for the brief suggestion, write the fields it decides by the Apply rule, mark the brief step finished in the same write, and build the run's style sheet, prompt frame and settings from the brief as it is stored after that write.

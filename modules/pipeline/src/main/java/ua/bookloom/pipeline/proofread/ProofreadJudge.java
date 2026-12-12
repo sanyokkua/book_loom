@@ -160,7 +160,14 @@ final class ProofreadJudge {
         final List<TextSpan> wrong = arrived.stream()
                 .flatMap(fact -> fact.wrongWords(plainBefore, book.frame().targetLanguage()).stream())
                 .toList();
-        return GenderScope.breach(plainBefore, texts.plainAfter(), wrong)
+        // Only a fix for the narrator alone may change gender endings: a character's adjective may name someone else.
+        final boolean narratorOnly = !arrived.isEmpty() && arrived.stream().allMatch(ArrivedGender::narrator);
+        log.debug(
+                "Proofread gender scope segmentId={} wrongWords={} endingsMayChange={}",
+                segment.id(),
+                wrong.size(),
+                narratorOnly);
+        return GenderScope.breach(plainBefore, texts.plainAfter(), wrong, narratorOnly)
                 .map(reason -> rejected(segment, reason))
                 .orElseGet(() -> byNeverWorse(segment, texts, reasons, arrived));
     }
