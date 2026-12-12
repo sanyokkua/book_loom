@@ -26,9 +26,9 @@ WHEN a pause is requested while a model request is in flight, the system SHALL a
 
 ### Requirement: Make the aborted call again when a paused job resumes
 
-WHILE a job is paused, the system SHALL make no model call; on resume it SHALL make the aborted call again from its first request, whether a segment's draft or repair, a chapter summary or a Proofread window, and then continue where the run stood.
+WHILE a job is paused, the system SHALL make no model call; on resume it SHALL make the aborted call again from its first request, whether a segment's draft or repair or a Proofread window, and then continue where the run stood.
 
-**Source**: FR-RESUME-03, ADR-0035, ADR-0038, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the call that was aborted has no answer yet, so resuming makes it again rather than skipping it; a segment already decided is never redone, and a draft already made for the chunk is not made twice (the translation-pipeline capability's "Keep a chunk's drafts across a pause and drop them on stop").
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: chapter summaries are no longer written (they cost 6.8 % of a run and no effect on the text could be measured), so the calls a pause can abort are a draft, a repair and a Proofread window. A resumed run still makes the aborted call again and goes on where it stood.
 
 #### Scenario: A pause during a Proofread call
 
@@ -457,7 +457,12 @@ WHEN a run is stopped, the screen SHALL report a neutral outcome, not a failure,
 #### Scenario: A run stopped in Proofread says so
 
 - **WHEN** a Balanced run is stopped in its Proofread stage with 40 of 120 windows read
-- **THEN** the screen shows `Stopped. Continues with Proofread at window 41 of 120.` and offers Continue translation
+- **THEN** the live line reads `Proofread has read 40 of 120 windows; Continue translation reads the other 80 windows.` and offers Continue translation
+
+#### Scenario: A window a kept rewrite answered still counts as read
+
+- **WHEN** a Balanced run's Proofread round plans 3 windows, a kept rewrite in the first answers the only mark it was read for, the second is left unread and the third is read
+- **THEN** the round's end line in the log, the live line, the Stopped title, the reopened project's banner and the Export screen all count 2 of 3 windows read, although the round planned again from the marks left holds only the 2 windows not answered
 
 ### Requirement: Recover from a provider error by itself
 
@@ -591,7 +596,7 @@ WHEN a project is opened, the system SHALL NOT start or resume a run until the p
 
 ### Requirement: Continue at the first segment not yet decided
 
-WHEN the person chooses Continue translation on a reopened project, the system SHALL announce where the new run ("Continue the stage that has work") picks up, before its first model call, as a live line: "Continues at Chapter 2, segment 5." for Translate, "Continues with Proofread at window 41 of 120." for Proofread, "Continues with Prepare." for Prepare.
+WHEN the person chooses Continue translation on a reopened project, the system SHALL announce where the new run ("Continue the stage that has work") picks up, before its first model call, as a live line: "Continues at Chapter 2, segment 5." for Translate, "Proofread has read 40 of 120 windows; Continue translation reads the other 80 windows." for Proofread, which says how many windows were read and how many Continue reads, "Continues with Prepare." for Prepare.
 
 **Source**: FR-RESUME-02, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: decided segments are never translated twice and windows already read are not read again, and the person sees where the work picks up.
 
@@ -603,7 +608,7 @@ WHEN the person chooses Continue translation on a reopened project, the system S
 #### Scenario: Continue picks up at Proofread
 
 - **WHEN** all segments are decided, 120 Proofread windows are planned, the focus segments of 40 of them hold proofread verdicts with their current fingerprint, and Continue translation is chosen
-- **THEN** the live line reads `Continues with Proofread at window 41 of 120.` and the first model call is for window 41
+- **THEN** the live line reads `Continues with Proofread at window 41 of 120.` and the first model call is for window 41 (the 41st of 120)
 
 #### Scenario: Continue picks up at Prepare
 
@@ -625,32 +630,6 @@ WHEN a project whose last run was stored as running or paused is opened, the sys
 
 - **WHEN** the application is closed while a run is paused with 74 of 142 segments decided, and the project is opened
 - **THEN** the project is ready to continue and the paused run is not shown as running
-
-### Requirement: Recompute the progress of a reopened project from its stored decisions
-
-WHEN a project is opened after a restart, the system SHALL plan the run's steps again from the book, the brief and the stored decisions (a step per chapter summary the book asks for, per window planned from the stored proofread marks and, at Max, per window of the whole-book reading), count as done every decided draft, stored summary and window whose focus segments hold verdicts with its current fingerprint, and show no time left until the new run has timed its steps.
-
-**Source**: `openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/design.md` "D3", `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d15--the-proofread-stage-deferrals-and-proofread-marks`, `docs/README.md#retired-specification-ids`. In plain words: the steps are not stored, but the decisions are, so the bar after a restart starts where the work really stands; the speed of the earlier run is not measured in this one, so no time left is guessed.
-
-#### Scenario: The bar starts from the stored decisions
-
-- **WHEN** a Balanced project of 40 segments in 4 chapters of 10, chapter summaries on, is opened after a restart with the 20 segments of its first 2 chapters decided and their 2 summaries stored
-- **THEN** 22 of 44 steps count as done (40 drafts and 4 summaries), and the title bar reads `Ready · 50 % done`
-
-#### Scenario: Proofread windows already read count as done
-
-- **WHEN** the same project is opened with all 40 segments decided, all 4 summaries stored, and 6 Proofread windows planned from the stored proofread marks, the focus segments of 1 of which hold verdicts with its current fingerprint
-- **THEN** 45 of 50 steps count as done and the title bar reads `Ready · 90 % done`
-
-#### Scenario: A missing summary is a step still to do
-
-- **WHEN** the same project is opened with Chapter 2's summary missing
-- **THEN** that summary counts as a step not yet done
-
-#### Scenario: Time left waits for the new run
-
-- **WHEN** the same project is opened and Continue translation is chosen
-- **THEN** no time left is shown on opening, and it appears only once the new run has timed its own steps
 
 ### Requirement: Ask when the stored AI model does not answer
 
@@ -757,9 +736,9 @@ WHILE a run from the window is paused on a model-call error, the translating scr
 
 ### Requirement: Continue the stage that has work
 
-WHEN the person chooses Continue translation, the system SHALL start a new run at the first stage that has work left: Prepare while the last run stopped before its Prepare stage finished, Translate while any segment is pending, Proofread while an open deferral (a changed rendering or a fact that has arrived) exists or any planned window's focus segments do not all hold a proofread verdict with its current fingerprint.
+WHEN the person chooses Continue translation, the system SHALL start a new run at the first stage that has work left: Prepare while a Prepare step of the project is not finished, Translate while any segment is pending or any FLAGGED segment with no translation still waits for its one last draft, Proofread while an open deferral exists or any planned window's focus segments do not all hold a proofread verdict with its current fingerprint.
 
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: a run has three stages and may be stopped in any of them, today or before a restart. Continue goes to the stage where the work stands instead of always looking for an untranslated segment, and does no model work when nothing is left. Prepare inside a run is short code work (the style sheet and, on an empty glossary, the code name scan); the brief suggestion and "Prepare names automatically" are actions the person starts and Continue never starts them. At Fast the Proofread stage is code only, so a gender set or a rendering changed after a finished Fast run is still settled by Continue, with no model call.
+**Source**: `design.md#d20--prepare-steps-inside-the-run`, `design.md#d4--the-last-draft-one-more-single-draft-at-the-end-of-translate`, `research/review-digest.md#f12--finished-is-shown-for-a-book-with-untranslated-paragraphs`. In plain words: a run has three stages and may be stopped in any of them. Prepare now makes model calls (the brief suggestion and the names pass), so a run stopped there continues with the step that was not finished. Continue goes to the stage where the work stands and does no model work when nothing is left. A run stopped while it was making the last drafts of the paragraphs that had no translation continues there: those paragraphs count as Translate work until each has had its one last draft. An unfinished Prepare step runs again from its start ("Repeat an unfinished Prepare step when a run continues"), and an open deferral is a changed rendering or a fact that has arrived.
 
 #### Scenario: A stopped translation continues at Translate
 
@@ -773,8 +752,8 @@ WHEN the person chooses Continue translation, the system SHALL start a new run a
 
 #### Scenario: A run stopped before any draft continues at Prepare
 
-- **WHEN** a run was stopped before its Prepare stage finished, with 0 of 1,240 segments decided
-- **THEN** Continue translation starts in the Prepare stage, makes no model call there, and goes on to Translate at the first segment
+- **WHEN** a run was stopped during its names step, with the brief step finished and 0 of 1,240 segments decided
+- **THEN** Continue translation starts in the Prepare stage, makes no brief call, runs the names step again from its first call, and goes on to Translate at the first segment
 
 #### Scenario: A project with no work left makes no call
 
@@ -795,6 +774,16 @@ WHEN the person chooses Continue translation, the system SHALL start a new run a
 
 - **WHEN** a Fast run has ended Completed, the person then sets the gender of `Ірвін` to male in the Glossary, which records deferrals for 3 decided segments that name him, and chooses Continue translation
 - **THEN** the new run starts in the Proofread stage, settles the 3 deferrals by code, sends no request to the provider, and ends Completed
+
+#### Scenario: A run stopped during the last drafts continues there
+
+- **WHEN** all 1,240 segments are decided, 5 FLAGGED segments had no translation, the run was stopped after the last draft of 2 of them, and the person chooses Continue translation
+- **THEN** the new run starts in the Translate stage, makes the last draft of the other 3 segments and no other draft call, and goes on to Proofread
+
+#### Scenario: A segment that had its last draft is not work
+
+- **WHEN** all segments are decided, the only FLAGGED segment with no translation has already had its last draft, no deferral is open and every planned window is read
+- **THEN** Continue translation is not offered for it and a Continue sends no request to the provider
 
 ### Requirement: Skip a Proofread window that already holds the same fingerprint
 
@@ -832,42 +821,6 @@ WHEN the Proofread stage plans its windows, the system SHALL skip, with no model
 - **WHEN** the application was killed while window 6 was being read, so nothing of it was stored
 - **THEN** Continue reads window 6 again and reads windows 1 to 5 no more
 
-### Requirement: Write the missing chapter summaries first
-
-WHEN Continue starts a run with chapter summaries on, the system SHALL write the summary of every finished chapter that has none, or whose stored summary was written from other source text, before the next draft that needs it, and SHALL write none for a chapter that is not finished nor for the book's last chapter.
-
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: a chapter summary is what later chapters learn the story from, so a restart that lost one would leave every later window without it; Continue first fills the gap. A chapter that is still being translated is not summarised until it is done.
-
-#### Scenario: A finished chapter without a summary gets one before the next draft
-
-- **WHEN** Chapter 3 is fully decided, the application was closed before its summary call, and Continue is chosen
-- **THEN** the first request of the new run is Chapter 3's summary call, and the first draft call of Chapter 4 follows it
-
-#### Scenario: A chapter in progress is not summarised
-
-- **WHEN** Chapter 4 has 12 of 30 segments decided and Continue is chosen
-- **THEN** no summary call is made for Chapter 4, and the drafts of its remaining segments carry the stored summaries of Chapters 1 to 3
-
-#### Scenario: A failed summary is tried once more on the next Continue
-
-- **WHEN** Chapter 3's summary call failed during a run, the run went on, and Continue is chosen later
-- **THEN** one summary call for Chapter 3 is made before the next draft
-
-#### Scenario: Turning the switch on mid-book fills the gaps
-
-- **WHEN** the person turns chapter summaries on for a book whose first 3 chapters are decided and Continue is chosen
-- **THEN** 3 summary calls are made, for Chapters 1 to 3, before the next draft
-
-#### Scenario: A chapter whose source changed gets a new summary
-
-- **WHEN** the stored summary of Chapter 2 was written from different source text than the chapter now holds
-- **THEN** Continue writes Chapter 2's summary again
-
-#### Scenario: A switched-off book writes none
-
-- **WHEN** chapter summaries are off for the book and Continue is chosen
-- **THEN** no summary call is made
-
 ### Requirement: Make a cut-off repair again from the draft kept in memory
 
 WHEN a pause aborts a segment's repair call, or the call is answered with an error that pauses the run, the system SHALL on resume make the repair call again from its first request for the draft kept in memory, make no new draft call for the segment, and count that call as the segment's one repair.
@@ -894,3 +847,57 @@ WHEN a pause aborts a segment's repair call, or the call is answered with an err
 
 - **WHEN** a Balanced run has drafted the chunk `ch07.xhtml:40`–`ch07.xhtml:43`, decided `ch07.xhtml:40` and `ch07.xhtml:41`, and is stopped
 - **THEN** `ch07.xhtml:42` and `ch07.xhtml:43` stay PENDING with their drafts dropped, and the next run drafts them again
+
+### Requirement: Recompute a reopened project's progress from its stored decisions
+
+WHEN a project is opened after a restart, the system SHALL plan the run's steps again from the book, the brief and the stored decisions (a step per window planned from the stored proofread marks and, at Max, per window of the whole-book reading), count as done every decided draft and every window whose focus segments hold verdicts with its current fingerprint, and show no time left until the new run has timed its steps.
+
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `research/review-digest.md#time-breakdown-of-the-traced-run`. In plain words: chapter summaries are no longer written (they cost 6.8 % of a run and no effect on the text could be measured), so a reopened project's steps are its drafts and its proofread windows. The bar still starts where the work stands, and no time left is shown until the new run has timed its own steps.
+
+#### Scenario: The bar starts from the stored decisions
+
+- **WHEN** a Balanced project of 40 segments in 4 chapters of 10 is opened after a restart with the 20 segments of its first 2 chapters decided
+- **THEN** 20 of 40 steps count as done (40 drafts), and the title bar reads `Ready · 50 % done`
+
+#### Scenario: Proofread windows already read count as done
+
+- **WHEN** the same project is opened with all 40 segments decided and 6 Proofread windows planned from the stored proofread marks, the focus segments of 1 of which hold verdicts with its current fingerprint
+- **THEN** 41 of 46 steps count as done and the title bar reads `Ready · 89 % done`
+
+#### Scenario: Time left waits for the new run
+
+- **WHEN** the same project is opened and Continue translation is chosen
+- **THEN** no time left is shown on opening, and it appears only once the new run has timed its own steps
+
+### Requirement: Repeat an unfinished Prepare step when a run continues
+
+WHEN a run is continued, resumed or started again and a Prepare step of its project is not finished, the application SHALL run that step again from its start before any segment is drafted; a step's partial work SHALL never be kept, because a step writes its result once, at its end.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: the brief suggestion and the names pass each hold their answers in memory and write once, so a stop in the middle leaves the brief and the glossary exactly as they were. The continued run then asks again from the first call of that step. In the traced run the two steps took 48 seconds and about 6 minutes; repeating one of them is cheaper and safer than storing half-read names.
+
+#### Scenario: A names step interrupted by a restart is repeated
+
+- **WHEN** the application is closed during the names step's twentieth call, opened again, and the run is continued
+- **THEN** the glossary holds what it held before the step, the names step starts again at its first call, and the brief step, already finished, makes no call
+
+#### Scenario: A pause inside a Prepare step
+
+- **WHEN** the person presses Pause during the names step
+- **THEN** the call under way is interrupted, no further call of the step is sent, nothing of the step is written, and the run reads Paused
+- **AND** Resume starts the names step again at its first call
+
+### Requirement: Never repeat a finished Prepare step
+
+WHEN a run is continued and a Prepare step of its project is finished, the application SHALL make no call of that step, whatever happened to the run afterwards.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: a run that stopped at paragraph 900 must start at paragraph 901, not spend six minutes on the names again and risk changing renderings half the book already uses.
+
+#### Scenario: A run continued in the Translate stage prepares nothing
+
+- **WHEN** a run with both Prepare steps finished is stopped after 900 decided segments and continued
+- **THEN** no brief call and no names call is made, and the first call is the draft of the first pending segment
+
+#### Scenario: A step that failed is not tried again by a continue
+
+- **WHEN** the names step ended with `ErrorCode.validation`, the run went on with the code scan's names, was stopped and is continued
+- **THEN** no names call is made; the person can still run the names pass from Names & style

@@ -210,7 +210,7 @@ A request sent again without a refused setting SHALL keep everything else it car
 
 WHEN a setting is refused and dropped, the system SHALL remember the refusal for that provider and model across restarts — for the whole model, or for one call kind when it concerns that kind's answer schema — and SHALL leave the setting out of the first attempt of every later call it covers until the person chooses Send again; a refused system role SHALL be remembered as a fold.
 
-**Source**: FR-INFER-09e, refused settings, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d20--model-profiles-resolution-reasoning-sampling-message-shaping`, `docs/README.md#retired-specification-ids`. In plain words: a model that rejects `temperature` once will reject it every time; remembering saves a failed request at the start of every later call, and the person can undo it from Settings › Models. A schema one call kind cannot use says nothing about the others, so that refusal keeps its scope.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `design.md#d13--chapter-summaries-are-removed-with-their-switch-and-the-story-shape`. In plain words: a model that rejects `temperature` once will reject it every time; remembering saves a failed request at the start of every later call, and the person can undo it from Settings › Models. A schema one call kind cannot use says nothing about the others, so that refusal keeps its scope. The example of another call kind is now a proofread call, because chapter-summary calls are gone.
 
 #### Scenario: A later call leaves the setting out from the start
 
@@ -229,8 +229,8 @@ WHEN a setting is refused and dropped, the system SHALL remember the refusal for
 
 #### Scenario: A schema refusal belongs to one call kind
 
-- **WHEN** `google/gemma-4-e4b` refused the draft's answer schema and a chapter-summary call is then made to it
-- **THEN** the chapter-summary request still carries its `response_format`
+- **WHEN** `google/gemma-4-e4b` refused the draft's answer schema and a proofread call is then made to it
+- **THEN** the proofread request still carries its `response_format`
 
 #### Scenario: A save on the Models tab keeps a refusal recorded meanwhile
 
@@ -435,7 +435,7 @@ The system SHALL take each call's samplers from the model's profile, or from the
 
 The system SHALL size every call to a model from that model's one context window — the person's window for that model, else the smallest of the detected or loaded window, the profile's hard cap and 16,384 — whatever the call kind, before, during or after a run; it SHALL send the size only to Ollama's native API, as `num_ctx`, never to an OpenAI-compatible server, and SHALL never stamp a fixed size on one kind of call.
 
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d8--one-context-builder-block-plan-window-and-budgets`, the owner's decision that the default window is 16k, `docs/README.md#retired-specification-ids`. In plain words: today the names pass, the brief and the file-name call always send 16,384, so a model loaded with 8k gets a prompt planned for twice its room, and on GGUF a size that changes between calls reloads the model. On LM Studio, llama-server and the other OpenAI-compatible servers the window is fixed when the model is loaded, so they are planned for but never sent a size (the llm-provider capability's "Never send a context size to an OpenAI-compatible server" says the same). How a run fits its prompts and replies inside this window is the translation-pipeline capability's "Size a run's calls from the detected window"; this is the one place the size itself is decided.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `design.md#d13--chapter-summaries-are-removed-with-their-switch-and-the-story-shape`. In plain words: today the names pass, the brief and the file-name call always send 16,384, so a model loaded with 8k gets a prompt planned for twice its room, and on GGUF a size that changes between calls reloads the model. On LM Studio, llama-server and the other OpenAI-compatible servers the window is fixed when the model is loaded, so they are planned for but never sent a size (the llm-provider capability's "Never send a context size to an OpenAI-compatible server" says the same). How a run fits its prompts and replies inside this window is the translation-pipeline capability's "Size a run's calls from the detected window"; this is the one place the size itself is decided. Chapter-summary calls are gone, so the list of calls names none.
 
 #### Scenario: A preparation call follows the detected window
 
@@ -450,7 +450,7 @@ The system SHALL size every call to a model from that model's one context window
 #### Scenario: The person's window is used everywhere
 
 - **WHEN** the person sets the window 12288 for `gemma4:26b-mlx`
-- **THEN** a draft, a proofread call, a chapter-summary call and a Suggest a name call all carry `"num_ctx":12288`
+- **THEN** a draft, a proofread call and a Suggest a name call all carry `"num_ctx":12288`
 
 #### Scenario: An OpenAI-compatible server is planned for but sent no size
 
@@ -477,12 +477,12 @@ WHILE a translation run calls a model on Ollama's native API, the system SHALL s
 
 The system SHALL ask for structured answers per model and call kind on one of two rungs — with the answer schema, or with the answer contract stated only in the prompt — and SHALL move one call kind down when its schema fails (refused, unusable, or not applied twice in a row), every call kind of the model down when the failure is model-wide, and remember the step as a refused setting with that scope.
 
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d20--model-profiles-resolution-reasoning-sampling-message-shaping`, `docs/README.md#retired-specification-ids`. In plain words: a server may fail one schema and handle the others; dropping the schema for every call because one failed throws away the help it gives. Every reply is checked by code the same way on both rungs, and `json_object` is never a rung.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `design.md#d13--chapter-summaries-are-removed-with-their-switch-and-the-story-shape`. In plain words: a server may fail one schema and handle the others; dropping the schema for every call because one failed throws away the help it gives. Every reply is checked by code the same way on both rungs, and `json_object` is never a rung. The example of a call kind that keeps its rung is now a proofread call, because chapter-summary calls are gone.
 
 #### Scenario: One call kind steps down
 
 - **WHEN** LM Studio answers a draft `400 {"error":"Failed to initialize samplers: failed to parse grammar"}` for `google/gemma-4-e4b`
-- **THEN** later drafts to that model carry no `response_format`, and its chapter-summary calls still carry theirs
+- **THEN** later drafts to that model carry no `response_format`, and its proofread calls still carry theirs
 
 #### Scenario: A model-wide failure steps every kind down
 
@@ -584,7 +584,7 @@ WHEN a model call ends, the system SHALL record its time to first token and its 
 
 WHEN the pseudo model receives messages, the system SHALL upper-case the text inside the last user message's `<Text>…</Text>` block, or the whole last user message when it has none, and SHALL reply with that text, or, WHEN the request carries a response format, with a well-formed answer of that format's shape built from it; it SHALL keep every `⟦gN⟧` token and character reference, ignore the machine's locale, report a normal finish and no usage, and never fail or open a connection.
 
-**Source**: FR-INFER-01, the offline pseudo model, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/README.md#retired-specification-ids`. In plain words: a book translated by the pseudo model is easy to recognise: it shows the original text in capitals, with its formatting intact. It answers every call kind of the three stages in its expected shape, so a whole run — Prepare, Translate, Proofread and export — works without any server. A draft or a repair answers `{"items":[{"id":"<id>","target":"<text>"}]}` with one item per `<s id="…">` of the last `<Items>` block (one item for a single segment); a format with a single `target` answers `{"target":"<text>"}`; a proofread call answers `{"unchanged":true}`; a chapter summary answers `{"summary":"<text>"}`; the pre-scan answers the capitalised words as candidates; a name-knowledge call answers no items. Its drafts are the source in capitals, which the quality checks rightly call an untranslated echo for a long segment.
+**Source**: `research/review-digest.md#f13--about-40--of-the-run-time-buys-nothing-in-the-exported-book`, `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `design.md#d11--a-proofread-reply-is-a-list-of-edits-each-judged-alone`, `design.md#d13--chapter-summaries-are-removed-with-their-switch-and-the-story-shape`. In plain words: a book translated by the pseudo model is easy to recognise: it shows the original text in capitals, with its formatting intact. It answers every call kind of the three stages in its expected shape, so a whole run — Prepare, Translate, Proofread and export — works without any server. A draft or a repair answers `{"items":[{"id":"<id>","target":"<text>"}]}` with one item per `<s id="…">` of the last `<Items>` block (one item for a single segment); a format with a single `target` answers `{"target":"<text>"}`; a proofread call answers `{"edits":[]}`; the pre-scan answers the capitalised words as candidates; a name-knowledge call answers no items. Its drafts are the source in capitals, which the quality checks rightly call an untranslated echo for a long segment.
 
 #### Scenario: Letters are capitalised, tokens and references are kept
 
@@ -614,18 +614,18 @@ WHEN the pseudo model receives messages, the system SHALL upper-case the text in
 #### Scenario: A proofread call changes nothing
 
 - **WHEN** a request with the proofread response format is sent to the pseudo model
-- **THEN** the reply is `{"unchanged":true}`
+- **THEN** the reply is `{"edits":[]}`
 
-#### Scenario: A chapter summary is the text in capitals
+#### Scenario: A request without a response format is answered in capitals
 
-- **WHEN** a request with the chapter-summary response format has a `<Text>` block holding `Velemir crossed the pass.`
-- **THEN** the reply is `{"summary":"VELEMIR CROSSED THE PASS."}`
+- **WHEN** a request with no response format has a `<Text>` block holding `Velemir crossed the pass.`
+- **THEN** the reply is `VELEMIR CROSSED THE PASS.`, and the pseudo model knows no chapter-summary response format, because no chapter summary is written
 
 ### Requirement: Send each call kind of the three stages at its own temperature
 
-WHERE a model's temperature choice is Let BookLoom choose, the system SHALL send each call at the temperature of its kind: draft `0.2` (`0.1` for a desk retry that asks for a lower one), repair `0.1` with a seed, proofread `0.1`, and every names-pass, brief, chapter-summary and file-name call `0.2`. WHERE it is My value, every request SHALL carry that value; WHERE it is Don't send, none SHALL.
+WHERE a model's temperature choice is Let BookLoom choose, the system SHALL send each call at the temperature of its kind: draft `0.2` (`0.1` for a desk retry that asks for a lower one), repair `0.1` with a seed, proofread `0.1`, and every names-pass, brief and file-name call `0.2`.
 
-**Source**: FR-INFER-03, call settings, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d13--one-repair-the-outcome-table-and-fasts-lost-marks-retry`, `docs/README.md#retired-specification-ids`. In plain words: every call stays low and near-deterministic for fidelity; a repair and a proofread, which must change only what is wrong, are the steadiest, and a repair gets a new seed so it does not repeat the failed draft word for word. A person can instead fix one temperature for a model, or send none for models that refuse the setting. The other samplers and the reasoning setting are separate requirements.
+**Source**: `research/review-digest.md#merge-results-on-gemma426b`. In plain words: every call stays low and near-deterministic for fidelity; a repair and a proofread, which must change only what is wrong, are the steadiest, and a repair gets a new seed so it does not repeat the failed draft word for word. A person can instead fix one temperature for a model, or send none for models that refuse the setting.
 
 #### Scenario: A repair is steadier than a draft
 
@@ -701,3 +701,61 @@ WHEN a run starts or continues, the system SHALL write to the run log, at INFO, 
 
 - **WHEN** a run starts with `gemma4:e4b-mlx` on Ollama 0.40.11
 - **THEN** the run log holds `profile resolved model=gemma4:e4b-mlx match=EXACT quant=nvfp4 reasoning=OFF(false) sampling=profile window=16384 batch=4` and `facts read server=ollama 0.40.11 engine=OLLAMA runner=mlx renderer=gemma4-small family=gemma4`
+
+### Requirement: Build the same requests for every model
+
+The system SHALL build the requests of a run — their instructions, their context and the form of the reply they ask for — the same way for every model, and SHALL hold no request format, instruction text or reply reader that is chosen for a translation-only model family; only the settings of the model's profile (reasoning, sampling, the system-role form, the batch size and the context size) SHALL differ between models.
+
+**Source**: `research/review-digest.md#f1--the-model-sets-the-quality-ceiling`, `research/review-digest.md#model-table`, `research/review-digest.md#owner-decisions`, `design.md#d21--defaults-instead-of-questions`. In plain words: the review ran translation-only models through the app: one scored level with the general model gemma4:26b at five times the time and lost inline marks in its own documented format, another looped on 15 of 34 replies and scored 2.1. The app's own request was equal or better for eleven of twelve models. So no model family gets a request of its own; a model either works with the one request or is not the model to use.
+
+#### Scenario: A translation-only model gets the app's request
+
+- **WHEN** a draft call is built for the model id `translategemma:27b` and for `gemma4:26b` over the same paragraph of the same book
+- **THEN** both requests carry the same system instructions, the same context and the same reply schema
+
+#### Scenario: Only the profile's settings differ
+
+- **WHEN** the two models' profiles differ in batch size and sampling
+- **THEN** the two runs differ in how many paragraphs one call carries and in the sampling values sent, and in nothing else of the request
+
+### Requirement: Send the person's own temperature, or none
+
+WHERE a model's temperature choice is My value, the system SHALL make every request carry that value; WHERE it is Don't send, no request SHALL carry a temperature.
+
+**Source**: `research/review-digest.md#merge-results-on-gemma426b`. In plain words: a person can fix one temperature for a model, or send none for models that refuse the setting; BookLoom's own per-kind temperatures apply only when the person lets BookLoom choose.
+
+#### Scenario: My value is sent on every request
+
+- **WHEN** the model's choice is My value `0.5` and a draft and a repair are made
+- **THEN** both request bodies carry `"temperature":0.5`
+
+#### Scenario: Don't send leaves the temperature out
+
+- **WHEN** the model's choice is Don't send and a draft call is made
+- **THEN** the request body has no `temperature` key
+
+### Requirement: Say what was wrong with a reply that cannot be read
+
+IF a provider's chat reply arrives but cannot be read, THEN the system SHALL fail the call as `upstream` (retried as before), carry one reason from a fixed list — `empty-reply`, `not-json`, `no-choices`, `no-message`, `tool-call`, `refusal`, `unexpected-form` — decided from the reply's shape only, name it in the WARN line and the error's details, and show the person one sentence naming it, with no reply text.
+
+**Source**: owner decision 2026-12-11, `docs/pipeline/llm-providers.md#errors-retries-and-timeouts`. In plain words: a model behind an OpenAI-compatible proxy kept failing brief suggestions with "its reply could not be read", and the person had to guess why; now they read what was wrong — an empty reply, a gateway page, a tool call, a refusal — and the fixed hint "Try again, or choose another model in Settings › Providers.", while the reply itself stays out of the window and the log.
+
+#### Scenario: A tool call instead of text is named
+
+- **WHEN** an OpenAI-compatible server answers `200` with `{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"call_1"}]}}]}`
+- **THEN** the call fails `upstream` with `reason=tool-call` in its details and the English message "The AI program answered, but its reply could not be read: the model answered with a tool call instead of text. Try again, or choose another model in Settings › Providers.", and neither the details nor the log line hold `call_1`
+
+#### Scenario: A gateway page is named in Ukrainian
+
+- **WHEN** a proxy answers `200` with `<html><body>502 Bad Gateway</body></html>` and the display language is Ukrainian
+- **THEN** the message reads "Програма ШІ відповіла, але її відповідь не вдалося прочитати: відповідь була не у форматі JSON — часто це сторінка проксі чи шлюзу. Спробуйте ще раз або оберіть іншу модель у Налаштуваннях › Постачальники."
+
+#### Scenario: Text in an unexpected form
+
+- **WHEN** Ollama answers `{"message":{"role":"assistant","content":["text"]},"done":true}`
+- **THEN** the call fails `upstream` with `reason=unexpected-form` and the message ends "the text came in an unexpected form. Try again, or choose another model in Settings › Providers."
+
+#### Scenario: A blank text is still an empty answer
+
+- **WHEN** a server answers with a message whose `content` is `"  "`
+- **THEN** the call fails `emptyCompletion`, not `upstream`, as before

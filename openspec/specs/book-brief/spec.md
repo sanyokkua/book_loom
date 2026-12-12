@@ -246,14 +246,14 @@ The book-brief screen SHALL offer, in its Also translate card, four switches: `T
 
 ### Requirement: Choose the quality dial and show what it turns on
 
-The book-brief screen SHALL offer, in its Quality vs speed card, a dial of `Fast`, `Balanced` or `Max`, defaulting to `Balanced`, with a one-line hint naming what the position does about fixing, proofreading and extra calls and the line "The same for every model.", and a model row naming the provider and the model, with a `change` link that opens Settings and no readiness badge. It SHALL NOT offer a review-mode choice; that is decided when the application is launched.
+The book-brief screen SHALL offer, in its Quality vs speed card, a dial of `Fast`, `Balanced` or `Max`, set as Settings › Automation's "Quality new books start at" says, with a one-line hint naming what the position does about fixing, proofreading and extra calls and the line "The same for every model.".
 
-**Source**: FR-BRIEF-08, DD-45, ADR-0036 (`docs/architecture/decisions.md#adr-0036--review-modes-decide-when-a-run-pauses`), `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d2--the-runs-three-stages-and-the-quality-dial`, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: the dial trades speed for care, and a person can only make that trade knowingly if the screen says what each position costs — how many fixing calls a piece gets, which passages are re-read, and how many extra calls that costs; the same for every model, so the person never has to wonder whether the dial means less on a small model. The model row is shown because the model is the other half of the quality question, and the link keeps the one place it is changed in Settings, so this row cannot drift from that choice. It carries no readiness badge because that would mean keeping a verification result between checks, which this build does not do; `app-shell`'s "Match the reference rendering" states this as a deviation from the reference rendering, alongside the sidebar's own readiness dot. The review mode — when the run stops for the person — is a preference about how they like to work, not a property of the book, so it does not belong here.
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: the dial trades speed for care, and a person can only make that trade knowingly if the screen says what each position costs — how many fixing calls a piece gets, which passages are re-read, and how many extra calls that costs. The line under the hint says whether a position means the same on every model: it does. The model row is shown because the model is the other half of the quality question, and the link keeps the one place it is changed in Settings, so this row cannot drift from that choice. It carries no readiness badge because that would mean keeping a verification result between checks, which this build does not do; `app-shell`'s "Match the reference rendering" states this as a deviation from the reference rendering, alongside the sidebar's own readiness dot. The review mode — when the run stops for the person — is a preference about how they like to work, not a property of the book, so it does not belong here. The quality of a new book is no longer always Balanced: it follows the model's size at the first start unless the person chose one.
 
-#### Scenario: Balanced is the default and says what it does
+#### Scenario: Balanced is the default and its hint names the same dial for every model
 
-- **WHEN** a book is opened and the brief is shown
-- **THEN** the dial is at `Balanced` and the hint reads
+- **WHEN** a book is opened on a fresh installation and the brief is shown
+- **THEN** the dial is at `Balanced`, the line of "Say that the quality is chosen by the model until the person chooses one" is shown under it, and the hint reads
   `Balanced: fixing calls — one repair per piece · proofread — marked and doubtful windows · extra calls — about one call per marked passage`
 - **AND** the line below reads `The same for every model.`
 
@@ -283,7 +283,7 @@ The book-brief screen SHALL offer, in its Quality vs speed card, a dial of `Fast
 
 WHEN a run is started, the system SHALL build the instructions sent to the model from the brief as it then stands, once for the book, and SHALL send them with every translation request of the run, with a short reminder. WHILE an "Also translate" switch is off, the run SHALL NOT translate that kind of auxiliary text, and the exported book SHALL keep it as in the source language. WHILE a book stays open, its brief choices SHALL be kept when the person moves to another screen and back.
 
-**Source**: FR-BRIEF-01..09, FR-DOC-11, DD-47, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `docs/architecture/decisions.md#design-decisions-dd`, `docs/README.md#retired-specification-ids`. In plain words: until now every control on this screen except the target language was drawn and ignored. A brief that does not reach the model is decoration, so this is the requirement that makes the screen mean something: what the person set is what the model is told, on every call, and a switch that says "do not translate the table of contents" leaves the table of contents alone.
+**Source**: `design.md#d13--chapter-summaries-are-removed-with-their-switch-and-the-story-shape`, `design.md#d26--the-book-brief-has-no-language-specific-rows`, `research/review-digest.md#owner-decisions`. In plain words: until now every control on this screen except the target language was drawn and ignored. A brief that does not reach the model is decoration, so this is the requirement that makes the screen mean something: what the person set is what the model is told, on every call, and a switch that says "do not translate the table of contents" leaves the table of contents alone.
 
 #### Scenario: Register and name policy reach the model
 
@@ -311,17 +311,17 @@ WHEN a run is started, the system SHALL build the instructions sent to the model
 #### Scenario: Every brief choice is in the instructions
 
 - **WHEN** a run is started
-- **THEN** the run is built from the source and target languages, genre, register, narrative voice / era, audience, the four policies, the faithful ↔ natural balance, the quality dial, the policy keys (apostrophe, quotation marks, default address), the declared conventions and the chapter-summaries switch
+- **THEN** the run is built from the source and target languages, genre, register, narrative voice / era, audience, the four policies, the faithful ↔ natural balance, and the quality dial; the apostrophe, the quotation marks, the form of address and a spelling convention come from the target language's own rules and are no brief choice
 
 #### Scenario: The instructions are built once and a reminder goes with each call
 
 - **WHEN** a run of three translation requests is started
-- **THEN** the three requests carry the same instructions text, and each also carries a reminder of at most three lines
+- **THEN** the three requests carry the same instructions text, and each also carries a reminder of at most two lines
 
-#### Scenario: A policy key reaches the model
+#### Scenario: The target language's own rules reach the model
 
-- **WHEN** a run is started for a Ukrainian target with the apostrophe `’`, the quotation marks `«»` and strangers addressed as `Ви`
-- **THEN** every translation request instructs the model to use those three
+- **WHEN** a run is started for a Ukrainian target
+- **THEN** every translation request carries the Ukrainian rules for the apostrophe, the quotation marks and ти or ви from the target language's own rules, and the brief holds no such choice
 
 ### Requirement: Keep the destination off the brief
 
@@ -392,17 +392,18 @@ The book-brief screen SHALL offer, in its Tone & style card, a narrator choice o
 - **WHEN** a brief made before the narrator existed is read
 - **THEN** it holds the unspecified narrator
 
-### Requirement: Suggest the narrator from the source and ask once at Start translation
+### Requirement: Suggest the narrator from the source
 
 WHEN a book is opened, the application SHALL read its narration chapter by chapter, outside quotes and dialogue, and keep a narrator hint (its person and the chapters judged), leaving the gender to "Read the narrator's gender from the source in Prepare". WHILE the hint is `FIRST`, or `MIXED` with a quarter or more of its chapters first person, and the gender is not chosen and the narrator is not third person, the Tone & style card SHALL show a notice and preselect `First person`.
 
-**Source**: FR-BRIEF-02, ADR-0038; tasks 15e.14, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`. In plain words: a first-person book told by a man and translated with no narrator gender came out with feminine verbs (`я була`), because nothing told the model or the checks who "I" is. The source shows that the book says "I", and where its language has gendered past forms Prepare also reads the gender from them, but where it does not so the application notices the first, shows a note, and asks the second question once, at the moment it matters, without ever blocking the start.
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d21--defaults-instead-of-questions`. In plain words: a first-person book told by a man and translated with no narrator gender came out with feminine verbs (`я була`), because nothing told the model or the checks who "I" is. The source shows that the book says "I", and where its language has gendered past forms Prepare also reads the gender from them, but where it does not the application notices the first and shows a note; it asks no question at Start, because "not stated" is a complete answer, and a gender that is only likely is held to no verb form.
 
 #### Scenario: A first-person book shows the notice and preselects the person
 
 - **WHEN** a book whose narration says "I", in a source language with no gendered past forms, is opened and its brief is shown
 - **THEN** the notice is shown, the narrator choice is `First person`, the gender choice is `Not stated` and the brief's
   gender is unchanged
+- **AND** the narrator is marked likely, so the run's brief step still asks the model, and picking any narrator removes the mark
 
 #### Scenario: A third-person book with "I" only in quotes shows nothing
 
@@ -422,7 +423,7 @@ WHEN a book is opened, the application SHALL read its narration chapter by chapt
 #### Scenario: The notice is worded and explained in both languages
 
 - **WHEN** the notice is shown
-- **THEN** it reads `The book is narrated in the first person — choose the narrator's gender.` with a hover explanation, in English and Ukrainian
+- **THEN** it reads `The narrator's gender is not stated. Set it under Who tells the story if you know it.` (Ukrainian `Стать оповідача не вказано. Якщо ви її знаєте, вкажіть у полі «Хто розповідає».`) with a hover explanation that says the gender may be left unset
 
 #### Scenario: A mixed book with few first-person chapters is third person
 
@@ -440,38 +441,6 @@ WHEN a book is opened, the application SHALL read its narration chapter by chapt
 - **WHEN** a Russian first-person book is opened and Prepare has read the narrator as female from the book
 - **THEN** the narrator choice is `First person`, the gender choice is `Female` and no notice is shown
 
-### Requirement: Ask who narrates once at Start translation
-
-WHEN Start translation is pressed under the notice's conditions and the question was not answered for the book in this session, the application SHALL ask once `Who narrates?` with `Male`, `Female`, `Not stated — start anyway` and `Back`, a likely answer already chosen. It SHALL write a chosen gender to the brief as a first-person narrator and start the run; Enter on a likely answer starts with it kept likely, not confirmed; `Back` or Escape starts nothing and changes nothing.
-
-**Source**: FR-BRIEF-02, ADR-0038; tasks 15e.14, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`. In plain words: a first-person book told by a man and translated with no narrator gender came out with feminine verbs (`я була`), because nothing told the model or the checks who "I" is. The source shows that the book says "I" but not the gender, so the application notices the first, shows a note, and asks the second question once, at the moment it matters, without ever blocking the start.
-
-#### Scenario: The answer reaches the brief and the run
-
-- **WHEN** Start translation is pressed on a first-person book with no narrator gender and `Male` is chosen
-- **THEN** the brief holds a first-person male narrator, the run starts and every call's style sheet carries the male
-  narrator line
-
-#### Scenario: Going back starts nothing
-
-- **WHEN** the question is shown and Escape is pressed
-- **THEN** no run starts, the brief is unchanged and the next Start asks again
-
-#### Scenario: Any answer but Back is remembered
-
-- **WHEN** the question was answered with `Male` or `Not stated — start anyway`
-- **THEN** the question is not asked again for the book
-
-#### Scenario: Enter keeps the likely answer
-
-- **WHEN** the brief holds a first-person narrator, female, likely, and Start translation is pressed and Enter is pressed on the chosen `Female (likely)`
-- **THEN** the run starts and the narrator stays female, likely, not confirmed
-
-#### Scenario: Choosing the button confirms it
-
-- **WHEN** the same question is answered by pressing the `Female` button
-- **THEN** the brief holds a first-person female narrator as the person's choice, and the question is not asked again for the book
-
 ### Requirement: Keep the proving quotes and the origin of the narrator's gender
 
 The brief's narrator SHALL keep the proving quotes and the gender origin `VERIFIED` for a gender the code verified, so a later step can check the quotes again. A quote that calls the narrator by a name nobody knows yet SHALL be kept on the narrator as a pending quote, with the gender still unknown.
@@ -488,22 +457,22 @@ The brief's narrator SHALL keep the proving quotes and the gender origin `VERIFI
 - **WHEN** a quote is in the sample, the name stands in it, the narrator does not say it to someone else, and nobody knows the name yet
 - **THEN** it proves nothing now and is kept on the narrator as a pending quote with the gender unknown
 
-### Requirement: Check the narrator's pending quotes again after the names, before asking who narrates
+### Requirement: Check the narrator's pending quotes again after the names
 
-`SetupAssistant.recheckNarrator(projectId)` SHALL make no model call and write nothing, and for a first-person narrator of unknown gender SHALL return the narrator with that gender and the origin `VERIFIED` when a name in a pending quote is a glossary character of confirmed gender; otherwise it SHALL return it unchanged. WHEN Start translation is about to ask "Who narrates?", it SHALL run the re-check first and, when it verified a gender, store it and start without asking.
+`SetupAssistant.recheckNarrator(projectId)` SHALL make no model call and write nothing, and for a first-person narrator of unknown gender SHALL return the narrator with that gender and the origin `VERIFIED` when a name in a pending quote is a glossary character of confirmed gender; otherwise it SHALL return it unchanged. WHEN the names step of a run's Prepare stage ends, or a names pass from Names & style ends, the application SHALL run the re-check and store a gender it verified.
 
-**Source**: FR-BRIEF-02; tasks 15i.T5, `docs/README.md#retired-specification-ids`. In plain words: the model may point at "Hold on tight, Brindle" before anybody knows Brindle is a woman; once the names pass or the person has said so, the same quote proves the narrator's gender, and nobody is asked what the book already says.
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`, `design.md#d21--defaults-instead-of-questions`. In plain words: the model may point at "Hold on tight, Brindle" before anybody knows Brindle is a woman; once the names pass or the person has said so, the same quote proves the narrator's gender, and nobody is asked what the book already says. The re-check now runs when the names are ready, inside the run, and nobody is asked anything.
 
 #### Scenario: A pending vocative is verified by the names pass
 
 - **WHEN** the brief's narrator is first person with the pending quote `Hold on tight, Brindle`, the glossary now holds
-  `Brindle` as a female character the person set, and Start translation is pressed
-- **THEN** the narrator is stored as female with the origin `VERIFIED` and the run starts without the question
+  `Brindle` as a female character the person set, and the names step of the run's Prepare stage ends
+- **THEN** the narrator is stored as female with the origin `VERIFIED` before the first draft call is sent
 
 #### Scenario: A suggestion is no proof
 
 - **WHEN** the glossary holds `Brindle` as female only suggested
-- **THEN** the re-check returns the narrator unchanged and Start translation asks who narrates
+- **THEN** the re-check returns the narrator unchanged and the narrator's gender stays not stated
 
 #### Scenario: A name the narrator says to someone else is no proof
 
@@ -531,117 +500,15 @@ The brief's narrator SHALL keep the proving quotes and the gender origin `VERIFI
 - **WHEN** the project is not stored or its book is not open
 - **THEN** the re-check answers a `validation` error
 
-#### Scenario: A failed or empty re-check asks as before
+#### Scenario: A failed or empty re-check leaves the gender unstated without a question
 
 - **WHEN** the re-check fails or verifies nothing
-- **THEN** Start translation asks "Who narrates?" as before
+- **THEN** the narrator's gender stays not stated, the run goes on, and no question is asked
 
-#### Scenario: A book Start would not ask about is not re-checked
+#### Scenario: A third-person or gendered narrator is not re-checked
 
-- **WHEN** Start translation would not ask who narrates
-- **THEN** no re-check runs
-
-### Requirement: Suggest the tone and style from verified readings, one decision per field
-
-WHEN the person presses "✦ Fill in from the book", the application SHALL ask what the model knows of the book, read several samples with one `brief-suggestion` call each, ask one `brief-synthesis` call over the facts and the samples' verified readings, and decide each field once, answering also the story shape from one quote in each of two samples; a failed sample counts as no reading, and a stop leaves the brief unchanged.
-
-**Source**: FR-BRIEF-02; tasks 15h.G1, 15i.B2–B4 (`openspec/changes/archive/2026-10-19-complete-translation-workflow/additional-work.md`); `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `docs/README.md#retired-specification-ids`. In plain words: one sample can be an odd stretch of a book and a model's memory can be wrong, so a field is kept only when most samples or checked knowledge say it.
-
-#### Scenario: Three of four windows decide the register
-
-- **WHEN** three of four windows answer `casual` with quotes found in them and the fourth answers `formal`
-- **THEN** the suggested register is `Casual`, shown as "3 of 4 samples agree"
-
-#### Scenario: A split register stays neutral and uncertain
-
-- **WHEN** two windows answer `casual` and two answer `formal`
-- **THEN** the suggested register is the synthesis's most probable value, `Neutral`, shown as `Neutral (likely)` and not as agreed
-
-#### Scenario: One window alone does not decide the genre
-
-- **WHEN** the synthesis names `Mystery` citing one of four windows and the model does not know the book
-- **THEN** the genre is `Mystery`, shown as `Mystery (likely)` and not as agreed
-
-#### Scenario: A cited window that read another genre is no support
-
-- **WHEN** the synthesis names `Thriller` citing two windows that read `fantasy` and `romance`
-- **THEN** the genre is `Thriller`, shown as `Thriller (likely)` with no basis named
-
-#### Scenario: One failed window does not fail the suggestion
-
-- **WHEN** one of four window calls fails and the other three answer
-- **THEN** the suggestion is made from the three, the failed window counting against every majority
-
-#### Scenario: A stop during the synthesis changes nothing
-
-- **WHEN** the person stops the suggestion while the synthesis call is running
-- **THEN** the suggestion ends as cancelled and the brief is unchanged
-
-#### Scenario: Knowledge that agrees keeps the audience
-
-- **WHEN** the model's accepted knowledge says `adult readers` and the synthesis names the audience `adult` on that
-  knowledge
-- **THEN** the audience is `adult`, shown as from what the model knows of this book
-
-#### Scenario: The detector's person outweighs the windows
-
-- **WHEN** the detector reads the book as third person and every window answers `first`
-- **THEN** the suggested narrator is third person
-
-#### Scenario: Under Auto the windows' language is only proposed
-
-- **WHEN** the source language is Auto and three of four windows say the passage is French
-- **THEN** the suggestion proposes French and the brief's source language stays Auto
-
-#### Scenario: Knowledge is accepted only by its echo check
-
-- **WHEN** the model answers what it knows of the book
-- **THEN** the answer is accepted only when the title (also by its part before `;` or `:`) and the author (in either name order) match the metadata, and the year is no later than five after a metadata year, because that year is often an edition's
-
-#### Scenario: The number of windows follows the dial
-
-- **WHEN** the suggestion is made on Fast, Balanced or Max for a story long enough
-- **THEN** 3, 4 or 5 single windows of the story are read, of at most 1,500, 2,500 or 4,000 tokens each
-
-#### Scenario: A short story gets fewer windows
-
-- **WHEN** the suggestion is made on Balanced for a story of 6,000 tokens
-- **THEN** 2 windows are read, because 6,000 tokens hold only two windows of 2,500 tokens; a book with any story text gets at least 1
-
-#### Scenario: An answer is kept only with a quote found in its window
-
-- **WHEN** a window's answer is read
-- **THEN** it is kept only with a quote found in its window: a register's quote in the window's narration, outside the characters' speech, and a genre or an audience never without a quote
-
-#### Scenario: No synthesis for an unknown book that no window read
-
-- **WHEN** the book is unknown to the model and no window read genre, audience or voice
-- **THEN** no `brief-synthesis` call is made, because nothing could stand
-
-#### Scenario: The suggestion fails only when stopped or when every window fails
-
-- **WHEN** the person stopped it, or every window call failed
-- **THEN** the suggestion fails, whereas a failed knowledge question or synthesis only leaves its fields uncertain
-
-#### Scenario: A stop during the knowledge question changes nothing
-
-- **WHEN** the person stops the suggestion while the knowledge question is running
-- **THEN** the suggestion ends as cancelled and the brief is unchanged
-
-#### Scenario: The story shape is decided from two windows
-
-- **WHEN** the synthesis answers one story, with a quote from sample 1 (`Mara reached the pass at dusk, as she had sworn in chapter one.`) and a quote from sample 3 (`Three days after the pass, Mara still carried the key.`)
-- **THEN** the story shape is `One story`, shown as `(likely)`, with both quotes
-
-#### Scenario: A collection is separate stories
-
-- **WHEN** the synthesis answers separate stories, with a quote from sample 1 that opens one tale and a quote from sample 2 that opens another with new characters
-- **THEN** the story shape is `Separate stories`, shown as `(likely)`
-
-#### Scenario: No field is left empty
-
-- **WHEN** the windows give no clear answer for the audience
-- **THEN** the audience is the synthesis's most probable value, for example `general`, shown as `general (likely)`
+- **WHEN** the narrator is third person or already has a gender
+- **THEN** the re-check changes nothing
 
 ### Requirement: Mark a suggested field likely unless its basis holds
 
@@ -796,19 +663,19 @@ IF the person chooses a source and target that another project of the same book 
 
 ### Requirement: Show the brief suggestion in a progress dialog that is not hideable
 
-The brief suggestion SHALL run in a progress dialog whose Steps group lists what the model knows about the book (not listed when the title is the file name), reading sample 1 to K (K = 3, 4 or 5 for Fast, Balanced or Max, fewer when the story is too short for K windows), and deciding genre, readers, voice and story shape; Esc SHALL cancel it and it SHALL NOT be hideable.
+The brief suggestion SHALL run in a progress dialog whose Steps group lists what the model knows about the book (not listed when the title is the file name), reading sample 1 to K (K = 3, 4 or 5 for Fast, Balanced or Max, fewer when the story is too short for K windows), and deciding genre, readers and voice; Esc SHALL cancel it and it SHALL NOT be hideable.
 
-**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (B1–B3), `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `docs/README.md#retired-specification-ids`. In plain words: the suggestion is short work, so the person watches its steps and can stop it, but it is not pushed into the background.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `design.md#d13--chapter-summaries-are-removed-with-their-switch-and-the-story-shape`. In plain words: the suggestion is short work, so the person watches its steps and can stop it, but it is not pushed into the background. The last step no longer decides a story shape.
 
 #### Scenario: The steps follow the dial and skip unknown knowledge
 
 - **WHEN** the person presses "✦ Fill in from the book" on Balanced for a book whose title is only its file name
-- **THEN** the dialog lists no "what the model knows" step, then Read sample 1 to Read sample 4 with their location ranges, then Decide genre, readers, voice and story shape
+- **THEN** the dialog lists no "what the model knows" step, then Read sample 1 to Read sample 4 with their location ranges, then Decide genre, readers and voice
 
 #### Scenario: A known title adds the knowledge step
 
 - **WHEN** the person presses "✦ Fill in from the book" on Balanced for a book with a known title
-- **THEN** the dialog lists what the model knows about the book, Read sample 1 to Read sample 4 and Decide genre, readers, voice and story shape (1 + 4 + 1 steps)
+- **THEN** the dialog lists what the model knows about the book, Read sample 1 to Read sample 4 and Decide genre, readers and voice (1 + 4 + 1 steps)
 
 #### Scenario: Esc cancels the suggestion
 
@@ -817,19 +684,19 @@ The brief suggestion SHALL run in a progress dialog whose Steps group lists what
 
 ### Requirement: Show what the suggestion decides with its agreement and verified quote
 
-The dialog's "What it decides" group SHALL list five rows, genre, register, who tells the story, who reads it with the voice, and the story shape, each with its value so far and its agreement ("3 of 4 samples agree"); selecting one SHALL show each sample's answer with its verified quote, and a value without support SHALL be shown as likely.
+The dialog's "What it decides" group SHALL list four rows, genre, register, who tells the story, and who reads it with the voice, each with its value so far and its agreement ("3 of 4 samples agree"); selecting one SHALL show each sample's answer with its verified quote, and a value without support SHALL be shown as likely.
 
-**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (B2, B3), `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `docs/README.md#retired-specification-ids`. In plain words: the person can see why each field has its value and read the sentence of the book that supports it.
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `design.md#d13--chapter-summaries-are-removed-with-their-switch-and-the-story-shape`. In plain words: the person can see why each field has its value and read the sentence of the book that supports it.
 
 #### Scenario: A field shows its agreement and quote
 
 - **WHEN** on Balanced three of four samples answer `formal` for the register, each with a quote found in its sample
 - **THEN** "What it decides" shows Register `Formal` with "3 of 4 samples agree", and selecting it shows each sample's answer with its quote
 
-#### Scenario: The story shape shows its two quotes
+#### Scenario: What it decides lists four rows and no story shape
 
-- **WHEN** the story shape is `One story` from sample 1 and sample 3
-- **THEN** the row reads `One story` with "2 of 2 samples agree", and selecting it shows both quotes
+- **WHEN** the "What it decides" group is shown after the last step
+- **THEN** it lists four rows and no row for a story shape
 
 #### Scenario: A value without support is shown as likely
 
@@ -838,9 +705,9 @@ The dialog's "What it decides" group SHALL list five rows, genre, register, who 
 
 ### Requirement: Write nothing to the brief until the person applies the suggestion
 
-The application SHALL write nothing to the brief until the person presses "Apply to the brief", which SHALL be offered when all steps have ended, and Cancel SHALL leave the brief unchanged.
+WHEN the brief suggestion is run from "✦ Fill in from the book", the application SHALL write nothing to the brief until the person presses "Apply to the brief", which SHALL be offered when all steps have ended, and Cancel SHALL leave the brief unchanged. A suggestion made by a run's Prepare stage SHALL be written by the run with no "Apply", as the `translation-pipeline` capability's "Suggest the brief inside the run's Prepare stage when nobody has filled it" states.
 
-**Source**: openspec/changes/archive/2026-10-27-finalize-ui-and-persistence/proposal.md (B1), `docs/README.md#retired-specification-ids`. In plain words: a model's suggestion is only a proposal; the brief changes when the person says so.
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: in the dialog a model's suggestion is only a proposal; the brief changes when the person says so. The one exception is the run's own suggestion on a brief nobody has touched: there the press of Start translation is the person's consent, every field the run writes is marked likely and stays editable, and a brief the person filled is never suggested over.
 
 #### Scenario: Nothing is written until Apply
 
@@ -862,21 +729,26 @@ The application SHALL write nothing to the brief until the person presses "Apply
 - **WHEN** all steps have ended and the person presses "Apply to the brief"
 - **THEN** the decided genre, register, narrator and readers are written to the brief and the dialog closes
 
-### Requirement: Judge the narration before the Start question when the import could not
+#### Scenario: A run writes its suggestion without Apply
 
-WHEN Start translation is pressed and the open book's narration was not judged when it was opened (it declares no language and its source was chosen afterwards), the application SHALL first judge it from the text with no model call and no write — in the brief's source language, or under Auto in every language whose first-person pronoun it knows, never showing one — and SHALL decide the `Who narrates?` question on that judgement. Enter SHALL choose `Not stated — start anyway`.
+- **WHEN** Start translation is pressed on a book whose brief nobody has touched, and the run's Prepare stage decides an informal register
+- **THEN** the brief holds the informal register, marked likely, and no "Apply to the brief" was offered or pressed
 
-**Source**: `openspec/specs/book-brief/spec.md` "Ask who narrates once at Start translation", `docs/README.md#retired-specification-ids`. In plain words: a first-person Markdown or text book was judged only by the run, after the Start question, so the question never came and the narrator's gender went unasked; an EPUB that declares its language was asked.
+### Requirement: Judge the narration when the run starts when the import could not
 
-#### Scenario: A first-person Markdown book is asked about
+WHEN Start translation is pressed and the open book's narration was not judged when it was opened (it declares no language and its source was chosen afterwards), the application SHALL first judge it from the text with no model call and no write — in the brief's source language, or under Auto in every language whose first-person pronoun it knows, never showing one — and SHALL use that judgement for the run's brief step and its narrator line; it SHALL ask no question.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d21--defaults-instead-of-questions`. In plain words: a first-person Markdown or text book was judged only by the run, after the Start question, so the run's own reading of the narrator came too late for its first calls; the judgement is now made when the run starts, and no question follows.
+
+#### Scenario: A first-person Markdown book is judged first person without a question
 
 - **WHEN** `Harbour.md`, told as "I" with `Anna` named 9 times and no gender in the glossary, is opened, its source set to English and its target to Ukrainian, and Start translation is pressed
-- **THEN** `Who tells the story?` is shown with "Enter chooses Not stated.", Enter closes it without a gender, and the question about characters without a gender names `Anna` before anything starts
+- **THEN** the run starts with no question, the narration is judged first person before the brief step, and neither the narrator nor `Anna` is given a gender nobody stated
 
-#### Scenario: A first-person Markdown book with an Auto source is asked about
+#### Scenario: A first-person Markdown book with an Auto source is judged without a question
 
 - **WHEN** `Harbour.md`, told as "I" and declaring no language, is opened in the window over its SQLite store, its source left at `Find out from the text` and its target set to Ukrainian, and Start translation is pressed
-- **THEN** the narration reads as first person with the English pronoun `I`, `Who tells the story?` is shown, and nothing starts before the answer
+- **THEN** the narration reads as first person with the English pronoun `I`, and the run starts with no question
 
 ### Requirement: Cap the free-text fields every call carries
 
@@ -893,7 +765,7 @@ The Book Brief SHALL take at most 100 characters of genre, 200 of audience and 5
 
 WHEN the model's style suggestion answers the narrator's gender, the application SHALL set the gender from the book, shown as `Male, from the book` or `Female, from the book` with the quote, when the code verifies the quote it cites, and otherwise keep the answer as a likely gender, shown as `Male (likely)` or `Female (likely)`; a gender the person, the book's count or the run's count set is never replaced, and a third-person narrator gets none.
 
-**Source**: FR-BRIEF-02; tasks 15h.G2, 15i.B4; the owner's decision that the model always gives its most probable value, marked likely, and that the person's value and verified book evidence win over it, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`. In plain words: the model was free to say "male" from nothing, and its answer was then thrown away for a book whose narrator was already set to first person. Now the model always gives its best answer. When it points at a line the code can check — a name it can look up or a word like "ma'am" — the line is the book's own evidence, so the gender is the book's; with nothing checkable it stays likely, so nobody takes it for a fact. No check holds the text to a likely gender: the translation-pipeline capability's "Tell the model who narrates and who is present" gives it to every call as `likely male` or `likely female`, which orders no verb form. The person's choice and the book's own forms outrank it.
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d21--defaults-instead-of-questions`. In plain words: the model was free to say "male" from nothing, and its answer was then thrown away for a book whose narrator was already set to first person. Now the model always gives its best answer. When it points at a line the code can check — a name it can look up or a word like "ma'am" — the line is the book's own evidence, so the gender is the book's; with nothing checkable it stays likely, so nobody takes it for a fact. No check holds the text to a likely gender: the translation-pipeline capability's "Tell the model who narrates and who is present" gives it to every call as `likely male` or `likely female`, which orders no verb form. The person's choice and the book's own forms outrank it. Nothing about the likely gender changes here; only the question at Start is gone, so the likely value is no longer offered there for confirmation.
 
 #### Scenario: A vocative of a glossary person genders the narrator
 
@@ -904,7 +776,7 @@ WHEN the model's style suggestion answers the narrator's gender, the application
 
 - **WHEN** the model answers `female` with a quote that holds neither a known name nor a word of address
 - **THEN** the narrator's gender is female, shown as `Female (likely)` with no quote
-- **AND** Start translation asks who narrates with `Female` already chosen
+- **AND** Start translation asks nothing; the person may change the gender under "Who tells the story" on the Book Brief
 
 #### Scenario: A name the narrator says to someone else is no vote
 
@@ -977,126 +849,6 @@ The Quality and speed card SHALL show the time as measured, "about … , measure
 - **WHEN** no inference test and no earlier run exist for the chosen model
 - **THEN** the card shows no estimate line and does not say Balanced costs about 1.5 times Fast
 
-### Requirement: Offer the apostrophe, quotation-mark and default-address choices the target language sets
-
-WHERE the target language's file sets them, the Translation policies card SHALL offer the apostrophe character, the quotation-mark style and the default address for strangers and for family, each with the file's default, and SHALL show no row for a choice the file does not set.
-
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `docs/README.md#retired-specification-ids`. In plain words: typography and form of address differ by language, and a model drifts between them from page to page; the person fixes them once per book. The choices come from the target language's own file, so an English target shows no address row. Title of address and foreign-word treatment are out of scope.
-
-#### Scenario: Ukrainian defaults
-
-- **WHEN** the target is `uk` and a new brief is shown
-- **THEN** the apostrophe is `’` (U+2019), the quotation marks are `«»` with `„“` inside, and the default address is `Ви` for strangers and `ти` for family
-
-#### Scenario: A choice the file does not set has no row
-
-- **WHEN** the target language's file sets no address words
-- **THEN** the card shows no default-address row, and no address line reaches the instructions
-
-#### Scenario: A change is kept
-
-- **WHEN** the person sets the apostrophe to `'`
-- **THEN** the brief holds `'`
-
-### Requirement: Offer a choice for each convention the target language declares
-
-WHERE the target language's file declares a convention with its choices and a default, the Translation policies card SHALL show one row for it, store the person's answer with the brief, and show no extra row when the file declares none.
-
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `docs/README.md#retired-specification-ids`. In plain words: some conventions exist in only some languages, such as whether a hard g in a foreign name is written г or ґ in Ukrainian; the language file declares the choice and its default, and the screen needs no code per language. One name may still be spelled otherwise in the glossary.
-
-#### Scenario: Ukrainian declares the hard g
-
-- **WHEN** the target is `uk`
-- **THEN** the card shows the row "Hard g in foreign names" with `г` chosen and `ґ` offered
-
-#### Scenario: A language that declares nothing shows nothing
-
-- **WHEN** the target language's file declares no convention
-- **THEN** the card shows no convention row
-
-#### Scenario: The answer is stored
-
-- **WHEN** the person chooses `ґ`
-- **THEN** the brief holds the answer `ґ` for the hard g, and the glossary's checks follow it
-
-### Requirement: Offer a per-book switch for chapter summaries
-
-The Book Brief SHALL offer a Chapter summaries switch for the book, suggested on when the analysis found one continuing story or when no analysis ran and suggested off when it found separate stories, that the person can force on or off in the Brief and in the preparation panel before Start, and that no later suggestion changes once forced.
-
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: a novel needs the story so far; a collection of independent tales is better without it. The analysis suggests, the person decides, and the switch is the same at every dial. Like every Brief field it is read-only while a translation is at work and editable while the run is paused or stopped; a change applies from the next Continue.
-
-#### Scenario: No analysis means on
-
-- **WHEN** no brief suggestion has been run
-- **THEN** Chapter summaries is on
-
-#### Scenario: The story shape suggests the switch
-
-- **WHEN** the suggestion finds one story, and then in another book finds separate stories
-- **THEN** the switch is suggested on in the first book and off in the second
-
-#### Scenario: A forced value is not changed by a later suggestion
-
-- **WHEN** the person turns the switch off and then presses "✦ Fill in from the book", which finds one story
-- **THEN** the switch stays off
-
-#### Scenario: The same switch sits in the preparation panel
-
-- **WHEN** the person turns the switch off in the preparation panel before Start
-- **THEN** the Book Brief shows it off
-
-#### Scenario: Read-only while translating, editable while paused
-
-- **WHEN** a translation is running, and then it is paused
-- **THEN** the switch is read-only while it runs and editable once paused, and a change applies from the next Continue
-
-### Requirement: Say how many finished chapters will be summarised when the switch is turned on
-
-WHEN the person turns Chapter summaries on while chapters are already finished, the Book Brief SHALL show how many finished chapters will be summarised before the next passage.
-
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: turning summaries on at chapter 13 costs one model call for each earlier chapter before the run goes on, and the person should know that before they confirm.
-
-#### Scenario: Twelve finished chapters
-
-- **WHEN** 12 chapters are finished and the person turns the switch on
-- **THEN** the brief says "12 finished chapters will be summarised before the next passage"
-
-#### Scenario: Nothing finished, nothing said
-
-- **WHEN** no chapter is finished and the person turns the switch on
-- **THEN** no such line is shown
-
-#### Scenario: Turned off, nothing said
-
-- **WHEN** the person turns the switch off
-- **THEN** no such line is shown
-
-### Requirement: Show the story shape the analysis found, with the switch it suggests
-
-WHEN the brief suggestion has decided the story shape, the Book Brief SHALL show it as `One story` or `Separate stories`, marked likely until the person confirms or changes it, beside a line saying what the chapter-summaries switch is suggested to be, and SHALL show no story shape when no analysis ran.
-
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d10--chapter-summaries-and-the-recently-present-card`, `docs/README.md#retired-specification-ids`. In plain words: the shape is the reason for the suggestion, so the person sees both and can disagree with either.
-
-#### Scenario: One story
-
-- **WHEN** the suggestion decided one story
-- **THEN** the brief shows `One story (likely)` and the line "Suggested: on — the chapters tell one story (likely)"
-
-#### Scenario: Separate stories
-
-- **WHEN** the suggestion decided separate stories
-- **THEN** the brief shows `Separate stories (likely)` and the line "Suggested: off — separate stories (likely)"
-
-#### Scenario: No analysis
-
-- **WHEN** no brief suggestion has been run
-- **THEN** no story shape and no suggestion line are shown
-
-#### Scenario: The person changes the shape
-
-- **WHEN** the person changes `One story (likely)` to `Separate stories`
-- **THEN** the mark `(likely)` is gone
-
 ### Requirement: Mark every field the analysis filled as likely until the person decides
 
 WHEN the brief suggestion fills a field of the Book Brief, the Book Brief SHALL show `(likely)` beside it until the person confirms or changes it, and a likely value SHALL feed the instructions like any other brief value.
@@ -1123,37 +875,11 @@ WHEN the brief suggestion fills a field of the Book Brief, the Book Brief SHALL 
 - **WHEN** a run is started with `Casual (likely)`
 - **THEN** its requests instruct the model to use a casual register
 
-### Requirement: Ask about a meaning-bearing name in Prepare, once, and never during a run
-
-WHEN a reading of a name cites a window where the book explains or plays on its meaning, Prepare SHALL ask the person once, before translating, whether to transcribe the name, translate it, or transcribe it and gloss it at first use, and SHALL ask nothing about a name the book does not play on, and nothing during a run.
-
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d5--likely-model-knowledge-and-target-suggestions-under-the-name-policy`, `docs/README.md#retired-specification-ids`. In plain words: a translator sounds a name out by default and asks only when the story depends on what it means; a question in the middle of a long run would stall it, and the answer would come too late for the chapters already done.
-
-#### Scenario: The book explains a name
-
-- **WHEN** a reading of `Brightwater` cites the window `They called the village Brightwater for the bright water of its stream.`
-- **THEN** Prepare asks whether to transcribe, translate, or transcribe and gloss it at first use
-
-#### Scenario: A name the book does not play on is not asked
-
-- **WHEN** `Brightwater` is only a surname in every window
-- **THEN** no question is asked and it is sounded out with its meaning kept as a note
-
-#### Scenario: Back leaves the default
-
-- **WHEN** the person closes the question without answering
-- **THEN** the name is transcribed and its meaning kept as a note
-
-#### Scenario: Never during a run
-
-- **WHEN** a run is at chapter 12 and a new name is found there
-- **THEN** no question is asked and the name is handled by the default
-
 ### Requirement: Read the narrator's gender from the source in Prepare
 
 WHERE the source language's file lists a first-person pronoun and gendered past forms, Prepare SHALL count the narrator's first-person past forms in narration, outside quotes and dialogue, and SHALL store the narrator's gender as verified when at least 3 forms are counted and 80 % or more agree, showing the count.
 
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `docs/README.md#retired-specification-ids`. In plain words: in Russian and Ukrainian the narrator's own verb says who "I" is (`я пришла`), so a book told in the first person rarely needs the question at Start. The count is the book's own evidence, so it outranks the model's guess; a language with no gendered past forms, such as English, falls through to the later steps.
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d21--defaults-instead-of-questions`. In plain words: in Russian and Ukrainian the narrator's own verb says who "I" is (`я пришла`), so a book told in the first person usually has its narrator's gender without anybody being asked. The count is the book's own evidence, so it outranks the model's guess; a language with no gendered past forms, such as English, falls through to the later steps.
 
 #### Scenario: The count settles the gender
 
@@ -1180,18 +906,218 @@ WHERE the source language's file lists a first-person pronoun and gendered past 
 - **WHEN** the source language is `en`
 - **THEN** no count is made and the later steps decide
 
-### Requirement: Re-check the decided segments when a policy key changes
+### Requirement: Show the same Book Brief rows for every target language
 
-WHEN the person changes the apostrophe, the quotation marks, the default address or a declared convention after segments were decided, the application SHALL re-check those segments against the new choice and SHALL show a banner naming how many segments it flagged.
+The Book Brief SHALL show the same cards, rows and choices whatever the source and target languages are, and SHALL show no row that exists for some target languages only. The apostrophe, the quotation marks, the form of address between strangers and in a family, and the spelling of a hard g SHALL follow the target language's own rules and SHALL NOT be asked.
 
-**Source**: `openspec/changes/archive/2026-11-12-redesign-translation-pipeline/design.md#d6--brief-policy-keys-declared-conventions-and-story-shape`, `docs/README.md#retired-specification-ids`. In plain words: a changed key can make earlier text wrong without any new call, so the app looks again for free and tells the person how many pieces now need a look.
+**Source**: `research/review-digest.md#owner-decisions`, `design.md#d26--the-book-brief-has-no-language-specific-rows`. In plain words: the owner decided that the window is the same for every language. Five rows appeared only for Ukrainian and Russian targets; a person translating into German saw a different screen. The language's own rules already hold a tested default for each of the five, and a brief nobody touched has always used exactly those.
 
-#### Scenario: A changed apostrophe flags the old text
+#### Scenario: Ukrainian and German show the same rows
 
-- **WHEN** 40 segments are decided and 12 of them use the apostrophe `’`, and the person sets the apostrophe to `'`
-- **THEN** a banner says 12 segments were flagged
+- **WHEN** the Book Brief is shown for the target `uk`, and then for the target `de`
+- **THEN** "How to translate" holds the same rows both times — names of people and places, text in other languages, footnotes, units and the close ↔ natural slider — and no row named Apostrophe, Quotation marks, Address between strangers, Address in a family or Hard g in foreign names
 
-#### Scenario: Nothing decided, nothing re-checked
+#### Scenario: The defaults still reach the book
 
-- **WHEN** no segment is decided yet and the person changes the quotation marks
-- **THEN** no banner is shown
+- **WHEN** a book is translated into `uk` and the model writes `Він сказав: "Не пам'ятаю..."`
+- **THEN** the stored translation is `Він сказав: «Не пам’ятаю…»`, with the Ukrainian apostrophe and quotation marks, although the brief holds no such choice
+
+#### Scenario: A model suggestion proposes none of them
+
+- **WHEN** "Fill in from the book" is used for a `uk` target
+- **THEN** the dialog lists no decision about the apostrophe, the quotation marks, the address or the hard g
+
+### Requirement: Offer the last used target language for a new book
+
+WHEN a book is imported and a target language was used before, the application SHALL set the new brief's target language to the one last used, unless it equals the book's source language, in which case the target SHALL stay empty.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: the target language was the one decision the shortest path forced on the person for every book. Most people translate into one language, so the second book starts with it filled in; the very first book still asks once — on the Book Brief, or in the dialog "Translate into which language?" of the `app-shell` capability when the automatic translation is started on Import —, and that answer is the last used target from then on.
+
+#### Scenario: The second book has its target filled in
+
+- **WHEN** the last translation started into `uk` and an English book is imported
+- **THEN** the new brief reads English → Ukrainian
+
+#### Scenario: A book already in the last target stays empty
+
+- **WHEN** the last target was `uk` and a Ukrainian book is imported
+- **THEN** the new brief's target language is empty
+
+#### Scenario: The first book has no target yet
+
+- **WHEN** no translation was ever started and a book is imported
+- **THEN** the new brief's target language is empty
+
+### Requirement: Say that the quality is chosen by the model until the person chooses one
+
+WHILE a brief's quality is marked "by the model", the Book Brief SHALL show under the quality control the line "Chosen for the AI model when the translation starts: Fast on a small model, Balanced otherwise." until a segment of the project is decided and "Chosen for the AI model: Fast on a small model." (or "Balanced on a large model.") afterwards, and WHEN the person chooses a quality the mark SHALL be removed and the line no longer shown.
+
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: the app picks the quality from the model's size at the first start (the translation-pipeline capability's rule), so the screen must not pretend the person chose Balanced. The person's own choice always wins and is never changed by the app. Until a segment is decided a later start, perhaps on another model, may still choose again, so the line names the rule until then and the choice afterwards.
+
+#### Scenario: A new brief says the quality is chosen by the model
+
+- **WHEN** a book is imported while Settings › Automation says "By the AI model"
+- **THEN** the Book Brief shows the line under the quality control
+
+#### Scenario: The person's choice removes the mark
+
+- **WHEN** the person chooses Max
+- **THEN** the line is gone, and a run on a small model starts at Max
+
+#### Scenario: After the first start the control shows what was chosen
+
+- **WHEN** the first run started on `gemma4:e4b` and decided its first segment
+- **THEN** the control shows Fast and the line reads "Chosen for the AI model: Fast on a small model."
+
+### Requirement: Fill the brief from the run's own suggestion
+
+WHEN a run's Prepare stage has written a brief suggestion by the rule of the Book Brief's own Apply button, the Book Brief of the open window SHALL show each field it filled with the "likely" mark and its evidence once the run has left its Prepare stage, SHALL stay read-only until the window has taken the stored brief, and a later edit SHALL keep every field the run wrote that the edit does not change.
+
+**Source**: `research/review-digest.md#f11--the-windows-short-path-skips-the-models-brief-and-names-work`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: the suggestion now also arrives without a button press. One rule writes it in both cases, so a field the model left empty keeps the person's value, an uncertain register is not applied, and every field the model filled carries the likely mark. The window holds its own copy of the brief, so it takes the stored brief when the run leaves Prepare and again when the run ends; without that, the first edit after the run would save the old copy over what the run wrote. The stored brief is read in the background, so the Book Brief opens for editing only when that reading has been taken (or has failed): no edit can fall between the reading and the replacement and be undone by it. The person who opens the Book Brief sees which values the model put there and why, and can change any of them for the paragraphs not translated yet.
+
+#### Scenario: The fields a run filled are marked
+
+- **WHEN** a run's Prepare stage decided an informal register and a first-person narrator for a brief nobody had touched, and the run has reached its Translate stage
+- **THEN** the Book Brief shows `Informal` and `First person`, each with the "likely" mark and its evidence line, read-only while the translation is at work
+
+#### Scenario: A later edit keeps what the run wrote
+
+- **WHEN** that run has ended and the person sets the audience to `Young adults` on the Book Brief
+- **THEN** the stored brief holds the audience `Young adults`, the informal register and the first-person narrator, the two still marked likely
+
+#### Scenario: A field the model left empty keeps the brief's value
+
+- **WHEN** the run's suggestion decides the register and leaves the genre empty, and the brief held no genre
+- **THEN** the brief still holds no genre and the genre carries no "likely" mark
+
+#### Scenario: The Book Brief opens for editing only after the stored brief is taken
+
+- **WHEN** a run ends and the reading of its stored brief has not been delivered to the window yet
+- **THEN** the Book Brief is still read-only; once the reading is delivered it shows the run's fields and can be edited, and the audience `Young adults` set then is saved together with the informal register and the first-person narrator
+
+### Requirement: Suggest the tone and style from verified readings, one decision for each field
+
+WHEN the brief suggestion runs, from "✦ Fill in from the book" or in a run's Prepare stage, the application SHALL ask what the model knows of the book, read several samples with one `brief-suggestion` call each, ask one `brief-synthesis` call over the facts and the samples' verified readings, and decide each field once; a failed sample counts as no reading, and a stop leaves the brief unchanged.
+
+**Source**: `research/review-digest.md#f8--context-blocks-other-than-name-rows-add-nothing-measurable`, `design.md#d13--chapter-summaries-are-removed-with-their-switch-and-the-story-shape`, `design.md#d20--prepare-steps-inside-the-run`. In plain words: one sample can be an odd stretch of a book and a model's memory can be wrong, so a field is kept only when most samples or checked knowledge say it. The story shape is no longer asked: it only chose the default of the removed chapter-summaries switch.
+
+#### Scenario: Three of four windows decide the register
+
+- **WHEN** three of four windows answer `casual` with quotes found in them and the fourth answers `formal`
+- **THEN** the suggested register is `Casual`, shown as "3 of 4 samples agree"
+
+#### Scenario: A split register stays neutral and uncertain
+
+- **WHEN** two windows answer `casual` and two answer `formal`
+- **THEN** the suggested register is the synthesis's most probable value, `Neutral`, shown as `Neutral (likely)` and not as agreed
+
+#### Scenario: One window alone does not decide the genre
+
+- **WHEN** the synthesis names `Mystery` citing one of four windows and the model does not know the book
+- **THEN** the genre is `Mystery`, shown as `Mystery (likely)` and not as agreed
+
+#### Scenario: A cited window that read another genre is no support
+
+- **WHEN** the synthesis names `Thriller` citing two windows that read `fantasy` and `romance`
+- **THEN** the genre is `Thriller`, shown as `Thriller (likely)` with no basis named
+
+#### Scenario: One failed window does not fail the suggestion
+
+- **WHEN** one of four window calls fails and the other three answer
+- **THEN** the suggestion is made from the three, the failed window counting against every majority
+
+#### Scenario: A stop during the synthesis changes nothing
+
+- **WHEN** the person stops the suggestion while the synthesis call is running
+- **THEN** the suggestion ends as cancelled and the brief is unchanged
+
+#### Scenario: Knowledge that agrees keeps the audience
+
+- **WHEN** the model's accepted knowledge says `adult readers` and the synthesis names the audience `adult` on that
+  knowledge
+- **THEN** the audience is `adult`, shown as from what the model knows of this book
+
+#### Scenario: The detector's person outweighs the windows
+
+- **WHEN** the detector reads the book as third person and every window answers `first`
+- **THEN** the suggested narrator is third person
+
+#### Scenario: Under Auto the windows' language is only proposed
+
+- **WHEN** the source language is Auto and three of four windows say the passage is French
+- **THEN** the suggestion proposes French and the brief's source language stays Auto
+
+#### Scenario: Knowledge is accepted only by its echo check
+
+- **WHEN** the model answers what it knows of the book
+- **THEN** the answer is accepted only when the title (also by its part before `;` or `:`) and the author (in either name order) match the metadata, and the year is no later than five after a metadata year, because that year is often an edition's
+
+#### Scenario: The number of windows follows the dial
+
+- **WHEN** the suggestion is made on Fast, Balanced or Max for a story long enough
+- **THEN** 3, 4 or 5 single windows of the story are read, of at most 1,500, 2,500 or 4,000 tokens each
+
+#### Scenario: A short story gets fewer windows
+
+- **WHEN** the suggestion is made on Balanced for a story of 6,000 tokens
+- **THEN** 2 windows are read, because 6,000 tokens hold only two windows of 2,500 tokens; a book with any story text gets at least 1
+
+#### Scenario: An answer is kept only with a quote found in its window
+
+- **WHEN** a window's answer is read
+- **THEN** it is kept only with a quote found in its window: a register's quote in the window's narration, outside the characters' speech, and a genre or an audience never without a quote
+
+#### Scenario: No synthesis for an unknown book that no window read
+
+- **WHEN** the book is unknown to the model and no window read genre, audience or voice
+- **THEN** no `brief-synthesis` call is made, because nothing could stand
+
+#### Scenario: The suggestion fails only when stopped or when every window fails
+
+- **WHEN** the person stopped it, or every window call failed
+- **THEN** the suggestion fails, whereas a failed knowledge question or synthesis only leaves its fields uncertain
+
+#### Scenario: A stop during the knowledge question changes nothing
+
+- **WHEN** the person stops the suggestion while the knowledge question is running
+- **THEN** the suggestion ends as cancelled and the brief is unchanged
+
+#### Scenario: No field is left empty
+
+- **WHEN** the windows give no clear answer for the audience
+- **THEN** the audience is the synthesis's most probable value, for example `general`, shown as `general (likely)`
+
+### Requirement: Show the model row on the quality card
+
+The Quality vs speed card SHALL hold a model row naming the provider and the model, with a `change` link that opens Settings and no readiness badge.
+
+**Source**: `design.md#d21--defaults-instead-of-questions`. In plain words: the model is the other half of the quality question, and the link keeps the one place it is changed in Settings, so the row cannot drift from that choice. It carries no readiness badge because that would mean keeping a verification result between checks, which this build does not do.
+
+#### Scenario: The model row names the configured model and links to Settings
+
+- **WHEN** the configured provider is Ollama with the model `gemma4:26b` and the brief is shown
+- **THEN** the model row reads `gemma4:26b · Ollama` followed by a `change` link
+- **AND** pressing `change` opens the Settings screen
+- **AND** the row carries no readiness badge
+
+### Requirement: Offer no review-mode choice on the brief
+
+The book-brief screen SHALL NOT offer a review-mode choice; the review mode is decided when the application is launched.
+
+**Source**: `design.md#d21--defaults-instead-of-questions`. In plain words: when the run stops for the person is a preference about how they like to work, not a property of the book, so it does not belong on the brief.
+
+#### Scenario: No review-mode control is on the brief
+
+- **WHEN** the brief is shown
+- **THEN** no control offers `Automatic`, `Assisted` or `Manual`
+
+### Requirement: Show the dial at Balanced while the quality is still to be chosen by the model
+
+WHILE the quality of a book is still to be chosen by the AI model, the book-brief screen SHALL show the dial at `Balanced`.
+
+**Source**: `research/review-digest.md#f16--defaults-work-against-the-goal`, `design.md#d21--defaults-instead-of-questions`. In plain words: the quality of a new book follows the model's size at the first start unless the person chose one, and until then the dial rests at the middle position instead of looking unset.
+
+#### Scenario: The dial rests at Balanced before the first start
+
+- **WHEN** a book is opened with the model `gemma4:e4b` and no quality has been chosen for it
+- **THEN** the dial is shown at `Balanced`

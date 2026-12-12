@@ -27,20 +27,21 @@ final class RenderingAgreement {
     /**
      * The fewest paragraphs that must name a row before the book's rendering can be pinned: one more than the names
      * scan's own floor of 3 plus a rival, so a rare name is never pinned on one or two uses
-     * ({@code openspec/changes/finish-app-for-release/research/review-digest.md#consistency-numbers}).
+     * ({@code openspec/changes/archive/2026-12-12-finish-app-for-release/research/review-digest.md#consistency-numbers}).
      */
     static final int MIN_PARAGRAPHS = 5;
 
     /**
      * The share of the rendered paragraphs the leading rendering must hold: rows with a right rendering sit at
      * 98–100 %, the undecided ones at 58 % and 75 %, so 80 % separates them
-     * ({@code openspec/changes/finish-app-for-release/research/review-digest.md#consistency-numbers}).
+     * ({@code openspec/changes/archive/2026-12-12-finish-app-for-release/research/review-digest.md#consistency-numbers}).
      */
     static final double AGREEMENT = 0.8;
 
     /**
      * The fewest paragraphs that must name an empty one-word row before it is filled from the book: the review's
-     * option (d) ({@code openspec/changes/finish-app-for-release/research/review-digest.md#consistency-numbers}).
+     * option (d)
+     * ({@code openspec/changes/archive/2026-12-12-finish-app-for-release/research/review-digest.md#consistency-numbers}).
      */
     static final int FREQUENT_EMPTY = 10;
 

@@ -55,8 +55,7 @@ DRY, KISS, YAGNI and SOLID hold for every task; each rule below is written once,
   windows at Max was built, measured and reverted (no gain on the blind panel).
 - **CI:** four workflows (`build.yml`, `verify.yml`, `package.yml`, `release.yml`); their pull-request jobs are the
   gate command split in three (`docs/project/ci-and-hooks.md`).
-- **Ready for owner review:** `finish-app-for-release` (`openspec/changes/finish-app-for-release/`): every group
-  done, the two hand runs in `hand-run.md`; the owner works through `owner-checklist.md`, then merges and archives.
+- **Change status:** `finish-app-for-release` is archived (2026-12-12, `openspec/changes/archive/2026-12-12-finish-app-for-release/`) and awaits the owner's merge and the first pre-release `v1.0.0-alpha1`; no change is in progress.
 
 ## Local environment (owner's Mac, 2026-11-16)
 
