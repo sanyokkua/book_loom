@@ -1279,7 +1279,7 @@ code. A check of every task against `dba0327` found these differences, settled h
 
 ## 12. gate-and-hand-run — the whole gate, the scan, the window walked by hand, the release dry run (after groups 1–11; runs beside nothing)
 
-- [ ] 12.1 Run the whole gate from clean and the strict lock check and paste their tails, and prove once that the simplified code holds no dead class or deleted name, so "green" and "nothing dead" are evidence and not claims. → every module
+- [x] 12.1 Run the whole gate from clean and the strict lock check and paste their tails, and prove once that the simplified code holds no dead class or deleted name, so "green" and "nothing dead" are evidence and not claims. → every module
   - **Satisfies:** design D44 "The final group: gate, Sonar, hand run from a fresh folder, release dry run, owner checklist"; design D45 "Simplification of the existing code: a verdict for each inventory item" (the final proof)
   - **Depends on:** every task of groups 1–11
   - **Read:** `AGENTS.md` (Definition of Done); design D45 ("The inventory's scripts are not kept"); the commit messages of tasks 11.16–11.22 (the names each deleted)
@@ -1287,7 +1287,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none: this task runs the gate; the pasted tails are the evidence
   - **Done when:** `./gradlew clean build check spotlessCheck` ends `BUILD SUCCESSFUL`; `./gradlew -PstrictLocks verifyLocks` and `./gradlew -p modules/build-logic -PstrictLocks verifyLocks` pass; `python3 scripts/check-docs.py`, `python3 scripts/sync-agent-files.py --check` and `python3 -m unittest discover -s scripts/tests` pass; `scripts/ci-linux-ui.sh` passes (the change touches screens); the one-off dead-code check passes and its output is pasted into the pull-request description: (1) for every class, method, constant and key that tasks 11.16–11.22 deleted, `git grep -nw <name> -- modules` prints no line that names it; (2) a loop over every top-level class under `modules/*/src/main/java` that counts the other main files, `module-info.java` files and resources naming it lists no class with a count of 0 apart from the classes that hold a `main` method. The loop is a few shell lines written into the pull-request description; the inventory's own scripts stay in the scratch folder they were written in and nothing is added under `scripts/`
 
-- [ ] 12.2 Run the local Sonar scan and fix every open issue, so the project stays at 0 open issues with the quality gate OK. → every module
+- [x] 12.2 Run the local Sonar scan and fix every open issue, so the project stays at 0 open issues with the quality gate OK. → every module
   - **Satisfies:** design D44 "The final group: gate, Sonar, hand run from a fresh folder, release dry run, owner checklist"
   - **Depends on:** 12.1
   - **Read:** `docs/development/quality-and-ci.md:17-45`
@@ -1295,7 +1295,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none: the scan report is the evidence
   - **Done when:** with the owner's server running, `export SONAR_HOST_URL=http://localhost:9000`, `export SONAR_TOKEN=…`, `./gradlew sonar -PsonarLocal`, then `SONAR_PROJECT_KEY=local:bookloom sonar-local report` shows 0 open issues and quality gate OK; if a fix was made, 12.1 is run again
 
-- [ ] 12.3 Walk the window by hand on a real book from an empty data folder, in English and in Ukrainian, so the promise "drop a book, a couple of clicks, a finished book" is seen, counted and held to a limit. → :app
+- [x] 12.3 Walk the window by hand on a real book from an empty data folder, in English and in Ukrainian, so the promise "drop a book, a couple of clicks, a finished book" is seen, counted and held to a limit. → :app
   - **Satisfies:** design D44 "The final group: gate, Sonar, hand run from a fresh folder, release dry run, owner checklist"
   - **Depends on:** 12.1
   - **Read:** `docs/development/running.md` (data folder, logs); the running-app checks that tasks 3.6, 3.9, 5.7, 6.10 and 8.2 recorded in their commit notes
@@ -1303,7 +1303,7 @@ code. A check of every task against `dba0327` found these differences, settled h
   - **Test first:** none: a hand run; the figures recorded in `hand-run.md` are the evidence
   - **Done when:** two runs are recorded, each started with `BOOKLOOM_DATA_DIR=<empty folder> ./gradlew :app:run` with the suggested model `gemma4:26b` chosen once in Settings › Providers and the quality left "By the AI model" — the first with the English interface, the second with the Ukrainian one (Settings › Appearance, restart) in the same data folder, so it has a remembered target language. Each run passes only if: (a) it is started from Import with `Translate automatically` and no screen other than Import, Translating and Export is opened before the book is saved, apart from the review desk that opens by itself when the finished run has segments to review (app-shell spec); (b) the clicks from the drop to the saved book are at most 5 — drop, Translate automatically, Continue to Export, Export book, Save — or 6 when the review desk opened by itself and is closed, plus, in the first run only, the one choice of the target language (owner decision 2026-12-11: the app keeps Continue to Export and the review desk; the earlier limit of 4 is dropped); (c) the app asks no question beyond that choice of the target language in the first run, and none at all in the second; (d) the Translating screen showed the brief step and the names step, with "Check which candidates are names" among the names steps, before the first paragraph; (e) the run reaches Finished, the Finished title holds no "not translated", and the exported book holds 0 paragraphs in the source language (counted by the export report and by reading the Export warning, which must be absent). A run that misses a limit is a defect: it is fixed (and 12.1 run again) or, when the owner accepts it, entered in `docs/known-limits.md` with the measured value; every other defect seen is fixed or entered there the same way
 
-- [ ] 12.4 Confirm the pull request's checks and the release dry run, validate the change, and hand the owner the checklist, so the change can be merged and the first pre-release can be tagged. → repository
+- [x] 12.4 Confirm the pull request's checks and the release dry run, validate the change, and hand the owner the checklist, so the change can be merged and the first pre-release can be tagged. → repository
   - **Satisfies:** design D34 "Release: a tag on master builds five archives and publishes them; no tests and no launch check"; design D44 "The final group: gate, Sonar, hand run from a fresh folder, release dry run, owner checklist"
   - **Depends on:** 12.1, 12.2, 12.3
   - **Excludes:** merging, tagging, repository settings (owner actions)

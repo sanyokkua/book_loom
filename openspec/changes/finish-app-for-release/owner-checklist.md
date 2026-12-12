@@ -1,7 +1,8 @@
 # Owner checklist — `finish-app-for-release`
 
 Items only the owner can settle. Work through them in this order: 1 first (settings), then merge, then 2 to 9. Task
-12.4 checked the pull request and the dry run; nothing below was done for you.
+12.4 checked the pull request and the dry run (run 48910123123 on `908e8842`: five archives and `SHA256SUMS`, nothing
+published); nothing below was done for you.
 
 ## 1. The seven owner actions (from `design.md`, "Owner actions outside the repository")
 
@@ -206,3 +207,14 @@ seam):
 Also raised by that task: `ProgressLedger.rebuilt` has no production caller, so a reopened run does not rebuild its
 progress ledger from stored counts; `AppliedEdit` read-back, the `PauseNotice` chain, `SafeDetails.attempt` and the
 one-argument `BookExporter` constructor are test-only too and kept as seams.
+
+## 11. One decision raised by the Ukrainian hand run
+
+When the run learns the narrator's gender after drafting, the Proofread stage may change only the words the gender
+check flagged. Ukrainian also marks gender on adjectives and participles ("справжня" → "справжній"), so a correct fix
+that changes them too is refused, and the segment stays in "Worth a second look" (4 of 14 in run 2). Choose one:
+
+- **A (suggested):** for the narrator's fact only, also allow words that differ only in their gender ending, with the
+  same word count. Risk: rarely, a woman's first-person line inside quoted dialogue could be changed.
+- **B:** keep the rule; those segments stay for the person to check.
+- **C:** teach the gender check to flag first-person adjectives and participles too.

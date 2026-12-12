@@ -55,9 +55,8 @@ DRY, KISS, YAGNI and SOLID hold for every task; each rule below is written once,
   windows at Max was built, measured and reverted (no gain on the blind panel).
 - **CI:** four workflows (`build.yml`, `verify.yml`, `package.yml`, `release.yml`); their pull-request jobs are the
   gate command split in three (`docs/project/ci-and-hooks.md`).
-- **In progress:** `finish-app-for-release` (`openspec/changes/finish-app-for-release/`, work list `tasks.md`). Next:
-  its final group — the gate, Sonar, the hand run from an empty folder and the release dry run. The pull request
-  stays open until then.
+- **Ready for owner review:** `finish-app-for-release` (`openspec/changes/finish-app-for-release/`): every group
+  done, the two hand runs in `hand-run.md`; the owner works through `owner-checklist.md`, then merges and archives.
 
 ## Local environment (owner's Mac, 2026-11-16)
 
